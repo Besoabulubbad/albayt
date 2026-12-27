@@ -2,6 +2,7 @@ package app.albayt.core.realtime.standin
 
 import app.albayt.core.live.AccountNumber
 import app.albayt.core.live.AccountRules
+import app.albayt.core.live.Announcement
 import app.albayt.core.live.Asker
 import app.albayt.core.live.Audience
 import app.albayt.core.live.DeviceId
@@ -17,12 +18,14 @@ import app.albayt.core.live.Notice
 import app.albayt.core.live.Opening
 import app.albayt.core.live.Outcome
 import app.albayt.core.live.PartAccess
+import app.albayt.core.live.PartChange
 import app.albayt.core.live.PartId
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Plan
 import app.albayt.core.live.PlanAsk
 import app.albayt.core.live.PresenceAsk
+import app.albayt.core.live.QuestionSubject
 import app.albayt.core.live.ReciterRequest
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Replanned
@@ -32,6 +35,7 @@ import app.albayt.core.live.RoleChange
 import app.albayt.core.live.SubjectId
 import app.albayt.core.live.Tell
 import app.albayt.core.live.decide
+import app.albayt.core.live.offering
 import app.albayt.core.live.openLive
 import app.albayt.core.live.replan
 import app.albayt.core.realtime.Account
@@ -105,10 +109,28 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
     val everyLive = HashSet<PersonId>()
     val blocked = HashMap<PersonId, Set<PersonId>>()
     val requests = HashMap<PersonId, KeptRequest>()
-    val subjects: List<Subject> = listOf(
-        Subject(SubjectId("word"), "معنى كلمة"),
-        Subject(SubjectId("recitation"), "في التلاوة"),
+
+    /** The record's lines about a part of the app, oldest first, as [record] holds a role's. */
+    val opened = ArrayList<PartChange>()
+
+    /**
+     * The question subjects as the owner sets them (O7), two to begin with. A live has them as they are when it
+     * begins, and keeps them: "a change shows from the next live".
+     */
+    var asked: List<QuestionSubject> = listOf(
+        QuestionSubject(SubjectId("word"), "معنى كلمة", "معنى كلمة في الآية"),
+        QuestionSubject(SubjectId("recitation"), "في التلاوة", "نطق أو وقف"),
     )
+    private var subjectsMade = 0
+
+    /** The subjects by the names a live shows them under. */
+    val subjects: List<Subject> get() = asked.map { Subject(it.id, it.name) }
+
+    /** The subjects each live began with, by the names they had then: a live keeps its subjects. */
+    val subjectsOf = HashMap<LiveId, List<Subject>>()
+
+    /** The announcement line (O8): none written, and not shown, until an owner writes one. */
+    var announcement = Announcement(text = "", shown = false)
     val heard = ArrayList<Heard>()
     val pushed = ArrayList<Pushed>()
 
@@ -121,6 +143,9 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
     val today: LocalDay get() = LocalDay((now.ms / DAY_MS).toInt())
 
     fun holder(id: PersonId): Holder = Holder(id, people[id]?.account?.role ?: Role.Visitor)
+
+    /** A new subject's id: the service's own, never one that was a subject's before. */
+    fun newSubject(): SubjectId = SubjectId("subject-${++subjectsMade}")
 
     fun face(id: PersonId): Face? = people[id]?.account?.face
 
@@ -158,7 +183,10 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
 
     /** Hands [event] to the rules, keeps what they answer, and does what they say must be told. */
     fun raise(live: LiveId, event: Event): Outcome? {
-        val before = lives[live] ?: return null
+        val kept = lives[live] ?: return null
+        // Until it begins a live follows the owner's subjects, by their names as they are; then it keeps them (O7).
+        if (kept.beganAt == null) subjectsOf[live] = subjects
+        val before = kept.offering(subjects.map { it.id }.toSet())
         val outcome = before.decide(event)
         lives[live] = outcome.state
         val by = (event as? Event.Asked)?.by
@@ -226,6 +254,7 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
         if (opening is Opening.Opened) {
             livesOpened += 1
             lives[id] = opening.state
+            subjectsOf[id] = subjects
         }
         return opening
     }

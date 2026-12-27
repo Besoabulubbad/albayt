@@ -25,7 +25,7 @@ class OnAirEdgeTest {
             "days" to emptyArray<String>(),
         )
         val live = read(setLive("live-1", "reciter", Role.Reciter.name, text(plan), null, NOW)).live
-        return Kept(read(wholeLive(text(live))), emptyArray())
+        return Kept(read(wholeLive(text(live), arrayOf("words", "recitation"))), emptyArray())
     }
 
     private fun Kept.ask(by: String, role: Role, ask: dynamic, at: Double = NOW, silent: String = "[]"): dynamic =
@@ -53,6 +53,14 @@ class OnAirEdgeTest {
 
     private fun orders(said: dynamic, which: String): List<String> =
         said[which].unsafeCast<Array<dynamic>>().map { "${it.kind} ${it.person}" }
+
+    @Test
+    fun `a live begins with the question subjects it is handed and keeps them`() {
+        val begun = set().did("reciter", Role.Reciter, asked("Begin"))
+        assertContentEquals(arrayOf("words", "recitation"), begun.live.subjects.unsafeCast<Array<String>>())
+        val rested = begun.did("reciter", Role.Reciter, asked("StartBreak"))
+        assertContentEquals(arrayOf("words", "recitation"), rested.live.subjects.unsafeCast<Array<String>>())
+    }
 
     @Test
     fun `a live begins from its place in the schedule and ends to its next time`() {

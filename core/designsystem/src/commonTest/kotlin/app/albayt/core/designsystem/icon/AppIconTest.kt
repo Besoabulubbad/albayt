@@ -47,6 +47,8 @@ class AppIconTest {
                 setOf(AppIcon.Reciter, AppIcon.MicOpen), // mic: the recitation, and a microphone that is open
                 setOf(AppIcon.Rules, AppIcon.House), // shield: the rules, and the owner's page
                 setOf(AppIcon.People, AppIcon.Listeners), // users: the accounts, and how many are listening
+                setOf(AppIcon.Index, AppIcon.Order), // list: قُرآن's index, and a row's place in its list
+                setOf(AppIcon.Note, AppIcon.Edit), // pen-line: a note, and a row's words changed
             ),
             shared,
         )

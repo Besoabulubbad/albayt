@@ -6,8 +6,10 @@ import app.albayt.core.ui.UiState
 
 /**
  * ذِكر (design v10 W2c): the top bar and the two cards. [radio] is what the radio's card shows: it plays in place.
+ * [announcement] is the line an owner wrote for everyone (O8), while it is on: null while there is none, in a build
+ * with no service, and on a phone nobody is signed in on, which asks the service nothing (ADR 0057).
  */
-data class DhikrUiState(val radio: RadioAir = RadioAir.Stopped) : UiState
+data class DhikrUiState(val radio: RadioAir = RadioAir.Stopped, val announcement: String? = null) : UiState
 
 sealed interface DhikrIntent : UiIntent {
     data object Back : DhikrIntent

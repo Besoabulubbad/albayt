@@ -119,7 +119,7 @@ internal val accountSnapshots = listOf(
     SnapshotCase("sources", fullMatrix = true) { SourcesScreen({}) },
     // A build that holds the voice library (ADR 0058): its line, last.
     SnapshotCase("sources_with_voice", fullMatrix = true) { SourcesScreen({}, voiceLibrary = true) },
-) + signedInSnapshots + houseSnapshots + recitingSnapshots + newsSnapshots
+) + signedInSnapshots + houseSnapshots + ownerSetsSnapshots + recitingSnapshots + newsSnapshots
 
 private val running = AppVersion(1000, "1.0")
 private val release =

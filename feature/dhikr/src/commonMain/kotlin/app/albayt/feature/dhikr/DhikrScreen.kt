@@ -16,6 +16,7 @@ import app.albayt.core.designsystem.component.DialLabels
 import app.albayt.core.designsystem.component.DialState
 import app.albayt.core.designsystem.component.SoonCard
 import app.albayt.core.designsystem.component.StationCard
+import app.albayt.core.designsystem.component.SystemLine
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
@@ -59,6 +60,8 @@ import org.jetbrains.compose.resources.stringResource
  *
  *   After a failure the dial stays the play, and a press tries again: the page learns that a connection is missing
  *   only from a try that failed, so it never knows that the next one will.
+ * - **Under the top bar stands the announcement line** while an owner shows one (O8: "everyone sees it at the top of
+ *   ذِكر"), as the board's quiet line (`.sysl`): words only, nothing to press, and gone when it is turned off.
  * - **Under the cards stands the live's part** ([live]; W2, W2b, E3), in a build that has the service: a live on
  *   air, the lives to come with «ذكّرني», or why the schedule is not known ([LiveSection]). In a build with no
  *   service nothing stands there, and the page is as it has been since it was built. [mayNotify] is whether the
@@ -98,6 +101,7 @@ private fun DhikrPage(
             back = TopBarBack(stringResource(Res.string.dhikr_back)) { onIntent(DhikrIntent.Back) },
         )
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
+            if (state.announcement != null) SystemLine(state.announcement)
             CardPair(
                 first = {
                     SoonCard(

@@ -13,7 +13,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotEnabled
@@ -237,7 +236,7 @@ class ShelfRowsTest {
         show(kept.copy(naming = TypedName()))
         compose.onNodeWithText("مجموعة جديدة").assertExists()
         compose.onNodeWithText("حتى ٤٠ حرفًا.").assertExists()
-        compose.onNode(isNotEnabled() and hasAnyDescendant(hasText("أضف"))).assertExists()
+        compose.onNode(isNotEnabled() and hasText("أضف")).assertExists()
         compose.onNode(hasSetTextAction()).performTextInput("الشكر")
         assertEquals(listOf<ShelfIntent>(ShelfIntent.NameTyped("الشكر")), sent)
     }
@@ -250,7 +249,7 @@ class ShelfRowsTest {
 
         show(kept.copy(naming = TypedName("آيات الصبر", taken = true)))
         compose.onNodeWithText("لديك مجموعة بهذا الاسم.").assertExists()
-        compose.onNode(isNotEnabled() and hasAnyDescendant(hasText("أضف"))).assertExists()
+        compose.onNode(isNotEnabled() and hasText("أضف")).assertExists()
     }
 
     private companion object {

@@ -158,6 +158,20 @@ private fun Modifier.toggles(toggle: RowTrailing.Toggle, shape: Shape): Modifier
     .semantics { stateDescription = if (toggle.checked) toggle.onLabel else toggle.offLabel }
     .tappable(shape, Role.Switch, { toggle.onCheckedChange(!toggle.checked) }, ringInside = true)
 
+/** What a press on the whole row does: turns its switch or its bell, or opens what it leads to, or nothing. */
+@Composable
+private fun Modifier.pressedAsARow(trailing: RowTrailing, onClick: (() -> Unit)?): Modifier {
+    // A row has no corner of its own: its wash fills it from edge to edge, and the list it sits in cuts it (K2).
+    val shape = RectangleShape
+    return when {
+        // The whole row is the switch, not only its knob.
+        trailing is RowTrailing.Toggle -> toggles(trailing, shape)
+        trailing is RowTrailing.Bell -> toggles(trailing.asToggle(), shape)
+        onClick != null -> tappable(shape, Role.Button, onClick, ringInside = true)
+        else -> this
+    }
+}
+
 private fun RowTrailing.Bell.asToggle() = RowTrailing.Toggle(on, onChange, onLabel, offLabel)
 
 /**
@@ -167,6 +181,9 @@ private fun RowTrailing.Bell.asToggle() = RowTrailing.Toggle(on, onChange, onLab
  * split by `lineSoft` (the caller's [Divider]). A subtitle that is the person's own words (a note's first line) is
  * kept to one line ([subtitleOnOneLine]) and cut with «…»; every other subtitle wraps. [strongTitle], the title is
  * in `subhead`, as the board writes the rows of a schedule (W2, W2b).
+ *
+ * A row may also have a button at its [start], where its icon would be (O7: the mark that moves a subject): an
+ * [IconButton] with its spoken label, in the room [RowTrailing.Action] takes at the other end.
  *
  * From large text (150%) a row's button goes under its words, at the row's end (design answers, sizes).
  */
@@ -181,24 +198,16 @@ fun ListRow(
     note: String? = null,
     subtitleOnOneLine: Boolean = false,
     strongTitle: Boolean = false,
+    start: RowTrailing.Action? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
-    // A row has no corner of its own: its wash fills it from edge to edge, and the list it sits in cuts it (K2).
-    val shape = RectangleShape
-    val click = when {
-        // The whole row is the switch, not only its knob.
-        trailing is RowTrailing.Toggle -> Modifier.toggles(trailing, shape)
-        trailing is RowTrailing.Bell -> Modifier.toggles(trailing.asToggle(), shape)
-        onClick != null -> Modifier.tappable(shape, Role.Button, onClick, ringInside = true)
-        else -> Modifier
-    }
     val under = trailing is RowTrailing.Button && LocalDensity.current.fontScale >= TextScales.large
     Column(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = if (settings) Measure.rowTall else Measure.row)
-            .then(click)
+            .pressedAsARow(trailing, onClick)
             .padding(horizontal = Space.rowPaddingH, vertical = Space.rowPaddingV),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.End,
@@ -207,6 +216,7 @@ fun ListRow(
             horizontalArrangement = Arrangement.spacedBy(Space.rowPartsGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (start != null) RowEnd(start)
             if (icon != null) Icon(icon, contentDescription = null, tint = colors.textMuted, size = Size.icon)
             Column(Modifier.weight(1f)) {
                 BasicText(title, style = rowTitle(strongTitle).copy(color = colors.text))

@@ -2,6 +2,7 @@ package app.albayt.core.realtime
 
 import app.albayt.core.common.Cause
 import app.albayt.core.live.AccountRefusal
+import app.albayt.core.live.AnnouncementRefusal
 import app.albayt.core.live.Ask
 import app.albayt.core.live.HouseRefusal
 import app.albayt.core.live.LiveId
@@ -11,11 +12,14 @@ import app.albayt.core.live.PartAccess
 import app.albayt.core.live.PartId
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Plan
+import app.albayt.core.live.QuestionSubject
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.RequestRefusal
 import app.albayt.core.live.Role
 import app.albayt.core.live.RoleChange
 import app.albayt.core.live.RoleRefusal
+import app.albayt.core.live.SubjectDraft
+import app.albayt.core.live.SubjectsRefusal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +61,17 @@ object NoService : Realtime {
             Answer.Refused(RoleRefusal.GivesNothing)
 
         override suspend fun setPart(part: PartId, access: PartAccess) = Answer.Refused(HouseRefusal.NeedsAccount)
+        override suspend fun setPartFor(part: PartId, person: PersonId, open: Boolean) =
+            Answer.Refused(HouseRefusal.NeedsAccount)
+
+        override suspend fun chosen(part: PartId) = Answer.Refused(HouseRefusal.NeedsAccount)
+        override suspend fun setSubjects(read: List<QuestionSubject>, to: List<SubjectDraft>) =
+            Answer.Refused(SubjectsRefusal.NeedsAccount)
+
+        override suspend fun setAnnouncement(text: String, shown: Boolean) =
+            Answer.Refused(AnnouncementRefusal.NeedsAccount)
+
+        override suspend fun refresh() = Answer.Refused(HouseRefusal.NeedsAccount)
     }
 
     override val schedule: Schedule = object : Schedule {

@@ -82,6 +82,10 @@ class AccountsTest {
             HouseAsk.ReadRecord to owners,
             HouseAsk.ReadParts to owners,
             HouseAsk.SetPart to owners,
+            HouseAsk.ReadSubjects to owners,
+            HouseAsk.SetSubjects to owners,
+            HouseAsk.ReadAnnouncement to owners,
+            HouseAsk.SetAnnouncement to owners,
         )
         assertEquals(HouseAsk.entries.toSet(), allowed.keys)
         for (ask in HouseAsk.entries) {

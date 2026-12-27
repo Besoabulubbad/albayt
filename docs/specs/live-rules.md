@@ -257,7 +257,22 @@ Added with the seam to the service ([realtime.md](realtime.md)), so that the sta
 | The record of changes | Owners |
 | What is open, and opening or closing a part | Owners ("only owners see «مفتوح له»", O4) |
 
+| The question subjects, and setting them; the announcement line as it is kept, and writing it | Owners |
+
 Anyone else is refused: "needs an account" for someone signed out, "not for your role" otherwise.
+
+**What an owner sets** (since 27 December 2026; `HouseRules.kt`). Each is one pure function, compiled into the service's functions, so that the stand-in, the service and the page that writes refuse with one reason.
+
+| Rule | What it says |
+|---|---|
+| A part's own state (`changePart`, `To`) | Closed, for the people named, or for everyone. The people named must have accounts (ADR 0040). Closing it or opening it for everyone lets go of the names it held. "For people" with nobody named asks for the state and not for an empty list: whoever is named already stays (**proposed**) |
+| One person's switch (`changePart`, `ForOne`) | Adds a name or takes it off, and leaves everyone else as they were. On a closed part it opens the part for that person alone (**proposed**). On a part open for everyone it is refused: there is nothing to choose |
+| The record's line | One for each change: who, which part, what was done, for whom where it was one person's switch, when. What is so already changes nothing and writes nothing |
+| Asking before (`takesFromPeople`) | A page asks first when a change takes the part from people who have it, or lets go of those named for it |
+| The question subjects (`subjectsRefusal`) | Two at least and six at most (ADR 0041); each with a name of 1 to 24 letters and a line of 0 to 48 (**proposed**: the board's longest are ten and nineteen), counted as a name people see is; no name twice. The list is asked for whole, with the list the page was showing: if the kept one is another by then, nothing is written ("changed elsewhere") |
+| A subject's id | The service's, and kept through a change of name or place. A live has the subjects as they are when it begins, whenever it was set, and keeps them (`offering`): "a change shows from the next live; a live that is running keeps its subjects" |
+| The announcement line (`announcementRefusal`) | One line of up to 80 letters with no link (ADR 0041), shown or not. A link is a scheme, a «www.», or a name with a dot and an ending in Latin letters (**proposed**). It is not shown with no words; hidden, it keeps them |
+| Its place in the record | None: a subject or the line changed is not a line of the record of changes (**proposed**) |
 
 **A part of the app** is closed, open for the people named, or open for everyone (ADR 0040; `PartAccess`). "The people named ... must be signed in", so for someone signed out a part is open only when it is open for everyone. The parts are the service's data.
 
@@ -342,11 +357,12 @@ This page's own:
 21. **After the sixtieth hizb** comes the first.
 22. **The moderators a reciter names** in S1 are the people he asked to attend; the list gives nobody a tool.
 23. **Only a member asks to become a reciter,** and a request still being written is read by its person alone.
-24. **The record of changes and the parts are the owners' to read;** a «مشرف أول» finds a person and reads neither.
+24. **The record of changes and the parts are the owners' to read;** a «مشرف أول» finds a person and reads neither. Since 27 December 2026 the subjects and the announcement line as they are kept too.
 25. **No pass into the voice before a live begins,** its reciter's check before going live included: what S2 needs of the microphone is the phone's own.
 26. **A live's place in the schedule** ("A live's place in the schedule", above): a title of 1 to 60 characters; no hour that has passed; changed by its setter while he may recite, cancelled by its setter whatever he holds, and both by an owner; never once it has begun; and "called off" for those who were told it is near.
 27. **A reminder is a signed-in person's.** The seam had it as a phone's, a visitor's too; ADR 0054's amendment of 26 December 2026 keeps a phone's address only with an account, so a visitor is refused and offered the way in.
-28. **A live whose reciter deleted his account ends** ("An account deleted while a live runs", above).
+28. **What an owner sets** ("An account, and the owner's page", above): "for people" keeps those named; a switch on a closed part opens it for one person alone; how long a subject's name and line may be; what a link is; and that the record holds roles and parts and not the subjects or the line.
+29. **A live whose reciter deleted his account ends** ("An account deleted while a live runs", above).
 
 ## Left for the pieces that follow
 

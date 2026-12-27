@@ -38,6 +38,21 @@
     <string name="shell_update_required_title">حدّث البيت لتكمل</string>
     <string name="shell_update_required_text">هذه النسخة لم تعد تعمل. التحديث يأخذ دقيقة.</string>
     <string name="shell_update_required_caption">الإصدار %1$s ، %2$s م.ب</string>
+    <!-- The line that says a role was given or taken (design v10 H1e). The board's «صرتِ مشرفة في البيت» and «لم تعودي
+         مشرفة» follow the reader's gender: these are the owner's rewrite of 26 December 2026 (docs/design-requests.md).
+         %1$s is the role. The second lines say where what the role gives is found; no frame draws any but the
+         moderator's, «تجدين أدوات المشرف داخل البث.», which returns when the live's page has them -->
+    <string name="shell_role_given">لك الآن %1$s في البيت</string>
+    <string name="shell_role_taken">لم يعد لك %1$s في البيت</string>
+    <string name="shell_role_reciter">دور القارئ</string>
+    <string name="shell_role_moderator">دور المشرف</string>
+    <string name="shell_role_senior">دور المشرف الأول</string>
+    <string name="shell_role_owner">دور المالك</string>
+    <string name="shell_role_reciter_where">موعد البث يُحدَّد من ذِكر ، من «بث جديد».</string>
+    <string name="shell_role_moderator_where">أدوات المشرف في البث تأتي في إصدار قادم.</string>
+    <string name="shell_role_senior_where">«الأدوار» في أعلى الإعدادات.</string>
+    <string name="shell_role_owner_where">«إدارة البيت» في أعلى الإعدادات.</string>
+    <string name="shell_role_done">تمّ</string>
     <!-- The line that says counting is on (design v10 H1f; words from DESIGN-ANSWERS-v10.md, round 3, point 1) -->
     <string name="shell_usage_title">نعدّ ما يُستخدم في البيت ، لنحسّنه</string>
     <!-- It names the crash reports too, since 25 December 2026 (docs/design-requests.md); the board's sentence has no «وتقارير الأعطال» -->

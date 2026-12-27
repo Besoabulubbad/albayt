@@ -174,7 +174,7 @@ private fun LazyListScope.found(
         }
         else -> itemsIndexed(listed, key = { _, line -> line.number }) { index, line ->
             RowListPart(first = index == 0, last = index == listed.lastIndex) {
-                Person(line, format) { onIntent(AccountsIntent.Open(line.number)) }
+                PersonOfTheHouse(line, format) { onIntent(AccountsIntent.Open(line.number)) }
             }
         }
     }
@@ -185,7 +185,7 @@ private fun LazyListScope.found(
  * right, or «بريد مخفي ، ٤٨٢١٧٧٣٠» for a person who hid it. A row that leads nowhere has no chevron and is no button.
  */
 @Composable
-private fun Person(line: PersonLine, format: AppFormatter, onOpen: () -> Unit) {
+internal fun PersonOfTheHouse(line: PersonLine, format: AppFormatter, onOpen: () -> Unit) {
     val hidden = when (line.email) {
         PersonEmail.Hidden -> format.parts(
             stringResource(Res.string.accounts_email_hidden),

@@ -48,6 +48,7 @@ import app.albayt.feature.account.resources.keep_ours_reminders_text
 import app.albayt.feature.account.resources.keep_ours_request
 import app.albayt.feature.account.resources.keep_ours_request_text
 import app.albayt.feature.account.resources.keep_ours_role
+import app.albayt.feature.account.resources.keep_ours_role_text
 import app.albayt.feature.account.resources.keep_ours_text
 import app.albayt.feature.account.resources.keep_phone
 import app.albayt.feature.account.resources.keep_phone_search
@@ -89,7 +90,7 @@ private val ours: List<Pair<StringResource, StringResource?>> = listOf(
     Res.string.keep_ours_email to Res.string.keep_ours_email_text,
     Res.string.keep_ours_full_name to Res.string.keep_ours_full_name_text,
     Res.string.keep_ours_ids to Res.string.keep_ours_ids_text,
-    Res.string.keep_ours_role to null,
+    Res.string.keep_ours_role to Res.string.keep_ours_role_text,
     Res.string.keep_ours_record to Res.string.keep_ours_record_text,
     Res.string.keep_ours_request to Res.string.keep_ours_request_text,
 )

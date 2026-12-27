@@ -237,7 +237,7 @@ internal class AccountsOnFirebase(
         sessionState = MutableStateFlow(account?.let { SessionState.SignedIn(it) } ?: signedOut())
         accountState = MutableStateFlow(OwnAccountState(account))
         // What the role holds of the house, as the phone last had it: an owner's pages are theirs from this moment.
-        ownersPage.show(account, account?.let { ownersPage.asKept() })
+        ownersPage.show(account, account?.let { ownersPage.asKept(it) })
         requestsSide.follow(account)
         scheduleSide.follow(account)
         voiceSide.follow(account)

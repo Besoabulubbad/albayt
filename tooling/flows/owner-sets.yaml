@@ -1,0 +1,136 @@
+# What an owner sets in «إدارة البيت» (design v10 O6 to O8, O4's «مفتوح له»): a part of the app closed after its one
+# question, opened for people, and for one person from their page; the question subjects added to, moved and removed;
+# the announcement line shown, and read at the top of ذِكر; and the record's lines of the part.
+#
+# IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE, WITH AN OWNER BEHIND «تابع بحساب Apple», as
+# owners-page.yaml does, whose head says the rest. Install the build first:
+#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=fatima
+# and run it by its name, tooling/flows/run.sh owner-sets. It is tagged `developer`, and `run.sh` with no name leaves
+# such flows out.
+#
+# It is true at any hour: nothing it reads is a time of day. Words are typed in Latin letters, as in the other flows.
+# The line for a role given (H1e) is not here: it needs a role given from another phone, which this build has not; the
+# journey in the real shell walks it (OwnersPageJourneyTest).
+appId: app.albayt
+tags:
+  - developer
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Apple"
+- assertVisible: "فاطمة"
+- tapOn: "الإعدادات"
+- tapOn: "إدارة البيت"
+- assertVisible: "دراسة للجميع"
+- assertVisible: "موضوعان"
+- assertVisible: "محطة واحدة"
+- assertVisible: "متوقف"
+- takeScreenshot: shots/owner-sets
+
+# O6: closing a part is asked about first. «تراجع» changes nothing; the other answer closes it.
+- tapOn: "ما هو مفتوح"
+- assertVisible: "لم يصل قسم «دراسة» إلى البيت بعد. .*"
+- takeScreenshot: shots/owner-parts
+- tapOn: "مغلق"
+- assertVisible: "تغلق قسم «دراسة»؟"
+- takeScreenshot: shots/owner-parts-question
+- tapOn: "تراجع"
+- assertNotVisible: "تغلق قسم «دراسة»؟"
+- assertVisible: "في قُرآن"
+- tapOn: "مغلق"
+- tapOn: "أغلق القسم"
+- assertNotVisible: "أغلق القسم"
+
+# Opening it for people names nobody yet, and asks nothing; the way to the accounts is on the list of them.
+- tapOn: "لأشخاص"
+- assertVisible: "لا أحد بعد ، اخترهم"
+- takeScreenshot: shots/owner-parts-people
+- tapOn: "لا أحد بعد ، اخترهم"
+- assertVisible: "لا أحد بعد"
+- tapOn: "اختر من الحسابات"
+
+# O4: the switch is on the person's own page.
+- tapOn: "اسم ، بريد ، أو رقم حساب"
+# The keyboard first comes to rest: typed while it rises, Maestro gives the first letter twice.
+- waitForAnimationToEnd
+- inputText: "sara@example.org"
+- pressKey: Enter
+- tapOn: "سارة الأمل"
+- scrollUntilVisible:
+    element: "مفتوح لهذا الحساب"
+- tapOn: "دراسة"
+- takeScreenshot: shots/owner-person-part
+- back
+- back
+- assertVisible: "sara@example.org"
+- takeScreenshot: shots/owner-chosen
+- back
+- assertVisible: "شخص واحد ، غيّره"
+- back
+- assertVisible: "دراسة لأشخاص"
+
+# O7: the plus adds, the mark at a row's start moves, the pen at its end holds the way to remove.
+- tapOn: "مواضيع الأسئلة"
+- assertVisible: "من موضوعين إلى ستة. التغيير يظهر في البث القادم."
+- takeScreenshot: shots/owner-subjects
+- tapOn: "أضف موضوعًا"
+- assertVisible: "موضوع جديد"
+- waitForAnimationToEnd
+- inputText: "Tadabbur"
+- hideKeyboard
+- takeScreenshot: shots/owner-subject-new
+- tapOn: "احفظ"
+- assertNotVisible: "موضوع جديد"
+- tapOn: "غيّر مكان: Tadabbur"
+- assertVisible: "مكان الموضوع: .*"
+- takeScreenshot: shots/owner-subject-place
+- tapOn: "الأول"
+- assertNotVisible: "مكان الموضوع: .*"
+- takeScreenshot: shots/owner-subjects-three
+- tapOn: "عدّل: Tadabbur"
+- tapOn: "احذف الموضوع"
+- assertVisible: "تحذف الموضوع: .*"
+- waitForAnimationToEnd
+- takeScreenshot: shots/owner-subject-remove
+- tapOn: "احذف الموضوع"
+- assertNotVisible: "Tadabbur"
+- back
+- assertVisible: "موضوعان"
+
+# O8: the line, written and shown by its switch, which takes the words in the field with it.
+- tapOn: "سطر الإعلان"
+- assertVisible: "علي جابر"
+- assertVisible: "حتى ٨٠ حرفًا ، بلا روابط."
+- tapOn: "سطر واحد يراه الجميع في ذِكر"
+- waitForAnimationToEnd
+- inputText: "Bath jadid ghadan"
+- hideKeyboard
+- assertVisible: "احفظ"
+- takeScreenshot: shots/owner-line
+- tapOn: "أظهر السطر"
+- assertNotVisible: "احفظ"
+- takeScreenshot: shots/owner-line-shown
+- back
+- assertVisible: "ظاهر الآن"
+
+# O5: the record holds the part's lines, for whom and by whom.
+- tapOn: "سجل التغييرات"
+- assertVisible: "أُغلق قسم «دراسة»"
+- assertVisible: "صار قسم «دراسة» لأشخاص"
+- assertVisible: "فُتح قسم «دراسة» لحساب: .*"
+- takeScreenshot: shots/owner-record-parts
+- back
+- back
+- back
+- back
+
+# ذِكر: the line at its top, as everyone who is signed in sees it.
+- tapOn: "ذِكر"
+- assertVisible: "Bath jadid ghadan"
+- takeScreenshot: shots/owner-line-in-dhikr

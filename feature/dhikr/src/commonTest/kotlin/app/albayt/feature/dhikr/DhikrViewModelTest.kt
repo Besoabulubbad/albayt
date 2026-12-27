@@ -3,6 +3,9 @@ package app.albayt.feature.dhikr
 import app.albayt.core.common.AppError
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.Sound
+import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.standin.Cast
+import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
 import kotlinx.coroutines.test.runCurrent
@@ -22,7 +25,7 @@ class DhikrViewModelTest {
     @Test
     fun the_page_opens_with_the_radio_stopped_and_nothing_is_played_or_counted() = runAppTest {
         val air = OnAir(this)
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         pass(MINUTE_MS)
         assertEquals(DhikrUiState(RadioAir.Stopped), page.state.value)
         assertEquals(false, air.engine.playing)
@@ -31,9 +34,25 @@ class DhikrViewModelTest {
     }
 
     @Test
+    fun the_line_an_owner_shows_is_there_from_the_first_frame_and_goes_with_its_switch() = runAppTest {
+        val house = StandInHouse()
+        val owner = house.phone("owner").also { it.signInAs(Cast.owner) }
+        val sara = house.phone("sara").also { it.signInAs(Cast.sara) }
+        owner.house.setAnnouncement("بث جديد غدًا بعد الفجر", shown = true)
+        val page = DhikrViewModel(OnAir(this).radio, sara.house)
+        assertEquals("بث جديد غدًا بعد الفجر", page.state.value.announcement)
+        owner.house.setAnnouncement("بث جديد الليلة", shown = true)
+        runCurrent()
+        assertEquals("بث جديد الليلة", page.state.value.announcement)
+        owner.house.setAnnouncement("بث جديد الليلة", shown = false)
+        runCurrent()
+        assertNull(page.state.value.announcement)
+    }
+
+    @Test
     fun the_dial_starts_the_radio_which_loads_and_then_says_the_surah_on_air() = runAppTest {
         val air = OnAir(this)
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         page.onIntent(DhikrIntent.PlayRadio)
         runCurrent()
         assertEquals(RadioAir.Loading, page.state.value.radio, "from the tap until the first sound")
@@ -49,7 +68,7 @@ class DhikrViewModelTest {
     @Test
     fun the_dial_while_it_plays_stops_it_and_the_next_press_joins_the_present_not_the_old_place() = runAppTest {
         val air = OnAir(this)
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         page.onIntent(DhikrIntent.PlayRadio)
         pass(10 * SECOND_MS)
         assertEquals(firstOnAir, page.state.value.radio)
@@ -77,7 +96,7 @@ class DhikrViewModelTest {
     @Test
     fun the_dial_while_the_sound_is_on_its_way_stops_it_too() = runAppTest {
         val air = OnAir(this)
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         page.onIntent(DhikrIntent.PlayRadio)
         runCurrent()
         assertEquals(RadioAir.Loading, page.state.value.radio)
@@ -91,7 +110,7 @@ class DhikrViewModelTest {
     @Test
     fun the_cards_line_follows_the_air_into_the_next_surah() = runAppTest {
         val air = OnAir(this)
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         page.onIntent(DhikrIntent.PlayRadio)
         pass(HOUR_MS)
         assertEquals(RadioAir.Playing(surah = "البقرة", next = "آل عمران"), page.state.value.radio)
@@ -103,7 +122,7 @@ class DhikrViewModelTest {
     @Test
     fun a_press_on_the_cards_words_asks_for_the_radios_page_and_touches_no_sound() = runAppTest {
         val air = OnAir(this)
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         page.effects.test {
             page.onIntent(DhikrIntent.OpenRadio)
             assertEquals(DhikrEffect.OpenRadio, awaitItem())
@@ -123,7 +142,7 @@ class DhikrViewModelTest {
     fun without_a_connection_the_card_says_so_and_the_next_press_tries_again() = runAppTest {
         val air = OnAir(this)
         air.source.failing = true
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         page.onIntent(DhikrIntent.PlayRadio)
         pass(SECOND_MS)
         assertEquals(RadioAir.NoConnection, page.state.value.radio)
@@ -142,7 +161,7 @@ class DhikrViewModelTest {
         val air = OnAir(this)
         air.source.failing = true
         air.source.error = AppError.Remote(503)
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         page.onIntent(DhikrIntent.PlayRadio)
         pass(SECOND_MS)
         assertEquals(RadioAir.Failed, page.state.value.radio)
@@ -169,7 +188,7 @@ class DhikrViewModelTest {
     @Test
     fun back_leaves_the_page_and_the_radio_plays_on() = runAppTest {
         val air = OnAir(this)
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         page.onIntent(DhikrIntent.PlayRadio)
         pass(SECOND_MS)
         page.effects.test {
@@ -188,7 +207,7 @@ class DhikrViewModelTest {
     fun with_the_switch_on_opening_the_page_starts_the_radio_at_the_present_counted_once_as_from_dhikr() = runAppTest {
         val air = OnAir(this)
         air.autoplay()
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         runCurrent()
         assertEquals(RadioAir.Loading, page.state.value.radio, "until the first sound, as after a press")
         pass(LOOK_MS)
@@ -208,12 +227,12 @@ class DhikrViewModelTest {
     fun with_the_switch_on_each_opening_starts_it_and_a_radio_already_on_air_is_left_as_it_is() = runAppTest {
         val air = OnAir(this)
         air.autoplay()
-        DhikrViewModel(air.radio)
+        DhikrViewModel(air.radio, NoService.house)
         pass(10 * MINUTE_MS)
         val asked = air.source.asked.size
 
         // Opened again while it plays: the same listening, not joined anew and not counted again.
-        val again = DhikrViewModel(air.radio)
+        val again = DhikrViewModel(air.radio, NoService.house)
         runCurrent()
         assertEquals(firstOnAir, again.state.value.radio, "no loading: it was not started again")
         assertEquals(asked, air.source.asked.size, "nothing was asked of the source for it")
@@ -222,7 +241,7 @@ class DhikrViewModelTest {
         // Stopped, and the page opened once more: it starts again.
         again.onIntent(DhikrIntent.PlayRadio)
         runCurrent()
-        val third = DhikrViewModel(air.radio)
+        val third = DhikrViewModel(air.radio, NoService.house)
         pass(SECOND_MS)
         assertEquals(firstOnAir, third.state.value.radio)
         assertEquals(2, air.counted.count { it == "radio_play{from=dhikr}" })
@@ -236,7 +255,7 @@ class DhikrViewModelTest {
         air.one.seat(Sound.Recitation) { stopped++ }
         air.one.take(Sound.Recitation)
 
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         pass(MINUTE_MS)
         assertEquals(RadioAir.Stopped, page.state.value.radio)
         assertEquals(0, stopped, "a start nobody pressed stops nothing")
@@ -256,7 +275,7 @@ class DhikrViewModelTest {
         val air = OnAir(this)
         air.autoplay()
         air.source.failing = true // no connection, and the surah on air is not on the phone
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         page.state.test {
             assertEquals(RadioAir.Stopped, awaitItem().radio)
             pass(MINUTE_MS)
@@ -278,13 +297,13 @@ class DhikrViewModelTest {
         air.autoplay()
         air.source.failing = true
         air.source.error = AppError.Remote(503)
-        val refused = DhikrViewModel(air.radio)
+        val refused = DhikrViewModel(air.radio, NoService.house)
         pass(MINUTE_MS)
         assertEquals(RadioAir.Stopped, refused.state.value.radio)
 
         air.source.failing = false
         air.stationError = AppError.Offline
-        val unknown = DhikrViewModel(air.radio)
+        val unknown = DhikrViewModel(air.radio, NoService.house)
         pass(MINUTE_MS)
         assertEquals(RadioAir.Stopped, unknown.state.value.radio)
         assertEquals(emptyList(), air.sent.events)
@@ -296,7 +315,7 @@ class DhikrViewModelTest {
         air.autoplay()
         // The source answers, as it does from what it fetched earlier, but the file itself cannot be had.
         air.engine.broken = true
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         pass(MINUTE_MS)
         assertEquals(RadioAir.Stopped, page.state.value.radio, "not «تعذّر تشغيل الإذاعة»: nobody asked for it")
         assertEquals(false, air.engine.playing)
@@ -313,7 +332,7 @@ class DhikrViewModelTest {
     fun a_start_by_the_switch_that_was_heard_and_then_fails_says_so_like_any_listening() = runAppTest {
         val air = OnAir(this)
         air.autoplay()
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         pass(2 * MINUTE_MS)
         assertEquals(firstOnAir, page.state.value.radio)
         air.engine.broken = true
@@ -326,7 +345,7 @@ class DhikrViewModelTest {
         val air = OnAir(this)
         air.autoplay()
         air.source.delayMs = SECOND_MS
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         runCurrent()
         assertEquals(RadioAir.Stopped, page.state.value.radio, "nothing is said while the source is asked")
         page.onIntent(DhikrIntent.PlayRadio)
@@ -340,7 +359,7 @@ class DhikrViewModelTest {
         val air = OnAir(this)
         air.autoplay()
         air.radio.setSleepTimer(SleepTimer.Fifteen)
-        val page = DhikrViewModel(air.radio)
+        val page = DhikrViewModel(air.radio, NoService.house)
         pass(16 * MINUTE_MS)
         assertEquals(RadioAir.Stopped, page.state.value.radio)
         assertEquals("radio_stop{minutes_bucket=15-45, reason=sleep_timer}", air.counted.last())

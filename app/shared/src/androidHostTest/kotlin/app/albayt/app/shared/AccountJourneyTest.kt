@@ -235,7 +235,7 @@ class AccountJourneyTest {
             "دورك ، ومتى انضممت",
         ).forEach(::see)
         scrollTo("لا نعدّ استخدامك ، لأن لك دورًا في البيت.")
-        see("يحفظ هاتفك أنّ لك دورًا ، لا أيّ دور هو ، لئلا يُعدّ استخدامك وهو بلا اتصال.")
+        see("يحفظ هاتفك دورك ، لئلا يُعدّ استخدامك وهو بلا اتصال ، ولنخبرك مرة واحدة إن تغيّر.")
         gone(SWITCH)
         compose.waitForIdle()
         assertEquals(before, sent.events, "a person who holds a role is never counted")

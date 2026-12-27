@@ -39,11 +39,15 @@ import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.HouseAccountsKey
+import app.albayt.core.navigation.HouseAirKey
+import app.albayt.core.navigation.HouseChosenKey
 import app.albayt.core.navigation.HouseKey
+import app.albayt.core.navigation.HousePartsKey
 import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
+import app.albayt.core.navigation.HouseSubjectsKey
 import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.LivePlanKey
 import app.albayt.core.navigation.LiveScheduleKey
@@ -103,8 +107,9 @@ internal fun screenName(key: AppNavKey): ScreenName? = when (key) {
     SignInKey -> ScreenName.SignIn
     PictureKey -> ScreenName.Picture
     RulesKey -> ScreenName.Rules
-    // «إدارة البيت» and its pages (O2 to O5): no name, and nothing is sent from them.
+    // «إدارة البيت» and its pages (O2 to O8): no name, and nothing is sent from them.
     HouseKey, HouseAccountsKey, is HousePersonKey, HouseRecordKey -> null
+    HousePartsKey, is HouseChosenKey, HouseSubjectsKey, HouseAirKey -> null
     // A member's own request to recite (ADR 0054). The pages of those who answer it have no name, like the owner's.
     RecitingRequestKey -> ScreenName.RecitingRequest
     HouseRequestsKey, is HouseRequestKey -> null

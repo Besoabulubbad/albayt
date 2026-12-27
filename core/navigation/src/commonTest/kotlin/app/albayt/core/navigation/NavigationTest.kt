@@ -19,6 +19,7 @@ class NavigationTest {
         SettingsAccountNewsKey,
         AboutKey, SourcesKey, WhatWeKeepKey, SignInKey, PictureKey, RulesKey,
         HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey,
+        HousePartsKey, HouseChosenKey("study"), HouseSubjectsKey, HouseAirKey,
         RecitingRequestKey, HouseRequestsKey, HouseRequestKey("sara"),
         QuranHubKey,
         MushafKey(), MushafKey(page = 44), MushafKey(verseKey = "16:90"),

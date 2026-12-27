@@ -9,11 +9,15 @@ import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.HouseAccountsKey
+import app.albayt.core.navigation.HouseAirKey
+import app.albayt.core.navigation.HouseChosenKey
 import app.albayt.core.navigation.HouseKey
+import app.albayt.core.navigation.HousePartsKey
 import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
+import app.albayt.core.navigation.HouseSubjectsKey
 import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.LivePlanKey
 import app.albayt.core.navigation.LiveScheduleKey
@@ -110,11 +114,15 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     SignInKey -> false
     PictureKey -> false
     RulesKey -> false
-    // The owner's page («إدارة البيت», O2 to O5): pages of الإعدادات.
+    // The owner's page («إدارة البيت», O2 to O8): pages of الإعدادات.
     HouseKey -> false
     HouseAccountsKey -> false
     is HousePersonKey -> false
     HouseRecordKey -> false
+    HousePartsKey -> false
+    is HouseChosenKey -> false
+    HouseSubjectsKey -> false
+    HouseAirKey -> false
     // The request to become a reciter, and its answering: pages of حسابي and of «إدارة البيت».
     RecitingRequestKey -> false
     HouseRequestsKey -> false
@@ -172,11 +180,15 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     SignInKey -> false
     PictureKey -> false
     RulesKey -> false
-    // The owner's page («إدارة البيت», O2 to O5): pages of الإعدادات.
+    // The owner's page («إدارة البيت», O2 to O8): pages of الإعدادات.
     HouseKey -> false
     HouseAccountsKey -> false
     is HousePersonKey -> false
     HouseRecordKey -> false
+    HousePartsKey -> false
+    is HouseChosenKey -> false
+    HouseSubjectsKey -> false
+    HouseAirKey -> false
     // The request to become a reciter, and its answering: pages of حسابي and of «إدارة البيت».
     RecitingRequestKey -> false
     HouseRequestsKey -> false

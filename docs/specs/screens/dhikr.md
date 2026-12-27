@@ -38,7 +38,7 @@ Built 25 December 2026 in `:feature:dhikr`: first as a frame (stage 4, version 5
 
 - **The live's own sound and screen:** «استمع» (W2d), «انضم للبث» (L3) and the live's dock (W2e) come with the next pieces of stage 5. Until then the live's card draws no button ("ذِكر's live part" below).
 - ~~**The reciter's line (S0)** comes with the reciter's screens.~~ Built, with the page that sets a live ("«بث جديد»" below). Its «ابدأ» came with the live's sound (27 December 2026).
-- **The announcement line (O8)** is not drawn: nothing sets one. The owner's page for it (O8) is not built, and the seam has no word for an announcement.
+- ~~**The announcement line (O8)** is not drawn: nothing sets one.~~ Built, 27 December 2026 ("The announcement line" below).
 
 **Checked by**
 
@@ -47,6 +47,16 @@ Built 25 December 2026 in `:feature:dhikr`: first as a frame (stage 4, version 5
 - In the real shell: `RadioJourneyTest` (the main page's row opens the page, the card plays in place; with the switch on the page's opening starts the radio, and not over a recitation), `NavigationJourneyTest` (the row, the page, the radio's page, and Back step by step), `DockJourneyTest`, `ScreenViewsTest`.
 - Pictures on Android: every state in light and dark at 100, 130 and 200%; stopped and on air also at 320 dp, on a phone on its side at the three sizes, and on a tablet.
 - Not seen or heard on a phone or an emulator.
+
+### The announcement line (O8)
+
+Built 27 December 2026. An owner writes it in «إدارة البيت» ([account.md](account.md), "What an owner sets"); "when on, everyone sees it at the top of ذِكر" (the design's answers, round 2).
+
+- **It stands under the top bar, over the two cards,** in the board's quiet line (`.sysl`), as no W2 frame draws it: words only, centred, nothing to press. It is inside what scrolls, so eighty letters at 200% text never hold the page's room.
+- **It comes and goes by itself,** as the phone last heard it from the service: at a start, at each return to the app. It is kept with no connection, and there from the page's first frame.
+- **Who sees it today:** whoever is signed in. A phone nobody is signed in on asks the service nothing (ADR 0057), and a build with no service has no line; the page is then as it was.
+- **It is not on «مواعيد البث», the radio's own page or the main page,** and nothing is counted of it.
+- **Checked by** `DhikrViewModelTest`, `DhikrScreenTest` (at 100 and 200%), `OwnersPageJourneyTest` in the real shell, and pictures of the longest line in light and dark at every size.
 
 ### ذِكر's live part (W2, W2b, W2c, E3, X1)
 

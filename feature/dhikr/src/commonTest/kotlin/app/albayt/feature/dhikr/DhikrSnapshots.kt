@@ -15,6 +15,10 @@ import app.albayt.core.testing.SnapshotScreen
 internal val dhikrSnapshots = listOf(
     SnapshotCase("dhikr", fullMatrix = true, screen = SnapshotScreen.Page) { Dhikr(RadioAir.Stopped) },
     SnapshotCase("dhikr_onAir", fullMatrix = true, screen = SnapshotScreen.Page) { Dhikr(onAir) },
+    // The line an owner shows everyone (O8), of the eighty letters it may have.
+    SnapshotCase("dhikr_announcement", fullMatrix = true, screen = SnapshotScreen.Page) {
+        DhikrScreen(DhikrUiState(announcement = LONGEST_LINE), {}, still = true)
+    },
     SnapshotCase("dhikr_loading") { Dhikr(RadioAir.Loading) },
     SnapshotCase("dhikr_noConnection") { Dhikr(RadioAir.NoConnection) },
     SnapshotCase("dhikr_failed") { Dhikr(RadioAir.Failed) },
@@ -39,6 +43,8 @@ internal val dhikrSnapshots = listOf(
         Radio(onAir, SleepTimer.Sixty, minutesLeft = 1, settings = true)
     },
 )
+
+private const val LONGEST_LINE = "بث جديد يوم الجمعة بعد صلاة الفجر ، نقرأ فيه الحزب الأول معًا ، ونسمع منكم بعده"
 
 private val onAir = RadioAir.Playing(surah = "البقرة", next = "آل عمران")
 

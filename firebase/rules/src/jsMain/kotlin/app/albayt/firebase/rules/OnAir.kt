@@ -10,6 +10,7 @@ import app.albayt.core.live.LiveState
 import app.albayt.core.live.Outcome
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.StageAsk
+import app.albayt.core.live.SubjectId
 import app.albayt.core.live.Tell
 import app.albayt.core.live.VoiceNeed
 import app.albayt.core.live.VoiceOrderKind
@@ -22,6 +23,7 @@ import app.albayt.core.live.decide
 import app.albayt.core.live.forget
 import app.albayt.core.live.hears
 import app.albayt.core.live.named
+import app.albayt.core.live.offering
 import app.albayt.core.live.seenBy
 import app.albayt.core.live.voiceFollows
 
@@ -110,9 +112,13 @@ private fun moved(before: LiveState, after: Outcome, tell: List<Tell>, holders: 
 
 private fun Array<String>.ids(): Set<PersonId> = map(::PersonId).toSet()
 
-/** A live that has not begun, as the schedule keeps it (`Lives.kt`), whole: what its first request is judged on. */
+/**
+ * A live that has not begun, as the schedule keeps it (`Lives.kt`), whole: what its first request is judged on. It
+ * has the question [subjects] as an owner has them now, by their ids (O7), and keeps them once it begins.
+ */
 @JsExport
-fun wholeLive(plan: String): String = text(asJs(planned(read(plan)).asTree()))
+fun wholeLive(plan: String, subjects: Array<String>): String =
+    text(asJs(planned(read(plan)).offering(subjects.map(::SubjectId).toSet()).asTree()))
 
 /** The schedule's own record of [live], which its card is drawn from (`Lives.kt`). */
 @JsExport

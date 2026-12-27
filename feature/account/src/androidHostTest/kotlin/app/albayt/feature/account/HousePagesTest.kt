@@ -70,7 +70,7 @@ class HousePagesTest {
         state = read.copy(house = HouseWay.Owner)
         compose.waitForIdle()
         val row = compose.onNode(hasText("إدارة البيت") and button)
-        row.assert(hasText("الأدوار ، سجل التغييرات")).assertHeightIsAtLeast(TARGET)
+        row.assert(hasText("الأدوار ، ما هو مفتوح ، الإذاعة")).assertHeightIsAtLeast(TARGET)
         val top = row.fetchSemanticsNode().boundsInRoot
         val next = compose.onNode(hasText("المظهر") and button).fetchSemanticsNode().boundsInRoot
         assertEquals(true, top.bottom <= next.top, "it stands on top: $top, $next")
@@ -389,7 +389,7 @@ class HousePagesTest {
         compose.setContent { AppTheme { RecordScreen(RecordUiState(), {}) } }
         compose.waitForIdle()
         assertEquals(1, saying("لا تغيير بعد"))
-        assertEquals(1, saying("كل دور يُعطى أو يُزال يُكتب هنا: لمن ، ومن قِبل من ، ومتى."))
+        assertEquals(1, saying("كل دور يُعطى أو يُزال ، وكل قسم يُفتح أو يُغلق ، يُكتب هنا: لمن ، ومن قِبل من ، ومتى."))
     }
 
     private companion object {

@@ -3,9 +3,13 @@ package app.albayt.feature.account
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.live.HouseRefusal
+import app.albayt.core.live.PartAccess
 import app.albayt.core.live.Role
 import app.albayt.core.navigation.HouseAccountsKey
+import app.albayt.core.navigation.HouseAirKey
+import app.albayt.core.navigation.HousePartsKey
 import app.albayt.core.navigation.HouseRecordKey
+import app.albayt.core.navigation.HouseSubjectsKey
 import app.albayt.core.realtime.House
 import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.RecitingRequests
@@ -54,6 +58,9 @@ class HouseViewModelTest {
             page.onIntent(HouseIntent.Shown)
             page.onIntent(HouseIntent.OpenAccounts)
             page.onIntent(HouseIntent.OpenRecord)
+            page.onIntent(HouseIntent.OpenParts)
+            page.onIntent(HouseIntent.OpenSubjects)
+            page.onIntent(HouseIntent.OpenAir)
             page.onIntent(HouseIntent.Back)
             assertEquals(HouseEffect.Back, awaitItem(), "a closed page opens nothing")
         }
@@ -96,9 +103,51 @@ class HouseViewModelTest {
             assertEquals(HouseEffect.Open(HouseAccountsKey), awaitItem())
             page.onIntent(HouseIntent.OpenRecord)
             assertEquals(HouseEffect.Open(HouseRecordKey), awaitItem())
+            page.onIntent(HouseIntent.OpenParts)
+            assertEquals(HouseEffect.Open(HousePartsKey), awaitItem())
+            page.onIntent(HouseIntent.OpenSubjects)
+            assertEquals(HouseEffect.Open(HouseSubjectsKey), awaitItem())
+            page.onIntent(HouseIntent.OpenAir)
+            assertEquals(HouseEffect.Open(HouseAirKey), awaitItem())
             page.onIntent(HouseIntent.Back)
             assertEquals(HouseEffect.Back, awaitItem())
         }
+    }
+
+    // ---- What the owner sets
+
+    @Test
+    fun the_rows_of_what_the_owner_sets_say_what_it_is_and_follow_another_owners_change() = runAppTest {
+        val page = page(house.phoneOf(Cast.owner))
+        val top = house.phoneOf(Cast.topOwner)
+        settle()
+        fun rows() = page.state.value.let { Triple(it.parts, it.subjects, it.announced) }
+        assertEquals(Triple(listOf(PartShown(AppPart.Study, OpenFor.Everyone, 0)), 2, false), rows())
+        assertNull(page.state.value.lastChange)
+        house.pass(3.minutes)
+        top.house.setPart(AppPart.Study.id, PartAccess.Closed)
+        top.house.setAnnouncement("سطر", shown = true)
+        settle()
+        assertEquals(Triple(listOf(PartShown(AppPart.Study, OpenFor.Nobody, 0)), 2, true), rows())
+        assertEquals(LocalTime(18, 3), page.state.value.lastChange?.time, "a part closed is a line of the record too")
+    }
+
+    @Test
+    fun a_row_with_nothing_known_says_so_only_once_it_could_not_be_asked() = runAppTest {
+        val phone = house.phoneOf(Cast.owner)
+        house.failWith(Cause.Offline)
+        val page = page(phone.session, NotHeard(phone.house))
+        assertEquals(false, page.state.value.unasked)
+        settle()
+        assertEquals(true, page.state.value.unasked)
+        val rows = page.state.value.let { Triple(it.parts, it.subjects, it.announced) }
+        assertEquals(Triple(emptyList(), null, null), rows)
+        house.failWith(null)
+        page.onIntent(HouseIntent.Shown)
+        page.onIntent(HouseIntent.Shown)
+        settle()
+        assertEquals(false, page.state.value.unasked)
+        assertEquals(2, page.state.value.subjects)
     }
 
     // ---- How many accounts there are

@@ -24,6 +24,8 @@ import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.domain.Radio
+import app.albayt.core.live.PartAccess
+import app.albayt.core.live.PartId
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.NotePlace
@@ -37,11 +39,15 @@ import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.HouseAccountsKey
+import app.albayt.core.navigation.HouseAirKey
+import app.albayt.core.navigation.HouseChosenKey
 import app.albayt.core.navigation.HouseKey
+import app.albayt.core.navigation.HousePartsKey
 import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
+import app.albayt.core.navigation.HouseSubjectsKey
 import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.LivePlanKey
 import app.albayt.core.navigation.LiveScheduleKey
@@ -568,6 +574,7 @@ class DockJourneyTest {
         RecitingRequestKey -> signedIn("اطلب أن تتلو في البيت", "اطلب أن تتلو")
         HouseKey, HouseAccountsKey, is HousePersonKey, HouseRecordKey -> ownersPlace(key)
         HouseRequestsKey, is HouseRequestKey -> ownersPlace(key)
+        HousePartsKey, is HouseChosenKey, HouseSubjectsKey, HouseAirKey -> ownersPlace(key)
         SettingsKey -> account("الخصوصية", Step(ACCOUNT), Step(SETTINGS))
         // The pages of الإعدادات, each known by a choice that only its own page offers.
         SettingsAppearanceKey -> account("فاتح", Step(ACCOUNT), Step(SETTINGS), Step("المظهر"))
@@ -616,14 +623,19 @@ class DockJourneyTest {
         Place(Walk.WayIn, listOf(Step(DHIKR), Step("الكل")), landmark = "مواعيد البث", dock = false, radio = true)
 
     /**
-     * «إدارة البيت» and its pages (O2 to O5): pages of الإعدادات, for an owner alone, with no dock for either sound.
+     * «إدارة البيت» and its pages (O2 to O8): pages of الإعدادات, for an owner alone, with no dock for either sound.
      * The person whose page is opened is the first of the list, by the full name only an owner is shown.
      */
     private fun ownersPlace(key: AppNavKey): Place = when (key) {
         HouseKey -> owner(HOUSE_ACCOUNTS)
         HouseAccountsKey -> owner("ملّاك", HOUSE_ACCOUNTS)
         is HousePersonKey -> owner("الدور", HOUSE_ACCOUNTS, "عبد الله الأمين")
-        HouseRecordKey -> owner("كل دور يُعطى أو يُزال يُكتب هنا: لمن ، ومن قِبل من ، ومتى.", "سجل التغييرات")
+        // Its newest line is the one that opened «دراسة» for people, so that they have a page to open.
+        HouseRecordKey -> owner("صار قسم «دراسة» لأشخاص", "سجل التغييرات")
+        HousePartsKey -> owner("لا أحد بعد ، اخترهم", PARTS)
+        is HouseChosenKey -> owner("اختر من الحسابات", PARTS, "لا أحد بعد ، اخترهم")
+        HouseSubjectsKey -> owner("يختار السائل واحدًا منها حين يسأل عن آية.", "مواضيع الأسئلة")
+        HouseAirKey -> owner("أظهر السطر", "سطر الإعلان")
         HouseRequestsKey -> owner("تنتظر ردًّا", REQUESTS)
         is HouseRequestKey -> owner("اعتذر", REQUESTS, ASKED)
         else -> error("$key is no page of the owner's")
@@ -642,6 +654,9 @@ class DockJourneyTest {
             asker.requests.begin()
             asker.requests.write(RequestForm(wouldRecite = ASKED))
             asker.requests.send()
+            // And a part of the app is for people, so that the list of them has a page to open.
+            phone.house.setPart(STUDY, PartAccess.Closed)
+            phone.house.setPart(STUDY, PartAccess.Chosen(emptySet()))
         }
         compose.waitForIdle()
     }
@@ -865,6 +880,8 @@ class DockJourneyTest {
         const val SETTINGS = "الإعدادات"
         const val HOUSE = "إدارة البيت"
         const val HOUSE_ACCOUNTS = "الحسابات والأدوار"
+        const val PARTS = "ما هو مفتوح"
+        val STUDY = PartId("study")
         const val REQUESTS = "طلبات التلاوة"
 
         /** What the member who asks to recite wrote first: the words their row is known by. */
@@ -953,6 +970,8 @@ class DockJourneyTest {
                             type == NoteKey::class.java -> NoteKey(surah = 1, fromAyah = 2, toAyah = 2)
                             // A person's page cannot be without its person: the walk reaches it through a row.
                             type == HousePersonKey::class.java -> HousePersonKey(number = "")
+                            // Nor the people of a part without the part.
+                            type == HouseChosenKey::class.java -> HouseChosenKey(part = "study")
                             // Nor can a request without whose it is: the walk reaches it through its row.
                             type == HouseRequestKey::class.java -> HouseRequestKey(person = "")
                             // Nor can a live's page without its live: the walk reaches it through the live's card.

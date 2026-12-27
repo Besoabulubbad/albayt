@@ -25,6 +25,7 @@ import app.albayt.core.realtime.Face
 import app.albayt.core.realtime.HouseState
 import app.albayt.core.realtime.LiveCard
 import app.albayt.core.realtime.OwnAccountState
+import app.albayt.core.realtime.PartLine
 import app.albayt.core.realtime.PartRow
 import app.albayt.core.realtime.PassState
 import app.albayt.core.realtime.PersonRow
@@ -45,6 +46,7 @@ internal fun Ledger.ownAccount(person: Person?): OwnAccountState = OwnAccountSta
 
 internal fun Ledger.houseState(account: Account?): HouseState {
     val role = account?.role ?: Role.Visitor
+    fun reads(ask: HouseAsk): Boolean = houseRefusal(role, ask) == null
     return HouseState(
         open = parts.filterValues { it.opensFor(account?.id) }.keys,
         finds = role.findsAPerson,
@@ -54,7 +56,17 @@ internal fun Ledger.houseState(account: Account?): HouseState {
         } else {
             null
         },
-        parts = if (houseRefusal(role, HouseAsk.ReadParts) == null) parts.map { PartRow(it.key, it.value) } else null,
+        parts = if (reads(HouseAsk.ReadParts)) parts.map { PartRow(it.key, it.value) } else null,
+        // A part's lines are read with the record they belong to.
+        opened = if (reads(HouseAsk.ReadRecord)) {
+            opened.reversed().map { PartLine(it, face(it.by), it.of?.let(::face)) }
+        } else {
+            null
+        },
+        subjects = asked.takeIf { reads(HouseAsk.ReadSubjects) },
+        announcement = announcement.takeIf { reads(HouseAsk.ReadAnnouncement) },
+        // "When on, everyone sees it": whoever the phone is told of the house for.
+        line = announcement.line,
     )
 }
 
@@ -136,7 +148,7 @@ internal fun Ledger.seen(live: LiveState, viewer: Asker): SeenLive {
     return SeenLive(
         view = view,
         faces = view.named.mapNotNull { id -> face(id)?.let { id to it } }.toMap(),
-        subjects = subjects.filter { it.id in view.subjects },
+        subjects = subjectsOf[live.id].orEmpty().filter { it.id in view.subjects },
     )
 }
 

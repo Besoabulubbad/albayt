@@ -114,6 +114,14 @@ internal interface KeptSession {
     var record: String?
 
     /**
+     * What the service last said of the house for whoever is signed in, in its own words, or null: what is open
+     * for them, the announcement line and, for an owner, the parts, the question subjects and the line as it is
+     * kept. It is kept so that "offline, the app keeps the last answer it had" (ADR 0040), and it says whose it is,
+     * so that nobody is shown what was another person's. It goes with the account: [keep] with null forgets it too.
+     */
+    var house: String?
+
+    /**
      * What [person] is writing to ask to become a reciter (ADR 0054), or null when this phone keeps nothing of
      * theirs. It is kept here until it is sent: a request still being written is its person's alone. It is kept by
      * whose it is, so that nobody who signs in on the same phone afterwards is given another person's words.
