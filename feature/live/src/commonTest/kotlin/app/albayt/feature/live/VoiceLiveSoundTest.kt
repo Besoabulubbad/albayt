@@ -399,7 +399,10 @@ private class Door : VoiceDoor {
         asked += room
         waits?.await()
         check(!throws) { "a fault on purpose" }
-        return answers ?: Answer.Done(VoicePass(room, "pass-${asked.size}-${given.size}", Moment(0)).also { given += it })
+        answers?.let { return it }
+        val pass = VoicePass(room, "pass-${asked.size}-${given.size}", Moment(0))
+        given += pass
+        return Answer.Done(pass)
     }
 
     override fun handBack() {

@@ -15,6 +15,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(project(":core:quran")) // the view model's verses are read through a small Quran
+            implementation(project(":core:audio")) // the live's turn among the app's sounds
             implementation(libs.androidx.lifecycle.viewmodel) // a page is closed as the app closes one
         }
         // The page is read and pressed as a screen reader and a finger do, through Compose's test rule.
