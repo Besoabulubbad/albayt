@@ -161,6 +161,50 @@ private fun LiveState.running() = Running(
     removed = removed,
 )
 
+/** Everyone this cut names: the people whose faces the phone is sent with it, and nobody besides. */
+val LiveView.named: Set<PersonId>
+    get() = buildSet {
+        add(reciter)
+        stage.forEach { add(it.person) }
+        messages.forEach { add(it.by) }
+        running?.let { running ->
+            running.hands.forEach { add(it.person) }
+            running.reportedMessages.forEach { add(it.by) }
+            addAll(running.reportedPeople.keys)
+            addAll(running.stoppedWriting)
+            addAll(running.removed)
+        }
+    }
+
+/**
+ * The same cut once the live is over, for a phone that learns only that it ended, how and when: what [seenBy] gives
+ * of an ended live to whoever held this cut. So a service that keeps nothing of a live that is over but its end can
+ * still have every phone in it say so (docs/specs/realtime.md, "A live, on Firebase").
+ */
+fun LiveView.ended(reason: EndReason, at: Moment, revision: Long): LiveView = copy(
+    phase = Phase.Ended,
+    revision = revision,
+    asOf = later(asOf, at),
+    endedAt = at,
+    endReason = reason,
+    listeners = 0,
+    stage = emptyList(),
+    chatOpen = false,
+    messages = emptyList(),
+    place = null,
+    me = me.copy(
+        way = null,
+        returning = false,
+        moderates = false,
+        seat = null,
+        seatIsHere = false,
+        handUp = false,
+        stoppedWriting = false,
+        chosen = null,
+    ),
+    running = null,
+)
+
 /**
  * Whether [person] is among those [audience] names, in this live as it stands. The people who asked to be reminded
  * and the service itself are told outside a live, by the service, so nobody in it hears those.

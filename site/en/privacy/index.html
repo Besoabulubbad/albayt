@@ -17,7 +17,7 @@
 
 <main class="column">
   <h1>Privacy</h1>
-  <p class="meta">Last changed: 26 December 2026</p>
+  <p class="meta">Last changed: 27 December 2026</p>
 
   <div class="lead">
     <ul>
@@ -174,17 +174,17 @@
       <li>When you delete your account they are deleted at once, and five things remain: your account number, taken with nobody; the lines of the record of roles, with a mark in your name's place; Google's backups, for up to 180 days; the database as it was an hour before, for whoever administers the project alone; and the address your sign-in came from, in Google's log for a few weeks.</li>
     </ul>
     <p>The detail is on the page <a href="../delete-account/#remains">Deleting an account</a>.</p>
-    <p>The app's page shows a row only for what is kept today. The row "Your reminders of lives" is there while you have a reminder of a live, and the row "The lives you set" is there for a reciter and an owner while they have a live that has not begun. Your questions and the people you blocked are not built yet, so they have no row and nothing of them is kept.</p>
+    <p>The app's page shows a row only for what is kept today. The row "Your reminders of lives" is there while you have a reminder of a live, and the row "The lives you set" is there for a reciter and an owner while they have a live that has not begun. Your questions and the people you blocked have no page in the app yet, so they have no row and nothing of them is kept today.</p>
 
     <h3 id="schedule">The lives' schedule and its reminders</h3>
-    <p>A reciter and an owner set the time of a live in "<span lang="ar" dir="rtl">ذِكر</span>", and a person who is signed in sees it and asks to be reminded of it. The live itself, its beginning and its sound, is not built yet: no live is begun from the app today.</p>
+    <p>A reciter and an owner set the time of a live in "<span lang="ar" dir="rtl">ذِكر</span>", and a person who is signed in sees it and asks to be reminded of it. What is kept of a live while it runs is in <a href="#live">its own part</a>. The page a reciter begins a live from is not built yet: no live is begun from the app today.</p>
     <ul>
       <li><strong>Who sees the schedule:</strong> a person who is signed in. Our service answers the schedule to a signed-in person alone, and it is kept where no phone, and nobody without an account, can read it. A phone nobody is signed in on asks the accounts' service nothing, so it has no schedule.</li>
       <li><strong>What is kept for a live that was set:</strong> its title; what is recited in it, a hizb, a juz or a surah; its day and hour; whether it repeats and on which days; who set it; and the name of their time zone as their phone names it, so that a live that repeats keeps its hour where they are when clocks change.</li>
       <li><strong>What a signed-in person sees:</strong> the title, what is recited, the time on their own phone's clock, and the name and picture of who set it as they chose them. The time zone is shown to nobody.</li>
       <li><strong>"<span lang="ar" dir="rtl">ذكّرني</span>" (remind me):</strong> kept with the live: that your account asked to be reminded, and when. Then your phones whose address is kept are sent a notice ten minutes before the time, and another when the live begins. A person who is not signed in has no reminder: a notice is sent to a phone, and a phone's address is kept only with an account.</li>
       <li><strong>What a live's notice carries:</strong> its kind and the live's id. No title, no name and no verse. Your phone asks for the schedule, and the app then writes the words: the live's title and its reciter's name. No notice names a verse being recited.</li>
-      <li><strong>When it is deleted:</strong> your reminder, when you take it back. The live and every reminder of it, when it is cancelled, or an hour after its time if it was not begun. A live that repeats is then set for its next time, with nobody's reminder.</li>
+      <li><strong>When it is deleted:</strong> your reminder, when you take it back. The live and every reminder of it, when it is cancelled, when it ends, or an hour after its time if it was not begun. A live that repeats is then set for its next time, with nobody's reminder.</li>
       <li><strong>Who changes and cancels it:</strong> whoever set it, and an owner.</li>
     </ul>
 
@@ -253,15 +253,25 @@
 
   <section id="live">
     <h2>The live room</h2>
+    <p>The lives' schedule and its reminders are under <a href="#schedule">the account</a>. This part is what a live adds while it runs, for a person who is signed in and is in it. A phone nobody is signed in on is in no live.</p>
+    <ul>
+      <li>During the recitation only the reciter is heard.</li>
+      <li>Nothing is recorded: nothing of a live's sound is kept anywhere.</li>
+      <li>Chat text is deleted when a live ends.</li>
+      <li>Listeners never see a guessed verse.</li>
+    </ul>
+    <h3 id="live-kept">What is kept while a live runs</h3>
+    <ul>
+      <li><strong>That you are in it:</strong> that your account is in the live and since when, from which phone, by a word the phone draws each time the app starts and which is not its address, and when that phone was last heard from. So the service knows that a phone dropped, and counts the listeners.</li>
+      <li><strong>What you do in it:</strong> your raised hand, your place on the stage, and whether your microphone is open there; what you write in the chat; the ayah you ask about and the subject; what you report; and that a moderator stopped you from writing or removed you, if one did.</li>
+      <li><strong>Who sees it:</strong> people in the live see how many listen, who is on the stage, and the chat, with the names and pictures their writers chose. The reciter and the moderators also see who raised a hand, how many asked about an ayah, and what was reported and by how many. Who asked and who reported is shown to nobody.</li>
+      <li><strong>When it is deleted:</strong> all of it, as the live ends. For ten minutes what is kept is that the live ended, how and when, with no title, no person and no word. A reciter may keep the chat for two hours after his live: its words are then deleted at the end of the two hours, or when the chat is closed before that.</li>
+      <li><strong>The people you block in a live</strong> are kept with your account until you take them off, or until your account or theirs is deleted. Nobody is told that you blocked them.</li>
+      <li><strong>If you delete your account while you are in a live,</strong> what you wrote and did in it is deleted at once. If you are its reciter, it ends.</li>
+    </ul>
+    <p>The sound passes through a voice server that runs on the owner's own computer. It is given a name for you made for that live alone, and neither your name nor your account's id.</p>
     <div class="later">
-      <p>The lives' schedule and its reminders are built, and are under <a href="#schedule">the account</a>. The live room itself, with its sound and its chat, is not built yet. When it is built:</p>
-      <ul>
-        <li>During the recitation only the reciter is heard.</li>
-        <li>Nothing is recorded.</li>
-        <li>Chat text is deleted when a live ends.</li>
-        <li>Listeners never see a guessed verse.</li>
-      </ul>
-      <p>This page will be changed then, to say what the live adds to what is kept.</p>
+      <p>The page a reciter begins a live from is not built yet, so no live runs today and none of this is kept. The chat, the hand, the questions and blocking a person have no page yet either.</p>
     </div>
   </section>
 
@@ -272,7 +282,7 @@
       <li><strong>Google, through Firebase:</strong> for the counts and the crash reports, which the switch stops; for the word of an update; for our small services; and for the sign-in and the account of a person who signs in.</li>
       <li><strong>The word of an update:</strong> the app's page says "A random number for this install", "With the notification service, so that your phone learns of a new version as soon as it is published. No name and no phone number." This does not follow the switch. The number stays with the notification service while the app is installed. The app does not read it and no account is tied to it, except for a person who signed in and allowed notices of their account's news: the app then reads it, and it is kept with their account as their phone's address, and the app's page says, in place of "No name and no phone number": "It is the same as your phone's address kept with your account." The detail is under <a href="#phone-address">Your phone's address for notices</a>. Google says that the notification service runs on its global network.</li>
       <li><strong>The sign-in, for a person who begins one:</strong> when you press <span lang="ar" dir="rtl">«تابع بحساب Google»</span> ("Continue with Google"), Google's services on your phone show their sheet for you to choose the account, and Google is given our project's sign-in id, a random word made for that request, and the app's package name and signature. Firebase's sign-in service is then handed Google's signed word about you, which holds your id at Google, your email, your full name and the address of your photo. With every sign-in and every renewal of it, the service is also given your connection's address, the version of its library and your phone's system, and the app's id in Firebase.</li>
-      <li><strong>The accounts' service, which runs at Google in Belgium:</strong> the app asks it for a person who signed in: at the sign-in, each time the app is opened and each time it is returned to, and with everything you ask for in your account. A request carries the sign-in's pass and what is asked, and nothing else. Among what is asked: keeping your phone's address for notices, and removing it.</li>
+      <li><strong>The accounts' service, which runs at Google in Belgium:</strong> the app asks it for a person who signed in: at the sign-in, each time the app is opened and each time it is returned to, and with everything you ask for in your account. A request carries the sign-in's pass and what is asked, and nothing else. Among what is asked: keeping your phone's address for notices, and removing it. While you are in a live your phone also asks it what is new there, and says with it that it is still there: each few seconds for the reciter, and from each ten seconds to each half a minute for a listener.</li>
       <li><strong>The notification service at Google:</strong> our service sends through it the notice of your account's news to your phone's address: the kind of what happened, and the role when one was given, and nothing else.</li>
       <li><strong>Quran Foundation:</strong> the fonts of the Mushaf's pages and of the surah names come from it, downloaded when the app is first opened; and the recitation and the radio are heard or downloaded from its servers, surah by surah. So it sees the connection's address and which file was asked for, and from that which surah.</li>
       <li><strong>Our "recitation" service, which runs at Google in the United States:</strong> when you ask for a surah that is not on your phone, the app asks it for the address of that surah's file and its timings, by the surah's number. The service writes nothing of the request anywhere, and nothing in its log. In its memory alone it counts how many requests came from the connection's address in a minute, to turn back a flood, and that goes when it stops. Google's log of requests to it keeps the connection's address and the time for 30 days.</li>
@@ -291,6 +301,7 @@
       <li><strong>Your phone's address for notices, with your account:</strong> until you turn "<span lang="ar" dir="rtl">أخبار حسابك</span>" off, stop the notifications, sign out on that phone, or the account is deleted, or two months pass in which the phone did not give it.</li>
       <li><strong>The account:</strong> until you delete it. No length of time deletes it by itself.</li>
       <li><strong>The request to recite and its conversation:</strong> while it is open, and thirty days after its answer. If you take it back it is deleted at once.</li>
+      <li><strong>What is said and done in a live:</strong> until the live ends, or two hours after it for a chat its reciter kept.</li>
       <li><strong>The record of role changes:</strong> it has no end date today.</li>
       <li><strong>Google's logs:</strong> the address of a sign-in for a few weeks; the address of requests to the recitation service for 30 days. The address of requests to the accounts' service, and of the request to delete the counts, is not kept.</li>
       <li><strong>After an account is deleted:</strong> Google removes the sign-in's data from its systems and its backups within 180 days.</li>

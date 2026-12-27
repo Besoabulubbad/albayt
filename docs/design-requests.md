@@ -129,6 +129,16 @@ The final package left three choices to the owner. The owner handed them to engi
   - **The screen stays lit** while he is on air and the page is in front.
   - **The words for a voice server that is not there:** «تعذّر بدء البث ، صوت البث متوقف الآن. جرّب بعد قليل.»
 
+- **A live on Firebase: what the documents did not say** (no frame; engineering, 27 December 2026, to ADR 0054 and ADR 0059; `docs/specs/realtime.md`, "A live, on Firebase"). No screen is changed by it, and no live can be begun from the app until the reciter's page is built. Decided, not asked:
+    - **How often a phone says that it is there:** the reciter's each 3 seconds, a listener's in the voice room each 30, one in no room each 10; and what silence is a drop: 10 seconds for the reciter, which are the rules' own, and 40 for anyone else, counted from when the phone was last heard. So a listener whose phone died is counted for up to ten seconds longer than the rules' thirty, for a quarter of the calls.
+    - **A first miss is said to nobody.** The phone tries again at once, and only then says that it is returning.
+    - **A phone nobody is signed in on is in no live,** though the rules let a visitor listen, since such a phone asks the service nothing (ADR 0057). It is answered "needs an account". Whether it may is the owner's, with the map's point 57.
+    - **Signing out in a live leaves it,** for the same reason, where the seam had it go on as a visitor's listening.
+    - **When the voice server is gone the reciter counts as away** (ADR 0059 names the rule; how it is carried out is this). He returns only once it is there. A live with a moderator in it waits for him with no limit, as the rules have it for any reciter who is away: the moderator ends it.
+    - **What stays of a live that is over:** how it ended, when, and its last number, for ten minutes, with no title and no person. What was told in a live is kept for a minute.
+    - **A chat keeps its newest 400 messages** while the live runs, because a live is one record of the database and a record has a size. An older one goes as if it were deleted.
+    - **A live whose reciter deletes his account ends at once,** and nothing of any deleted account stays in a live.
+    - **A live has no subjects of a question yet:** they are the owner's to set (O7), so nothing can be asked about an ayah.
 - **The service's orders to the voice server, and the program on the Mac** (no frame; engineering, 27 December 2026, to ADR 0059, which leaves these to engineering; `docs/specs/realtime.md`, "The service's orders to the voice server"). No screen is changed by them. Decided, not asked:
   - **The numbers:** an order is answered within 5 seconds or has failed, and is refused by the program when it is older than 4; the program says that it is there every 30 seconds and counts as gone after 75; its sign-in is good for half an hour; an order nobody reads is deleted within a minute or two.
   - **Nothing of an order is kept:** it is deleted as soon as its answer is read.

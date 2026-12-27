@@ -1,20 +1,17 @@
 /**
  * The lives' schedule (ADR 0054, amended; docs/specs/realtime.md, "The schedule, on Firebase"): a live is set,
- * changed and cancelled, begun and ended by its reciter, and read; «ذكّرني» is kept for a person and a live, and
- * "tell me of every live" with the account. All of it is asked through `house`.
+ * changed and cancelled, and read; «ذكّرني» is kept for a person and a live, and "tell me of every live" with the
+ * account. All of it is asked through `house`. A live that runs, from its beginning to its end, is `onair.ts`'s.
  *
- * - **Nothing is decided here.** Who may set a live, change it, cancel it, begin it and end it, what the passing of
- *   time does to it, what a plan may be and who may be reminded are the rules of `:core:live`, asked through
- *   `rules.ts`. This file keeps what they answer and sends what they say must be told.
- * - **A live is kept once,** in `plans/{id}`: the live as the rules need it, with its reciter's time zone, and under
- *   it who asked to be reminded (`reminded/{account}`). No rule of the database names `plans`, so no phone reads
- *   it: the app asks `schedule`, which answers whoever is signed in.
- * - **Nothing is written to `lives/`.** The database's rules let anyone read that collection, signed out too, and
- *   a card there (a live's title, its hour, its reciter's id, name and picture) would be read by anybody who holds
- *   the project's settings, while the app and the public pages say that the schedule is seen by a person who is
- *   signed in. Nothing reads such a card, so none is kept, and `emulator/lives.test.ts` holds the collection
- *   empty. The rule itself stays as it is, over an empty collection, until the rules are next deployed, when it
- *   closes (docs/specs/realtime.md, "The schedule, on Firebase").
+ * - **Nothing is decided here.** Who may set a live, change it and cancel it, what the passing of time does to it,
+ *   what a plan may be and who may be reminded are the rules of `:core:live`, asked through `rules.ts`. This file
+ *   keeps what they answer and sends what they say must be told.
+ * - **A live's line in the schedule is kept once,** in `plans/{id}`: what its card is drawn from, with its reciter's
+ *   time zone, and under it who asked to be reminded (`reminded/{account}`). No rule of the database names `plans`,
+ *   so no phone reads it: the app asks `schedule`, which answers whoever is signed in.
+ * - **Nothing is written to `lives/`,** the collection that anyone could once read, signed out too, until the
+ *   database's rules closed it with ADR 0059's: the schedule is for a person who is signed in. A test holds it empty
+ *   (`emulator/lives.test.ts`).
  * - **A live that is over is not kept:** its card, its state and its reminders go together, and one that repeats is
  *   set again for its next time, with a new id.
  * - **A change is one transaction for a live,** and what must be told leaves after it, so a word is sent at most
@@ -36,7 +33,7 @@ const MINUTE_MS = 60_000;
 const NAME = /^[A-Za-z0-9_-]{1,100}$/;
 const TO_COME = ["Scheduled", "AboutToBegin"];
 
-/** A live as the service keeps it: what the rules need of it (`firebase/rules`, `Lives.kt`), and where its reciter is. */
+/** A live as the schedule keeps it: what its card is drawn from (`firebase/rules`, `Lives.kt`), and where its reciter is. */
 export interface KeptLive extends rules.RuledLive {
   /** The reciter's time zone, by its name ("Asia/Amman"): a live that repeats keeps his own hour when clocks change. */
   zone: string;
@@ -157,7 +154,7 @@ function keep(tx: Transaction, db: Firestore, live: KeptLive): void {
 
 // What is told.
 
-interface Left {
+export interface Left {
   /** What the rules said must be told. */
   tell: rules.LiveTell[];
   /** Who had asked to be reminded of the live, as it stood before the change. */
@@ -166,7 +163,7 @@ interface Left {
   was: KeptLive;
 }
 
-async function remindedOf(db: Firestore, live: string): Promise<string[]> {
+export async function remindedOf(db: Firestore, live: string): Promise<string[]> {
   return (await state(db, live).collection("reminded").get()).docs.map((each) => each.id);
 }
 
@@ -188,7 +185,7 @@ export interface Told {
  * next time of a live that repeats, and letting go of the reminders of one that is over. Of two words for the
  * people who asked, the later alone is sent: a live begun before anyone looked at it is told of as begun.
  */
-async function after(house: House, left: Left, gone: boolean, at: number, told: Told): Promise<void> {
+export async function after(house: House, left: Left, gone: boolean, at: number, told: Told): Promise<void> {
   const { db } = house;
   const live = left.was.id;
   const to = (what: string): boolean => left.tell.some((each) => each.to === "Reminded" && each.what === what);
@@ -322,23 +319,6 @@ export function changeLive(house: House, by: string, asked: Record<string, unkno
 /** Its setter, or an owner, takes a live that has not begun off the schedule. */
 export function cancelLive(house: House, by: string, asked: Record<string, unknown>, at: number): Promise<Answer> {
   return change(house, by, asked.live, at, (live, asker) => rules.replanLive(live, asker, null, null, at));
-}
-
-/**
- * Its reciter begins a live from one phone, or ends it: its state alone. Nothing of a live's sound or of who else is
- * in it is built yet, and no screen of the app asks this until the sound is (docs/specs/screens/dhikr.md, "«بث
- * جديد»").
- */
-export function askOfALive(
-  house: House,
-  by: string,
-  asked: Record<string, unknown>,
-  ask: "Begin" | "End",
-  at: number,
-): Promise<Answer> {
-  if (typeof asked.phone !== "string" || !NAME.test(asked.phone)) throw new Failed("invalid-argument", "Phone");
-  const phone = asked.phone;
-  return change(house, by, asked.live, at, (live, asker) => rules.liveAsk(live, asker, phone, ask, at));
 }
 
 /** «ذكّرني» on one live, for whoever asks, or taking it back. Asked twice, it is kept once. */

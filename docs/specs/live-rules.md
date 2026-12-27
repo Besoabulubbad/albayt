@@ -286,6 +286,19 @@ ADR 0059: the service writes an order down and a program beside the voice server
 - **When an order is too old** to be carried out, and **whether the program counts as there** (`VoiceNumbers`).
 - **No live begins while the program is not there:** refused, "the voice is not there" (`VoiceNotThere`). It is asked after the rules' other reasons, which come first.
 
+## Who may speak in the live's room
+
+The voice server lets a person speak by a leave it holds, and it follows the live (`voiceFollows`; [ADR 0058](../adr/0058-the-voice-server-and-its-library.md)). The rule says, from the live as it was, the live as it is, and who holds leave, what has to be ordered:
+
+- **Given** to a person of the stage each time they open their microphone, in a break, and to nobody else. The reciter's comes with his pass.
+- **Taken** from everyone but the reciter when he presses play, one whose microphone is closed at that moment included, since the leave is what a changed app would use; from a person who left the stage or the live; and from the reciter who is away, who speaks again by a new pass.
+- **A removed person** is put out of the room.
+- It is said from who holds leave and not from the change alone, so what was not done is owed again.
+
+## An account deleted while a live runs
+
+(`forget`.) Nothing of its person stays in the live: they are out of it with their seat and hand, and their words in the chat, their questions, their reports and their nudge are gone, with what was reported or decided of them. A place they set stays. No notice names them. **A live whose reciter deleted his account ends** (**proposed**): he cannot return, and nobody else can become its reciter.
+
 ## Ruled
 
 What the owner has answered since the rules were first built. Each replaced a proposal, and the rules and their tests follow it.
@@ -333,6 +346,7 @@ This page's own:
 25. **No pass into the voice before a live begins,** its reciter's check before going live included: what S2 needs of the microphone is the phone's own.
 26. **A live's place in the schedule** ("A live's place in the schedule", above): a title of 1 to 60 characters; no hour that has passed; changed by its setter while he may recite, cancelled by its setter whatever he holds, and both by an owner; never once it has begun; and "called off" for those who were told it is near.
 27. **A reminder is a signed-in person's.** The seam had it as a phone's, a visitor's too; ADR 0054's amendment of 26 December 2026 keeps a phone's address only with an account, so a visitor is refused and offered the way in.
+28. **A live whose reciter deleted his account ends** ("An account deleted while a live runs", above).
 
 ## Left for the pieces that follow
 
