@@ -383,6 +383,30 @@ The live's page of the real app ([screens/live.md](../specs/screens/live.md), "T
 
 **Found:** the voice server takes no moment of revocation more than a minute ahead of its own clock ("revoke_token_ts must be within 60 seconds of current time").
 
+## The first real live, 27 December 2026
+
+The owner recited on his own phone (a Samsung S25, Android 17) and listened on a second (a Samsung A34, Android 16), both on the house's Wi-Fi, through the real service in Belgium and the voice server on this Mac. The build was the app itself, signed and shrunk as a release and given the Mac's address; it is not published. It ran from 13:00:55 to 13:12:31.
+
+| What | Result | Read from |
+|---|---|---|
+| The room made after «ابدأ البث» | 31 ms on the Mac, once the order came | The program's log |
+| The service's orders | 23, every one answered "Done", the slowest 31 ms | The same |
+| Both phones' way | UDP | The voice server's log |
+| The voice, and how late it is | "voice was amazing, not late fast" | His ears |
+| The end | "both ended ver fast": the two phones left the room in the same thousandth of a second | His eyes; the voice server's log |
+| The listener's page | 52,517 frames by the middle of the live, 10 late | The A34's own count |
+
+**His notes, and what the logs say of them:**
+
+- **"the first time the live started the quran pages where crumbled."** On the reciter's phone. Not explained yet.
+- **86 seconds live and unheard.** The live began at 13:00:55 and his phone joined the sound at 13:02:21. His phone's log shows why: Android 17 asks for leave to reach devices on the local network, the page offered that question only after the live had begun, and he did not notice it until 13:02:20. Four seconds after his answer he was heard. The question belongs in the check before the live.
+- **"when he try to scroll in verses it's so laggy, but after sometime they fix them selrfs."** Not slow drawing, by the count above: the wheel moves an ayah at a time and each step waits for its verses and their page's font.
+- **"stop microfon option even when live is playing", "allowin microhone in pause", "make it blend with sound", and the listener's screen going dim** are work asked for, not faults of the voice.
+
+**What it answers of what was open:** the sound's quality with the library's own cleaning, on the media path and with the phone's own microphone, is good to his ear. The first hour's thin voice came through another chain (the trial app, a Bluetooth headset, the emulator as the listener).
+
+**Still not measured:** the time from a press that takes a microphone away to silence, on the real service (ADR 0059 asks for it before the first rehearsal with others); a listener with the screen off for long; more than one listener; a call during a live; anything outside the house.
+
 ## What is on the Mac now
 
 **To start the voice for the real project,** once it is set up (below): `server/start.sh`. It starts the voice server for the phones on this Wi-Fi and the program that carries out the service's orders, says "The service knows that the voice server is there" when both are, holds the Mac awake, and stops both with Ctrl-C.

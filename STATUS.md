@@ -18,6 +18,8 @@
 
 **Not verified, and only phones can:** a reminder arriving on a real phone; «بث جديد» on the real service (it was driven on an emulator over the stand-in, and against the emulator suite); and what 0.17.0 lists below.
 
+**The first real live was held on 27 December,** between two of the owner's phones on his Wi-Fi, from «ابدأ البث» to its end, with a build made for his house: "voice was amazing, not late fast" ([what it showed](docs/research/voice-server.md#the-first-real-live-27-december-2026)). No published version has a live in it yet. What he asked for after it is being built: the Quran page never drawn before its font, a wheel that rolls with the finger, his microphone his to close and open, and a speaker who moves with the voice.
+
 **Not in the app, the same night:** the owner tried the voice server with his own phone and accepted its library for the app ([ADR 0058](docs/adr/0058-the-voice-server-and-its-library.md)); the first voice is for phones on his Wi-Fi ([ADR 0059](docs/adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md)). The voice module, the tracking rules and the listener's page are being built.
 
 Before it, **version 0.17.0** (26 December 2026). One thing, for a signed-in person on early versions:
