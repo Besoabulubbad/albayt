@@ -14,7 +14,8 @@ data class VoiceFollowing(val needs: List<VoiceNeed>, val holders: Set<PersonId>
  * [before] to this, when [holders] are the people who hold its leave to speak.
  *
  * - **Leave is given to a person of the stage who opens their microphone,** and to nobody else. The reciter's comes
- *   with his pass, so it is noted here and never ordered: when a live begins he is in no room yet.
+ *   with his pass, so it is noted here and never ordered: when a live begins he is in no room yet. He holds it for as
+ *   long as he is in his live, whether or not his microphone is open.
  * - **It is taken when they may not be heard any more:** from everyone but the reciter when he presses play, also
  *   from one whose microphone is closed at that moment, because the leave is what a changed app would use; from a
  *   person who left the stage or the live; and from the reciter once he is away.
@@ -28,13 +29,14 @@ fun LiveState.voiceFollows(before: LiveState, holders: Set<PersonId>): VoiceFoll
     val removedNow = removed - before.removed
     val taken = holders.filterNot { maySpeak(it) || it in removedNow }
     val opened = stage.filter { it.micOpen }.map { it.person }
+    val byHisPass = listOfNotNull(reciter.takeIf { isReciter(it) && phase != Phase.ReciterAway && seatOf(it) != null })
     // Asked for each time a microphone opens, also of one who is thought to hold it: it is so already at worst.
     val given = opened.filterNot { isReciter(it) || it in holders && before.seatOf(it)?.micOpen == true }
     return VoiceFollowing(
         needs = removedNow.map { VoiceNeed(VoiceOrderKind.Remove, it) } +
             taken.map { VoiceNeed(VoiceOrderKind.TakeLeave, it) } +
             given.map { VoiceNeed(VoiceOrderKind.GiveLeave, it) },
-        holders = holders - removedNow - taken.toSet() + opened,
+        holders = holders - removedNow - taken.toSet() + opened + byHisPass,
     )
 }
 

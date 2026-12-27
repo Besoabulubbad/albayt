@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
@@ -101,7 +102,10 @@ class LiveReciterJourneyTest {
     private val listener = house.phone("a-listener")
 
     // The service gives a live's reciter leave to speak with his pass, so his phone has it from the start.
-    private val voice = FakeVoice().apply { joinsWithLeave = true }
+    private val voice = FakeVoice().apply {
+        joinsWithLeave = true
+        onThisNetwork = true
+    }
     private val sent = RecordingSink()
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
 
@@ -126,6 +130,7 @@ class LiveReciterJourneyTest {
         setsALiveForNow()
         allowsTheMicrophoneAndBegins()
         saysWhereHeIsAndChoosesAnAyah()
+        closesHisMicrophoneAndOpensIt()
         pausesAndGoesOn()
         losesHisMicrophoneAndOpensIt()
         endsIt()
@@ -153,8 +158,13 @@ class LiveReciterJourneyTest {
         assertEquals(Phase.AboutToBegin, card(live)?.phase)
         assertEquals(VoiceState.Left, voice.state.value)
         Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        // The voice server is on the house's Wi-Fi: this phone needs no leave for it, and the check says so.
+        see("مسموح بالوصول إلى الجهاز الذي يحمل صوتك.")
         tap("اسمح")
         see("مسموح به ، ويُفتح حين تبدأ.")
+        // What he announced begins here, and so does the live.
+        see("تبدأ من")
+        see("الفاتحة ١")
         assertFalse(lit)
 
         // S3: on air, heard, and the screen stays lit.
@@ -166,16 +176,17 @@ class LiveReciterJourneyTest {
         runBlocking { listener.lives.ask(live, PresenceAsk.Enter()) }
         assertEquals(Phase.Reciting, seen().phase)
         see("واحد يستمع")
+        assertEquals(Ayah(1, 1), seen().place, "who enters is shown where he begins")
     }
 
     private fun saysWhereHeIsAndChoosesAnAyah() {
-        // S3b: a press on an ayah of the printed page, and «أنا هنا».
-        see("اضغط آية ثم «أنا هنا» ليرى المستمعون موضعك.")
+        // One press on an ayah of the printed page is where he is; a finger held on one has its two acts (S3b).
+        see("موضعك عند المستمعين: الفاتحة ١")
         pressAyah(2)
-        tap("أنا هنا")
         see("موضعك عند المستمعين: الفاتحة ٢")
         assertEquals(Ayah(1, 2), seen().place, "the listener is shown where he is")
-        pressAyah(5)
+        pressAyah(5, held = true)
+        see("أنا هنا")
         tap("اعرضها")
         see("الفاتحة ٥ تُعرض للمستمعين في الاستراحة القادمة.")
         assertEquals(Ayah(1, 2), seen().place, "and nothing of that before the break")
@@ -189,6 +200,18 @@ class LiveReciterJourneyTest {
         assertEquals(true, inVoice()?.microphoneOpen)
     }
 
+    /** His own to close and to open, with nothing ended; and whoever listens is shown it. */
+    private fun closesHisMicrophoneAndOpensIt() {
+        tap("أغلق الميكروفون")
+        see("أغلقت ميكروفونك ، فلا يسمعك أحد حتى تفتحه.")
+        until { inVoice()?.microphoneOpen == false }
+        until { seen().stage.none { it.micOpen } }
+        assertEquals(Phase.Reciting, seen().phase)
+        tap(OPEN_MIC)
+        see(MIC_OPEN)
+        until { seen().stage.single().micOpen }
+    }
+
     private fun pausesAndGoesOn() {
         // S4: the break. His microphone is closed, and the listener is shown the ayah he chose, then another.
         tap(PAUSE)
@@ -200,6 +223,10 @@ class LiveReciterJourneyTest {
         pressAyah(6)
         see("الفاتحة ٦ معروضة للمستمعين. اضغط آية أخرى لتعرضها.")
         assertEquals(Ayah(1, 6), seen().place)
+        // He may speak there too, and does it by opening his microphone himself.
+        tap(OPEN_MIC)
+        see("ميكروفونك مفتوح ، ويسمعك المستمعون.")
+        until { seen().stage.single().micOpen }
 
         // The play: he recites on, and is heard again.
         tap("أكمل التلاوة")
@@ -211,9 +238,11 @@ class LiveReciterJourneyTest {
     /** A call takes the microphone: he is told at once, and opens it himself. */
     private fun losesHisMicrophoneAndOpensIt() {
         voice.muted()
-        see("أُغلق ميكروفونك ، فلا يسمعك أحد.")
-        tap("افتح الميكروفون")
+        see("لا يسمعك أحد")
+        see("أغلق شيء آخر ميكروفونك.")
+        tap(OPEN_MIC)
         see(MIC_OPEN)
+        gone("لا يسمعك أحد")
     }
 
     private fun endsIt() {
@@ -271,7 +300,7 @@ class LiveReciterJourneyTest {
         see("بثك مباشر الآن: تلاوة المساء")
         tap("عُد إلى بثك")
         see("مباشر ، استراحة")
-        see("ميكروفونك مغلق في الاستراحة")
+        see("ميكروفونك مغلق")
         tap("أكمل التلاوة")
         see(MIC_OPEN)
         assertEquals(Phase.Reciting, assertIs<LiveLink.In>(moderator.lives.state.value).seen.view.phase)
@@ -337,7 +366,8 @@ class LiveReciterJourneyTest {
     // ---- The steps
 
     private fun shows(label: String): Boolean =
-        compose.onAllNodes(hasText(label) or hasContentDescription(label)).fetchSemanticsNodes().isNotEmpty()
+        compose.onAllNodes(hasText(label) or hasContentDescription(label) or hasStateDescription(label))
+            .fetchSemanticsNodes().isNotEmpty()
 
     private fun see(label: String) = compose.waitUntil("«$label»", WAIT) { shows(label) }
 
@@ -361,11 +391,13 @@ class LiveReciterJourneyTest {
         compose.onAllNodes(hasText(label)).onLast().performScrollTo()
     }
 
-    /** A press on ayah [number] of الفاتحة, on the printed page, as a screen reader's activation does it. */
-    private fun pressAyah(number: Int) {
+    /** A press on ayah [number] of الفاتحة, or a finger [held] on it, as a screen reader's activation does it. */
+    private fun pressAyah(number: Int, held: Boolean = false) {
         val ayah = hasContentDescription("الفاتحة ، الآية ${'٠' + number}", substring = true)
         compose.waitUntil("ayah $number", WAIT) { compose.onAllNodes(ayah).fetchSemanticsNodes().isNotEmpty() }
-        compose.onAllNodes(ayah).onLast().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onAllNodes(ayah).onLast().performSemanticsAction(
+            if (held) SemanticsActions.OnLongClick else SemanticsActions.OnClick,
+        )
         compose.waitForIdle()
     }
 
@@ -386,6 +418,7 @@ class LiveReciterJourneyTest {
         const val BEGIN = "ابدأ البث"
         const val PAUSE = "أوقف للاستراحة"
         const val MIC_OPEN = "ميكروفونك مفتوح"
+        const val OPEN_MIC = "افتح الميكروفون"
         const val END = "أنهِ البث"
         const val END_TITLE = "أنهِ البث؟"
         const val WAIT = 30_000L

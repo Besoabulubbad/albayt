@@ -105,6 +105,12 @@ interface Voice {
     val state: StateFlow<VoiceState>
 
     /**
+     * Whether the voice server is on the phone's own network (the house's Wi-Fi, ADR 0059), so that the person's
+     * leave to reach its devices is needed. A page that will join later asks for it before, where nobody waits.
+     */
+    val onThisNetwork: Boolean get() = false
+
+    /**
      * How loud each voice in the room is now, by its name there, from 0 (nothing to hear) to 1 (as loud as a voice
      * comes), about every [LEVELS_EVERY]. A voice that is not in the map is not heard at all.
      *

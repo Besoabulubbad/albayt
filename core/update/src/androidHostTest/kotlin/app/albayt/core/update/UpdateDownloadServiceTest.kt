@@ -7,6 +7,7 @@ import android.content.pm.ServiceInfo
 import android.os.Looper
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.DispatcherProvider
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.InstallStart
@@ -411,6 +412,7 @@ class UpdateDownloadServiceTest {
     private object NoInstaller : Installer {
         override fun allowed() = true
         override fun openPermission() = Unit
+        override fun after() = AfterInstall.NoticeOpens
         override suspend fun install(release: AppRelease) = InstallEnd.Declined
     }
 

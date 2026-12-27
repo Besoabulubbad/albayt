@@ -22,7 +22,7 @@ One function: the tracking of a live, an event and the Quran's own counts give e
 
 A place, and what the wheel's head says of it (`ListenerSees`). The type has no field for a candidate or for anything the engine only heard.
 
-**The place** is an ayah, and the word in it when a lock gave one. A person sets an ayah and no word: by hand there is no word (**decided**, as the map's point 47 proposed). Until a lock is taken or a person sets one there is no place at all; what the wheel draws then is the screen's.
+**The place** is an ayah, and the word in it when a lock gave one. A person sets an ayah and no word: by hand there is no word (**decided**, as the map's point 47 proposed). Until a lock is taken or a person sets one there is no place at all (a reciter sets the first as he begins: the ayah his check named to him, [live-rules.md](live-rules.md), "The place, the questions and the nudge"); what the wheel draws then is the screen's.
 
 **The head** (7.11's `trackState`):
 

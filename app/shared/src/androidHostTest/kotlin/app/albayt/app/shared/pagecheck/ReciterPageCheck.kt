@@ -8,8 +8,9 @@ import app.albayt.core.live.Phase
 import app.albayt.core.model.AyahKey
 import app.albayt.feature.live.Heard
 import app.albayt.feature.live.LiveMushaf
-import app.albayt.feature.live.MicrophoneLeave
 import app.albayt.feature.live.PhoneAsks
+import app.albayt.feature.live.PhoneLeave
+import app.albayt.feature.live.PhoneLeaves
 import app.albayt.feature.live.RecitePage
 import app.albayt.feature.live.ReciteSaid
 import app.albayt.feature.live.ReciteScreen
@@ -100,7 +101,7 @@ internal abstract class ReciterPageCheck : PageCheck() {
             busy = moment.busy,
             said = moment.said,
         ),
-        microphone = moment.microphone,
+        leaves = PhoneLeaves(moment.microphone, PhoneLeave.NotAsked),
         phone = PhoneAsks({}, {}),
         onIntent = {},
         still = true,
@@ -109,11 +110,12 @@ internal abstract class ReciterPageCheck : PageCheck() {
     /** A moment of a live as its reciter's page is given it. */
     protected class Moment(
         val live: RecitedLive,
-        val microphone: MicrophoneLeave = MicrophoneLeave.Allowed,
+        val microphone: PhoneLeave = PhoneLeave.Allowed,
         val busy: Boolean = false,
         val said: ReciteSaid? = null,
     ) {
-        override fun toString() = "${live.phase}, ${live.heard}, returning ${live.returning}, $microphone, $busy, $said"
+        override fun toString() = "${live.phase}, ${live.heard}, unheard ${live.unheard}, " +
+            "returning ${live.returning}, $microphone, $busy, $said"
     }
 
     private companion object {
@@ -136,15 +138,18 @@ internal abstract class ReciterPageCheck : PageCheck() {
                 Heard.NeedsLocalNetwork, Heard.OtherPhone, Heard.Stopped,
             ) + Cause.entries.map { Heard.Failed(Problem.of(it)) }
             add(Moment(live(Heard.Joining)))
+            add(Moment(live(Heard.Yes).copy(heardNow = true)))
             add(RECITING)
-            unheard.forEach { add(Moment(live(it))) }
-            add(Moment(live(Heard.PhoneRefuses), MicrophoneLeave.Refused))
+            add(Moment(live(Heard.ClosedByHim)))
+            unheard.forEach { heard -> listOf(false, true).forEach { add(Moment(live(heard).copy(unheard = it))) } }
+            add(Moment(live(Heard.PhoneRefuses).copy(unheard = true), PhoneLeave.Refused))
             add(Moment(live(Heard.Yes).copy(place = PLACE, listeners = 1_420, onAirFor = 72.minutes)))
             add(Moment(live(Heard.Yes).copy(place = PLACE), busy = true))
             add(Moment(live(Heard.Yes).copy(place = PLACE), said = ReciteSaid.WillShow(PLACE)))
             add(Moment(live(Heard.Cut).copy(place = PLACE, returning = true)))
             add(Moment(live(Heard.InBreak, Phase.Break)))
             add(Moment(live(Heard.InBreak, Phase.Break).copy(shown = PLACE)))
+            add(Moment(live(Heard.Yes, Phase.Break).copy(shown = PLACE)))
             add(Moment(live(Heard.Failed(Problem.of(Cause.Lost)), Phase.Break).copy(shown = PLACE)))
             add(Moment(live(Heard.InBreak, Phase.ReciterAway).copy(shown = PLACE)))
             add(RECITING)

@@ -51,7 +51,7 @@ class LiveRulesTest {
 
     @Test
     fun `pressing play closes the chat and every microphone but the reciter's in the same step`() {
-        val live = Worlds.onBreak.go(speaker, StageAsk.OpenMic)
+        val live = Worlds.onBreak.go(speaker, StageAsk.OpenMic).go(reciter, StageAsk.OpenMic)
         assertEquals(3, live.stage.count { it.micOpen })
         val outcome = live.ask(reciter, StateAsk.Resume)
         val reciting = outcome.done()
@@ -289,9 +289,9 @@ class LiveRulesTest {
         val back = live.wait(11.seconds).ask(reciter, PresenceAsk.Enter())
         assertEquals(Phase.Break, back.done().phase)
         assertTrue(everyone(Notice.ReciterIsBack) in back.tell)
-        // "The live stays in استراحة until he presses play", and his microphone is open again.
+        // "The live stays in استراحة until he presses play", and his microphone is a break's.
         assertEquals(Phase.Break, back.done().wait(1.hours).phase)
-        assertTrue(back.done().seatOf(reciter.id)!!.micOpen)
+        assertFalse(back.done().seatOf(reciter.id)!!.micOpen, "a break's: closed until he opens it")
         assertEquals(Phase.Reciting, back.done().go(reciter, StateAsk.Resume).phase)
     }
 
@@ -420,8 +420,9 @@ class LiveRulesTest {
                 assertEquals(Refusal.NotTheReciterEver, live.ask(who, ask).refusal(), "$ask by ${who.role}")
             }
         }
-        // His microphone stays open and his seat is his, as any reciter's.
-        assertEquals(Refusal.NotForTheReciter, live.ask(owner, StageAsk.CloseMic).refusal())
+        // His microphone is his to open and to close, and his seat is his, as any reciter's.
+        val speaking = live.go(owner, StageAsk.OpenMic)
+        assertFalse(speaking.go(owner, StageAsk.CloseMic).seatOf(owner.id)!!.micOpen)
         assertEquals(Refusal.NotForTheReciter, live.ask(owner, StageAsk.ComeDown).refusal())
     }
 

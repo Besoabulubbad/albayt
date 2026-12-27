@@ -36,10 +36,19 @@ internal class PackageSigner(private val context: Context) : SameSigner {
             file.signatures.orEmpty().toSet()
         }
 
-    @Suppress("DEPRECATION")
-    private fun signatureFlags(): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        PackageManager.GET_SIGNING_CERTIFICATES
-    } else {
-        PackageManager.GET_SIGNATURES
+    companion object {
+        /**
+         * What Android is asked for, to read who signed an app file. Android 9 has the newer name and reads nothing
+         * under it from a file, unless the older one is asked for with it: with the newer alone every file came back
+         * with no signer, and was refused (found on an emulator with Android 9, 27 December 2026). The answer is
+         * taken from the newer name all the same.
+         */
+        @Suppress("DEPRECATION")
+        fun signatureFlags(android: Int = Build.VERSION.SDK_INT): Int = when {
+            android > Build.VERSION_CODES.P -> PackageManager.GET_SIGNING_CERTIFICATES
+            android == Build.VERSION_CODES.P ->
+                PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+            else -> PackageManager.GET_SIGNATURES
+        }
     }
 }

@@ -68,6 +68,8 @@ class LiveScript internal constructor(private val house: StandInHouse, val live:
             sara.asks(StageAsk.RaiseHand)
             nour.asks(StageAsk.RaiseHand)
             moderator.asks(StageAsk.Accept(sara.id))
+            // The reciter speaks with the room, as he may in a break: his microphone starts closed there.
+            reciter.asks(StageAsk.OpenMic)
             sara.asks(StageAsk.OpenMic)
         },
         CHAT to {

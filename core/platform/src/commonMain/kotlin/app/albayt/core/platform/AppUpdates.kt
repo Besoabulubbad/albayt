@@ -104,6 +104,21 @@ enum class InstallStart {
 }
 
 /**
+ * What becomes of the app once Android has put its update in its place, on this phone as it stands now. Android ends
+ * the app for it on every phone; what differs is what brings it back.
+ */
+enum class AfterInstall {
+    /** «يُغلق البيت ويفتح من جديد.»: it is open again without the person doing anything. */
+    OpensAgain,
+
+    /** «يُغلق البيت ، ثم يظهر إشعار يفتحه.»: it stays closed, and its own notice comes up over the screen. */
+    NoticeOpens,
+
+    /** «يُغلق البيت ويبقى مغلقًا ، ويُفتح من أيقونته.»: it stays closed, and may not notify. */
+    StaysClosed,
+}
+
+/**
  * The app's own update (ADR 0010, ADR 0041). Only the Android app that is handed out as a file updates itself
  * ([supported]); the store build and the iPhone app are updated by their stores, and get [NoAppUpdates].
  */
@@ -138,6 +153,13 @@ interface AppUpdates {
      */
     val installing: StateFlow<Boolean>
 
+    /**
+     * What becomes of the app once an install has replaced it, on this phone as it stands now: the person's leave to
+     * notify is part of it. The app's screens say it while the install goes on; and beside «ثبّت» where Android's own
+     * question, which comes up over the page, would hide it then.
+     */
+    val afterInstall: StateFlow<AfterInstall>
+
     /** «تابع» on the sheet before Android's question (U3): opens the system's screen for it. */
     fun openInstallPermission()
 
@@ -170,6 +192,7 @@ class NoAppUpdates(override val running: AppVersion) : AppUpdates {
     override fun download() = Unit
     override fun install(): InstallStart = InstallStart.NotReady
     override val installing: StateFlow<Boolean> = MutableStateFlow(false)
+    override val afterInstall: StateFlow<AfterInstall> = MutableStateFlow(AfterInstall.StaysClosed)
     override fun openInstallPermission() = Unit
     override val installAsked: StateFlow<Boolean> = MutableStateFlow(false)
     override fun installTaken() = Unit

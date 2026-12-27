@@ -52,6 +52,7 @@ class ReciterPiecesTest {
     private var act by mutableStateOf(ReciterAct.Pause)
     private var enabled by mutableStateOf(true)
     private var short by mutableStateOf(false)
+    private val open = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "ميكروفونك مفتوح")
     private var pressed = 0
 
     @Composable
@@ -67,7 +68,7 @@ class ReciterPiecesTest {
                     act = act,
                     label = LABEL,
                     onAct = { pressed++ },
-                    mic = BarFact("ميكروفونك مفتوح", "ميكروفونك مفتوح", AppIcon.MicOpen),
+                    microphone = OwnMicrophone(MicrophoneLook.Open, "أغلق الميكروفون", "ميكروفونك مفتوح", {}),
                     modifier = Modifier.testTag(FOOT),
                     caption = "الميكروفونات مغلقة أثناء التلاوة",
                     enabled = enabled,
@@ -87,7 +88,8 @@ class ReciterPiecesTest {
         assertEquals(64.dp, widthOfTheButton(), "S3's pause")
         // Its words are drawn beside it and said by the button alone.
         compose.onAllNodes(hasText(LABEL)).assertCountEquals(0)
-        compose.onNode(hasContentDescription("ميكروفونك مفتوح")).assertExists()
+        // His microphone is a second button, which says how it is as its state and what a press does as its name.
+        compose.onNode(hasContentDescription("أغلق الميكروفون") and button and open).assertExists()
         theButton().performClick()
         assertEquals(1, pressed)
         val reciting = heightOfTheFoot()
@@ -151,6 +153,32 @@ class ReciterPiecesTest {
         with = null
         compose.waitForIdle()
         compose.onAllNodes(button).assertCountEquals(0)
+    }
+
+    @Test
+    fun the_foot_of_nobody_hears_you_says_it_as_one_thing_and_has_both_its_acts() {
+        textScale = 1f
+        compose.setContent {
+            AppTheme {
+                Scaled {
+                    UnheardFoot(
+                        "لا يسمعك أحد",
+                        "الهاتف لا يسمح بالميكروفون.",
+                        act = LiveAct("اسمح", { pressed += 1 }),
+                        other = LiveAct(LABEL, { pressed += 10 }),
+                    )
+                }
+            }
+        }
+        val assertive = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive)
+        compose.onNode(assertive and hasText("لا يسمعك أحد") and hasText("الهاتف لا يسمح بالميكروفون.")).assertExists()
+        for (scale in listOf(1f, 1.3f, 2f)) {
+            textScale = scale
+            compose.waitForIdle()
+            pressed = 0
+            listOf("اسمح", LABEL).forEach { compose.onNode(hasText(it) and button).performClick() }
+            assertEquals(11, pressed, "at ${scale}x")
+        }
     }
 
     @Test

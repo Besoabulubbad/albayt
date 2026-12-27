@@ -55,7 +55,7 @@ class AndroidInstallerTest {
         val file = PhoneAppFile(HttpClient(MockEngine { respond(app) }), folder, { true }, dispatchers)
         file.fetch(release) {}
         assertTrue(file.check(release))
-        return AndroidInstaller(context, file, dispatchers)
+        return AndroidInstaller(context, file, dispatchers, WayBack(context, UpdateNotifications(context)))
     }
 
     private fun answer(status: Int, question: Intent? = null) {

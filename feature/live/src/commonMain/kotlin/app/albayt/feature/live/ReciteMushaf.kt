@@ -62,8 +62,9 @@ import org.jetbrains.compose.resources.stringResource
  *   smaller, draws its words apart or moves them. Its width is the reader's, so its letters are the reader's. What
  *   its room does not hold is scrolled to.
  * - The recited ayah stands on its tinted band; in a break the ayah the listeners are shown stands in an outline.
- * - A pressed ayah has its two acts beside it (S3b): «اعرضها» and «أنا هنا». The bar shows only once a turn is over
- *   and never under a sheet.
+ * - A press on an ayah is where he is, or in a break what the listeners are shown. A finger held on one while he
+ *   recites has its two acts beside it (S3b): «اعرضها» and «أنا هنا». The bar shows only once a turn is over and never
+ *   under a sheet.
  *
  * The page is the one every screen draws ([MushafPageLines]). What the reader adds around it (its bars that hide, the
  * ayah's other acts, the player) is not a live's.
@@ -160,6 +161,7 @@ private fun Page(
                 lights = PageLights(lit.recited, lit.shown, selected = { it == mushaf.pressed }),
                 touch = PageTouch(
                     onTap = { line, word -> onIntent(ReciteIntent.TapWord(number, line, word)) },
+                    onLongPress = { line, word -> onIntent(ReciteIntent.HoldWord(number, line, word)) },
                     onSelectionBounds = onBounds,
                 ),
                 format = format,

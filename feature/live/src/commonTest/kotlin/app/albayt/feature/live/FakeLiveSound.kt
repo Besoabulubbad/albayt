@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 class FakeLiveSound(first: SoundState = SoundState.Off) : LiveSound {
     override val state = MutableStateFlow(first)
+    override var onThisNetwork = false
 
     /** How loud the voices are, as the test says it. */
     override val levels = MutableStateFlow(SoundLevels())

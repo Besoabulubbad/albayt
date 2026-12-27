@@ -2,6 +2,7 @@ package app.albayt.core.update
 
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.net
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.CheckOutcome
@@ -403,6 +404,23 @@ class SelfUpdatesTest {
     }
 
     @Test
+    fun what_becomes_of_the_app_is_read_at_the_press_and_each_time_the_person_comes_back() = runAppTest {
+        val updates = ready(next)
+        AfterInstall.entries.forEach { after ->
+            installer.after = after
+            updates.install()
+            assertEquals(after, updates.afterInstall.value, "said with the press, before Android closes the app")
+            testScheduler.runCurrent()
+            installer.end(InstallEnd.Declined)
+            testScheduler.runCurrent()
+        }
+        // The person let the app notify, in the phone's own settings, and came back.
+        installer.after = AfterInstall.NoticeOpens
+        updates.readAfterInstall()
+        assertEquals(AfterInstall.NoticeOpens, updates.afterInstall.value)
+    }
+
+    @Test
     fun an_install_that_stops_is_no_longer_installing() = runAppTest {
         val updates = ready(next)
         updates.install()
@@ -729,6 +747,7 @@ class SelfUpdatesTest {
     /** Android's installer: each hand-over waits for its end, as the real one waits for the person's answer. */
     private class FakeInstaller : Installer {
         var allowed = true
+        var after = AfterInstall.OpensAgain
         var permissionOpened = 0
         var takenBack = 0
         val installed = mutableListOf<AppRelease>()
@@ -737,6 +756,7 @@ class SelfUpdatesTest {
         fun end(end: InstallEnd) = waiting.complete(end)
 
         override fun allowed() = allowed
+        override fun after() = after
         override fun openPermission() {
             permissionOpened++
         }

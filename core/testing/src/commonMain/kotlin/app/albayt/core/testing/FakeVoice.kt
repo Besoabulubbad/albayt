@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  */
 class FakeVoice(private val self: VoiceName = VoiceName("this-phone-in-the-room")) : Voice {
     override val state = MutableStateFlow<VoiceState>(VoiceState.Left)
+    override var onThisNetwork = false
 
     private val sounds = MutableStateFlow<Map<VoiceName, Float>>(emptyMap())
 

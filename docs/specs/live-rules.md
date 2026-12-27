@@ -26,12 +26,12 @@ The design names two, تلاوة and استراحة (the brief, 7.1). Around the
 | Scheduled | Announced for a later hour | Ten minutes before its hour (**proposed**, the map's point 42) it is about to begin; or its reciter begins it early |
 | About to begin | A little before its hour, and those who asked are reminded; or a live set for "now", whose reciter is in his check (S2) | Its reciter begins it, early or late, and those who asked are told again. An hour after its hour with nobody beginning it, it ends as not begun (**proposed**) |
 | تلاوة | Only the reciter is heard | The reciter stops for a break, or ends it; or his connection is gone for ten seconds |
-| استراحة | The reciter and the open microphones of the stage are heard | The reciter presses play, or ends it; or his connection is gone for ten seconds |
+| استراحة | The open microphones of the stage are heard, the reciter's among them once he opens it | The reciter presses play, or ends it; or his connection is gone for ten seconds |
 | استراحة, the reciter away | The live waits for him. He is not heard. The fixed ayah is the last one recited | He returns, and it is a break until he presses play; a moderator ends it; with no moderator in it, it ends by itself |
 | Ended, the chat kept | No sound and no stage: the chat alone, for two hours, when the reciter chose so (S7) | The two hours pass; whoever holds its switch closes it; or none of them is left in it (**proposed**, the map's point 37) |
 | Ended | The live holds no chat text, no report and nobody | Never |
 
-A live starts in تلاوة with the chat off and its reciter alone on the stage, his microphone open.
+A live starts in تلاوة with the chat off and its reciter alone on the stage, his microphone open. His microphone is his to close and to open from there, in both states; a break closes it, and going on opens it ([Ruled](#ruled), 2).
 
 ## The people
 
@@ -90,8 +90,8 @@ The first that applies is the answer.
 | Take the hand back | Whoever raised it | While it is raised |
 | Accept, decline | Those who run it | In a break ("answered in the break"); while reciting: "not during the recitation". Never one's own request, a moderator's neither. Accepting on a full stage: "the stage is full", and the request stays |
 | Leave the stage | Whoever is on it | The reciter: "not for the reciter" |
-| Open the microphone | Whoever is on the stage, from the phone the seat is on | In a break. While reciting: "only the reciter is heard", whatever an app sends |
-| Close the microphone | Whoever is on the stage | The reciter: "not for the reciter" (his stays open; no frame gives him a way to close it) |
+| Open the microphone | Whoever is on the stage, from the phone the seat is on; the reciter from any of his | In a break. While reciting: the reciter alone; for anyone else "only the reciter is heard", whatever an app sends |
+| Close the microphone | Whoever is on the stage | In both states |
 | Mute a person, take them off the stage | Those who run it | Never the reciter. The person is told, and a muted person can open the microphone again |
 | Remove a person from the live | Those who run it | Never the reciter. Also in the kept chat. The person is told, loses seat and hand, and cannot return to this live |
 
@@ -123,7 +123,7 @@ The first that applies is the answer.
 
 | Request | Who | When |
 |---|---|---|
-| Move the place | Those who run it: the reciter's «أنا هنا», a moderator by hand | While reciting. In a break: "the place is held" (**proposed**) |
+| Move the place | Those who run it: the reciter's press on an ayah, or «أنا هنا»; a moderator by hand | While reciting. In a break: "the place is held" (**proposed**) |
 | Show an ayah («اعرضها») | The reciter | While reciting it is the fixed ayah of the next break, and nobody is told yet; in a break it is shown at once |
 | Ask about an ayah | Anyone inside | In both states. One for each person, ayah and subject; the subject must be one of the live's |
 | Take a question back | Whoever asked | For five seconds |
@@ -131,6 +131,7 @@ The first that applies is the answer.
 | Take a nudge back | The moderator | For five seconds; it does not allow another sooner |
 
 - **Listeners never see a guessed verse.** While reciting they are shown the place; in a break, the fixed ayah. Either was set by the reciter or a moderator, or it is nothing: a live has no place until one of them sets one.
+- **A live that begins may begin with its place,** and that is no guess (27 December 2026). The rules set none by themselves. The reciter's page asks for the first ayah of the portion he announced, by «ابدأ البث», where the check had named that ayah to him beside the button: he said what he recites, was shown where it begins, and pressed. Refused or lost, the live has no place, as before.
 - **The fixed ayah of a break** is the one the reciter chose while reciting, or else the last place set. A choice does not outlive its break.
 - **A question shows no name.** Those who run the live are told a count for the ayah and the subject. Who asked stays with the service.
 
@@ -305,7 +306,7 @@ ADR 0059: the service writes an order down and a program beside the voice server
 
 The voice server lets a person speak by a leave it holds, and it follows the live (`voiceFollows`; [ADR 0058](../adr/0058-the-voice-server-and-its-library.md)). The rule says, from the live as it was, the live as it is, and who holds leave, what has to be ordered:
 
-- **Given** to a person of the stage each time they open their microphone, in a break, and to nobody else. The reciter's comes with his pass.
+- **Given** to a person of the stage each time they open their microphone, in a break, and to nobody else. The reciter's comes with his pass, and he holds it for as long as he is in his live, whether or not his microphone is open.
 - **Taken** from everyone but the reciter when he presses play, one whose microphone is closed at that moment included, since the leave is what a changed app would use; from a person who left the stage or the live; and from the reciter who is away, who speaks again by a new pass.
 - **A removed person** is put out of the room.
 - It is said from who holds leave and not from the change alone, so what was not done is owed again.
@@ -324,6 +325,13 @@ What the owner has answered since the rules were first built. Each replaced a pr
    - When his connection drops he is a reciter who is away: a break after ten seconds, the moderators hold his switch and may end the live, and with no other moderator in it the live ends by itself as any does. He is not the moderator who keeps his own live open.
    - If he is made a member while he recites, he is away from that second and does not become that live's reciter again (the map's point 18, as for a «قارئ»).
    - **Not asked, and so not given:** a «مشرف أول» and a «مشرف» cannot set or begin a live. A «قارئ» who is made one of them while he recites is a reciter no longer.
+
+2. **The reciter's microphone is his to close and to open** (27 December 2026, after his first live: "stop microfon option even when live is playing", "also allowin microhone in pause"). The brief has it open throughout (7.8, "his microphone stays open"), and no frame gave him a way to close it. Now:
+   - While he recites he closes it and opens it, with no break and nothing ended. Nobody else can: the reciter is still never muted.
+   - It starts closed at every break, and he opens it there when he wants to speak. This part is engineering's: a person who presses the pause at home must not be heard by surprise.
+   - Going on after a break opens it, whatever it was before.
+   - Everyone in the live is shown it, as every seat's microphone is.
+   - Back within ten seconds of a cut he finds it as he left it. Later the live is in a break, and it is closed.
 
 ## Proposed
 
