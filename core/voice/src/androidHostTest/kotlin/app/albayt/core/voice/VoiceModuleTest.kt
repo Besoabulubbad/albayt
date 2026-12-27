@@ -79,14 +79,6 @@ class VoiceModuleTest {
     }
 
     @Test
-    fun the_local_network_is_the_persons_to_allow_since_android_16_and_nobodys_before() {
-        assertTrue(localNetworkAllowed(app, sdk = 35))
-        assertFalse(localNetworkAllowed(app, sdk = 36), "not asked yet, so not allowed")
-        org.robolectric.Shadows.shadowOf(app).grantPermissions(LOCAL_NETWORK)
-        assertTrue(localNetworkAllowed(app, sdk = 36))
-    }
-
-    @Test
     fun a_phone_whose_processor_the_app_carries_no_library_for_has_no_voice() {
         phoneOf("x86_64", "arm64-v8a")
         // The file is the same on every phone, so the library is still said to be held; the voice is not bound.

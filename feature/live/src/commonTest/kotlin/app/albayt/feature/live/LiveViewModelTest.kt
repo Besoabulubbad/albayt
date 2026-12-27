@@ -33,7 +33,6 @@ import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -63,7 +62,7 @@ class LiveViewModelTest {
     private val house = StandInHouse()
     private val phone = house.phone("this-phone")
     private val quran = SmallQuran()
-    private val sound = HeardSound()
+    private val sound = FakeLiveSound(SoundState.NotBuilt)
     private val pages = ViewModelStore()
 
     /** The minute's beat, which a test gives by hand: a page that kept time by itself would never let a test end. */
@@ -544,21 +543,6 @@ class LiveViewModelTest {
         runCurrent()
         assertTrue(page.state.value.signedIn)
         assertEquals(AyahKey(2, 142), page.at.reciter.key, "the same live, for the person the phone now is")
-    }
-}
-
-/** The sound a test listens for: what the page told it, and what it says of itself. */
-private class HeardSound : LiveSound {
-    override val state = MutableStateFlow<SoundState>(SoundState.NotBuilt)
-    val joined = mutableListOf<LiveId>()
-    var left = 0
-
-    override suspend fun join(live: LiveId) {
-        joined += live
-    }
-
-    override fun leave() {
-        left++
     }
 }
 
