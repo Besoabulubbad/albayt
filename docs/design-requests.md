@@ -127,7 +127,7 @@ The final package left three choices to the owner. The owner handed them to engi
   - **With no connection the ⋯ asks another question,** «تخرج من بثك؟»: the live cannot be ended, and he is told what going out does.
   - **The page is scrolled where the room of its lines is lower than 0.95 of their width,** instead of shrinking under letters that can be recited from.
   - **The screen stays lit** while he is on air and the page is in front.
-  - **The words for a voice server that is not there:** «تعذّر بدء البث ، صوت البث متوقف الآن. جرّب بعد قليل.»
+  - **The words for a voice server that is not there:** «تعذّر بدء البث ، الجهاز الذي يحمل صوت البث لا يعمل الآن. جرّب حين يعود.»
 
 - **A live on Firebase: what the documents did not say** (no frame; engineering, 27 December 2026, to ADR 0054 and ADR 0059; `docs/specs/realtime.md`, "A live, on Firebase"). No screen is changed by it, and no live can be begun from the app until the reciter's page is built. Decided, not asked:
     - **How often a phone says that it is there:** the reciter's each 3 seconds, a listener's in the voice room each 30, one in no room each 10; and what silence is a drop: 10 seconds for the reciter, which are the rules' own, and 40 for anyone else, counted from when the phone was last heard. So a listener whose phone died is counted for up to ten seconds longer than the rules' thirty, for a quarter of the calls.

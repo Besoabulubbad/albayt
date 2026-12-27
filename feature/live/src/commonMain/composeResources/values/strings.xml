@@ -154,7 +154,7 @@
     <string name="recite_not_begun">تعذّر بدء البث ، %1$s</string>
     <string name="recite_no_answer">لم يصل رد. جرّب مرة أخرى.</string>
     <!-- Ours: the machine that carries the sound is not on (the rules' VoiceNotThere): no live begins without it -->
-    <string name="recite_voice_away">صوت البث متوقف الآن. جرّب بعد قليل.</string>
+    <string name="recite_voice_away">الجهاز الذي يحمل صوت البث لا يعمل الآن. جرّب حين يعود.</string>
 
     <!-- What is recited, under a title (S2, S7: «الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢»). %1$s and %2$s are places -->
     <string name="recite_hizb">الحزب %1$s</string>

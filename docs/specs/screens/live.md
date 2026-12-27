@@ -147,7 +147,7 @@ Built 27 December 2026 (stage 5, the first whole slice of version 14 of [its map
   - **«الميكروفون».** Not asked for yet: «يسمعك من في البث حين يكون ميكروفونك مفتوحًا ، ولا نسجّل شيئًا.» (X2's words) and «اسمح», which opens the phone's question. Refused: «لا نستطيع فتح الميكروفون» and «افتح الإعدادات». Allowed: «مسموح به ، ويُفتح حين تبدأ.» and a check. **No level is drawn:** the voice gives none before a live, and a bar that does not follow a voice would say what is not so.
   - **«سماعة»:** «صوتك من ميكروفون الهاتف أو سماعة بسلك. سماعة البلوتوث صوتها كصوت المكالمة ، فلا نأخذ منها.» (ADR 0058).
   - **Not drawn:** «تتبّع الآية» and «جرّب» (the place is set by hand), «المشرفون» (nobody attends a live before it begins, and the seam says nothing of who will), and the line about the tracking's accuracy.
-  - **«ابدأ البث»** is off until the microphone is allowed, with «لا يبدأ البث دون الميكروفون.» under it; then «يبدأ بالتلاوة. المحادثة مغلقة حتى تفتحها أنت.» On its way it says «جارٍ بدء البث». Failed, or with no answer in the rules' ten seconds, a line over it says so with the cause, and the same press tries again: one that had arrived is a way in. While the machine that carries the sound is not on (`VoiceNotThere`, [realtime.md](../realtime.md)): «تعذّر بدء البث ، صوت البث متوقف الآن. جرّب بعد قليل.»
+  - **«ابدأ البث»** is off until the microphone is allowed, with «لا يبدأ البث دون الميكروفون.» under it; then «يبدأ بالتلاوة. المحادثة مغلقة حتى تفتحها أنت.» On its way it says «جارٍ بدء البث». Failed, or with no answer in the rules' ten seconds, a line over it says so with the cause, and the same press tries again: one that had arrived is a way in. While the machine that carries the sound is not on (`VoiceNotThere`, [realtime.md](../realtime.md)): «تعذّر بدء البث ، الجهاز الذي يحمل صوت البث لا يعمل الآن. جرّب حين يعود.»
   - **Back** leaves the check at once. A live set for «الآن» then stands on his line, ready, until he begins it, takes it off, or an hour passes (the rules).
 - **Reciting (S3).** The bar: the pill, the clock, how many listen, and the ⋯. The Mushaf page whole, as the reader draws it, under its own line; one line of words and the page bar; and the foot.
   - **The clock is the live's:** the time since it began, its breaks among it (the map's point 51). It does not go back when he returns.
@@ -161,7 +161,7 @@ Built 27 December 2026 (stage 5, the first whole slice of version 14 of [its map
   | What is so | The line | What he can do |
   |---|---|---|
   | the sound is being joined | «جارٍ وصل الصوت ، ولا يُسمع صوتك بعد.» | |
-  | the voice server has not let him speak yet | «لم يُفتح لك الصوت بعد ، فلا يسمعك أحد.» | |
+  | the voice server has not let him speak yet | «لم يُفتح لك الصوت بعد ، فلا يسمعك أحد.» | «أعد المحاولة» |
   | his connection, or the sound's, dropped and returns by itself | «انقطع الاتصال ، فلا يسمعك أحد. نعيد المحاولة.» | |
   | the phone does not allow the microphone | «لا يسمعك أحد. الهاتف لا يسمح بالميكروفون.» | «اسمح», or «افتح الإعدادات» |
   | something else closed the microphone | «أُغلق ميكروفونك ، فلا يسمعك أحد.» | «افتح الميكروفون» |
@@ -170,7 +170,7 @@ Built 27 December 2026 (stage 5, the first whole slice of version 14 of [its map
   | another sound began, or the room was closed | «توقّف صوت البث على هذا الهاتف ، فلا يسمعك أحد.» | «أعد المحاولة» |
   | it failed | «لا يسمعك أحد ، » and the cause's own line | «أعد المحاولة» |
 
-- **It mends itself where it can:** a sound that failed is joined again when his connection returns and when the page comes back on screen, and so is a microphone whose leave was given in the phone's settings.
+- **It mends itself where it can.** A sound that failed, or that gives him no leave to speak, is asked for again by itself, three times and two seconds apart: his leave comes with his pass alone, so once it was taken while he was away only a new pass brings it back, and for about two seconds after the taking the voice server refuses that one too. A sound that failed is joined again when his connection returns and when the page comes back on screen, and so is a microphone whose leave was given in the phone's settings.
 - **The break (S4), in its first form:** the pill, the shown ayah in an outline, «البقرة ١٥٣ معروضة للمستمعين. اضغط آية أخرى لتعرضها.» (or that none is shown), a press on an ayah that shows it at once, and the yellow play with «أكمل التلاوة». The three places (المصحف, الغرفة, الأسئلة) are not drawn: two of them are not built.
 - **The end (S7)** opens from the ⋯, and from Back, which on air always asks and never ends or leaves by accident. «أنهِ البث؟», what is recited, «المدة», «المستمعون», «تراجع» and «أنهِ البث». The switch that keeps the chat and the row of questions are not drawn, and no chat is kept. After it: «انتهى البث» and how long it lasted.
 - **His connection lost and back.** Within the rules' ten seconds nothing changed, and the page says «عدت إلى البث». Later the live is in a break: «عدت إلى البث ، وهو في استراحة. اضغط التشغيل لتكمل.» While it is gone the pill is grey and the button is off; the ⋯ then asks «تخرج من بثك؟» («لا اتصال الآن لننهيه. ينتظرك البث قليلًا ، ثم ينتهي وحده.»). A phone that stopped trying says «تعذّر الاتصال» with «أعد المحاولة» and «اخرج».

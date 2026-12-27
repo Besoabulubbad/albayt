@@ -157,7 +157,7 @@ class ReciteScreenTest {
 
         state = state.copy(page = RecitePage.Check(failed = Tried(null, voiceAway = true)))
         compose.waitForIdle()
-        see("تعذّر بدء البث ، صوت البث متوقف الآن. جرّب بعد قليل.")
+        see("تعذّر بدء البث ، الجهاز الذي يحمل صوت البث لا يعمل الآن. جرّب حين يعود.")
     }
 
     // ---- S3 and S3b
@@ -213,7 +213,7 @@ class ReciteScreenTest {
     fun every_reason_he_is_not_heard_is_said_at_once_with_what_can_be_done() {
         val reasons = listOf(
             Reason(Heard.Joining, "جارٍ وصل الصوت ، ولا يُسمع صوتك بعد."),
-            Reason(Heard.NoLeave, "لم يُفتح لك الصوت بعد ، فلا يسمعك أحد."),
+            Reason(Heard.NoLeave, "لم يُفتح لك الصوت بعد ، فلا يسمعك أحد.", RETRY),
             Reason(Heard.Cut, "انقطع الاتصال ، فلا يسمعك أحد. نعيد المحاولة."),
             Reason(Heard.MicrophoneClosed, "أُغلق ميكروفونك ، فلا يسمعك أحد.", "افتح الميكروفون"),
             Reason(Heard.OtherPhone, "بثك مفتوح من هاتف آخر لك ، والصوت منه.", "أكمل من هذا الهاتف"),

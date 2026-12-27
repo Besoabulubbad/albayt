@@ -421,6 +421,40 @@ class ReciteViewModelTest {
     }
 
     @Test
+    fun a_leave_that_was_taken_from_him_is_asked_for_again_until_a_new_pass_brings_it() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        val joined = sound.joined.size
+        // Taken while he was away: the sound is on, and he may not speak. The first pass after it is refused too.
+        sound.state.value = SoundState.On(maySpeak = false)
+        runCurrent()
+        assertEquals(Heard.NoLeave, page.on.heard)
+        sound.joins = SoundState.Failed(Cause.Service)
+        pass(2.seconds)
+        assertEquals(joined + 1, sound.joined.size)
+        assertEquals(Heard.Failed(Problem.of(Cause.Service)), page.on.heard)
+        sound.joins = SoundState.On(maySpeak = true)
+        pass(2.seconds)
+        assertEquals(joined + 2, sound.joined.size)
+        assertEquals(Heard.Yes, page.on.heard, "and his microphone is open again, with no press of his")
+    }
+
+    @Test
+    fun a_sound_that_stays_away_is_asked_for_three_times_and_then_is_his_to_ask_for() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        val joined = sound.joined.size
+        sound.joins = SoundState.Failed(Cause.Service)
+        sound.state.value = SoundState.Failed(Cause.Service)
+        runCurrent()
+        pass(1.minutes)
+        assertEquals(joined + 3, sound.joined.size)
+        does(page, ReciteIntent.TryToBeHeard)
+        assertEquals(joined + 4, sound.joined.size)
+        sound.joins = SoundState.On(maySpeak = true)
+        pass(2.seconds)
+        assertEquals(Heard.Yes, page.on.heard, "his press begins the asking anew")
+    }
+
+    @Test
     fun what_can_be_mended_without_him_is_when_the_page_is_in_front_again() = runAppTest { dispatchers ->
         val page = reciting(dispatchers)
         sound.joins = SoundState.On(maySpeak = true)

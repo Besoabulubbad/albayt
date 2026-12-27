@@ -379,7 +379,7 @@ private fun notice(
     val (words, act) = when (val heard = live.heard) {
         Heard.Yes, Heard.InBreak -> return null
         Heard.Joining -> stringResource(Res.string.recite_unheard_joining) to null
-        Heard.NoLeave -> stringResource(Res.string.recite_unheard_leave) to null
+        Heard.NoLeave -> stringResource(Res.string.recite_unheard_leave) to LiveAct(stringResource(retry), again)
         Heard.Cut -> stringResource(Res.string.recite_unheard_cut) to null
         Heard.PhoneRefuses -> {
             val refused = microphone == MicrophoneLeave.Refused

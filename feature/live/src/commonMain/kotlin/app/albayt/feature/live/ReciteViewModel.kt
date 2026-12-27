@@ -107,6 +107,10 @@ class ReciteViewModel(
     private var microphone: Job? = null
     private var microphoneBusy = 0
 
+    /** The sound asked for again by itself, and how often it was since he was last able to speak. */
+    private var soundAgain: Job? = null
+    private var soundTries = 0
+
     init {
         if (sound.state.value == SoundState.NotBuilt) {
             setState { copy(page = RecitePage.NoVoice) }
@@ -219,7 +223,7 @@ class ReciteViewModel(
     private fun isIn() {
         failures = 0
         linked(lives.state.value)
-        launch { sound.join(live) }
+        joinTheSound()
     }
 
     // What the seam says.
@@ -323,7 +327,42 @@ class ReciteViewModel(
             on == null || on.returning || !on.maySpeak -> microphoneAsked = false
             !microphoneAsked -> openMicrophone()
         }
+        askForTheSoundAgain()
         redraw()
+    }
+
+    private fun joinTheSound() {
+        launch {
+            sound.join(live)
+            askForTheSoundAgain()
+        }
+    }
+
+    /**
+     * A sound that failed, or that holds no leave for the live's own reciter, is asked for again by itself, a few
+     * times and two seconds apart. His leave comes with his pass and with nothing else (docs/specs/realtime.md, "The
+     * service's orders to the voice server"): once it was taken from him while he was away, only a new pass brings it
+     * back, and for about two seconds after the taking the voice server refuses that pass too. After that it is his
+     * to ask, by the button of the line that says he is not heard.
+     */
+    private fun askForTheSoundAgain() {
+        if ((sound.state.value as? SoundState.On)?.maySpeak == true) soundTries = 0
+        if (soundAgain?.isActive == true) return
+        soundAgain = launch {
+            while (lacksHisSound() && soundTries < SOUND_TRIES) {
+                delay(SOUND_AGAIN_AFTER)
+                if (!lacksHisSound()) break
+                soundTries++
+                sound.join(live)
+            }
+        }
+    }
+
+    /** In the live, and without the sound a reciter has: it failed, or was never given, or gives him no leave. */
+    private fun lacksHisSound(): Boolean = view != null && !returning && when (val state = sound.state.value) {
+        is SoundState.Failed, SoundState.Off -> true
+        is SoundState.On -> !state.maySpeak && !state.returning
+        else -> false
     }
 
     /**
@@ -390,10 +429,12 @@ class ReciteViewModel(
     /** The sound is on: the microphone is opened again. It is not: it is joined again, and the rest follows. */
     private fun tryToBeHeard() {
         val view = view ?: return
-        if (sound.state.value is SoundState.On) {
+        soundTries = 0
+        // Without leave to speak it is his pass that is missing, and it comes with joining anew.
+        if ((sound.state.value as? SoundState.On)?.maySpeak == true) {
             if (mayBeHeard(view)) openMicrophone()
         } else {
-            launch { sound.join(live) }
+            joinTheSound()
         }
         redraw()
     }
@@ -406,9 +447,10 @@ class ReciteViewModel(
      */
     private fun mend() {
         val view = view ?: return
+        soundTries = 0
         when (val state = sound.state.value) {
-            is SoundState.Failed, SoundState.Off -> launch { sound.join(live) }
-            is SoundState.Stopped -> if (state.why == SoundStop.RoomClosed) launch { sound.join(live) }
+            is SoundState.Failed, SoundState.Off -> joinTheSound()
+            is SoundState.Stopped -> if (state.why == SoundStop.RoomClosed) joinTheSound()
             is SoundState.On -> if (opening == MicrophoneOpening.NotAllowedByPhone && mayBeHeard(view)) openMicrophone()
             SoundState.NotBuilt, SoundState.Joining, SoundState.NeedsLocalNetwork -> Unit
         }
@@ -576,6 +618,10 @@ class ReciteViewModel(
 
         /** As long as the listener's lines stand. */
         private val SAID_FOR = 4.seconds
+
+        /** The voice server refuses a pass for about two seconds after it took someone's leave (ADR 0058). */
+        private val SOUND_AGAIN_AFTER = 2.seconds
+        private const val SOUND_TRIES = 3
 
         /** A beat a second, for as long as it is listened to. */
         private fun everySecond(): Flow<Unit> = flow {
