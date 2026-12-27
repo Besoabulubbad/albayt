@@ -107,7 +107,7 @@ class UpdateSchedule internal constructor(
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, check)
         (context.applicationContext as? Application)
             ?.registerActivityLifecycleCallbacks(
-                AppScreens(notifications, updates::askInstall, updates::readAfterInstall),
+                AppScreens(notifications, updates::readAfterInstall, updates::askInstall),
             )
     }
 

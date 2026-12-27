@@ -51,7 +51,7 @@ elif $allowed; then expected=notice
 else expected=closed
 fi
 case $expected in
-    opens) echo "On this Android it should be open again by itself, if it is on screen as the install ends." ;;
+    opens) echo "On this Android it should be open again by itself, if it is in front as the install ends." ;;
     notice) echo "On this Android it should stay closed, and its notice should come up over the screen." ;;
     closed) echo "On this Android it should stay closed, and it may not notify: nothing should come up." ;;
 esac
@@ -68,6 +68,8 @@ exactly() { perl -MTime::HiRes=time -e 'printf "%.3f", time + shift' -- "$offset
 start="$(now)"
 last="$start.000"
 
+again="taken up again"
+
 # Android's own journal of events, from now on. The words to keep are matched on the phone (`-e`). Should the cable
 # move, it is taken up again from the last line that was read.
 read_events() {
@@ -78,6 +80,7 @@ read_events() {
         child=$!
         wait $child
         sleep 2
+        echo "$again"
     done
 }
 echo "$last" > "$work/last"
@@ -86,6 +89,7 @@ reader=$!
 exec 3< "$work/events"
 
 clock() { local s="${1%.*}"; date -r "$s" +%H:%M:%S 2> /dev/null || date -d "@$s" +%H:%M:%S; }
+later() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a > b) }'; }
 since() { awk -v a="$1" -v b="$2" 'BEGIN { printf "%.1f", b - a }'; }
 ended=""        # when Android ended the app for its update
 say() {
@@ -97,16 +101,22 @@ say() {
 }
 after() { since "$ended" "$1"; }
 
-front=unknown   # what was last seen on screen: the app, Android's installer, or neither
+front=unknown   # what was last seen in front: the app, Android's installer, or neither
+left=unknown    # the same, as Android ended the app
 service=false; told=false; pressed=false; by_icon=false
 opened=""; posted=""; over=""; channel=""; new=""
 
+skip="$last"    # the journal is read from here: what is not after it was read before
 handle() {
     local line="$1" at tag body
+    if [[ "$line" == "$again" ]]; then
+        skip="$last"
+        return 0
+    fi
     read -r at _ _ _ tag body <<< "$line"
     [[ "$at" =~ ^[0-9]+\.[0-9]+$ ]] || return 0
-    # Taken up again, the journal repeats its last line.
-    awk -v a="$at" -v b="$last" 'BEGIN { exit !(a > b) }' || return 0
+    # Not "after the line before it": two processes write at once, and their lines may come out of order.
+    later "$at" "$skip" || return 0
     # "am_kill : [" has a space of its own before the colon.
     tag="${tag%:}"
     body="${body#: }"
@@ -137,16 +147,23 @@ handle() {
                 by_icon=false
                 [[ "$flags" =~ ^[0-9]+$ ]] && (( flags & 0x200000 )) && by_icon=true
             fi ;;
-        wm_stop_activity | am_stop_activity | wm_on_stop_called | am_on_stop_called)
-            [[ "$body" == *"$app"* && $front == app ]] && front=other ;;
+        wm_pause_activity | am_pause_activity)
+            # The person leaves it, or another screen comes over it. Android's own pause, a moment before it ends
+            # the app, is not that.
+            [[ "$body" == *"$app/"*userLeaving=true* && $front == app ]] && front=other ;;
         am_kill | am_proc_died)
             if [[ -z "$ended" && "$body" == *"$app"* ]]; then
                 local why
                 why="$(sed -E 's/^\[[0-9]+,[0-9]+,[^,]*,-?[0-9]+,//; s/,[0-9]+\]$//; s/\]$//' <<< "$body")"
                 if [[ "$why" == *nstall* || "$why" == *pdate* || "$why" == *eplac* ]]; then
-                    local where="it was on screen"
-                    [[ $front == other || $front == unknown ]] && where="it was not seen on screen"
-                    [[ $front == installer ]] && where="Android's installer was over it"
+                    local where
+                    case $front in
+                        app) where="it was in front" ;;
+                        installer) where="Android's installer was in front of it" ;;
+                        other) where="the person had left it" ;;
+                        *) where="whether it was in front was not seen" ;;
+                    esac
+                    left=$front
                     say "$at" "Android ended البيت for its update; $where. Android's reason: \"$why\"."
                     ended="$at"
                     front=other
@@ -184,8 +201,10 @@ handle() {
                 say "$at" "The notice was pressed."
             fi ;;
     esac
-    last="$at"
-    echo "$last" > "$work/last"
+    if later "$at" "$last"; then
+        last="$at"
+        echo "$last" > "$work/last"
+    fi
 }
 
 # البيت came to the front.
@@ -206,7 +225,7 @@ came() {
 echo "Following it. Update البيت on the phone now. (Ctrl-C stops this; the phone does not notice.)"
 until_=$(( start + minutes * 60 ))
 looked=0
-tick=0
+quiet=0
 while true; do
     got=false
     if IFS= read -r -t 1 line <&3; then
@@ -214,9 +233,9 @@ while true; do
         handle "$line"
     fi
     t="$(now)"
-    # While lines come, the phone is asked for more at most once a second.
-    $got && (( t == tick )) && continue
-    tick=$t
+    # The lines that wait are read first, so that what they say is said in its order; but never for long.
+    $got && (( t - quiet < 3 )) && continue
+    quiet=$t
     # The version is asked for every second once the app was ended, and every ten before, should the end be missed.
     if [[ -z "$new" ]] && { [[ -n "$ended" ]] || (( t - looked >= 10 )); }; then
         looked=$t
@@ -238,9 +257,12 @@ while true; do
 done
 
 if (( sdk >= 30 )); then
-    record="$(phone dumpsys activity exit-info $app |
-        sed -nE 's/^ *process=[^ ]* reason=([0-9]+ \([^)]*\)).*/\1/p; s/^ *description=(.*)/\1/p' | head -2 | tr '\n' '|')"
-    echo "Android's own record of the end: ${record%%|*}, \"$(cut -d'|' -f2 <<< "$record")\"."
+    # Android keeps the last ends of the app's processes, the newest first; the update's own is not always that one.
+    records="$(phone dumpsys activity exit-info $app | awk '
+        / reason=/ { why = $0; sub(/.* process=[^ ]* reason=/, "", why); sub(/\).*/, ")", why) }
+        / description=/ { sub(/.* description=/, ""); print why ", \"" $0 "\"" }')"
+    record="$(grep -E 'nstall|pdate|eplac' <<< "$records" | head -1)"
+    echo "Android's own record of the end: ${record:-none that names an update}."
 fi
 if [[ -n "$channel" ]]; then
     kept="$(phone "dumpsys notification --noredact | grep 'NotificationRecord.*pkg=$app .*id=$notice ' | head -1")"
@@ -275,5 +297,9 @@ case "$opened" in
         what="البيت was open again by itself $(after "$opened") s after Android ended it"
         [[ -n "$over" ]] && what="$what, though its notice had come up first" ;;
 esac
+# Android 17 opens again only an app that was in front; one the person had left stays closed, and says so.
+if (( sdk >= 37 )) && [[ $left == other ]]; then
+    if $allowed; then expected=notice; else expected=closed; fi
+fi
 if [[ $found == "$expected" ]]; then judged="as this phone should"; else judged="NOT as this phone should"; fi
 echo "VERDICT, from $before to $new: $what, $judged."

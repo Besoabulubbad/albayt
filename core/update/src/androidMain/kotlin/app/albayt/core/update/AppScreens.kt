@@ -19,8 +19,8 @@ import androidx.core.util.Consumer
  */
 internal class AppScreens(
     private val notifications: UpdateNotifications,
-    private val askInstall: () -> Unit,
     private val resumed: () -> Unit = {},
+    private val askInstall: () -> Unit,
 ) : Application.ActivityLifecycleCallbacks {
 
     private var started = 0
