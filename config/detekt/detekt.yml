@@ -148,9 +148,7 @@ albayt:
     excludes: ['**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/iosTest/**']
     allowedFiles:
       - 'AppScaffold.kt'
-      - 'AppSheet.kt'
-      - 'AyahSheet.kt'
-      - 'PlayerBar.kt'
+      - 'KeyboardRoom.kt'
   NoQuranTextInCode:
     active: true
     includes: ['**/core/**', '**/feature/**', '**/app/**']

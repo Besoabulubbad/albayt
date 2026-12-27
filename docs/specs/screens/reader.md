@@ -53,7 +53,7 @@ Built 24 December 2026, by point B.6 of the design's answers. Where that point i
   - TalkBack or VoiceOver is on.
 
   Each of them also brings a hidden bar back. When the last of them ends the bar is still there, and the 4 seconds start again.
-- **The page never moves.** A hidden bar keeps its room: the page is fitted once, with that room counted, and its letters and lines are the same with the bar and without it. The bar fades out and in, in `motion.base`; with reduced motion it goes and comes at once.
+- **The page never moves.** Neither does the keyboard move it: opened from a search whose keyboard is still closing, left for one that takes it, or under a sheet that is written on, the page is laid out in its whole room from its first frame ([shell.md](shell.md), "The keyboard"). A hidden bar keeps its room: the page is fitted once, with that room counted, and its letters and lines are the same with the bar and without it. The bar fades out and in, in `motion.base`; with reduced motion it goes and comes at once.
 - **Hidden is hidden at once,** for a finger, a keyboard and whatever reads the screen: from the moment the bar starts to fade its controls cannot be pressed, focused or read.
 - **With a screen reader the bar never hides.** A person who cannot see where the paper is cannot tap it to bring the bar back. The app asks the phone (`ScreenReader` in `core:platform`: TalkBack's touch exploration on Android, VoiceOver on iPhone) and follows the answer while the reader is open: turned on while the bar is hidden, it brings the bar back.
 - **Back leaves the reader in one press,** whether the bar shows or not. A selection or an open sheet still takes Back first, as before.
@@ -165,7 +165,7 @@ Built 24 December 2026, as the board draws them. Selecting is as before: a tap s
   - **No two collections share a name.** While the name typed is one the person already has, the line under the field says «لديك مجموعة بهذا الاسم.» and «أضف» cannot be pressed. Otherwise the line says «حتى ٤٠ حرفًا.»
   - «أضف», or the keyboard's done key, makes the collection and puts the selected ayahs in it. The list comes back with the new collection in it, checked.
   - Closing the sheet (Back, or a tap beside it) comes back to the list without making anything. What was typed is still in the field if «مجموعة جديدة» is pressed again, until the list itself is closed.
-  - The sheet stands over the keyboard, as every page of the app ends above it.
+  - The sheet stands on the keyboard. The page under it keeps its whole room and is not fitted again ([shell.md](shell.md), "The keyboard").
 - **Other states.** Everything here is on the phone: there is no loading to wait for, nothing to be offline for and no account. Until the collections are read (at once), the sheet shows its one fixed row.
 - **Counted** (tracking plan, Q4 and Q6): that an ayah was selected (`ayah_select`), which action of the bar was used (`ayah_action`), a bookmark set or taken off (`bookmark_set`), a collection made (`collection_create`) and ayahs put in one (`collection_add`). Never which ayah or surah, and never a collection's name.
 
