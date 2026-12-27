@@ -69,6 +69,7 @@ fun NoteField(
     oneLine: Boolean = false,
     onDone: () -> Unit = {},
 ) {
+    IsWrittenOn()
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.bar)
     val interaction = remember { MutableInteractionSource() }
