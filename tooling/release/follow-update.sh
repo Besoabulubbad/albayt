@@ -46,15 +46,19 @@ for channel in updates updates-done; do
 done
 
 # The rule the app itself goes by (WayBack in core:update), so that the end can be held against it.
-if (( sdk >= 37 || sdk <= 28 )); then expected=opens
-elif $allowed; then expected=notice
-else expected=closed
+if (( sdk >= 37 )); then
+    expected=opens
+    echo "On this Android it should be open again by itself, if it is in front as the install ends."
+elif (( sdk <= 28 )); then
+    expected=opens
+    echo "On this Android the new version should open itself again."
+elif $allowed; then
+    expected=notice
+    echo "On this Android it should stay closed, and its notice should come up over the screen."
+else
+    expected=closed
+    echo "On this Android it should stay closed, and it may not notify: nothing should come up."
 fi
-case $expected in
-    opens) echo "On this Android it should be open again by itself, if it is in front as the install ends." ;;
-    notice) echo "On this Android it should stay closed, and its notice should come up over the screen." ;;
-    closed) echo "On this Android it should stay closed, and it may not notify: nothing should come up." ;;
-esac
 
 work="$(mktemp -d)"
 reader=""
@@ -104,7 +108,7 @@ after() { since "$ended" "$1"; }
 front=unknown   # what was last seen in front: the app, Android's installer, or neither
 left=unknown    # the same, as Android ended the app
 service=false; told=false; pressed=false; by_icon=false
-opened=""; posted=""; over=""; channel=""; new=""
+stopped=""; opened=""; posted=""; over=""; channel=""; new=""
 
 skip="$last"    # the journal is read from here: what is not after it was read before
 handle() {
@@ -168,12 +172,17 @@ handle() {
                     ended="$at"
                     front=other
                 else
-                    say "$at" "The process of البيت ended, and not for an update: \"$why\"."
+                    # Up to Android 9 the reason names no update: what follows says whether it was one.
+                    say "$at" "The process of البيت ended: \"$why\"."
+                    stopped="$at"
+                    left=$front
                 fi
             fi ;;
         am_proc_start)
-            if [[ -n "$ended" && "$body" == *UpdatedReceiver* ]] && ! $told; then
+            if [[ "$body" == *UpdatedReceiver* ]] && ! $told; then
                 told=true
+                [[ -n "$ended" ]] || ended="${stopped:-$at}"
+                front=other
                 say "$at" "Android told the new version that it replaced the old one."
             fi ;;
         notification_enqueue)
@@ -243,7 +252,7 @@ while true; do
         if [[ -n "$v" && "$v" != "$before" ]]; then
             new="$v"
             seen="$(exactly)"
-            [[ -n "$ended" ]] || ended="$seen"
+            [[ -n "$ended" ]] || ended="${stopped:-$seen}"
             by="$(phone dumpsys package $app | sed -nE 's/^ *installerPackageName=//p' | head -1)"
             if [[ "$by" == "$app" ]]; then by="البيت itself"; else by="'$by', not by البيت itself"; fi
             say "$seen" "البيت is $new now, installed by $by."

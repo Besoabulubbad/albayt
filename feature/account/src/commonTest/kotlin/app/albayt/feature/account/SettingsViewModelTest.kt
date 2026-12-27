@@ -579,7 +579,7 @@ class SettingsViewModelTest {
         override val state = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
         override val checking = MutableStateFlow(false)
         override val installing = MutableStateFlow(false)
-        override val afterInstall = MutableStateFlow(AfterInstall.OpensAgain)
+        override val afterInstall = MutableStateFlow(AfterInstall.StaysClosed)
         override val lastCheck = MutableStateFlow<LastCheck?>(null)
         var checks = 0
         var downloads = 0
