@@ -50,16 +50,18 @@ command -v node > /dev/null || die "Node is not installed (22 or later)"
 VOICE_KEPT="$kept" "$repo/tooling/voice-trial/server.sh" "$@" &
 voice=$!
 program=""
+awake=""
 stop() {
     trap - EXIT INT TERM
-    kill "$voice" ${program:+"$program"} 2> /dev/null || true
-    wait 2> /dev/null || true
+    kill "$voice" ${program:+"$program"} ${awake:+"$awake"} 2> /dev/null || true
+    wait "$voice" ${program:+"$program"} 2> /dev/null || true
 }
 trap stop EXIT
 trap 'stop; exit 0' INT TERM
 
 # A Mac that falls asleep stops a live: it is held awake while this runs, and no longer.
 caffeinate -i -w $$ &
+awake=$!
 
 set -a
 # shellcheck disable=SC1091
