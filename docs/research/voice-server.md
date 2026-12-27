@@ -399,9 +399,19 @@ The owner recited on his own phone (a Samsung S25, Android 17) and listened on a
 **His notes, and what the logs say of them:**
 
 - **"the first time the live started the quran pages where crumbled."** On the reciter's phone, and again in the first seconds of the lives he held after it. The line in the foot that nobody heard him took from the page's height, and the page was drawn smaller for it, for as long as the line stood. Mended the same day ([screens/live.md](../specs/screens/live.md), "The page that never moves").
-- **86 seconds live and unheard.** The live began at 13:00:55 and his phone joined the sound at 13:02:21. His phone's log shows why: Android 17 asks for leave to reach devices on the local network, the page offered that question only after the live had begun, and he did not notice it until 13:02:20. Four seconds after his answer he was heard. The question belongs in the check before the live.
+- **86 seconds live and unheard.** The live began at 13:00:55 and his phone joined the sound at 13:02:21. His phone's log shows why: Android 17 asks for leave to reach devices on the local network, the page offered that question only after the live had begun, and he did not notice it until 13:02:20. He was heard three seconds after his answer. The question belongs in the check before the live, and is there since the same day.
 - **"when he try to scroll in verses it's so laggy, but after sometime they fix them selrfs."** Not slow drawing, by the count above: the wheel moves an ayah at a time and each step waits for its verses and their page's font.
 - **"stop microfon option even when live is playing", "allowin microhone in pause", "make it blend with sound", and the listener's screen going dim** are work asked for, not faults of the voice.
+
+**What a joining is made of,** by the logs of the two phones and of the voice server. *This corrects what the request for the reciter's microphone (#373) said, that about two of his three seconds were spent inside the voice library.* His finger was on the screen at 13:02:23.65, the live's state changed at 23.93 and his microphone opened 54 ms after it. The same order, a press, a state, the microphone open within 45 to 55 ms, is in the log at 13:03:01 and 13:06:11, and its reverse at 13:02:41, 13:05:12 and 13:06:26. So he had pressed pause at 13:02:15, and the two seconds were his own, before he pressed play. That the live was in a break is read from this pattern: the logs hold the number of the live's state and not its name.
+
+| | The S25, the first time | The A34, the first time | The A34, again in the same app |
+|---|---|---|---|
+| The library loaded and made ready | 54 ms | 120 ms | |
+| From there into the room | 364 ms | 192 ms | 206 ms |
+| The microphone opened, once it was asked for | 76 ms, and 43 to 77 the five times after | | |
+
+**The library is not loaded early, while the check is in front:** it would save what the first row says, about a tenth of a second. On an emulator on a busy Mac a first joining was one to three seconds slower than a second one; neither phone shows that.
 
 **What it answers of what was open:** the sound's quality with the library's own cleaning, on the media path and with the phone's own microphone, is good to his ear. The first hour's thin voice came through another chain (the trial app, a Bluetooth headset, the emulator as the listener).
 

@@ -98,6 +98,28 @@ class VoiceLiveSoundTest {
         assertFalse(voice.isLookedAt)
     }
 
+    @Test
+    fun the_checks_microphone_is_eased_as_the_voices_are_and_ends_with_the_joining() = runAppTest { dispatchers ->
+        val sound = sound(dispatchers)
+        runCurrent()
+        assertFalse(voice.isChecked, "no check looks")
+        voice.microphone.value = 0f
+        val seen = mutableListOf<Float?>()
+        val looking = backgroundScope.launch { sound.microphoneBefore.collect { seen += it } }
+        runCurrent()
+        assertEquals(listOf<Float?>(0f), seen)
+        voice.microphone.value = 1f
+        runCurrent()
+        assertTrue(seen.last()!! in 0.4f..0.7f, "it rises in steps: $seen")
+
+        voice.joinsWithLeave = true
+        joining(sound)
+        runCurrent()
+        assertNull(seen.last())
+        assertFalse(voice.isChecked, "the live's sound has the microphone now")
+        looking.cancel()
+    }
+
     // ---- Joining
 
     @Test

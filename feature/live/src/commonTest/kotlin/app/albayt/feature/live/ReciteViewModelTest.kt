@@ -30,8 +30,10 @@ import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.ui.ScreenState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -598,6 +600,83 @@ class ReciteViewModelTest {
     }
 
     // ---- Not being heard
+
+    @Test
+    fun a_long_silence_from_an_open_microphone_is_noticed_and_goes_with_the_first_sound() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        val looking = launch { page.loudness.collect { } }
+        runCurrent()
+        // Between two ayahs, and longer than anyone rests there.
+        pass(Silence.LASTS - 1.seconds)
+        assertFalse(page.on.silent)
+        sound.levels.value = SoundLevels(own = 0.6f)
+        runCurrent()
+        sound.levels.value = SoundLevels()
+        pass(Silence.LASTS - 1.seconds)
+        assertFalse(page.on.silent, "it is counted from the last sound, and not from the first")
+        pass(1.seconds)
+        assertTrue(page.on.silent)
+        assertEquals(Heard.Yes, page.on.heard, "his microphone is open all the same")
+
+        // What a quiet room gives is no voice.
+        sound.levels.value = SoundLevels(own = ROOM)
+        runCurrent()
+        assertTrue(page.on.silent)
+        sound.levels.value = SoundLevels(own = 0.5f)
+        runCurrent()
+        assertFalse(page.on.silent, "gone with the first sound")
+
+        // A page that is not in front measures nothing, and so says nothing of it.
+        sound.levels.value = SoundLevels()
+        pass(Silence.LASTS)
+        assertTrue(page.on.silent)
+        looking.cancelAndJoin()
+        runCurrent()
+        assertFalse(page.on.silent)
+        pass(1.minutes)
+        assertFalse(page.on.silent)
+    }
+
+    @Test
+    fun a_silence_he_means_is_not_noticed() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        backgroundScope.launch { page.loudness.collect { } }
+        does(page, ReciteIntent.Microphone)
+        pass(1.minutes)
+        assertFalse(page.on.silent, "he closed it himself")
+        does(page, ReciteIntent.Microphone)
+        pass(Silence.LASTS)
+        assertTrue(page.on.silent)
+        does(page, ReciteIntent.StartBreak)
+        assertFalse(page.on.silent)
+        does(page, ReciteIntent.Microphone)
+        assertEquals(Heard.Yes, page.on.heard)
+        pass(1.minutes)
+        assertFalse(page.on.silent, "in a break nobody waits for his voice")
+    }
+
+    @Test
+    fun nobody_yet_is_not_nobody_any_more() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        assertEquals(0 to false, page.on.listeners to page.on.someoneCame)
+        listener.enters()
+        runCurrent()
+        assertEquals(1 to true, page.on.listeners to page.on.someoneCame)
+        listener.lives.ask(live, PresenceAsk.Leave)
+        pass(1.minutes)
+        assertEquals(0 to true, page.on.listeners to page.on.someoneCame)
+    }
+
+    @Test
+    fun the_check_shows_how_loud_his_microphone_is_above_a_quiet_room() = runAppTest { dispatchers ->
+        val page = page(dispatchers)
+        assertEquals(0, sound.microphoneBefore.subscriptionCount.value, "it is opened by the check that is in front")
+        assertNull(page.microphoneBefore.first())
+        sound.microphoneBefore.value = ROOM
+        assertEquals(0f, page.microphoneBefore.first())
+        sound.microphoneBefore.value = 1f
+        assertEquals(1f, page.microphoneBefore.first())
+    }
 
     @Test
     fun a_microphone_taken_by_something_else_is_said_and_is_not_opened_behind_his_back() = runAppTest { dispatchers ->

@@ -77,6 +77,8 @@ val Heard.needsHim: Boolean
  * - [going]: the ayah he has just pressed, lit under his finger while the live is told of it.
  * - [unheard]: he recites and nobody hears him, and it waits for him or has lasted. The page then says nothing else.
  * - [heardNow]: he has just begun to be heard, which is said for a moment.
+ * - [silent]: his microphone is open, and nothing has come from it for a while.
+ * - [someoneCame]: a person has listened since the page opened, so that nobody is "now" and not "yet".
  * - [returning]: this phone lost its connection to the live and is trying again; what is shown is as it last was.
  */
 data class RecitedLive(
@@ -89,6 +91,8 @@ data class RecitedLive(
     val going: AyahKey? = null,
     val unheard: Boolean = false,
     val heardNow: Boolean = false,
+    val silent: Boolean = false,
+    val someoneCame: Boolean = false,
     val returning: Boolean = false,
 ) {
     val reciting: Boolean get() = phase == Phase.Reciting

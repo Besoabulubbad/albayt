@@ -13,6 +13,8 @@ import app.albayt.core.realtime.PassRefusal
 import app.albayt.core.realtime.SentOut
 import app.albayt.core.realtime.Voice
 import app.albayt.core.realtime.VoiceDoor
+import app.albayt.core.realtime.VoiceEase
+import app.albayt.core.realtime.VoiceName
 import app.albayt.core.realtime.VoicePass
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
@@ -27,7 +29,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -74,6 +78,15 @@ internal class VoiceLiveSound(
         val self = (voice.state.value as? VoiceState.In)?.now?.self
         SoundLevels(own = voices[self] ?: 0f, voices = voices)
     }
+
+    // A step of the easing for each measure, which come as often as the easing's steps do.
+    override val microphoneBefore: Flow<Float?> = flow {
+        var ease = VoiceEase()
+        voice.microphoneBeforeARoom.collect { level ->
+            if (level == null) ease = VoiceEase()
+            emit(level?.let { ease.next(mapOf(HERE to it))[HERE] ?: 0f })
+        }
+    }.distinctUntilChanged()
 
     /** What nothing caught does not end the app: the sound says that it failed. */
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.main + net { failed(it) })
@@ -224,6 +237,9 @@ internal class VoiceLiveSound(
     }
 
     private companion object {
+        /** This phone, before any room has given it a name. */
+        val HERE = VoiceName("")
+
         /** A pass that is not taken is asked for once more, and no more. */
         const val PASSES = 2
 

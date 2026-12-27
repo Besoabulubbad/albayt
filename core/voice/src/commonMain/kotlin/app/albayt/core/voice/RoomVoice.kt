@@ -22,9 +22,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -40,6 +43,7 @@ import kotlin.time.Duration.Companion.seconds
  *
  * It decides nothing about who may enter or speak. The voice server does; this says what the server said.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class RoomVoice(
     private val address: VoiceAddress,
     private val engines: () -> VoiceEngine,
@@ -67,10 +71,23 @@ class RoomVoice(
     override val state: StateFlow<VoiceState> = said
     override val onThisNetwork: Boolean get() = address.local
 
+    /** The phone's microphone is one thing's at a time: the check's before a room, or the room's own. */
+    private val microphone = Mutex()
+
+    override val microphoneBeforeARoom: Flow<Float?> = said
+        .map { it is VoiceState.Left || it is VoiceState.Out || it is VoiceState.Failed }
+        .distinctUntilChanged()
+        .transformLatest { inNoRoom ->
+            emit(null)
+            if (inNoRoom && phone.microphoneAllowed()) {
+                microphone.withLock { emitAll(phone.microphone()) }
+                emit(null)
+            }
+        }
+
     /** The library's one use while the phone is in its room: the one whose sounds are measured. */
     private val sounding = MutableStateFlow<VoiceEngine?>(null)
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     override val levels: Flow<Map<VoiceName, Float>> = sounding
         .flatMapLatest { engine ->
             // Something to draw before the first sound is measured.
@@ -193,7 +210,7 @@ class RoomVoice(
 
     private suspend fun open(mine: Session): Answer<Unit, MicrophoneRefusal> {
         val opened = try {
-            mine.engine.openMicrophone()
+            microphone.withLock { mine.engine.openMicrophone() }
         } catch (cancelled: CancellationException) {
             withContext(NonCancellable) { lock.withLock { closeNow(mine) } }
             throw cancelled
