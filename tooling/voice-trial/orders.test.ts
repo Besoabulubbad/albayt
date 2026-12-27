@@ -17,12 +17,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, afterEach, before, test } from "node:test";
 import { type Person, call, change, empty, everything, look, member, put } from "../../firebase/functions/emulator/world.ts";
-import { ChangedApp, Phone, aRoom, askToPublish, identity, key, now, passFor, people, read, record, sleep, spread, until } from "./world.ts";
+import { ChangedApp, Phone, SOCKET, aRoom, askToPublish, identity, key, now, passFor, people, read, record, sleep, spread, until } from "./world.ts";
 
 const RECITER = 400;
 const MEMBER = 700;
 const HERE = new URL(".", import.meta.url).pathname;
-const VOICE = "http://127.0.0.1:7880";
+const VOICE = SOCKET.replace(/^ws/, "http");
 const DOOR = 7990;
 
 // What the program asks of the voice server passes through here, unchanged, so that it can be counted.
