@@ -414,6 +414,70 @@ class ReciteViewModelTest {
     }
 
     @Test
+    fun play_goes_on_from_the_page_where_he_stopped() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        // He reads from page to page and presses nothing: the live's own place is still where he began.
+        does(page, ReciteIntent.Shown(150))
+        does(page, ReciteIntent.StartBreak)
+        does(page, ReciteIntent.TapWord(150, 0, 0))
+        assertEquals(AyahKey(2, 150), page.on.shown?.key)
+        does(page, ReciteIntent.Turned)
+        does(page, ReciteIntent.Resume)
+        assertEquals(AyahKey(2, 142), page.on.place?.key)
+        assertNull(page.state.value.mushaf.turnTo, "it does not go back to the ayah he pressed last")
+
+        // An ayah of another page is for whoever listens: the play turns back, from any of those he showed one of.
+        does(page, ReciteIntent.StartBreak)
+        for (shown in listOf(170, 180)) {
+            does(page, ReciteIntent.Shown(shown))
+            does(page, ReciteIntent.TapWord(shown, 0, 0))
+            does(page, ReciteIntent.Turned)
+        }
+        does(page, ReciteIntent.Shown(170))
+        does(page, ReciteIntent.Resume)
+        assertEquals(150, page.state.value.mushaf.turnTo)
+        does(page, ReciteIntent.Shown(150))
+        does(page, ReciteIntent.Turned)
+
+        // So does one he chose for the break before it began, which the break turned to by itself.
+        does(page, ReciteIntent.Shown(148))
+        does(page, ReciteIntent.HoldWord(148, 0, 0))
+        does(page, ReciteIntent.ShowIt)
+        does(page, ReciteIntent.Shown(151))
+        does(page, ReciteIntent.StartBreak)
+        assertEquals(148, page.state.value.mushaf.turnTo)
+        does(page, ReciteIntent.Shown(148))
+        does(page, ReciteIntent.Turned)
+        does(page, ReciteIntent.Resume)
+        assertEquals(151, page.state.value.mushaf.turnTo)
+        does(page, ReciteIntent.Shown(151))
+        does(page, ReciteIntent.Turned)
+
+        // A page he turned to in the break, and showed nothing of, is where he means to go on.
+        does(page, ReciteIntent.StartBreak)
+        does(page, ReciteIntent.Shown(152))
+        does(page, ReciteIntent.Resume)
+        assertNull(page.state.value.mushaf.turnTo)
+    }
+
+    @Test
+    fun one_who_came_in_during_the_break_goes_on_from_the_place_of_the_live() = runAppTest { dispatchers ->
+        val before = reciting(dispatchers)
+        does(before, ReciteIntent.Shown(150))
+        does(before, ReciteIntent.TapWord(150, 0, 0))
+        does(before, ReciteIntent.StartBreak)
+        does(before, ReciteIntent.Shown(160))
+        does(before, ReciteIntent.TapWord(160, 0, 0))
+        assertEquals(AyahKey(2, 160), before.on.shown?.key)
+        pages.clear()
+        runCurrent()
+        val page = page(dispatchers, by = null)
+        assertEquals(160, page.state.value.mushaf.turnTo, "the break is at the ayah that is shown")
+        does(page, ReciteIntent.Resume)
+        assertEquals(150, page.state.value.mushaf.turnTo, "no page of his is known, and the place is")
+    }
+
+    @Test
     fun a_break_begun_while_the_microphone_is_opening_leaves_it_closed() = runAppTest { dispatchers ->
         val page = page(dispatchers)
         does(page, ReciteIntent.Begin)
