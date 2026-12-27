@@ -80,7 +80,7 @@ internal class WheelRest(
             top += band
             return WheelRest(
                 bandTop = bandTop,
-                bandHeight = band - 2 * sizes.bandMargin,
+                bandHeight = max(0, band - 2 * sizes.bandMargin),
                 shows = shows,
                 inside = at.tall - shows,
                 before = over,

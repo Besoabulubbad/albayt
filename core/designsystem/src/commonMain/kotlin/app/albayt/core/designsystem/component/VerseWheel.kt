@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,8 +39,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.MultiContentMeasurePolicy
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -129,7 +134,8 @@ class WheelWords(val next: String, val previous: String, val pick: String)
  *   nor the far one (Z3).
  * - **The reciter's ayah keeps its mark** while the person browses, [here] («القارئ هنا») with the four bars, on `bg`.
  * - **[back]:** the dark pill over the wheel's foot («عُد مع القارئ ، الآية ١٥٢»), while the person browses.
- * - **[hint]:** the line of help at its foot, in `meta`.
+ * - **[foot]:** what stands at the card's foot under the verses: the line of help ([WheelHelp]), or what a screen has
+ *   to say there in its place. Its height is the verses' loss, so one that changes keeps one height ([SteadyRoom]).
  *
  * **It rolls with the finger.** The band is a lens: the ayahs pass through it at its size, under the finger that
  * moves them, and leave and enter from behind it at the smaller one, as a wheel's do. A throw goes on as any list's
@@ -158,11 +164,11 @@ fun VerseWheel(
     browsed: Int? = null,
     onHeld: ((at: Int, moving: Boolean) -> Unit)? = null,
     words: WheelWords? = null,
-    hint: String? = null,
     here: String? = null,
     back: LiveAct? = null,
     short: Boolean = false,
     still: Boolean = false,
+    foot: (@Composable () -> Unit)? = null,
 ) {
     val wheel = remember { VerseWheelState(browsed ?: reciter) }
     val stands = still || LocalReducedMotion.current
@@ -171,9 +177,11 @@ fun VerseWheel(
     // Whose the wheel is. It is the person's from their first touch, before anybody was told of it.
     val theirs = browsed != null || wheel.isTheirs
     WheelCard(
-        modifier = modifier.thrownBy(wheel, enabled = onHeld != null, still = stands),
+        modifier = modifier,
+        // The verses are what a finger rolls. On the head and the foot it moves the page, where that is the taller.
+        rolls = Modifier.thrownBy(wheel, enabled = onHeld != null, still = stands),
         head = { HeadNow(wheel, reciter, theirs, head) },
-        hint = hint,
+        foot = foot,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
             val book = rememberWheelBook(
@@ -214,13 +222,18 @@ private fun BackNow(wheel: VerseWheelState, reciter: Int, back: LiveAct, modifie
 }
 
 /**
- * The verse wheel with no verse in it (L3h): its [head], and [empty] in the band's place in `textMuted`. The wheel
- * shows no verse it was not given.
+ * The verse wheel with no verse in it (L3h): its [head], [empty] in the band's place in `textMuted`, and the same
+ * [foot] as with one. The wheel shows no verse it was not given.
  */
 @Composable
-fun VerseWheel(head: WheelHead, modifier: Modifier = Modifier, empty: String? = null) {
+fun VerseWheel(
+    head: WheelHead,
+    modifier: Modifier = Modifier,
+    empty: String? = null,
+    foot: (@Composable () -> Unit)? = null,
+) {
     val colors = AppTheme.colors
-    WheelCard(modifier, head = { WheelHeadRow(head) }, hint = null) {
+    WheelCard(head = { WheelHeadRow(head) }, foot = foot, modifier = modifier) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
             Box(
                 Modifier
@@ -241,35 +254,72 @@ fun VerseWheel(head: WheelHead, modifier: Modifier = Modifier, empty: String? = 
     }
 }
 
-/** The wheel's card: its [head], the room its verses stand in, and the line of help at its foot. */
+/** The line of help at the wheel's foot (the board's `.lvf`), in `meta`: «اسحب لتقرأ ما قبلها وما بعدها …». */
+@Composable
+fun WheelHelp(text: String) {
+    BasicText(
+        text,
+        style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Space.s12, end = Space.s12, top = Space.s6, bottom = Space.s10),
+    )
+}
+
+/**
+ * The wheel's card: its [head], the room its verses stand in, which is what the other two leave and which a finger
+ * [rolls], and its [foot]. The least it can be given and still show a verse is its least height
+ * ([WheelCardPolicy]): [LiveMiddle] gives it no less.
+ */
 @Composable
 private fun WheelCard(
-    modifier: Modifier,
-    head: @Composable ColumnScope.() -> Unit,
-    hint: String?,
+    head: @Composable () -> Unit,
+    foot: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
+    rolls: Modifier = Modifier,
     verses: @Composable BoxScope.() -> Unit,
 ) {
     val colors = AppTheme.colors
-    Column(
-        Modifier
-            .then(modifier)
+    val under: @Composable () -> Unit = { if (foot != null) foot() else Spacer(Modifier.height(Space.s10)) }
+    Layout(
+        contents = listOf(
+            head,
+            { Box(rolls.fillMaxSize().padding(horizontal = Space.s10), content = verses) },
+            under,
+        ),
+        modifier = modifier
             .fillMaxWidth()
             .padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8)
             .background(colors.surface, RoundedCornerShape(Radius.card)),
-    ) {
-        head()
-        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = Space.s10), content = verses)
-        if (hint != null) {
-            BasicText(
-                hint,
-                style = AppTheme.text.meta.copy(color = colors.textMuted, textAlign = TextAlign.Center),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = Space.s12, end = Space.s12, top = Space.s6, bottom = Space.s10),
-            )
-        } else {
-            Spacer(Modifier.height(Space.s10))
+        measurePolicy = WheelCardPolicy,
+    )
+}
+
+/** The head over the verses over the foot; the verses are given what the two leave of the card's height. */
+private object WheelCardPolicy : MultiContentMeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
+        val loose = constraints.copy(minHeight = 0)
+        val (heads, verses, feet) = measurables
+        val over = heads.map { it.measure(loose) }
+        val under = feet.map { it.measure(loose) }
+        val room = (constraints.maxHeight - over.sumOf { it.height } - under.sumOf { it.height }).coerceAtLeast(0)
+        val wheel = verses.map { it.measure(Constraints.fixed(constraints.maxWidth, room)) }
+        return layout(constraints.maxWidth, constraints.maxHeight) {
+            var y = 0
+            (over + wheel + under).forEach { part ->
+                part.placeRelative(0, y)
+                y += part.height
+            }
         }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(
+        measurables: List<List<IntrinsicMeasurable>>,
+        width: Int,
+    ): Int {
+        // The verses are not asked: they take whatever they are given.
+        val (heads, _, feet) = measurables
+        return (heads + feet).sumOf { it.minIntrinsicHeight(width) } + VERSES_LEAST.roundToPx()
     }
 }
 
@@ -674,6 +724,9 @@ private fun BackPill(act: LiveAct, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** The least room of the verses: a line and a half of them at the largest text, with the band's own edges. */
+private val VERSES_LEAST: Dp = 140.dp
 
 /** The least speed of a throw, in dp a second: slower than this a finger has only let go. */
 private val PUSH: Dp = 400.dp

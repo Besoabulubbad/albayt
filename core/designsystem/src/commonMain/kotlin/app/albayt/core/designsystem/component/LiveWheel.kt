@@ -182,7 +182,8 @@ fun LiveEnteringBlocks(modifier: Modifier = Modifier) {
  * The middle of a live's page, between its bars: what stands [above] the wheel, the [wheel] itself, and what stands
  * [below] it. The wheel takes all the room the other two leave ("the wheel grows with the height", Z6). Where that
  * is less than the least a wheel needs (a short screen at the largest text), the wheel keeps that least and the
- * whole middle scrolls, so nothing is ever out of reach.
+ * whole middle scrolls, so nothing is ever out of reach. That least is the board's, or the wheel's own where its head
+ * and its foot are so tall that the board's would leave no room for a verse.
  */
 @Composable
 fun LiveMiddle(
@@ -201,7 +202,8 @@ fun LiveMiddle(
             val over = aboves.map { it.measure(loose) }
             val under = belows.map { it.measure(loose) }
             val taken = over.sumOf { it.height } + under.sumOf { it.height }
-            val tall = (room - taken).coerceAtLeast(WHEEL_LEAST.roundToPx())
+            val own = wheels.maxOfOrNull { it.minIntrinsicHeight(limits.maxWidth) } ?: 0
+            val tall = (room - taken).coerceAtLeast(maxOf(WHEEL_LEAST.roundToPx(), own))
             val middle = wheels.map { it.measure(Constraints.fixed(limits.maxWidth, tall)) }
             layout(limits.maxWidth, taken + tall) {
                 var y = 0
