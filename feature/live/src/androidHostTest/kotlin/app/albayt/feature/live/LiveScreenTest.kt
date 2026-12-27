@@ -198,6 +198,34 @@ class LiveScreenTest {
     }
 
     @Test
+    fun the_head_says_each_of_the_trackings_five_states_in_the_boards_words() {
+        fun head(head: PlaceHead, place: PlaceShown) = shown.copy(
+            page = LivePage.OnAir(OnAirLive(Phase.Reciting, LISTENERS, stage, SEATS, false, place, head)),
+        )
+        live(wheel(1))
+        // By hand, which is all a phone is sent today: following over a place a person set.
+        see("يتبع القارئ")
+        mapOf(
+            PlaceHead.Finding to "يستمع ليجد الموضع",
+            PlaceHead.Unsure to "نتأكد من الموضع",
+            PlaceHead.Stopped to "التتبّع متوقف ، آخر آية",
+            PlaceHead.Following to "يتبع القارئ",
+        ).forEach { (state, words) ->
+            shown = head(state, wheel(1))
+            compose.waitForIdle()
+            see(words)
+            // The place is where it was last sure: the ayah stays, whatever the head says.
+            compose.onNodeWithContentDescription(said(verses[1])).assertExists()
+        }
+        // Finding, with no place yet: the head says so, and no verse is drawn.
+        shown = head(PlaceHead.Finding, PlaceShown.None)
+        compose.waitForIdle()
+        see("يستمع ليجد الموضع")
+        gone("نتأكد من الموضع")
+        verses.forEach { compose.onAllNodes(hasContentDescription(said(it))).assertCountEquals(0) }
+    }
+
+    @Test
     fun verses_the_phone_could_not_read_are_said_with_their_cause() {
         live(PlaceShown.Unreadable(Problem.of(Cause.Unexpected)))
         see("متوقف")

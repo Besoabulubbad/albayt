@@ -31,6 +31,12 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_noPlace", fullMatrix = true, screen = SnapshotScreen.Page) { Live(onAir(PlaceShown.None)) },
     SnapshotCase("live_unreadable") { Live(onAir(PlaceShown.Unreadable(Problem.of(Cause.File)))) },
     SnapshotCase("live_readingPlace") { Live(onAir(PlaceShown.Reading)) },
+    // The head in the tracking's own states, which no phone is sent yet (the map's point 48b): finding the place
+    // with none to show, unsure and stopped over the last sure ayah, and following a lock.
+    SnapshotCase("live_headFinding") { Live(onAir(PlaceShown.None, head = PlaceHead.Finding)) },
+    SnapshotCase("live_headUnsure") { Live(onAir(wheel(1), head = PlaceHead.Unsure)) },
+    SnapshotCase("live_headStopped") { Live(onAir(wheel(1), head = PlaceHead.Stopped)) },
+    SnapshotCase("live_headFollowing") { Live(onAir(wheel(1), head = PlaceHead.Following)) },
     // The first ayah of the four has none before it here, and the last none after: the wheel with one side empty.
     SnapshotCase("live_recitingFirst") { Live(onAir(wheel(0))) },
     SnapshotCase("live_recitingLast") { Live(onAir(wheel(3))) },
@@ -134,7 +140,8 @@ private fun onAir(
     stage: List<OnStage> = nine,
     listeners: Int = 1420,
     chatOpen: Boolean = false,
-) = OnAirLive(phase, listeners, stage, seats = 9, chatOpen = chatOpen, place = place)
+    head: PlaceHead = PlaceHead.ByHand,
+) = OnAirLive(phase, listeners, stage, seats = 9, chatOpen = chatOpen, place = place, head = head)
 
 @Composable
 private fun Live(

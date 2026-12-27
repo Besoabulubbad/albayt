@@ -110,6 +110,7 @@ import app.albayt.feature.live.resources.live_strip_open
 import app.albayt.feature.live.resources.live_strip_reciting
 import app.albayt.feature.live.resources.live_untitled
 import app.albayt.feature.live.resources.live_wheel_browsing
+import app.albayt.feature.live.resources.live_wheel_finding
 import app.albayt.feature.live.resources.live_wheel_following
 import app.albayt.feature.live.resources.live_wheel_held
 import app.albayt.feature.live.resources.live_wheel_here
@@ -120,6 +121,7 @@ import app.albayt.feature.live.resources.live_wheel_no_place
 import app.albayt.feature.live.resources.live_wheel_pick
 import app.albayt.feature.live.resources.live_wheel_previous
 import app.albayt.feature.live.resources.live_wheel_return
+import app.albayt.feature.live.resources.live_wheel_stopped
 import app.albayt.feature.live.resources.live_wheel_unsure
 import org.jetbrains.compose.resources.stringResource
 
@@ -401,17 +403,16 @@ private fun Wheel(
     short: Boolean,
     onIntent: (LiveIntent) -> Unit,
 ) {
-    val following = stringResource(Res.string.live_wheel_following)
     val held = stringResource(Res.string.live_wheel_held)
     when (val place = page.live.place) {
         PlaceShown.None -> VerseWheel(
-            head = WheelHead(stringResource(Res.string.live_wheel_unsure), WheelLook.Held),
+            head = headOf(page, placed = false, at = null, format),
             fonts = fonts,
             modifier = Modifier.fillMaxSize(),
             empty = stringResource(Res.string.live_wheel_no_place),
         )
         PlaceShown.Reading -> VerseWheel(
-            head = if (page.returning) WheelHead(held, WheelLook.Held) else WheelHead(following, WheelLook.Following),
+            head = headOf(page, placed = true, at = null, format),
             fonts = fonts,
             modifier = Modifier.fillMaxSize(),
         )
@@ -423,15 +424,15 @@ private fun Wheel(
         )
         is PlaceShown.At -> {
             val band = place.band
-            val head = when {
-                page.returning -> WheelHead(held, WheelLook.Held, placeOf(band.at, format), juzOf(band.at, format))
-                place.browsing -> WheelHead(
+            val head = if (place.browsing && !page.returning) {
+                WheelHead(
                     stringResource(Res.string.live_wheel_browsing),
                     WheelLook.Browsing,
                     placeOf(band.at, format),
                     juzOf(band.at, format),
                 )
-                else -> WheelHead(following, WheelLook.Following, placeOf(band.at, format), juzOf(band.at, format))
+            } else {
+                headOf(page, placed = true, at = band.at, format)
             }
             VerseWheel(
                 head = head,
@@ -469,6 +470,29 @@ private fun Wheel(
             )
         }
     }
+}
+
+/**
+ * The wheel's head while the wheel is the recitation's: the ayah in the band ([at]) where there is one, and what the
+ * head says of the place. A phone that is trying to return says «متوقف» whatever was last said (L6a). Otherwise the
+ * words are the tracking's own for each of its five values (L3h); by hand, which the board does not draw, the head
+ * follows over a place a person set ([placed]) and says that the place is not known while nobody has set one.
+ */
+@Composable
+private fun headOf(page: LivePage.OnAir, placed: Boolean, at: LiveVerse?, format: AppFormatter): WheelHead {
+    val following = Res.string.live_wheel_following to WheelLook.Following
+    val unsure = Res.string.live_wheel_unsure to WheelLook.Held
+    val (words, look) = when {
+        page.returning -> Res.string.live_wheel_held to WheelLook.Held
+        else -> when (page.live.head) {
+            PlaceHead.Finding -> Res.string.live_wheel_finding to WheelLook.Held
+            PlaceHead.Following -> following
+            PlaceHead.Unsure -> unsure
+            PlaceHead.Stopped -> Res.string.live_wheel_stopped to WheelLook.Held
+            PlaceHead.ByHand -> if (placed) following else unsure
+        }
+    }
+    return WheelHead(stringResource(words), look, at?.let { placeOf(it, format) }, at?.let { juzOf(it, format) })
 }
 
 @Composable
