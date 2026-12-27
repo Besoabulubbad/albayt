@@ -211,10 +211,11 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
     private var phones = 0
 
     /**
-     * The session, the account, the owner's page, the requests to recite and the lives' schedule have something
-     * real behind them.
+     * The session, the account, the owner's page, the requests to recite, the lives' schedule and the pass into a
+     * room's sound have something real behind them.
      */
-    override val areas: Set<Area> = setOf(Area.Session, Area.Account, Area.House, Area.Requests, Area.Schedule)
+    override val areas: Set<Area> =
+        setOf(Area.Session, Area.Account, Area.House, Area.Requests, Area.Schedule, Area.Voice)
 
     init {
         // A house begins with nothing in its database: what an earlier test left (a request that an owner of this

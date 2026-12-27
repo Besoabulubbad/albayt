@@ -9,7 +9,7 @@ const json = process.argv.includes("--json");
 const built = process.argv.slice(2).find((each) => !each.startsWith("--")) ?? "lib/index.js";
 const made = await import(pathToFileURL(built).href);
 
-/** The three that are deployed today (ADR 0007, 0048, 0049), and the three this change makes deployable. */
+/** The three that were there before the accounts' (ADR 0007, 0048, 0049). The others are deployed by name, by step. */
 const BEFORE = ["announceUpdate", "forgetInstall", "recitation"];
 
 export const listing = Object.entries(made)
