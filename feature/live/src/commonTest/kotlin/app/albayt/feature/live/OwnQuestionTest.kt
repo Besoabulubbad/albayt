@@ -306,6 +306,20 @@ class OwnQuestionTest {
     }
 
     @Test
+    fun a_question_in_a_break_is_about_its_fixed_ayah() = runAppTest { dispatchers ->
+        val page = page(dispatchers)
+        reciter.lives.ask(live, StateAsk.StartBreak)
+        reciter.lives.ask(live, PlaceAsk.ShowAyah(NEXT))
+        runCurrent()
+        does(page, LiveIntent.Ask)
+        assertEquals(NEXT, page.sheet?.about?.ayah)
+        does(page, LiveIntent.ChooseSubject(WORD))
+        does(page, LiveIntent.SendQuestion)
+        assertEquals(mapOf((NEXT to WORD) to 1), told())
+        assertIs<LiveSaid.QuestionSent>(page.said)
+    }
+
+    @Test
     fun a_break_keeps_the_open_sheet_and_the_lives_end_closes_it() = runAppTest { dispatchers ->
         val page = page(dispatchers)
         does(page, LiveIntent.Ask)

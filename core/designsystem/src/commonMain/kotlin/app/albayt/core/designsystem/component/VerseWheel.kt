@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -40,6 +41,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
@@ -48,6 +50,8 @@ import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.MultiContentMeasurePolicy
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -76,6 +80,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.geometry.Size as DrawnSize
@@ -127,8 +132,9 @@ class WheelWords(val next: String, val previous: String, val pick: String)
  * - **Its head** says which ayah the band holds and how the wheel stands to the recitation: [head] is asked for it
  *   with the ayah in the band, and whether the person browses.
  * - **The band** holds its ayah at the wheel's large size (`verseSize.wheelCurrent`), on `bg` at radius `inner`. It
- *   is never cut: a verse taller than the room scrolls inside the band. While the person browses it has an
- *   `accentInk` outline (`.ia.c.usr`).
+ *   is never cut: a verse taller than the room takes what the foot leaves free under it too, and scrolls inside the
+ *   band, whose edges say where there is more of it. While the person browses it has an `accentInk` outline
+ *   (`.ia.c.usr`).
  * - **Around it,** at the smaller size (`verseSize.wheelNeighbour`) in `textMuted`: the last two lines of the ayah
  *   before over it, the first two of the one after under it, and under that the one after, faded. They take the
  *   room the band leaves, and from large text (150%) the far one is not drawn; [short] draws neither the one before
@@ -138,7 +144,8 @@ class WheelWords(val next: String, val previous: String, val pick: String)
  * - **[loudness]:** how loud the reciter's voice is as it is heard (0 to 1): the bars of the head and of his mark
  *   live with it. Without it they stand as the board draws them.
  * - **[foot]:** what stands at the card's foot under the verses: the line of help ([WheelHelp]), or what a screen has
- *   to say there in its place. Its height is the verses' loss, so one that changes keeps one height ([SteadyRoom]).
+ *   to say there in its place. Its height is the verses' loss, so one that changes keeps one height ([SteadyRoom]),
+ *   and what of it stands empty is lent to an ayah taller than its room.
  *
  * **It rolls with the finger.** The band is a lens: the ayahs pass through it at its size, under the finger that
  * moves them, and leave and enter from behind it at the smaller one, as a wheel's do. A throw goes on as any list's
@@ -187,7 +194,7 @@ fun VerseWheel(
         head = { HeadNow(wheel, reciter, theirs, loudness, head) },
         foot = foot,
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
+        BoxWithConstraints(Modifier.clipToBounds()) {
             val book = rememberWheelBook(
                 wheel = wheel,
                 run = run,
@@ -197,17 +204,26 @@ fun VerseWheel(
                 short = short,
                 ahead = !still,
             )
-            wheel.book = book
+            wheel.takes(book)
             if (still || rememberStands(wheel, book)) {
                 val press = onHeld?.let { rememberChoosing(wheel, words, stands) }
                 WheelBeside(wheel, book.sizes, here?.let { ReciterMark(it, loudness) }, press)
                 WheelBand(wheel, press) { theirs && wheel.at != reciter }
+                BandGoesOn(wheel)
             }
         }
         if (back != null && theirs) {
-            BackNow(wheel, reciter, back, Modifier.align(Alignment.BottomCenter).padding(bottom = Space.s4))
+            Box(Modifier.inTheRoomThatStays(), contentAlignment = Alignment.BottomCenter) {
+                BackNow(wheel, reciter, back, Modifier.padding(bottom = Space.s4))
+            }
         }
     }
+}
+
+/** As tall as the verses' room always is: what an ayah has besides is lent, and is the foot's. */
+private fun Modifier.inTheRoomThatStays() = layout { inside, room ->
+    val stays = inside.measure(Constraints.fixed(room.maxWidth, room.minHeight))
+    layout(stays.width, stays.height) { stays.placeRelative(0, 0) }
 }
 
 // The two parts that change with every ayah a rolling wheel passes, each drawn anew by itself.
@@ -296,32 +312,53 @@ private fun WheelCard(
     Layout(
         contents = listOf(
             head,
-            { Box(rolls.fillMaxSize().padding(horizontal = Space.s10), content = verses) },
+            {
+                Box(
+                    rolls.fillMaxWidth().padding(horizontal = Space.s10),
+                    propagateMinConstraints = true,
+                    content = verses,
+                )
+            },
             under,
         ),
         modifier = modifier
             .fillMaxWidth()
             .padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8)
             .background(colors.surface, RoundedCornerShape(Radius.card)),
-        measurePolicy = WheelCardPolicy,
+        measurePolicy = LocalWheelSight.current.let { sight -> remember(sight) { WheelCardPolicy(sight) } },
     )
 }
 
-/** The head over the verses over the foot; the verses are given what the two leave of the card's height. */
-private object WheelCardPolicy : MultiContentMeasurePolicy {
+/**
+ * The head over the verses over the foot. The verses are given what the two leave of the card's height for good, as
+ * their least, and with it what stands empty at the foot's top now ([SaidFrom]), as their most: so far as either is in
+ * [sight].
+ */
+private class WheelCardPolicy(private val sight: WheelSight?) : MultiContentMeasurePolicy {
     override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
         val loose = constraints.copy(minHeight = 0)
         val (heads, verses, feet) = measurables
         val over = heads.map { it.measure(loose) }
         val under = feet.map { it.measure(loose) }
         val room = (constraints.maxHeight - over.sumOf { it.height } - under.sumOf { it.height }).coerceAtLeast(0)
-        val wheel = verses.map { it.measure(Constraints.fixed(constraints.maxWidth, room)) }
-        return layout(constraints.maxWidth, constraints.maxHeight) {
-            var y = 0
-            (over + wheel + under).forEach { part ->
-                part.placeRelative(0, y)
-                y += part.height
-            }
+        val empty = under.minOfOrNull { it[SaidFrom] }?.takeIf { it != AlignmentLine.Unspecified } ?: 0
+        val inSight = (sight?.fold ?: Int.MAX_VALUE) - over.sumOf { it.height } - room - GOES_OUT.roundToPx()
+        val free = min(empty, inSight).coerceAtLeast(0)
+        val width = constraints.maxWidth
+        val wheel = verses.map { it.measure(Constraints(width, width, minHeight = room, maxHeight = room + free)) }
+        val head = over.sumOf { it.height }
+        return layout(width, constraints.maxHeight, mapOf(VersesFrom to head, VersesEnd to head + room)) {
+            stack(over, from = 0)
+            stack(wheel, from = head)
+            stack(under, from = head + room)
+        }
+    }
+
+    private fun Placeable.PlacementScope.stack(parts: List<Placeable>, from: Int) {
+        var y = from
+        parts.forEach { part ->
+            part.placeRelative(0, y)
+            y += part.height
         }
     }
 
@@ -331,7 +368,8 @@ private object WheelCardPolicy : MultiContentMeasurePolicy {
     ): Int {
         // The verses are not asked: they take whatever they are given.
         val (heads, _, feet) = measurables
-        return (heads + feet).sumOf { it.minIntrinsicHeight(width) } + VERSES_LEAST.roundToPx()
+        val least = min(VERSES_LEAST.roundToPx(), sight?.room ?: Int.MAX_VALUE)
+        return (heads + feet).sumOf { it.minIntrinsicHeight(width) } + least
     }
 }
 
@@ -423,11 +461,12 @@ private fun rememberWheelBook(
         }
     }
     val far = !short && density.fontScale < TextScales.large
-    val sizes = remember(shelf, room.maxHeight, marked, markStyle, short, far) {
+    val sizes = remember(shelf, room.minHeight, room.maxHeight, marked, markStyle, short, far) {
         with(density) {
             val words = marked?.let { measurer.measure(it, markStyle, maxLines = 1).size.height } ?: 0
             WheelSizes(
-                height = room.maxHeight,
+                height = room.minHeight,
+                more = room.maxHeight - room.minHeight,
                 line = beside.fontSize.toPx() * VerseSizes.lineHeight,
                 bandMargin = Space.s6.roundToPx(),
                 bandPad = Space.s8.roundToPx(),
@@ -619,6 +658,38 @@ private fun WheelBand(wheel: VerseWheelState, press: Choosing?, browses: () -> B
     }
 }
 
+/**
+ * On the edge of a band that its ayah goes on past: a small arrow under it while there is more below, and over it once
+ * something has gone out above. It says no more than that and takes no touch: the whole band is what a finger moves.
+ */
+@Composable
+private fun BandGoesOn(wheel: VerseWheelState) = Layout(
+    content = {
+        GoesOnMark(Modifier)
+        GoesOnMark(Modifier.rotate(HALF_TURN))
+    },
+    modifier = Modifier.fillMaxSize().clearAndSetSemantics { },
+) { marks, room ->
+    val (down, up) = marks.map { it.measure(Constraints()) }
+    layout(room.maxWidth, room.maxHeight) {
+        val now = wheel.now() ?: return@layout
+        val x = (room.maxWidth - down.width) / 2
+        val over = GOES_OUT.roundToPx()
+        if (wheel.hasMore(below = true)) {
+            down.place(x, (now.bandTop + now.bandHeight).roundToInt() - down.height + over)
+        }
+        if (wheel.hasMore(below = false)) up.place(x, now.bandTop.roundToInt() - over)
+    }
+}
+
+@Composable
+private fun GoesOnMark(modifier: Modifier) = Box(
+    modifier.size(GOES_ON).background(AppTheme.colors.accentTint, CircleShape),
+    contentAlignment = Alignment.Center,
+) {
+    Icon(AppIcon.Expand, contentDescription = null, tint = AppTheme.colors.text, size = Size.iconMini)
+}
+
 /** The band's outline while the person browses, just inside its edge. */
 private fun DrawScope.bandOutline(now: WheelNow, color: Color) {
     val width = Border.strong.toPx()
@@ -756,6 +827,11 @@ private fun BackPill(act: LiveAct, modifier: Modifier = Modifier) {
 
 /** The least room of the verses: a line and a half of them at the largest text, with the band's own edges. */
 private val VERSES_LEAST: Dp = 140.dp
+
+/** The mark of a band whose ayah goes on: how wide, and how far of it stands outside the band's edge. */
+private val GOES_ON: Dp = 22.dp
+private val GOES_OUT: Dp = 6.dp
+private const val HALF_TURN = 180f
 
 /** The least speed of a throw, in dp a second: slower than this a finger has only let go. */
 private val PUSH: Dp = 400.dp

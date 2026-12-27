@@ -108,11 +108,14 @@ H4 and H4b are built (24 December 2026). The board gives one evening in one city
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **An ayah taller than its room in the wheel** (L3a, L3d, Z7; engineering, 27 December 2026; `docs/specs/screens/live.md`, "The wheel" and "What is read keeps its place"). The answers say that the ayah being recited is never cut; the board draws none that is taller than its band. Decided, not asked
+  - **It has the empty part of the foot's room too.** No word of it moves when the foot comes to say something: the band's lower edge rises.
+  - **A small arrow on the band's edge** where there is more of it, below or above, on the accent's tint. A fade over the last line was the other way: it would have dimmed words that are being read.
 - **A question about an ayah** (L3e, L3f, with the button of L3a and L3d; engineering, 27 December 2026; `docs/specs/screens/live.md`, "A question about an ayah"). Decided, not asked
   - **No subject is chosen beforehand.** L3e is drawn with the first one chosen; a question sent under a subject nobody chose is one the reciter counts wrongly.
   - **A subject that was asked stays in its place** with «أُرسل من قبل» for its line, and cannot be chosen. Not drawn; ours.
   - **No icons on the subjects.** The board gives each of its four one, and the owner names his own (O7).
-  - **Over their microphone's row for a person on the stage,** while he recites. L4c draws a break alone.
+  - **Over their microphone's row for a person on the stage,** and not on a phone on its side: a second row there leaves less than a line of the ayah at 200%. L4c draws a break alone.
   - **«تراجع» is over five seconds after the press,** so that what is offered is what the service still takes. *Ours:* «فات وقت التراجع ، وبقي سؤالك عند القارئ.», «وصل هذا السؤال منك من قبل.»
   - **At large text «عُد مع القارئ» stands under the wheel,** in place of the line of help. The board has it over the wheel's end, where it hid the ayah.
 - **The hand, and speaking in the break** (L3g, L4c, X2, L6d; engineering, 27 December 2026, with the first part of version 12 of the map of stage 5; `docs/specs/screens/live.md`, "The hand, and speaking"). Only a build that has a sound for a live shows any of it, and no published build has one. The words that are not the board's are engineering's and wait for the owner's eye. Decided, not asked:

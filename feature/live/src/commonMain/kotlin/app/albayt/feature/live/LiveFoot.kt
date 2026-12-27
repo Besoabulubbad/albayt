@@ -97,8 +97,8 @@ internal val Standing.isOpen: Boolean
  * by [level], and «غادر المنصة» (L4c). Off ([enabled] is false) while the phone is cut off from the live (L6a: "the
  * buttons off").
  *
- * [ask] is what «اسأل عن الآية ١٥٢» says of the ayah in the band, while the live is recited (L3a, L3d): beside the
- * hand, alone where no hand is offered, and over the row of a person on the stage.
+ * [ask] is what «اسأل عن الآية ١٥٢» says of the ayah in the band (L3a, L3d) or of a break's (L4d): beside the hand,
+ * alone where no hand is offered, and over the row of a person on the stage.
  */
 @Composable
 internal fun LiveFoot(
