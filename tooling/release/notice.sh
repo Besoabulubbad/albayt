@@ -33,10 +33,12 @@ serial="${ANDROID_SERIAL:-$("$adb" devices | awk 'NR > 1 && $2 == "device" { pri
 [[ "$serial" == emulator-* ]] || { echo "This runs on an emulator only (found: '${serial:-nothing}')" >&2; exit 2; }
 export ANDROID_SERIAL="$serial"
 
-installed() { "$adb" shell dumpsys package app.albayt | sed -n 's/^ *versionName=//p' | head -1; }
+# A phone in Arabic writes some of its numbers in Arabic digits, «id=٤١٠٠ importance=٤»: they are read as 4100 and 4.
+told() { "$adb" shell "$@" | perl -CSD -Mutf8 -pe 'tr/٠-٩/0-9/'; }
+installed() { told dumpsys package app.albayt | sed -n 's/^ *versionName=//p' | head -1; }
 # The update's one notification, as Android holds it now (its number is UpdateNotifications.ID); nothing when it is
 # not there.
-notice() { "$adb" shell dumpsys notification --noredact | grep 'NotificationRecord.*pkg=app.albayt .*id=4100 ' | head -1 || true; }
+notice() { told dumpsys notification --noredact | grep 'NotificationRecord.*pkg=app.albayt .*id=4100 ' | head -1 || true; }
 
 now="$(installed)"
 [[ "$now" == "$version" ]] || { echo "The emulator is on '${now:-no version}', not on $version" >&2; exit 2; }
@@ -59,7 +61,7 @@ sleep 5
 sleep 3
 [[ -z "$(notice)" ]] || { echo "The update's notification is still there with the app just opened" >&2; exit 1; }
 
-moment="$("$adb" shell date +%s | tr -d '\r').000"
+moment="$(told date +%s | tr -d '\r').000"
 "$adb" install -r -i app.albayt "$file" > /dev/null
 [[ "$(installed)" == "$version" ]] || { echo "The file is not $version" >&2; exit 2; }
 
@@ -76,12 +78,13 @@ done
     echo "THE NOTICE DOES NOT COME UP OVER THE SCREEN, or not in silence: $record" >&2
     exit 1
 }
-"$adb" shell dumpsys notification | grep "mId='updates-done'" | grep -q 'mImportance=4' || {
+told dumpsys notification | grep "mId='updates-done'" | grep -q 'mImportance=4' || {
     echo "THE NOTICE'S CHANNEL DOES NOT LET IT COME UP OVER THE SCREEN" >&2
     exit 1
 }
 sleep 2
-"$adb" logcat -b events -d -v epoch -T "$moment" -s sysui_heads_up_status | grep -q '|app\.albayt|4100|.*,1\]' || {
+"$adb" logcat -b events -d -v epoch -T "$moment" -s sysui_heads_up_status |
+    perl -CSD -Mutf8 -pe 'tr/٠-٩/0-9/' | grep -q '|app\.albayt|4100|.*,1\]' || {
     echo "THE NOTICE DID NOT COME UP OVER THE SCREEN, though its channel lets it" >&2
     exit 1
 }

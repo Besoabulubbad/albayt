@@ -28,7 +28,9 @@ tags:
     point: "50%, 50%"
 - tapOn: "ابحث.*"
 - inputText: "رحمة"
-- hideKeyboard
+# Enter puts the keyboard away. (`hideKeyboard` presses Back, which leaves the search when no keyboard is up.)
+- pressKey: Enter
+- assertVisible: ".*موضعًا في.*"
 - waitForAnimationToEnd
 - repeat:
     times: 24
