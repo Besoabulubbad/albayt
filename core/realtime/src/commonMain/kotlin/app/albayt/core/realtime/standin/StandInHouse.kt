@@ -63,6 +63,12 @@ class StandInHouse(
     @Volatile
     var slow: Duration = Duration.ZERO
 
+    /**
+     * Whether a live says what the people of its stage are called in its voice room ([voiceOf]). A house whose live is
+     * heard from a real voice server does not: the names there are that server's trial's, and not this house's.
+     */
+    var namesVoices: Boolean by ledger::namesVoices
+
     /** The moment it is, on the service's clock. */
     val now: Moment get() = ledger.now
 

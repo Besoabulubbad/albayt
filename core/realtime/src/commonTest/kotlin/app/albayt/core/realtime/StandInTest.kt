@@ -58,6 +58,22 @@ class StandInTest {
     private fun StandInPhone.faces() = assertIs<LiveLink.In>(lives.state.value).seen.faces
 
     @Test
+    fun a_live_says_what_its_stage_is_called_in_the_voice_room_unless_its_voice_is_another_servers() = runTest {
+        val house = StandInHouse()
+        house.script.stepTo(LiveScript.HANDS)
+        val phone = house.phone("listener")
+        phone.lives.ask(house.scriptedLive, PresenceAsk.Enter())
+        val seen = assertIs<LiveLink.In>(phone.lives.state.value).seen
+        assertEquals(seen.view.stage.map { it.person }.toSet(), seen.voices.keys, "the stage's people, and nobody else")
+        assertEquals(seen.voices.size, seen.voices.values.toSet().size, "each by a name of their own")
+
+        house.namesVoices = false
+        phone.lives.ask(house.scriptedLive, StageAsk.RaiseHand)
+        house.script.step()
+        assertEquals(emptyMap(), assertIs<LiveLink.In>(phone.lives.state.value).seen.voices)
+    }
+
+    @Test
     fun `the house starts with a few people of each role each with a number of their own`() = runTest {
         val house = StandInHouse()
         val everyone = house.phone("owner").apply { signInAs(Cast.owner) }.house.everyone().valueOrNull()

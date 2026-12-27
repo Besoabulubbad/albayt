@@ -95,6 +95,9 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
     private var accountsMade = 0
     private var livesOpened = 0
 
+    /** Whether a live says what its stage's people are called in its voice room, as the service does. */
+    var namesVoices = true
+
     val people = LinkedHashMap<PersonId, Person>()
     val identities = HashMap<String, PersonId>()
 
