@@ -7,8 +7,9 @@
  *
  *   VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/reciter.ts 18556"
  *
- * [18556] is the port the app's emulator was given for its controller (`-grpc 18556`): its microphone is then given a
- * voice (`emulator-microphone.ts`). With none the phone's own microphone is what is heard. The app beside it:
+ * [18556] is the port the app's emulator was given for its controller (`-grpc 18556`): `/voice` then puts a voice in its
+ * microphone (`emulator-microphone.ts`), to be asked for once the app has it open, and after every opening. The app
+ * beside it:
  *
  *   ./gradlew :app:android:installDirectDebug -Palbayt.emulators=layla -Palbayt.voiceServer=ws://10.0.2.2:17880
  *
@@ -18,7 +19,8 @@
  *   /accept /decline                       the first who asks to join
  *   /mute /down /remove                    the first on the stage beside him
  *   /state                                 the live, who asks, who is on the stage, and who was heard how long ago
- *   /sounds?ms=3000                        what reached the listener of everyone but him, a line for each stretch
+ *   /sounds?ms=3000                        what reached the listener of everyone but him: each stretch of a voice, and
+ *                                          how many pieces of sound there were at all, which is none from a closed one
  *   /voice /novoice                        a voice in the microphone of the app's emulator, on and off
  *   /quiet /recite                         his own tone, off and on
  *   /silence?ms=15000                      the voice server says nothing for so long: a connection that is lost
@@ -76,6 +78,19 @@ function sounds(last: number): string[] {
   return out;
 }
 
+/**
+ * How many pieces of sound (ten milliseconds each) with anything in them, however faint, reached the ear from anyone but
+ * the reciter: a microphone that is open sends some even when its phone takes the noise out, a closed one sends none.
+ */
+function pieces(last: number, faintest = 0): number {
+  const since = now() - last;
+  let out = 0;
+  for (const [who, heard] of ear.sound.heard) {
+    if (who !== reciter.name) out += heard.sounds.filter(({ at, loud }) => at >= since && loud > faintest).length;
+  }
+  return out;
+}
+
 async function asked(what: string | object): Promise<object> {
   const pressed = now();
   held = await reciter.ask(what);
@@ -91,11 +106,16 @@ async function play(): Promise<object> {
   await sleep(2000);
   const last = speakers.map((person) => ear.sound.lastVoice(nameOf(person))).filter((at) => at !== undefined);
   const latest = last.length > 0 ? Math.max(...last) : undefined;
+  const pieces = speakers.map((person) => ear.sound.heard.get(nameOf(person))?.sounds.findLast(({ loud }) => loud > 0)?.at);
+  const piece = pieces.filter((at) => at !== undefined).sort((a, b) => a - b).at(-1);
   return {
     phase: held.view.phase,
     answeredAfter: ms(answered - pressed),
     lastHeardAfterThePress: ms(latest === undefined ? undefined : latest - pressed),
     lastHeardAfterTheAnswer: ms(latest === undefined ? undefined : latest - answered),
+    // The last piece of sound with anything in it at all, a voice or not.
+    lastPieceAfterThePress: ms(piece === undefined ? undefined : piece - pressed),
+    lastPieceAfterTheAnswer: ms(piece === undefined ? undefined : piece - answered),
     reciterStillHeard: (reciter.sound !== undefined && (ear.sound.lastHeard(reciter.name, RECITER) ?? 0)) > answered,
   };
 }
@@ -111,7 +131,10 @@ const does: Record<string, (url: URL) => Promise<object>> = {
       heardAgo: ms(now() - (ear.sound.lastVoice(nameOf(seat.person)) ?? Number.NaN)),
     })),
   }),
-  "/sounds": async (url) => ({ stretches: sounds(Number(url.searchParams.get("ms") ?? 3000)) }),
+  "/sounds": async (url) => {
+    const last = Number(url.searchParams.get("ms") ?? 3000);
+    return { stretches: sounds(last), pieces: pieces(last), frames: pieces(last, -1) };
+  },
   "/break": () => asked("StartBreak"),
   "/play": play,
   "/end": () => asked({ ask: "End", keepChat: false }),
@@ -120,8 +143,8 @@ const does: Record<string, (url: URL) => Promise<object>> = {
   "/mute": async () => asked({ ask: "Mute", person: await first("stage") }),
   "/down": async () => asked({ ask: "TakeDown", person: await first("stage") }),
   "/remove": async () => asked({ ask: "Remove", person: await first("stage") }),
-  "/voice": async () => ((microphone ??= new EmulatorMicrophone(emulator)).speak(true), {}),
-  "/novoice": async () => (microphone?.speak(false), {}),
+  "/voice": async () => (await (microphone ??= new EmulatorMicrophone(emulator)).speak(), {}),
+  "/novoice": async () => (microphone?.quiet(), {}),
   "/quiet": async () => (reciter.sound.tone(0), {}),
   "/recite": async () => (reciter.sound.tone(RECITER), {}),
   "/silence": async (url) => {

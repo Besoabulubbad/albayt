@@ -39,9 +39,6 @@ interface Way {
 
 export class EmulatorMicrophone {
   private way: Way | null = null;
-  private speaks = false;
-  private closed = false;
-  private at = 0;
   private readonly sound = voice();
   private readonly client: { injectAudio: (ended: (error: Error | null) => void) => Way };
 
@@ -53,40 +50,42 @@ export class EmulatorMicrophone {
     const read = loader.loadSync("emulator_controller.proto", { includeDirs: [lib], enums: String, longs: Number });
     const controller = grpc.loadPackageDefinition(read).android.emulation.control.EmulatorController;
     this.client = new controller(`127.0.0.1:${port}`, grpc.credentials.createInsecure());
-    void this.run();
   }
 
-  /** A voice, or silence, from the next twenty milliseconds on. It goes on whether or not an app listens. */
-  speak(on: boolean): void {
-    this.speaks = on;
+  /**
+   * A voice from now on, whether or not an app goes on listening. **Ask for it only while an app has the microphone
+   * open,** and again after every opening: the emulator (37.2.13) ends when a voice begins that nobody takes, and hands
+   * a microphone that was closed and opened again a steady noise in the voice's place, which a phone's noise
+   * suppression takes out. So nothing here begins one by itself, not even after one that ended.
+   */
+  async speak(): Promise<void> {
+    this.quiet();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    void this.send();
   }
 
-  /** The emulator takes packets as its microphone is read, and holds three tenths of a second. */
-  private async run(): Promise<void> {
-    const format = { samplingRate: RATE, channels: "Mono", format: "AUD_FMT_S16", mode: "MODE_REAL_TIME" };
-    while (!this.closed) {
-      // One that ended (the emulator was not up yet, or let it go) is opened again.
-      const way = this.client.injectAudio((error) => {
-        if (error !== null && !this.closed) console.log(`# the emulator's microphone ended, and is opened again: ${error.message}`);
-        this.way = null;
-      });
-      this.way = way;
-      const began = performance.now();
-      for (let sent = 0; this.way !== null; sent += 1) {
-        const ahead = sent * 20 - (performance.now() - began);
-        if (ahead > 60) await new Promise((resolve) => setTimeout(resolve, ahead - 40));
-        const audio = this.speaks ? this.sound.subarray(this.at, this.at + PACKET) : Buffer.alloc(PACKET);
-        if (this.speaks) this.at = this.at + 2 * PACKET > this.sound.length ? 0 : this.at + PACKET;
-        way.write({ format, timestamp: Date.now() * 1000, audio });
-      }
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-    }
-  }
-
-  close(): void {
-    this.closed = true;
+  /** The microphone is given nothing more. */
+  quiet(): void {
     const way = this.way;
     this.way = null;
     way?.end();
+  }
+
+  /** The emulator takes packets as its microphone is read, and holds three tenths of a second. */
+  private async send(): Promise<void> {
+    const format = { samplingRate: RATE, channels: "Mono", format: "AUD_FMT_S16", mode: "MODE_REAL_TIME" };
+    const way = this.client.injectAudio((error) => {
+      if (this.way !== way) return;
+      this.way = null;
+      if (error !== null) console.log(`# the emulator's microphone ended: ${error.message}`);
+    });
+    this.way = way;
+    const began = performance.now();
+    for (let sent = 0; this.way === way; sent += 1) {
+      const ahead = sent * 20 - (performance.now() - began);
+      if (ahead > 60) await new Promise((resolve) => setTimeout(resolve, ahead - 40));
+      const at = (sent * PACKET) % (this.sound.length - PACKET);
+      if (this.way === way) way.write({ format, timestamp: Date.now() * 1000, audio: this.sound.subarray(at - (at % 2), at - (at % 2) + PACKET) });
+    }
   }
 }

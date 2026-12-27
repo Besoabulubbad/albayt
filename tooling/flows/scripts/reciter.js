@@ -10,12 +10,13 @@ if (DOES === 'heard' || DOES === 'silent') {
   // Two seconds of the ear, once what was on its way has arrived.
   var until = Date.now() + 2600
   while (Date.now() < until) {}
-  var stretches = ask('/sounds?ms=2000').stretches
-  if (DOES === 'heard' && stretches.length === 0) throw new Error('nobody heard them')
-  if (DOES === 'silent' && stretches.length > 0) throw new Error('heard: ' + stretches.join(' ; '))
+  var ear = ask('/sounds?ms=2000')
+  if (DOES === 'heard' && ear.stretches.length === 0) throw new Error('nobody heard them')
+  // A voice would be a stretch; a microphone that is open and says nothing still sends pieces of sound.
+  if (DOES === 'silent' && ear.pieces > 0) throw new Error('not silent: ' + ear.pieces + ' ; ' + ear.stretches.join(' ; '))
 } else {
   var said = ask('/' + DOES)
-  if (DOES === 'play' && said.lastHeardAfterTheAnswer !== null && said.lastHeardAfterTheAnswer > 250) {
-    throw new Error('heard ' + said.lastHeardAfterTheAnswer + ' ms after he was told that he recites')
+  if (DOES === 'play' && said.lastPieceAfterTheAnswer !== null && said.lastPieceAfterTheAnswer > 250) {
+    throw new Error('heard ' + said.lastPieceAfterTheAnswer + ' ms after he was told that he recites')
   }
 }

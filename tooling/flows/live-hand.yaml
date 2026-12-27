@@ -98,9 +98,9 @@ env:
     visible: "ميكروفونك مغلق ، اضغطه لتتكلم."
     timeout: 15000
 
-# Nothing opened by itself: nobody has heard anything. The emulator's microphone is given its voice once it is open for
-# the first time (it ends the emulator before that), and has it from then on: every silence after this is one of a phone
-# whose person is speaking.
+# Nothing opened by itself: nobody has heard anything, and `silent` takes not the faintest piece of sound. The emulator's
+# microphone is given its voice once it is open (it ends the emulator before that), and anew after every opening
+# (`emulator-microphone.ts` says why): every silence after this is one of a phone whose person is speaking.
 - runScript: { file: scripts/reciter.js, env: { DOES: silent } }
 - tapOn: "افتح الميكروفون"
 - extendedWaitUntil:
@@ -128,6 +128,8 @@ env:
 - extendedWaitUntil:
     visible: "أغلق الميكروفون"
     timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: voice } }
+- runScript: { file: scripts/reciter.js, env: { DOES: heard } }
 - pressKey: Home
 - runScript: { file: scripts/reciter.js, env: { DOES: silent } }
 - launchApp:
@@ -141,6 +143,8 @@ env:
 - extendedWaitUntil:
     visible: "أغلق الميكروفون"
     timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: voice } }
+- runScript: { file: scripts/reciter.js, env: { DOES: heard } }
 - runScript: { file: scripts/reciter.js, env: { DOES: mute } }
 - extendedWaitUntil:
     visible: "افتح الميكروفون"
@@ -163,6 +167,7 @@ env:
 - extendedWaitUntil:
     visible: "أغلق الميكروفون"
     timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: voice } }
 - runScript: { file: scripts/reciter.js, env: { DOES: heard } }
 
 # The way down, asked once.
