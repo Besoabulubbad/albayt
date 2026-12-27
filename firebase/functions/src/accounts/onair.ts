@@ -24,6 +24,7 @@
  *   fails if it was not done; what time alone brings is ordered after it is kept, and owed again until it is done.
  */
 import { FieldValue } from "firebase-admin/firestore";
+import { logger } from "firebase-functions/v2";
 import type { DocumentReference, DocumentSnapshot, Firestore, QueryDocumentSnapshot, Transaction } from "firebase-admin/firestore";
 import { type Answer, type House, Failed, accountOf, done, refused } from "./house.js";
 import { type KeptLive, type Told, after, remindedOf } from "./lives.js";
@@ -168,7 +169,9 @@ async function move(house: House, id: string, at: number, judge: Judge, by?: Ask
   const carried: Order[] = [];
   try {
     for (let tries = 0; tries < TRIES; tries += 1) {
-      const step = await db.runTransaction((tx) => judged(tx, db, id, at, judge, phones, carried, by), { maxAttempts: 10 });
+      const step = await inTurn(id, () =>
+        db.runTransaction((tx) => judged(tx, db, id, at, judge, phones, carried, by), { maxAttempts: 10 }),
+      );
       if (step === null || isOver(step)) return step;
       if (!("needs" in step)) {
         await undo(house, id, carried, step);
@@ -184,6 +187,22 @@ async function move(house: House, id: string, at: number, judge: Judge, by?: Ask
   }
   await undo(house, id, carried, null);
   throw new Failed("unavailable", "Busy");
+}
+
+const turns = new Map<string, Promise<unknown>>();
+
+/**
+ * The changes to one live asked of this instance are made one after another, and not all at once against each
+ * other: a live is one document, and a transaction that loses the document to another waits longer than its turn.
+ * It is not what keeps them right, which the transaction does whatever other instances do.
+ */
+function inTurn<T>(id: string, work: () => Promise<T>): Promise<T> {
+  const turn = (turns.get(id) ?? Promise.resolve()).then(work, work);
+  const over = turn.catch(() => {}).then(() => {
+    if (turns.get(id) === over) turns.delete(id);
+  });
+  turns.set(id, over);
+  return turn;
 }
 
 const same = (one: Order, other: Order): boolean =>
@@ -490,15 +509,21 @@ async function keptLives(db: Firestore): Promise<QueryDocumentSnapshot[]> {
   return (await db.collection("liveStates").select("over", "endedAt", "roomClosed").get()).docs;
 }
 
-/** A role was given to [person] or taken: "a change takes effect at once, also in the middle of a live" (ADR 0040). */
+/**
+ * A role was given to [person] or taken: "a change takes effect at once, also in the middle of a live" (ADR 0040).
+ * The role is kept already, so a live that could not be told now does not undo it: the rules learn of it at the
+ * person's next request, which carries it.
+ */
 export async function roleChanged(house: House, person: string, role: rules.Role, at: number): Promise<void> {
   for (const live of await keptLives(house.db)) {
     if (live.get("over") === true) continue;
-    await move(house, live.id, at, (now, holders, silent) => rules.onAirRole(now, holders, silent, person, role, at));
+    await move(house, live.id, at, (now, holders, silent) => rules.onAirRole(now, holders, silent, person, role, at)).catch(
+      () => logger.warn("onair", { ask: "role", failed: "NotTold" }),
+    );
   }
 }
 
-/** [person]'s account is deleted: nothing of them stays in any live. */
+/** [person]'s account is deleted: nothing of them stays in any live, nor on the list of whoever blocked them. */
 export async function forgetInLives(house: House, person: string, at: number): Promise<void> {
   const { db } = house;
   for (const live of await keptLives(db)) {
@@ -508,11 +533,19 @@ export async function forgetInLives(house: House, person: string, at: number): P
     const phones = await heardOf(db, live.id).where("person", "==", person).get();
     for (const phone of phones.docs) await phone.ref.delete();
   }
+  try {
+    const lists = await db.collectionGroup("blocked").get();
+    for (const each of lists.docs) if (each.id === person) await each.ref.delete();
+  } catch {
+    // An id that stays on another person's list names nobody any more, and goes when that list is next read
+    // (`account.ts`, `blockedBy`). It is no reason to leave an account undeleted.
+    logger.warn("onair", { ask: "forget", failed: "Lists" });
+  }
 }
 
 export interface PassedOnAir {
-  /** Lives time moved, and lives whose end was forgotten. */
-  moved: number;
+  /** Lives that run and that time moved, and lives that were over whose end was forgotten. */
+  onAir: number;
   forgotten: number;
 }
 
@@ -522,11 +555,16 @@ export interface PassedOnAir {
  */
 export async function passOnAir(house: House, at: number): Promise<PassedOnAir> {
   const { db } = house;
-  const passed: PassedOnAir = { moved: 0, forgotten: 0 };
+  const passed: PassedOnAir = { onAir: 0, forgotten: 0 };
   for (const live of await keptLives(db)) {
     if (live.get("over") !== true) {
-      const step = await move(house, live.id, at, (now, holders, silent) => rules.onAirAt(now, holders, silent, at));
-      if (step !== null && !isOver(step) && step.changed) passed.moved += 1;
+      try {
+        const step = await move(house, live.id, at, (now, holders, silent) => rules.onAirAt(now, holders, silent, at));
+        if (step !== null && !isOver(step) && step.changed) passed.onAir += 1;
+      } catch {
+        // One live that could not be told the time does not keep the others from it. It is told again in a minute.
+        logger.warn("onair", { ask: "time", failed: "NotTold" });
+      }
     } else if ((live.get("endedAt") as number) <= at - WAITS.endKeptFor) {
       if (live.get("roomClosed") !== true) await closeRoom(house, live.id, false);
       await db.recursiveDelete(live.ref);

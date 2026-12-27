@@ -1,0 +1,79 @@
+/**
+ * The program beside the voice server (ADR 0059), standing in for itself: it says that it is there, and answers
+ * every order as the test says. No voice server and no program are here: the real program's proofs are
+ * `tooling/voice-trial/orders.test.ts`, and what its sign-in may do is `voice-orders.test.ts`. It reads and writes
+ * the orders as the administrator.
+ */
+import { fromFields, put, remove, toFields } from "./world.ts";
+
+const DOCS = "http://127.0.0.1:8180/v1/projects/demo-albayt/databases/(default)/documents";
+const ADMIN = { Authorization: "Bearer owner", "Content-Type": "application/json" };
+const EVERY_MS = 15;
+
+export interface Ordered {
+  kind: string;
+  room: string;
+  who: string | null;
+  word: number | null;
+}
+
+export class Mac {
+  /** Every order that was answered, in the order they were written in. */
+  readonly orders: Ordered[] = [];
+  /** What each order is answered: "Done" unless a test says otherwise. Null: it is not answered at all. */
+  answer: (order: Ordered) => string | null = () => "Done";
+  private going = false;
+  private round: Promise<void> = Promise.resolve();
+  private readonly met = new Set<string>();
+
+  /** The program starts: it is heard from, and answers from now on. */
+  async start(): Promise<void> {
+    await this.alive();
+    this.going = true;
+    this.round = this.run();
+  }
+
+  /** It is heard from now, on the clock the orders go by, which is never a test's. */
+  alive = (heard = Date.now()): Promise<void> => put("private/voice", { heard, since: 1 });
+
+  /** The Mac is gone: nothing is answered, and the service has not heard from it. */
+  async stop(): Promise<void> {
+    this.going = false;
+    await this.round;
+    await remove("private/voice");
+  }
+
+  /** The orders since the last look, and forgets them. */
+  take(): Ordered[] {
+    return this.orders.splice(0);
+  }
+
+  private async run(): Promise<void> {
+    while (this.going) {
+      const asked = await fetch(`${DOCS}:runQuery`, {
+        method: "POST",
+        headers: ADMIN,
+        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "voiceOrders" }] } }),
+      });
+      type Row = { document?: { name: string; fields: Record<string, Record<string, unknown>> } };
+      const rows = asked.ok ? ((await asked.json()) as Row[]) : [];
+      for (const { document } of rows) {
+        const number = document?.name.split("/").at(-1);
+        if (document === undefined || number === undefined || this.met.has(number)) continue;
+        this.met.add(number);
+        const order = fromFields(document.fields) as unknown as Ordered & { answer: string | null };
+        if (order.answer !== null) continue;
+        const said = { kind: order.kind, room: order.room, who: order.who, word: order.word };
+        this.orders.push(said);
+        const answer = this.answer(said);
+        if (answer === null) continue;
+        await fetch(`${DOCS}/voiceOrders/${number}?updateMask.fieldPaths=answer&currentDocument.exists=true`, {
+          method: "PATCH",
+          headers: ADMIN,
+          body: JSON.stringify({ fields: toFields({ answer }) }),
+        });
+      }
+      await new Promise((resolve) => setTimeout(resolve, EVERY_MS));
+    }
+  }
+}

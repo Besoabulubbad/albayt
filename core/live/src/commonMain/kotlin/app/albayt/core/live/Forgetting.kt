@@ -3,7 +3,8 @@ package app.albayt.core.live
 /**
  * [person]'s account was deleted, at [now]: nothing of them stays in the live (ADR 0054, "deleting an account
  * deletes it ... at once"). They are out of it with their seat and their hand; what they wrote, asked, reported and
- * nudged is gone, and so is what was reported or decided of them. A place they had set stays, as the reciter's.
+ * nudged is gone, and so is what was reported or decided of them. A place they had set stays, as the reciter's. No
+ * notice names them: a hand of theirs is gone from the state, and nobody is told whose it was.
  *
  * PROPOSED: **a live whose reciter deleted his account ends,** when it runs. He cannot return to it and nobody else
  * can become its reciter, so waiting for him would be waiting for nobody.
@@ -20,7 +21,6 @@ fun LiveState.forget(person: PersonId, now: Moment): Outcome.Done {
 private fun LiveState.forgotten(person: PersonId): Step {
     if (person == reciter && phase.running) return ending(EndReason.ReciterAway, keepChat = false)
     val seated = seatOf(person) != null
-    val handUp = handOf(person) != null
     val theirs = chat.messages.filter { it.by == person }
     val left = without(person).copy(
         removed = removed - person,
@@ -35,7 +35,6 @@ private fun LiveState.forgotten(person: PersonId): Step {
         left,
         listOfNotNull(
             everyone(Notice.StageChanged).takeIf { seated },
-            thoseWhoRun(Notice.HandGone(person)).takeIf { handUp },
         ) + theirs.map { everyone(Notice.MessageGone(it.id)) },
     )
 }

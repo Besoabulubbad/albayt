@@ -33,7 +33,7 @@ class ForgettingTest {
     }
 
     @Test
-    fun `their messages seat and hand are told gone and a place they set stays`() {
+    fun `their messages and seat are told gone with no word of whose and a place they set stays`() {
         val live = Worlds.onBreak
         val writer = live.forget(Others.writer.id, live.asOf)
         assertEquals(
@@ -44,10 +44,9 @@ class ForgettingTest {
         val speaker = live.forget(Others.speaker.id, live.asOf)
         assertEquals(listOf(everyone(Notice.StageChanged)), speaker.tell)
         assertNull(speaker.state.seatOf(Others.speaker.id))
-        assertEquals(
-            listOf(thoseWhoRun(Notice.HandGone(Kind.HandUp.id))),
-            live.forget(Kind.HandUp.id, live.asOf).tell,
-        )
+        val handUp = live.forget(Kind.HandUp.id, live.asOf)
+        assertNull(handUp.state.handOf(Kind.HandUp.id))
+        assertEquals(emptyList(), handUp.tell)
         val moved = Worlds.reciting.go(Kind.Moderator.asker, PlaceAsk.MovePlace(OTHER_AYAH))
         assertEquals(OTHER_AYAH, moved.forget(Kind.Moderator.id, moved.asOf).state.shownToListeners)
         // A report of theirs is taken back with them: at two of three, a hidden message would show again.
