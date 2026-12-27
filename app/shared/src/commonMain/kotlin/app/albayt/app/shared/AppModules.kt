@@ -25,6 +25,7 @@ import app.albayt.core.realtime.realtimeModule
 import app.albayt.feature.account.accountModule
 import app.albayt.feature.dhikr.dhikrModule
 import app.albayt.feature.home.homeModule
+import app.albayt.feature.live.liveModule
 import app.albayt.feature.moon.moonModule
 import app.albayt.feature.mushaf.mushafModule
 import app.albayt.feature.quran.quranHubModule
@@ -87,6 +88,7 @@ val appModules: List<Module> = listOf(
     mushafModule,
     shelfModule,
     dhikrModule,
+    liveModule,
 )
 
 /**

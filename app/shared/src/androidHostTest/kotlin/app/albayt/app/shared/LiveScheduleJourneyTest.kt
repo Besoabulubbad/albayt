@@ -336,8 +336,11 @@ class LiveScheduleJourneyTest {
         val listening = card(EVENING).listeners
         assertTrue(listening >= FEW, "the scripted live has people in it")
         see("${digits(listening)} يستمعون")
+        // The card's one way in is the live's own page (`LiveListenerJourneyTest` walks it). Listening from the card
+        // waits for the live's sound, and the card says so.
         see(NO_WAY_IN)
-        listOf("استمع", "انضم للبث", "افتح البث").forEach(::gone)
+        see("انضم للبث")
+        listOf("استمع", "افتح البث").forEach(::gone)
         // «القادم»: the next live, as a row.
         see("القادم")
         see(DAWN)
@@ -534,7 +537,7 @@ class LiveScheduleJourneyTest {
             "الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب."
         const val ALL = "الكل"
         const val SCHEDULE = "مواعيد البث"
-        const val NO_WAY_IN = "الاستماع والدخول قريبًا"
+        const val NO_WAY_IN = "الاستماع من هنا يأتي في إصدار قادم."
         const val ARABIC_INDIC_ZERO = '٠'
         const val WAIT = 30_000L
 

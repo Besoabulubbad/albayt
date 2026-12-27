@@ -1,0 +1,30 @@
+plugins {
+    id("albayt.kmp.feature")
+    id("albayt.screenshot")
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":core:model")) // an ayah's address and a page's font, in the page's state
+            api(project(":core:common")) // a failure's cause, in the page's state
+            api(project(":core:realtime")) // the page is built over the seam's lives, its schedule and its session
+            api(project(":core:live")) // a live's id, its states and the rules' own refusals
+            api(libs.kotlinx.coroutines.core) // the sound of a live says its state as a StateFlow
+        }
+        commonTest.dependencies {
+            implementation(project(":core:quran")) // the view model's verses are read through a small Quran
+            implementation(libs.androidx.lifecycle.viewmodel) // a page is closed as the app closes one
+        }
+        // The page is read and pressed as a screen reader and a finger do, through Compose's test rule.
+        named("androidHostTest").dependencies {
+            implementation(libs.compose.uiTestJunit4)
+            implementation(libs.compose.uiTest)
+            implementation(libs.robolectric.annotations)
+        }
+    }
+}
+
+compose.resources {
+    packageOfResClass = "app.albayt.feature.live.resources"
+}

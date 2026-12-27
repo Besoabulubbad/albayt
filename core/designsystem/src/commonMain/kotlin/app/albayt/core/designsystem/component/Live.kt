@@ -71,7 +71,8 @@ class LiveAct(val label: String, val onClick: () -> Unit, val icon: AppIcon? = n
  *   [join] as the card's main button, which takes the rest (W2's «استمع» and «انضم للبث»; W2d's «أوقف» and «افتح
  *   البث»). From mid text (130%) the two stand one over the other, each as wide as the card.
  * - **With no way in,** [note] stands in the buttons' place, in `meta`: a card never draws a button that leads
- *   nowhere. With neither, the card ends at its line, and the hairline is not drawn.
+ *   nowhere. With neither, the card ends at its line, and the hairline is not drawn. With one way in and another
+ *   that is not there yet, [note] stands under the button, 8 from it, and says so.
  * - **A screen reader** hears the head, the title and the line as one thing, and the buttons apart.
  */
 @Composable
@@ -134,8 +135,16 @@ fun LiveCard(
             }
         }
         if (listen != null || join != null || note != null) Divider(Modifier.padding(vertical = Space.s10))
-        if (listen != null || join != null) LiveCardActs(listen, join)
-        if (note != null) BasicText(note, style = AppTheme.text.meta.copy(color = colors.textMuted))
+        val acts = listen != null || join != null
+        if (acts) LiveCardActs(listen, join)
+        if (note != null) {
+            BasicText(
+                note,
+                style = AppTheme.text.meta.copy(color = colors.textMuted),
+                // Under a button, the line keeps the room two of the card's buttons keep from each other.
+                modifier = if (acts) Modifier.padding(top = Space.s8) else Modifier,
+            )
+        }
     }
 }
 

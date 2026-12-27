@@ -86,6 +86,7 @@ import app.albayt.feature.account.UpdateActions
 import app.albayt.feature.account.accountEntries
 import app.albayt.feature.dhikr.dhikrEntries
 import app.albayt.feature.home.homeEntries
+import app.albayt.feature.live.liveEntries
 import app.albayt.feature.moon.MoonReminderKeeper
 import app.albayt.feature.moon.moonEntries
 import app.albayt.feature.mushaf.mushafEntries
@@ -423,6 +424,7 @@ private fun EntryProviderScope<NavKey>.appEntries(
     mushafEntries(navigator, openRadio)
     shelfEntries(navigator)
     dhikrEntries(navigator)
+    liveEntries(navigator)
 }
 
 /** A place whose screen is still being built: says so and offers the way back. */
