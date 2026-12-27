@@ -6,6 +6,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -594,6 +596,10 @@ class LiveScreenTest {
     /** A phone that lost its connection offers nothing on the band: it is found by its ayah. */
     private fun isTheBandHeld() = hasContentDescription(said(verses[1]))
 
+    /**
+     * What is read keeps its place. An ayah taller than its room has what the foot leaves free as well: as the foot
+     * comes to say something its lower edge alone rises, and never past what is always there.
+     */
     @Test
     fun the_band_and_its_words_never_move_with_the_sound_the_connection_or_a_notice_at_any_text_size() {
         live(wheel(1), state = LiveUiState(sound = SoundState.On()))
@@ -615,7 +621,9 @@ class LiveScreenTest {
                 shown = state
                 compose.waitForIdle()
                 val (bandNow, wordsNow) = bandAndItsWords()
-                assertEquals(band, bandNow, "the band, at $size, with $what")
+                assertEquals(band.top, bandNow.top, "the band, at $size, with $what")
+                val isWhole = words.last().bottom <= bandNow.bottom
+                assertTrue(bandNow.bottom == band.bottom || !isWhole, "its end, at $size, with $what: $bandNow, $band")
                 assertEquals(words, wordsNow, "its words, at $size, with $what")
             }
             // Every state of a build that has a sound; one that has none says so for good.
@@ -630,6 +638,69 @@ class LiveScreenTest {
                 holds(heard.copy(said = said), "$said")
             }
         }
+    }
+
+    /**
+     * An ayah in the band is never cut: at the largest text on the narrowest phone, with everything a live's foot can
+     * hold, each of its words is reached by a finger on it, whether the wheel is the recitation's or the person's, and
+     * whatever is said of the sound.
+     */
+    @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
+    fun every_word_of_the_ayah_in_the_band_is_reached_at_the_largest_text_on_the_narrowest_phone() {
+        listOf(SoundState.On(), SoundState.Failed(Cause.Unexpected), SoundState.NotBuilt).forEach { sound ->
+            if (shown == LiveUiState()) onTheLeastRoom(LiveSamples.wheel(1), sound)
+            // It begins at the ayah's first word: the recitation comes to it from another.
+            shown = shown.copy(page = onAir(LiveSamples.wheel(2)), sound = sound)
+            compose.waitForIdle()
+            shown = shown.copy(page = onAir(LiveSamples.wheel(1)))
+            compose.waitForIdle()
+            assertEquals(emptyList(), notReached(verses[1]), "with $sound")
+        }
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
+    fun every_word_of_an_ayah_the_person_rolled_to_is_reached_there_too() {
+        onTheLeastRoom(LiveSamples.wheel(0, reciter = 1), SoundState.On())
+        assertEquals(emptyList(), notReached(verses[0]))
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
+    fun and_while_the_foot_says_the_longest_thing_it_can() {
+        onTheLeastRoom(LiveSamples.wheel(0, reciter = 1), SoundState.Failed(Cause.Unexpected))
+        assertEquals(emptyList(), notReached(verses[0]))
+    }
+
+    /** The largest text, with everything a live's foot can hold under the wheel. */
+    private fun onTheLeastRoom(place: PlaceShown.At, sound: SoundState) {
+        textScale = LARGEST
+        val foot = LiveUiState(standing = Standing.Listens(HandIs.Down), asks = true)
+        live(place, state = foot.copy(sound = sound, soundAgain = true))
+    }
+
+    /** The words of [verse], in the band, that a finger rolling it slowly to its end never brings into sight whole. */
+    private fun notReached(verse: LiveVerse): List<String> {
+        val all = verse.ayah.words.map { it.text }
+        val band = compose.onAllNodes(hasContentDescription(said(verse)))
+        val left = all.indices.toMutableSet()
+        repeat(SWIPES) {
+            // Rolled past its end, the band is the next ayah's.
+            val room = band.fetchSemanticsNodes().singleOrNull()?.boundsInRoot ?: return@repeat
+            drawn.last { it.words.map { word -> word.drawn } == all }.words.forEachIndexed { at, word ->
+                if (word.box.top >= room.top - 1 && word.box.bottom <= room.bottom + 1) left -= at
+            }
+            if (left.isEmpty()) return emptyList()
+            band.onFirst().performTouchInput {
+                down(center)
+                repeat(STEPS) { moveBy(Offset(0f, -room.height / 5 / STEPS), delayMillis = 60) }
+                advanceEventTime(200)
+                up()
+            }
+            compose.waitForIdle()
+        }
+        return left.sorted().map { all[it] }
     }
 
     // ---- Entering (L6), and not entered
@@ -819,7 +890,33 @@ class LiveScreenTest {
         assertTrue(asked.none { it is LiveIntent.Browse }, "the wheel was not moved")
     }
 
+    /** With both buttons of its foot, and no height to give: what the page opens on is the ayah. */
+    @Test
+    @Config(sdk = [36], qualifiers = "w740dp-h360dp-land-xxhdpi")
+    fun on_a_short_screen_at_the_largest_text_the_page_opens_on_the_ayah_over_its_two_buttons() {
+        onTheLeastRoom(LiveSamples.wheel(1), SoundState.On())
+        val band = compose.onNodeWithContentDescription(said(verses[1])).getBoundsInRoot().rect()
+        assertTrue(band.height >= 100f, "the band in sight: $band")
+        val hand = compose.onNode(hasContentDescription("اطلب الانضمام") and button).getBoundsInRoot().rect()
+        val ask = compose.onNode(hasText("اسأل عن الآية ١٤٣") and button).getBoundsInRoot().rect()
+        assertTrue(ask.top < hand.bottom && hand.top < ask.bottom, "side by side: $ask, $hand")
+        assertEquals(emptyList(), notReached(verses[1]))
+    }
+
+    /** A second row under it would leave less than a line: the button of a question gives way there. */
+    @Test
+    @Config(sdk = [36], qualifiers = "w740dp-h360dp-land-xxhdpi")
+    fun and_every_word_is_reached_there_by_a_person_on_the_stage() {
+        textScale = LARGEST
+        val seated = LiveUiState(standing = Standing.Seated(OwnMicrophoneIs.HeldClosed), asks = true)
+        live(LiveSamples.wheel(1), state = seated.copy(sound = SoundState.On()))
+        assertEquals(emptyList(), notReached(verses[1]))
+    }
+
     private companion object {
+        /** More than any of the sample ayahs needs, a fifth of the band at a time. */
+        const val SWIPES = 60
+        const val STEPS = 10
         const val TITLE = "تلاوة المساء"
         const val RETRY = "أعد المحاولة"
         const val HELP = "اسحب لتقرأ ما قبلها وما بعدها ، واضغط آية لتختارها"

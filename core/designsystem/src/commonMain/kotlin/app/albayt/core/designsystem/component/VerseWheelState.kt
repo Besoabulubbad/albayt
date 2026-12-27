@@ -44,6 +44,18 @@ internal class VerseWheelState(at: Int) {
 
     /** The ayahs it rolls through, as they are now. */
     var book: WheelBook? by mutableStateOf(null, referentialEqualityPolicy())
+        private set
+
+    /**
+     * It rolls through [book] from now on. A long ayah left somewhere inside the band is left there: in a band that
+     * grew taller, no further than its end.
+     */
+    fun takes(book: WheelBook) {
+        val rests = past <= inside
+        this.book = book
+        val end = book.rest(place)?.inside
+        if (rests && end != null && past > end) past = end.toFloat()
+    }
 
     /** Whether the person moved it since it last stood with the reciter: where it is, is then theirs. */
     var isTheirs by mutableStateOf(false)
@@ -78,6 +90,9 @@ internal class VerseWheelState(at: Int) {
         val to = if (over > 0f) book.rest(place + 1) else null
         return WheelNow(book.sizes, place, from, to ?: from, if (to == null) 0f else over)
     }
+
+    /** Whether there is more of the ayah in the band [below] what it shows, or above it: while it rests there. */
+    fun hasMore(below: Boolean): Boolean = between == 0f && if (below) past + 1f < inside else past >= 1f
 
     private val inside: Float get() = (book?.rest(place)?.inside ?: 0).toFloat()
 

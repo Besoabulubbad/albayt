@@ -14,7 +14,7 @@ import kotlin.math.sign
 /** The measures of a wheel that do not change while it rolls. */
 @Suppress("LongParameterList") // each is one length of the board's
 internal class WheelSizes(
-    /** The room between the wheel's head and its foot. */
+    /** The room between the wheel's head and its foot that is always there, whatever the foot says. */
     val height: Int,
     /** A line at the size beside the band. */
     val line: Float,
@@ -29,6 +29,8 @@ internal class WheelSizes(
     /** Whether the wheel draws the ayah before the band, and the second after it (Z3, Z7). */
     val showsBefore: Boolean = true,
     val showsFar: Boolean = true,
+    /** The room under that one which the foot leaves free now: for an ayah that is taller than what is always there. */
+    val more: Int = 0,
 ) {
     /** Between two ayahs that pass through the band: the room each would have under it and over it. */
     val gap: Int get() = bandPad * 2
@@ -62,16 +64,21 @@ internal class WheelRest(
          * The rest on [at] with the ayahs around it. The band takes the room its ayah needs, as much as there is;
          * the ayahs beside it share what is left in equal parts, and each shows as many of its lines, two at most, as
          * its part holds whole. All of it stands in the middle of the room.
+         *
+         * An ayah taller than the room begins at its top and goes on into what the foot leaves free under it
+         * ([WheelSizes.more]). What the foot says and stops saying moves the band's lower edge, and no word of it.
          */
         fun on(sizes: WheelSizes, at: WheelAyah, before: WheelAyah?, after: WheelAyah?, far: WheelAyah?): WheelRest {
             val around = 2 * (sizes.bandMargin + sizes.bandPad)
-            val shows = min(at.tall, max(0, sizes.height - around))
-            val band = min(sizes.height, shows + around)
+            val isTall = at.tall + around > sizes.height
+            val room = if (isTall) sizes.height + sizes.more else sizes.height
+            val shows = min(at.tall, max(0, room - around))
+            val band = min(room, shows + around)
             val beside = listOf(before.takeIf { sizes.showsBefore }, after, far.takeIf { sizes.showsFar })
             val parts = equalParts(max(0, sizes.height - band), beside.count { it != null }).iterator()
             val blocks = beside.map { ayah -> ayah?.let { block(sizes, it, parts.next()) } }
 
-            var top = (sizes.height - band - blocks.sumOf { it?.first ?: 0 }) / 2f
+            var top = if (isTall) 0f else (sizes.height - band - blocks.sumOf { it?.first ?: 0 }) / 2f
             fun placed(block: Pair<Int, Int>?): BesideAt? = block?.let { (height, lines) ->
                 BesideAt(top.roundToInt(), height, lines).also { top += height }
             }
