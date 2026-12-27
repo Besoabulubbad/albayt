@@ -86,11 +86,10 @@ class VoiceLiveSoundTest {
         assertEquals(1f, seen.own)
         assertEquals(setOf(me, reciter), seen.voices.keys)
 
+        // As they are measured and no other way: what draws them smooths them.
         sound.closeMicrophone()
         voice.sounds()
-        advanceTimeBy(100.milliseconds)
-        assertTrue(seen.own in 0.1f..0.9f, "it goes down and does not vanish: ${seen.own}")
-        advanceTimeBy(3.seconds)
+        runCurrent()
         assertEquals(SoundLevels(), seen)
 
         looking.cancel()
@@ -422,7 +421,7 @@ class VoiceLiveSoundTest {
 }
 
 /** The door a test answers for: it gives a pass of its own word each time, unless told what to answer. */
-private class Door : VoiceDoor {
+internal class Door : VoiceDoor {
     override val state = MutableStateFlow<PassState>(PassState.None)
     val asked = mutableListOf<VoiceRoom>()
     val given = mutableListOf<VoicePass>()
@@ -455,7 +454,7 @@ private class PassesNotTaken(private val voice: FakeVoice, var times: Int) : Voi
 }
 
 /** The app's engine, of which only its being emptied is asked here. */
-private class Emptied : AudioEngine {
+internal class Emptied : AudioEngine {
     var stops = 0
     override suspend fun load(url: String, title: String) = Unit
     override suspend fun play() = Unit

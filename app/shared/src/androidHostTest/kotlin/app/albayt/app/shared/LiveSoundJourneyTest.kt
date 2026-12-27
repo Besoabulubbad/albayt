@@ -37,6 +37,7 @@ import app.albayt.core.realtime.Voice
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
 import app.albayt.core.realtime.standInModule
+import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.LiveScript
 import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.testing.FakeVoice
@@ -75,6 +76,7 @@ import kotlin.time.Instant
  * - A sound that fails says why, and «أعد المحاولة» joins it.
  * - A recitation and the radio, started from outside the page while the live is heard, each end the live's sound; the
  *   page says so, and «استمع» brings it back and stops them.
+ * - In a break whoever speaks is seen to, by the names the service gives the voices, and until they are silent.
  * - The live ends, and its sound with it.
  *
  * `LiveListenerJourneyTest` walks the same page in a build with no voice.
@@ -221,6 +223,22 @@ class LiveSoundJourneyTest {
     }
 
     @Test
+    fun whoever_speaks_in_a_break_is_seen_in_the_strip_until_they_are_silent() {
+        start()
+        step(LiveScript.HANDS)
+        tap(DHIKR)
+        tap(JOIN)
+        see("مباشر ، استراحة")
+        compose.until(WAIT) { voice.state.value is VoiceState.In }
+        assertFalse(shows(SPEAKING, substring = true), "nobody speaks yet")
+
+        voice.sounds(StandInHouse.voiceOf(Cast.sara.id, house.scriptedLive) to LOUD)
+        see(SPEAKING, substring = true)
+        voice.sounds()
+        gone(SPEAKING, substring = true)
+    }
+
+    @Test
     fun the_live_ends_and_its_sound_with_it() {
         start()
         step(LiveScript.RECITER_RETURNS)
@@ -265,8 +283,10 @@ class LiveSoundJourneyTest {
         compose.waitForIdle()
     }
 
-    private fun shows(label: String): Boolean =
-        compose.onAllNodes(hasText(label) or hasContentDescription(label)).fetchSemanticsNodes().isNotEmpty()
+    private fun shows(label: String, substring: Boolean = false): Boolean = compose
+        .onAllNodes(hasText(label, substring) or hasContentDescription(label, substring))
+        .fetchSemanticsNodes()
+        .isNotEmpty()
 
     private fun tap(text: String) {
         see(text)
@@ -279,9 +299,9 @@ class LiveSoundJourneyTest {
         }
     }
 
-    private fun see(label: String) = compose.waitUntil(WAIT) { shows(label) }
+    private fun see(label: String, substring: Boolean = false) = compose.waitUntil(WAIT) { shows(label, substring) }
 
-    private fun gone(label: String) = compose.waitUntil(WAIT) { !shows(label) }
+    private fun gone(label: String, substring: Boolean = false) = compose.waitUntil(WAIT) { !shows(label, substring) }
 
     private fun back() {
         val activity = checkNotNull(screen).get()
@@ -325,6 +345,8 @@ class LiveSoundJourneyTest {
         const val EVENING = "تلاوة المساء"
         const val JOIN = "انضم للبث"
         const val FOLLOWING = "يتبع القارئ"
+        const val SPEAKING = "يتحدث الآن"
+        const val LOUD = 0.7f
         const val RETRY = "أعد المحاولة"
         const val LISTEN = "استمع"
         const val JOINING = "جارٍ وصل الصوت"

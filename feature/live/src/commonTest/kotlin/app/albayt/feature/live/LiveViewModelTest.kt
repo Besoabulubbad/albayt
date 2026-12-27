@@ -1,11 +1,13 @@
 package app.albayt.feature.live
 
 import androidx.lifecycle.ViewModelStore
+import app.albayt.core.audio.OneSound
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.LiveLeaving
+import app.albayt.core.domain.LiveTurn
 import app.albayt.core.domain.LiveVerses
 import app.albayt.core.domain.VerseFonts
 import app.albayt.core.live.Ayah
@@ -28,10 +30,12 @@ import app.albayt.core.realtime.LEVELS_EVERY
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.Lives
 import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.VoiceState
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.LiveScript
 import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.realtime.standin.StandInPhone
+import app.albayt.core.testing.FakeVoice
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -81,10 +85,11 @@ class LiveViewModelTest {
         lives: Lives = phone.lives,
         of: LiveId = live,
         on: StandInPhone = phone,
+        hears: LiveSound = sound,
     ): LiveViewModel {
         val ofPage = VerseFonts { page -> fonts.getOrPut(page) { MutableStateFlow(PageFont.Fallback) } }
         val verses = LiveVerses(quran, ofPage, dispatchers)
-        return LiveViewModel(of, lives, on.schedule, on.session, verses, LiveLeaving(lives, dispatchers), sound, beats)
+        return LiveViewModel(of, lives, on.schedule, on.session, verses, LiveLeaving(lives, dispatchers), hears, beats)
             .also {
                 pages.put("live-${opened++}", it)
                 runCurrent()
@@ -510,6 +515,30 @@ class LiveViewModelTest {
         assertEquals(0.6f, heard.levels[Cast.reciter.id])
         to(LiveScript.ENDS)
         assertEquals(VoicesHeard(), heard)
+    }
+
+    @Test
+    fun a_cough_in_a_break_takes_nobodys_place_all_the_way_from_the_room_to_the_page() = runAppTest { dispatchers ->
+        // The live's real sound over a voice, and not levels given by hand: what is smoothed on the way counts too.
+        val voice = FakeVoice()
+        val room = VoiceLiveSound(voice, Door(), LiveTurn(OneSound(), Emptied()), dispatchers)
+        to(LiveScript.HANDS)
+        val page = page(dispatchers, hears = room)
+        pass(1.seconds)
+        assertIs<VoiceState.In>(voice.state.value)
+        val first = mutableListOf<PersonId?>()
+        backgroundScope.launch { page.heard.collect { first += it.first } }
+        val sara = StandInHouse.voiceOf(Cast.sara.id, live)
+
+        voice.sounds(sara to 0.9f)
+        pass(120.milliseconds)
+        voice.sounds()
+        pass(5.seconds)
+        assertEquals(setOf<PersonId?>(null), first.toSet(), "a cough of 120 ms")
+
+        voice.sounds(sara to 0.9f)
+        pass(1.seconds)
+        assertEquals(Cast.sara.id, first.last(), "and a voice does")
     }
 
     @Test

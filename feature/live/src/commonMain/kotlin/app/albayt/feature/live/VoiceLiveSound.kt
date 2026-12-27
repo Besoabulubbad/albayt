@@ -16,7 +16,6 @@ import app.albayt.core.realtime.VoiceDoor
 import app.albayt.core.realtime.VoicePass
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
-import app.albayt.core.realtime.eased
 import app.albayt.core.realtime.refusalOrNull
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
@@ -70,7 +69,7 @@ internal class VoiceLiveSound(
 
     override val onThisNetwork: Boolean get() = voice.onThisNetwork
 
-    override val levels: Flow<SoundLevels> = voice.levels.eased().map { voices ->
+    override val levels: Flow<SoundLevels> = voice.levels.map { voices ->
         val self = (voice.state.value as? VoiceState.In)?.now?.self
         SoundLevels(own = voices[self] ?: 0f, voices = voices)
     }

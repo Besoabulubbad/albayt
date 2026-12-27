@@ -176,7 +176,7 @@ Built 27 December 2026 (the owner, after the first real live: "for who's in live
 - **It is what this phone hears.** While the sound is being joined, is stopped or has failed, the ring stands and nothing around it moves. In a build with no sound for a live everything stands as the board draws it.
 - **Whose voice it is** the service says with the live: what each person of the stage is called in the live's room. While he recites only the reciter is shown as heard, whatever arrives. A service older than the app does not say the names: while he recites the voice is his all the same, by the rules; in a break nobody is shown as speaking.
 - **A reciter who closes his microphone while he recites** (it is [his to close](#his-own-microphone)) is not shown as heard: «الميكروفون مغلق الآن» in the place of «يقرأ الآن», the mark of a closed microphone on his circle in place of the ring, and every bar at rest. A screen reader says it by itself, since its person hears only silence. The live is recited still, so the pill and the wheel stay as they are, and in «في البث» nobody has the ring.
-- **In a break** a person speaks once they were heard for three tenths of a second, and until they were silent for two seconds. The one who began has the strip's first place, and gives it to another who speaks while they are silent. In «في البث» everyone who speaks has their ring. A person who is shown so is said by the strip to a screen reader; the voice itself is not.
+- **In a break** a person speaks once they were heard for three tenths of a second in one go, and until they were silent for two seconds. It goes by the voice as it was measured and not as it is drawn, so a cough is not speaking; the gaps between syllables, up to 120 ms, do not begin it again. The one who began has the strip's first place, and gives it to another who speaks while they are silent. In «في البث» everyone who speaks has their ring. A person who is shown so is said by the strip to a screen reader; the voice itself is not.
 - **Reduced motion:** nothing moves with the voice; the ring, the bars as the board draws them, and the words say who is heard.
 - **What it costs.** The levels are no part of the page's state and are read where they are drawn: a voice draws the ring and the bars again, at most twenty-five times a second, and composes nothing. Silence draws nothing. They are measured only while the page is on screen. The pill's dot, which had the phone draw sixty frames a second for as long as the page stood, pulses in twelve and a half steps a second. With real sound on an emulator (a program on the Mac sent something shaped as a voice, syllables, a long note and a breath, through a voice server to the app), in frames a second, three times each:
 
@@ -185,7 +185,11 @@ Built 27 December 2026 (the owner, after the first real live: "for who's in live
   | While a voice is heard | 60 | 21 to 23 |
   | In silence | 60 | 12, which is the dot's pulse |
 
-  *Not measured:* a real voice on a real phone, and what it saves of a battery.
+  Rolling the wheel, the app's own work for a frame is the same with a voice and without: 1.8 ms and 1.9 in the middle. Android's tool calls most of the spaced-out frames of a page at rest late on the emulator: it gives a frame that follows a pause 16.7 ms and one in a run 33 to 50, and that emulator's drawing takes 16.5 whatever is drawn; the app's own work on them is a tenth of a millisecond.
+
+  *Not measured:* a real voice on a real phone, whether a frame is late there, and what it saves of a battery.
+- **Somebody whose connection is lost** is faded, with no ring and no microphone's mark: the reciter while he is away (L6b), in the strip and in «في البث».
+- **A new screen that shows a voice** uses the design system's pieces as they are: `PersonCircle(voice = …)` for a person, `OnAirBars` beside the words, `MicrophoneMark` for the phone's own microphone. It gives each the loudness as `LiveSound.levels` has it and smooths nothing (`core/designsystem/README.md`, "A voice that is seen").
 
 ### The reciter's page (S2, S3, S3b, S4, S7)
 

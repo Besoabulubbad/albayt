@@ -121,7 +121,7 @@ interface Voice {
      *   [state], says nothing of who may speak, and is kept nowhere.
      * - **Out of a room, and while the connection is dropped,** it is empty. It never fails.
      *
-     * A page draws it [eased].
+     * What draws it smooths it for the eye: the design system's own pieces, each by itself.
      */
     val levels: Flow<Map<VoiceName, Float>>
 

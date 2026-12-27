@@ -16,12 +16,15 @@ import app.albayt.core.designsystem.component.AccountHead
 import app.albayt.core.designsystem.component.AccountHeadBlocks
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.HeadAct
+import app.albayt.core.designsystem.component.MicrophoneMark
+import app.albayt.core.designsystem.component.OnAirBars
 import app.albayt.core.designsystem.component.PersonCircle
 import app.albayt.core.designsystem.component.PersonCircleSize
 import app.albayt.core.designsystem.component.PersonMic
 import app.albayt.core.designsystem.component.PersonRole
 import app.albayt.core.designsystem.component.PersonRow
 import app.albayt.core.designsystem.component.PersonRowBlocks
+import app.albayt.core.designsystem.component.PersonVoice
 import app.albayt.core.designsystem.component.PicturePicker
 import app.albayt.core.designsystem.component.RoleTag
 import app.albayt.core.designsystem.component.RowList
@@ -87,7 +90,7 @@ private fun Line(content: @Composable () -> Unit) = FlowRow(
 ) { content() }
 
 /**
- * The circle. By line: a letter at 32, 40 and 52, then a picture at each; who is speaking, with a letter and with a
+ * The circle. By line: a letter at 32, 40 and 52, then a picture at each; who is heard, with a letter and with a
  * picture, at each size; the others while only the reciter is heard (quiet), a letter and a picture; the microphone
  * open and closed on the circles of 52 and of 40; then a name in Latin letters, a name that begins with a mark, a
  * name with no letter, and a number no picture has.
@@ -108,8 +111,26 @@ private fun CirclesSheet() = Column(
         }
     }
     Line {
-        PersonCircleSize.entries.forEach { PersonCircle("عمر", size = it, speaking = true) }
-        PersonCircleSize.entries.forEach { PersonCircle("عمر", picture = SPEAKER_PICTURE, size = it, speaking = true) }
+        PersonCircleSize.entries.forEach { PersonCircle("عمر", size = it, voice = PersonVoice.Heard()) }
+        PersonCircleSize.entries.forEach {
+            PersonCircle("عمر", picture = SPEAKER_PICTURE, size = it, voice = PersonVoice.Heard())
+        }
+    }
+    // How loud they are: silent, at the middle of a voice, and at its loudest.
+    listOf(0f, 0.5f, 1f).forEach { loud ->
+        Line {
+            PersonCircleSize.entries.forEach { PersonCircle("عمر", size = it, voice = PersonVoice.Heard { loud }) }
+            OnAirBars(loudness = { loud })
+            MicrophoneMark({ loud })
+        }
+    }
+    // Their connection is lost; then a microphone of one's own that is closed.
+    Line {
+        PersonCircleSize.entries.forEach { PersonCircle("عمر", size = it, voice = PersonVoice.Lost) }
+        PersonCircleSize.entries.forEach {
+            PersonCircle("عمر", picture = SPEAKER_PICTURE, size = it, voice = PersonVoice.Lost, mic = PersonMic.Closed)
+        }
+        MicrophoneMark(null)
     }
     Line {
         PersonCircle("أحمد", size = PersonCircleSize.Small, quiet = true)
@@ -118,7 +139,7 @@ private fun CirclesSheet() = Column(
     }
     Line {
         listOf(PersonCircleSize.Large, PersonCircleSize.Medium).forEach { size ->
-            PersonCircle("عنان", size = size, speaking = true, mic = PersonMic.Open)
+            PersonCircle("عنان", size = size, voice = PersonVoice.Heard(), mic = PersonMic.Open)
             PersonCircle("أحمد", size = size, mic = PersonMic.Closed)
             PersonCircle("سارة", picture = CHOSEN, size = size, mic = PersonMic.Open)
             PersonCircle("ليلى", picture = MODERATOR_PICTURE, size = size, mic = PersonMic.Closed)
@@ -299,7 +320,7 @@ private fun RowsOfPeopleSheet() = Column(verticalArrangement = Arrangement.space
             trailing = RowTrailing.Button("اقبل", noop, filled = true),
         )
         Divider()
-        PersonRow("عمر", picture = SPEAKER_PICTURE, lines = listOf("يتحدث الآن"), speaking = true)
+        PersonRow("عمر", picture = SPEAKER_PICTURE, lines = listOf("يتحدث الآن"), voice = PersonVoice.Heard())
         Divider()
         PersonRow("سارة", lines = listOf("الميكروفون مفتوح"))
     }

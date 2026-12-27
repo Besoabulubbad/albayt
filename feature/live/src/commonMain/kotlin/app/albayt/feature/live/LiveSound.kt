@@ -99,9 +99,9 @@ interface LiveSound {
     val onThisNetwork: Boolean
 
     /**
-     * How loud the voices of the live are now, eased for the eye (docs/specs/realtime.md, "How loud each voice is"):
-     * what moves the ring and the bars of whoever speaks, and what shows a person that their own voice goes out.
-     * It changes at most twenty-five times a second, and not at all while nothing changes visibly. It is measured
+     * How loud the voices of the live are now, as they were measured (docs/specs/realtime.md, "How loud each voice
+     * is"): what moves the ring and the bars of whoever speaks, and what shows a person that their own voice goes out.
+     * It changes at most twenty-five times a second; the pieces that draw it smooth it themselves. It is measured
      * only while it is collected: a page collects it while it is on screen, and draws it where it is read.
      */
     val levels: Flow<SoundLevels>

@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -105,12 +106,16 @@ data class PersonSaid(val role: PersonRole? = null, val state: String? = null)
  *   one of 52, which does not grow with the text, as the board draws it.
  * - **A picture** ([picture], the number the account keeps): it fills the circle, with a hairline of `lineSoft` just
  *   inside its edge where the letter's outline was. A number no picture has shows the letter.
- * - **Speaking** ([speaking]; `.av.sp`): a ring of `accent`, `border.ring` wide, around the circle and
+ * - **Heard** ([voice], [PersonVoice.Heard]; `.av.sp`): a ring of `accent`, `border.ring` wide, around the circle and
  *   `border.ring` away from it, the gap in `bg`. The letter's outline turns to `text`. The ring is drawn outside
  *   the circle's own size, as the board's is: what stands around the circle leaves it room.
- * - **The voice** ([loudness], of a person who speaks; 0 to 1, eased already): a second ring of `accentTint` outside
- *   the first, which grows with the voice from nothing to as wide as the ring and its gap together, and rests with
- *   it. It is read where it is drawn and composes nothing. With reduced motion it is not drawn: the ring says it.
+ * - **As loud as they are** (its loudness): a second ring of `accentTint` outside the first, which grows with the voice
+ *   from nothing to as wide as the ring and its gap together, and rests with it. It takes the loudness as it was
+ *   measured, eases it itself ([easedVoice]) and composes nothing. With reduced motion it is not drawn: the ring says
+ *   who is heard.
+ * - **Lost** ([PersonVoice.Lost]): a person whose connection dropped and who is waited for. The circle is faded, a
+ *   letter as a quiet one and a picture at two fifths, with no ring and no microphone's mark: how it stands is not
+ *   known. The board draws no such circle; the words beside it say it.
  * - **Quiet** ([quiet]; `.avs.mt`, the others on the stage while only the reciter is heard): the letter in
  *   `textMuted` and its outline in `lineSoft`. A picture stays as it is.
  * - **The microphone** ([mic]; `.mc`): the mark at the circle's lower corner on the start side, a little outside
@@ -128,11 +133,10 @@ fun PersonCircle(
     modifier: Modifier = Modifier,
     picture: Int? = null,
     size: PersonCircleSize = PersonCircleSize.Medium,
-    speaking: Boolean = false,
+    voice: PersonVoice = PersonVoice.Still,
     quiet: Boolean = false,
     mic: PersonMic? = null,
     said: PersonSaid? = null,
-    loudness: (() -> Float)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val role = said?.role?.let { stringResource(it.word) }
@@ -149,9 +153,12 @@ fun PersonCircle(
     // What is drawn is never read out: the letter is not the person's name.
     val drawing: @Composable () -> Unit = {
         Box(Modifier.size(diameter).clearAndSetSemantics { }) {
-            if (speaking && loudness != null && !LocalReducedMotion.current) VoiceRing(diameter, loudness)
-            Circle(firstLetter(name), Picture.of(picture), diameter, size.letter(), speaking, quiet)
-            if (mic != null) MicMark(mic, diameter, size.micOutside)
+            val lost = voice == PersonVoice.Lost
+            val heard = voice as? PersonVoice.Heard
+            val loudness = heard?.loudness
+            if (loudness != null && !LocalReducedMotion.current) VoiceRing(diameter, loudness)
+            Circle(firstLetter(name), Picture.of(picture), diameter, size.letter(), heard != null, quiet || lost, lost)
+            if (mic != null && !lost) MicMark(mic, diameter, size.micOutside)
         }
     }
     if (onClick == null) {
@@ -163,7 +170,7 @@ fun PersonCircle(
 
 /**
  * The circle itself, [diameter] across: [picture], or [letter] in [style] while there is none. [ringed], it has the
- * ring of `accent` around it (who is speaking; the chosen picture of the picker).
+ * ring of `accent` around it (who is heard; the chosen picture of the picker). [faded], its picture is.
  */
 @Composable
 internal fun Circle(
@@ -173,11 +180,13 @@ internal fun Circle(
     style: TextStyle,
     ringed: Boolean = false,
     quiet: Boolean = false,
+    faded: Boolean = false,
 ) {
     val colors = AppTheme.colors
     val ring = if (ringed) Modifier.ring(gap = colors.bg, ring = colors.accent) else Modifier
     if (picture != null) {
-        PictureDisc(picture, diameter, ring.border(Border.hairline, colors.lineSoft, CircleShape))
+        val shows = if (faded) Modifier.alpha(LOST_PICTURE) else Modifier
+        PictureDisc(picture, diameter, shows.then(ring).border(Border.hairline, colors.lineSoft, CircleShape))
     } else {
         val outline = when {
             ringed -> colors.text
@@ -197,21 +206,32 @@ internal fun Circle(
 }
 
 /**
- * The voice of a person who speaks, around their ring: soft, and as wide as [loudness] says. It is a layer of its own,
- * so that a voice draws this again and nothing else of the page.
+ * The voice of a person who is heard, around their ring: soft, and as wide as [loudness], eased, says. It is a layer of
+ * its own, so that a voice draws this again and nothing else of the page.
  */
 @Composable
 private fun VoiceRing(diameter: Dp, loudness: () -> Float) {
     val tint = AppTheme.colors.accentTint
+    val shown = easedVoice(loudness)
     Spacer(
         Modifier.size(diameter).graphicsLayer().drawBehind {
-            val ring = Border.ring.toPx() * 2
-            val level = loudness().coerceIn(0f, 1f)
-            // Under the ring, so that the two are one drawing at any width.
-            if (level > 0f) drawCircle(tint, size.minDimension / 2 + ring + VOICE_RING.toPx() * level)
+            val level = shown()
+            if (level > 0f) {
+                // From under the ring of `accent`, so that the two are one drawing at any width, and never inside it: a
+                // circle with a letter has no ground of its own, and would fill with the voice.
+                val inner = size.minDimension / 2 + Border.ring.toPx() * UNDER_THE_RING
+                val outer = size.minDimension / 2 + Border.ring.toPx() * 2 + VOICE_RING.toPx() * level
+                drawCircle(tint, (inner + outer) / 2, style = Stroke(outer - inner))
+            }
         },
     )
 }
+
+/** How much of the picture of a person whose connection is lost still shows. */
+private const val LOST_PICTURE = 0.4f
+
+/** From the circle's edge to the middle of the ring around it, in the ring's own width: its gap, and half of it. */
+private const val UNDER_THE_RING = 1.5f
 
 /** How far the loudest voice reaches outside the ring of who speaks: as wide as that ring and its gap together. */
 internal val VOICE_RING: Dp = Border.ring * 2
