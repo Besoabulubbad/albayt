@@ -58,7 +58,7 @@ class UpdatedReceiverTest {
         UpdateParts.current = UpdateParts(HandUpdater(), notifications, TestDispatcherProvider())
     }
 
-    /** «ثبّت» was pressed and the app installed its own update: Android keeps that it was this app that installed it. */
+    /** «ثبّت» was pressed and the app installed its own update: Android keeps which app installed it. */
     private fun installedByItself() {
         shadowOf(context.packageManager)
             .setInstallSourceInfo(context.packageName, context.packageName, context.packageName)

@@ -233,7 +233,7 @@ class UpdateJourneyTest {
         assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), asked)
     }
 
-    /** Found on an emulator with Android 16 and three buttons at its bottom, 27 December 2026: «ليس الآن» lay under them. */
+    /** Seen on an emulator with three buttons at its bottom, 27 December 2026: «ليس الآن» lay under them. */
     @Test
     fun the_answers_of_the_updates_sheets_stand_over_the_phones_bottom_bar() {
         notificationsAllowed(false)

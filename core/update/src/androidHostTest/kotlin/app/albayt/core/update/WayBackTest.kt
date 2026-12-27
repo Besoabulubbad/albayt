@@ -62,7 +62,7 @@ class WayBackTest {
 
     @Test
     fun the_app_opens_its_own_screen_only_where_android_lets_it() {
-        (LOWEST..LATEST).forEach { android ->
+        for (android in LOWEST..LATEST) {
             on(android).openItself()
             val opened = shadowOf(context).nextStartedActivity
             if (android <= 28) {
