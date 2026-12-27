@@ -55,6 +55,10 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     @Volatile
     private var closed = false
 
+    /** This phone's microphone as it was last sent. */
+    @Volatile
+    private var sent: Track? = null
+
     override suspend fun join(address: VoiceAddress, word: String): JoinResult {
         // Listening begins before the room is asked for, so that nothing it says on the way in is missed.
         scope.launch(start = CoroutineStart.UNDISPATCHED) { room.events.collect { on(it) } }
@@ -106,6 +110,9 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
             is RoomEvent.TrackUnpublished -> if (ownMicrophone(event.participant, event.publication)) {
                 said.trySend(EngineEvent.MicrophoneClosed)
             }
+            is RoomEvent.TrackPublished -> if (ownMicrophone(event.participant, event.publication)) {
+                said.trySend(EngineEvent.MicrophoneSent)
+            }
             is RoomEvent.Reconnecting -> said.trySend(EngineEvent.Reconnecting)
             is RoomEvent.Reconnected -> said.trySend(EngineEvent.Reconnected)
             // A joining that failed is answered by the joining itself.
@@ -123,14 +130,22 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
      * (tooling/voice-trial/voice.test.ts).
      */
     override suspend fun openMicrophone(): Boolean = try {
-        room.localParticipant.setMicrophoneEnabled(true) && microphone() != null
+        room.localParticipant.setMicrophoneEnabled(true) && microphone()?.track?.also { sent = it } != null
     } catch (expected: TrackException.PublishException) {
         false
     }
 
-    /** Not a mute, which would leave the phone's microphone running: the track is taken back and stopped. */
+    /**
+     * Not a mute, which would leave the phone's microphone running: the track is taken back and stopped.
+     *
+     * While the library makes a dropped connection anew it holds the track aside, published nowhere, and publishes it
+     * again when it is done (`LocalParticipant.republishTracks`, 2.32.0). So it is stopped where it is, and what the
+     * library then publishes is silent, until the voice's rules take it back ([EngineEvent.MicrophoneSent]).
+     */
     override suspend fun closeMicrophone() {
-        microphone()?.track?.let { room.localParticipant.unpublishTrack(it) }
+        val published = microphone()?.track
+        if (published != null) room.localParticipant.unpublishTrack(published) else sent?.stop()
+        sent = null
     }
 
     private fun microphone(): TrackPublication? =

@@ -58,6 +58,8 @@ private fun rememberPhonePermission(
     val activity = LocalActivity.current
     val answered by rememberUpdatedState(onAnswer)
     val state = remember(name) { HeldLeave { held(context) } }
+    // "Whether to show why": yes only after one "no", while the phone still shows its question.
+    fun asksAgain() = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, name)
     fun read() {
         state.read()
         answered(state.allowed)
@@ -66,12 +68,12 @@ private fun rememberPhonePermission(
     val settings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { read() }
     val dialog = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         // Refused for good: the phone no longer shows its question, and does not even offer to explain.
-        val final = activity == null || !ActivityCompat.shouldShowRequestPermissionRationale(activity, name)
-        if (!granted && state.orSettings && final) settings.launch(settingsOf(context)) else read()
+        if (!granted && state.orSettings && !asksAgain()) settings.launch(settingsOf(context)) else read()
     }
     return remember(name, dialog, settings) {
         object : PhonePermission {
             override val allowed get() = state.allowed
+            override val asksAgain get() = asksAgain()
 
             override fun request(orSettings: Boolean) {
                 state.orSettings = orSettings

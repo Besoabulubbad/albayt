@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A live as a listener is in it (design v10 L3a, L3c, L3d, L3h, L5, L6, L6a, L6b, L6d). Words follow design/v10/COPY.md and the answers' point 13. Where a word is not theirs, the line over it says whose it is (docs/design-requests.md, "Decided, not asked"). No line follows a person's gender, and a name is never put in a grammatical case: a person is named after the role's word and a colon. -->
+<!-- A live as a listener is in it (design v10 L3a, L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2). Words follow design/v10/COPY.md and the answers' point 13. Where a word is not theirs, the line over it says whose it is (docs/design-requests.md, "Decided, not asked"). No line follows a person's gender, and a name is never put in a grammatical case: a person is named after the role's word and a colon. -->
 <resources>
     <!-- The top bar's back, as every page says it to a screen reader -->
     <string name="live_back">رجوع</string>
@@ -113,6 +113,51 @@
     <string name="live_person_unnamed">بلا اسم</string>
     <string name="live_people_close">إغلاق</string>
 
+    <!-- The hand (L3g). The two lines and «ألغِ» are the board's and the answers'; what a screen reader hears is ours -->
+    <string name="live_hand">اطلب الانضمام</string>
+    <string name="live_hand_up">ألغِ طلب الانضمام</string>
+    <string name="live_hand_sent">أُرسل الطلب</string>
+    <string name="live_hand_sending">جارٍ الإرسال</string>
+    <string name="live_hand_said">أُرسل طلب الانضمام.</string>
+    <string name="live_hand_said_full">أُرسل طلبك ، المنصة ممتلئة الآن</string>
+    <string name="live_hand_cancel">ألغِ</string>
+    <!-- Ours: it did not come through, with the cause's own line -->
+    <string name="live_hand_not_sent">تعذّر إرسال طلب الانضمام ، %1$s</string>
+    <string name="live_hand_not_cancelled">تعذّر إلغاء الطلب ، %1$s</string>
+
+    <!-- On the stage (L4c). The words of the microphone are the reciter's (recite_mic_open and after); these are ours -->
+    <string name="live_me">أنت</string>
+    <string name="live_own_mic">الميكروفون</string>
+    <string name="live_own_mic_opening">جارٍ فتحه</string>
+    <string name="live_own_mic_held">مغلق أثناء التلاوة</string>
+    <string name="live_own_mic_elsewhere">المقعد على هاتف آخر لك</string>
+    <string name="live_leave_stage">غادر المنصة</string>
+    <!-- "It asks once: «تغادر المنصة؟», «غادر» or «ابقَ»" (the answers, point 11). What follows from it is ours -->
+    <string name="live_leave_stage_title">تغادر المنصة؟</string>
+    <string name="live_leave_stage_text">تعود إلى المستمعين ، ويمكنك طلب الانضمام من جديد.</string>
+    <string name="live_leave_stage_yes">غادر</string>
+    <string name="live_leave_stage_no">ابقَ</string>
+    <!-- X2, the board's; before its line, that the request was accepted, which is ours: the sheet comes by itself -->
+    <string name="live_mic_title">افتح الميكروفون لتتكلم</string>
+    <string name="live_mic_text">قُبل طلبك. يسمعك من في البث حين يكون ميكروفونك مفتوحًا ، ولا نسجّل شيئًا.</string>
+    <string name="live_mic_allow">اسمح</string>
+    <string name="live_mic_later">ليس الآن</string>
+    <!-- What is said of the seat and the microphone, each in one line. L4c's «قُبل طلبك. ميكروفونك مفتوح ، اضغطه لتكتمه.» is reworded: a microphone never opens by itself. The answers' «كتم المشرف ميكروفونك» and «أنزلك المشرف من المنصة» do not say who, since the reciter may do both. The rest is ours -->
+    <string name="live_said_accepted">قُبل طلبك. ميكروفونك مغلق ، اضغطه لتتكلم.</string>
+    <string name="live_said_may_open">ميكروفونك مغلق ، اضغطه لتتكلم.</string>
+    <string name="live_said_muted">كُتم ميكروفونك ، ويمكنك فتحه من جديد.</string>
+    <string name="live_said_taken_down">أُنزلت من المنصة ، وما زلت تسمع البث.</string>
+    <string name="live_said_came_down">غادرت المنصة ، وما زلت تسمع البث.</string>
+    <string name="live_said_recitation">عادت التلاوة ، فأُغلق ميكروفونك.</string>
+    <string name="live_said_away">أُغلق ميكروفونك حين غادرت التطبيق.</string>
+    <string name="live_said_call">أُغلق ميكروفونك لمكالمة في هاتفك.</string>
+    <string name="live_said_cut">انقطع الصوت ، فأُغلق ميكروفونك.</string>
+    <string name="live_said_returned_closed">عدت إلى البث ، وميكروفونك مغلق.</string>
+    <string name="live_said_seat_gone">عدت إلى البث ، ولم يعد مقعدك محفوظًا.</string>
+    <string name="live_said_hand_gone">عدت إلى البث ، ولم يعد طلبك قائمًا.</string>
+    <string name="live_mic_not_opened">تعذّر فتح الميكروفون ، %1$s</string>
+    <string name="live_stage_not_left">تعذّرت مغادرة المنصة ، %1$s</string>
+
     <!-- Ours: a live that has not begun, opened all the same -->
     <string name="live_not_begun">لم يبدأ هذا البث بعد</string>
     <string name="live_not_begun_soon">يبدأ بعد قليل ، وتدخله هذه الصفحة حين يبدأ.</string>
@@ -125,8 +170,8 @@
     <!-- Ours: a live nobody began -->
     <string name="live_ended_not_begun">لم يبدأ هذا البث ، وانتهى موعده.</string>
 
-    <!-- Removed (L6d) -->
-    <string name="live_removed">أخرجك المشرف من هذا البث</string>
+    <!-- Removed (L6d). The board's «أخرجك المشرف من هذا البث» says who, and the reciter may do it too: the frame's own name -->
+    <string name="live_removed">أُخرجت من هذا البث</string>
     <string name="live_removed_text">لا يمكنك دخوله حتى ينتهي. قواعد البيت في حسابي.</string>
     <string name="live_ok">حسنًا</string>
 

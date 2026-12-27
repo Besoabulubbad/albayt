@@ -34,11 +34,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 
 /**
- * The listener's page of one live (design v10 L3a with L3c, L3d, L3h, L5, L6, L6a, L6b, L6d; docs/specs/screens/
- * live.md, "The listener's page"), over the seam's [Lives] (docs/specs/realtime.md, "A live").
+ * The listener's page of one live (design v10 L3a with L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2;
+ * docs/specs/screens/live.md, "The listener's page"), over the seam's [Lives] (docs/specs/realtime.md, "A live").
  *
  * - **Opening the page is entering the live,** as a listener inside it. The page shows «جارٍ الدخول» at once; when
  *   no answer has come after the rules' ten seconds it says «تعذّر الدخول»; a failure is said with its cause; and
@@ -62,10 +61,12 @@ import kotlin.time.Duration.Companion.seconds
  *   asked for again by itself when the phone's connection to the live returns and when the page comes back on
  *   screen, and by a press at any time. Where the phone needs its person's leave to reach the voice server, a sheet
  *   says why before the phone's own question.
+ * - **The hand, the seat and the microphone** are [OwnSeat]'s, whole: this page shows where the person stands and
+ *   hands on what they press.
  *
  * Nothing is counted here yet: the live's events wait for the tracking plan to say when each is sent.
  */
-// The live it is, the three areas of the seam it shows, the verses, leaving after the page, and the sound.
+// The live it is, the three areas of the seam it shows, the verses, leaving after the page, the sound, and the phone.
 @Suppress("LongParameterList", "TooManyFunctions") // one small step for each thing the seam can say
 class LiveViewModel(
     private val live: LiveId,
@@ -75,6 +76,7 @@ class LiveViewModel(
     private val verses: LiveVerses,
     private val leaving: LiveLeaving,
     private val sound: LiveSound,
+    taken: WhatTakesAMicrophone,
     /** A beat each time a live that has not begun should be asked about again: each minute, unless a test holds it. */
     beats: Flow<Unit> = everyMinute(),
 ) : ScreenViewModel<LiveUiState, LiveIntent, LiveEffect>(
@@ -117,6 +119,24 @@ class LiveViewModel(
     private var held: Int? = null
     private var returning: Job? = null
     private var saying: Job? = null
+    private var inFront = true
+
+    /** The person's own part: their hand, their seat and their microphone. */
+    private val seat = OwnSeat(
+        live,
+        lives,
+        sound,
+        taken.now,
+        object : OwnSeat.Page {
+            override fun launch(work: suspend () -> Unit): Job = this@LiveViewModel.launch(work = work)
+            override fun look() = linked(lives.state.value)
+            override fun changed() = stands()
+            override fun say(said: LiveSaid) = this@LiveViewModel.say(said)
+            override fun theHandIsDown() = setState { if (this.said is LiveSaid.HandSent) copy(said = null) else this }
+            override fun askThePhone(orSettings: Boolean) = sendEffect(LiveEffect.AskMicrophone(orSettings))
+            override fun signIn() = sendEffect(LiveEffect.SignIn)
+        },
+    )
 
     /** What the phone was last told of whose a voice is, with what the rules say of who is heard. */
     private val stage = MutableStateFlow(Voices())
@@ -125,6 +145,8 @@ class LiveViewModel(
         val names: Map<PersonId, VoiceName> = emptyMap(),
         val phase: Phase = Phase.Ended,
         val reciter: PersonId? = null,
+        /** This person, while they are on the stage of somebody else's live. */
+        val me: PersonId? = null,
     )
 
     /**
@@ -138,7 +160,9 @@ class LiveViewModel(
             !now.phase.running || reciter == null -> StageHeard(inBreak = false, emptyMap())
             else -> StageHeard(
                 inBreak = now.phase != Phase.Reciting,
-                levels = heardOnStage(levels.voices, now.names, now.phase, reciter),
+                levels = heardOnStage(levels.voices, now.names, now.phase, reciter) +
+                    // Their own microphone is this phone's to measure, whatever name the room has for them.
+                    listOfNotNull(now.me?.takeIf { now.phase != Phase.Reciting && levels.own > 0f }?.to(levels.own)),
             )
         }
     }.distinctUntilChanged().asHeard()
@@ -146,7 +170,12 @@ class LiveViewModel(
     init {
         enter()
         launch { lives.state.collect(::linked) }
-        launch { lives.told.collect { if (it == Notice.ReciterIsBack) say(LiveSaid.ReciterIsBack) } }
+        launch {
+            lives.told.collect {
+                if (it == Notice.ReciterIsBack) say(LiveSaid.ReciterIsBack)
+                seat.told(it)
+            }
+        }
         launch { schedule.state.collect(::scheduled) }
         launch { session.state.collect { now -> setState { copy(signedIn = now is SessionState.SignedIn) } } }
         launch { sound.state.collect(::heard) }
@@ -165,11 +194,23 @@ class LiveViewModel(
             LiveIntent.ReturnToReciter -> follow()
             LiveIntent.OpenSchedule -> sendEffect(LiveEffect.OpenSchedule)
             LiveIntent.SaidRead -> setState { copy(said = null) }
-            LiveIntent.Shown -> if (currentState.sound is SoundState.Failed) hear()
+            LiveIntent.Shown -> {
+                if (currentState.sound is SoundState.Failed) hear()
+                front(true)
+            }
+            LiveIntent.Hidden -> front(false)
             LiveIntent.HearAgain -> hear()
             is LiveIntent.AllowNetwork -> allowNetwork(intent.orSettings)
             LiveIntent.NotNow -> setState { copy(askingNetwork = false) }
             is LiveIntent.NetworkAnswered -> if (intent.allowed) hear()
+            LiveIntent.Hand -> seat.hand()
+            LiveIntent.Microphone -> seat.microphonePressed()
+            is LiveIntent.MicrophoneIs -> seat.microphoneIs(intent.leave)
+            LiveIntent.AllowMicrophone -> seat.allow()
+            LiveIntent.NotNowMicrophone -> seat.notNow()
+            LiveIntent.AskLeaveStage -> seat.askLeave()
+            LiveIntent.LeaveStage -> seat.comeDown()
+            LiveIntent.CloseSeatSheet -> seat.closeSheet()
         }
     }
 
@@ -221,6 +262,19 @@ class LiveViewModel(
         val again = now is SoundState.Failed && soundFailures++ > 0
         if (now is SoundState.On) soundFailures = 0
         setState { copy(sound = now, soundAgain = again, askingNetwork = now == SoundState.NeedsLocalNetwork) }
+        seat.heard()
+    }
+
+    /** Where the person stands, their microphone among it, is on the page as it is now. */
+    private fun stands() = setState { copy(standing = seat.standing, seatSheet = seat.sheet) }
+
+    /** The page came in front, or is there no longer: a line that waited is now read, and is said for its time. */
+    private fun front(now: Boolean) {
+        val was = inFront
+        inFront = now
+        seat.inFront(now)
+        val waits = currentState.said
+        if (now && !was && waits != null) say(waits)
     }
 
     /**
@@ -287,13 +341,15 @@ class LiveViewModel(
         val was = currentState.page
         val page = if (cause == Cause.Gone) LivePage.Ended(null) else LivePage.ConnectionLost(cause)
         setState { copy(page = page, people = false, said = null) }
+        seat.gone(lost = cause != Cause.Gone)
         soundFollows(was)
     }
 
     private fun seen(seen: SeenLive, returning: Boolean) {
         val view = seen.view
         numbers = view.numbers
-        stage.value = Voices(seen.voices, view.phase, view.reciter)
+        val me = view.me.person.takeIf { view.me.seat != null && !view.me.isReciter }
+        stage.value = Voices(seen.voices, view.phase, view.reciter, me)
         val was = currentState.page
         when {
             view.me.removed -> setState { copy(title = view.title, page = LivePage.Removed, people = false) }
@@ -318,8 +374,11 @@ class LiveViewModel(
                 )
                 setState { copy(title = view.title, page = LivePage.OnAir(live, returning), fonts = ahead.fonts) }
                 if (was is LivePage.OnAir && was.returning && !returning) say(LiveSaid.Returned)
+                seat.seen(view, returning)
+                if (!returning) seat.returned()?.let(::say)
             }
         }
+        if (currentState.page !is LivePage.OnAir) seat.gone()
         soundFollows(was)
     }
 
@@ -331,7 +390,8 @@ class LiveViewModel(
                 val face = seen.faces[seat.person]
                 val reciter = seat.person == view.reciter
                 // What a person holds in the house is not sent with a seat: the stage says who recites, and no more.
-                OnStage(seat.person, face?.name, face?.picture, seat.micOpen, reciter)
+                val isMe = seat.person == view.me.person && !reciter
+                OnStage(seat.person, face?.name, face?.picture, seat.micOpen, reciter, isMe)
             }
             .sortedByDescending { it.isReciter }
     }
@@ -473,20 +533,18 @@ class LiveViewModel(
         if (page is LivePage.Entering) copy(page = LivePage.Entering(phase)) else this
     }
 
-    /** One line over the page, for three seconds. */
+    /** One line over the page, for its time; one that comes while the page is not in front waits for its person. */
     private fun say(said: LiveSaid) {
         setState { copy(said = said) }
         saying?.cancel()
+        if (!inFront) return
         saying = launch {
-            delay(SAID_FOR)
+            delay(said.lasts)
             setState { if (this.said == said) copy(said = null) else this }
         }
     }
 
     private companion object {
-        /** «عدت إلى البث» "for three seconds" (the answers, point 13). */
-        val SAID_FOR = 3.seconds
-
         fun cardOf(state: ScheduleState, live: LiveId) =
             (state as? ScheduleState.Known)?.lives?.firstOrNull { it.id == live }
 

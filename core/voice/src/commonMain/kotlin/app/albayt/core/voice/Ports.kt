@@ -72,6 +72,12 @@ sealed interface EngineEvent {
      * taking the track), or by the phone itself.
      */
     data object MicrophoneClosed : EngineEvent
+
+    /**
+     * This phone's microphone is sent now: opened as it was asked, or sent again by the library itself, which does so
+     * with what was sent before it made a dropped connection anew.
+     */
+    data object MicrophoneSent : EngineEvent
     data object Reconnecting : EngineEvent
     data object Reconnected : EngineEvent
     data class Ended(val how: RoomEnd) : EngineEvent

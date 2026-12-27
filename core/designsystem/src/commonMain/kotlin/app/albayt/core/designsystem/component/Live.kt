@@ -30,7 +30,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
@@ -464,6 +466,8 @@ enum class RoundActLook {
  *   messages not read yet).
  * - **A screen reader** hears [label], and [state] as its state («مرفوعة», «مفتوح», «٣ رسائل جديدة»): the look and
  *   the mark are never the only way to know.
+ * - **Off** ([enabled] is false; L6, L6a: "the buttons off") it is a disabled button as K1 draws one, with no mark: a
+ *   `surface` fill, a `lineSoft` outline and the icon in `textMuted`. A screen reader hears that it is off.
  */
 @Composable
 fun RoundAct(
@@ -474,13 +478,23 @@ fun RoundAct(
     look: RoundActLook = RoundActLook.Plain,
     mark: RoundMark? = null,
     state: String? = null,
+    enabled: Boolean = true,
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.pill)
-    val (fill, ink, outline) = when (look) {
-        RoundActLook.Plain -> Triple(Color.Transparent, colors.text, colors.line)
-        RoundActLook.On -> Triple(colors.text, colors.bg, colors.text)
-        RoundActLook.Mic -> Triple(colors.accent, colors.onAccent, colors.accent)
+    val (fill, ink, outline) = when {
+        !enabled -> Triple(colors.surface, colors.textMuted, colors.lineSoft)
+        look == RoundActLook.On -> Triple(colors.text, colors.bg, colors.text)
+        look == RoundActLook.Mic -> Triple(colors.accent, colors.onAccent, colors.accent)
+        else -> Triple(Color.Transparent, colors.text, colors.line)
+    }
+    val press = if (enabled) {
+        Modifier.tappable(shape, Role.Button, onClick, ink = ink)
+    } else {
+        Modifier.semantics(mergeDescendants = true) {
+            role = Role.Button
+            disabled()
+        }
     }
     Layout(
         content = {
@@ -490,12 +504,12 @@ fun RoundAct(
                     .background(fill, shape)
                     .border(Border.hairline, outline, shape)
                     .semantics { if (state != null) stateDescription = state }
-                    .tappable(shape, Role.Button, onClick, ink = ink),
+                    .then(press),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, contentDescription = label, tint = ink, size = Size.iconLarge)
             }
-            if (mark != null) RoundMarkDisc(mark)
+            if (mark != null && enabled) RoundMarkDisc(mark)
         },
         modifier = modifier,
     ) { measurables, constraints ->
@@ -548,14 +562,19 @@ private fun RoundMarkDisc(mark: RoundMark) {
 /**
  * The bottom row of a live (the board's `.bb`): the round button at the start and the wide one beside it, 8 apart,
  * 16 from the screen's sides, 6 above and 14 below. From large text (150%) they stand one over the other, the wide
- * one first, and the round one under it at the start.
+ * one first, and the round one under it at the start. With no [wide] one the round button stands in its own place, and
+ * the row is as tall as it is with both.
  */
 @Composable
-fun LiveBottomRow(round: @Composable () -> Unit, wide: @Composable () -> Unit, modifier: Modifier = Modifier) {
-    val frame = modifier
-        .fillMaxWidth()
-        .padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s6, bottom = Space.s14)
-    if (LocalDensity.current.fontScale >= TextScales.large) {
+fun LiveBottomRow(
+    round: @Composable () -> Unit,
+    wide: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    val frame = modifier.fillMaxWidth().liveBottomRow()
+    if (wide == null) {
+        Box(frame) { round() }
+    } else if (LocalDensity.current.fontScale >= TextScales.large) {
         Column(frame, verticalArrangement = Arrangement.spacedBy(Space.s8)) {
             Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { wide() }
             round()
@@ -571,6 +590,10 @@ fun LiveBottomRow(round: @Composable () -> Unit, wide: @Composable () -> Unit, m
         }
     }
 }
+
+/** `.bb`: 16 from the screen's sides, 6 above and 14 below. */
+internal fun Modifier.liveBottomRow(): Modifier =
+    padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s6, bottom = Space.s14)
 
 /** `.strip`: the reciter's line is at least this tall. */
 private val STRIP: Dp = 56.dp

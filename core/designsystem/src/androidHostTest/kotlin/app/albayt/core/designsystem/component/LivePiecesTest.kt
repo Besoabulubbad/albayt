@@ -6,9 +6,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -22,22 +24,25 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * The live's pieces (design v10 W2, W2b, W2d, S0, L3a, L3c, L3g, L6a), laid out for real and read from the
@@ -272,6 +277,64 @@ class LivePiecesTest {
     }
 
     @Test
+    fun the_hand_stands_alone_in_its_own_place_and_off_it_says_so_and_takes_no_press() {
+        var beside by mutableStateOf(true)
+        var on by mutableStateOf(true)
+        var pressed = 0
+        compose.setContent {
+            AppTheme {
+                LiveBottomRow(
+                    round = { RoundAct(AppIcon.Hand, HAND, { pressed++ }, enabled = on) },
+                    wide = if (beside) ({ Button(ASK, noop) }) else null,
+                )
+            }
+        }
+        val hand = compose.onNode(hasContentDescription(HAND) and button)
+        val withTheOther = hand.getBoundsInRoot().rect()
+        beside = false
+        assertEquals(withTheOther, hand.getBoundsInRoot().rect(), "alone it is where it is beside the wide button")
+
+        on = false
+        hand.assertIsNotEnabled()
+        assertFalse(SemanticsActions.OnClick in hand.fetchSemanticsNode().config)
+        assertEquals(0, pressed)
+    }
+
+    @Test
+    fun a_seats_row_has_the_microphone_and_the_way_down_and_is_as_tall_as_the_hands() {
+        var scale by mutableStateOf(1f)
+        var on by mutableStateOf(true)
+        val pressed = mutableListOf<String>()
+        compose.setContent {
+            Scaled(scale) {
+                AppTheme {
+                    Column {
+                        LiveBottomRow({ RoundAct(AppIcon.Hand, HAND, noop) }, modifier = Modifier.testTag("hand"))
+                        SeatRow(
+                            OwnMicrophone(MicrophoneLook.Open, CLOSE_MIC, MIC_OPEN, { pressed += CLOSE_MIC }),
+                            LiveAct(DOWN, { pressed += DOWN }),
+                            Modifier.testTag("seat"),
+                            enabled = on,
+                        )
+                    }
+                }
+            }
+        }
+        val microphone = compose.onNode(hasContentDescription(CLOSE_MIC) and hasStateDescription(MIC_OPEN) and button)
+        fun down() = compose.onNode((hasText(DOWN) or hasContentDescription(DOWN)) and button)
+        fun tall(tag: String) = compose.onNodeWithTag(tag).getBoundsInRoot().rect().height
+        assertEquals(tall("hand"), tall("seat"), HAIR, "what stands over the row does not move from one to the other")
+        microphone.performClick()
+        down().performClick()
+        assertEquals(listOf(CLOSE_MIC, DOWN), pressed)
+
+        scale = LARGE
+        assertTrue(microphone.getBoundsInRoot().bottom <= down().getBoundsInRoot().top + 1.dp, "one over the other")
+        on = false
+        down().assertIsNotEnabled()
+    }
+
+    @Test
     fun the_pill_that_is_off_keeps_its_words_and_the_reciters_line_has_its_one_button() {
         var started = 0
         compose.setContent {
@@ -486,6 +549,8 @@ class LivePiecesTest {
         const val HAND = "اطلب الانضمام"
         const val SENT = "أُرسل"
         const val ASK = "اسأل عن الآية ١٥٢"
+        const val CLOSE_MIC = "أغلق الميكروفون"
+        const val DOWN = "غادر المنصة"
         const val LOST = "انقطع الاتصال"
         const val WARNING = "انقطع اتصال القارئ ، ننتظر عودته"
         const val STRIP_TITLE = "لك دور القارئ في البيت"

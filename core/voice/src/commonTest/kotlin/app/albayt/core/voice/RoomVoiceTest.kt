@@ -394,6 +394,50 @@ class RoomVoiceTest {
         assertTrue(voice.now().hasLeave)
     }
 
+    /** The library sends again, after a connection it made anew, whatever it sent before (LiveKitEngine). */
+    @Test
+    fun a_microphone_closed_while_the_connection_was_dropped_is_not_opened_by_its_return() = runTest {
+        val voice = inRoom(hasLeave = true)
+        voice.openMicrophone()
+        val engine = engines.single()
+        engine.says(EngineEvent.MicrophoneSent)
+        runCurrent()
+        assertTrue(engine.microphoneOpen && voice.now().microphoneOpen, "what was asked for stays open")
+
+        engine.says(EngineEvent.Reconnecting)
+        runCurrent()
+        voice.closeMicrophone()
+        assertFalse(assertIs<VoiceState.Reconnecting>(voice.state.value).last.microphoneOpen)
+
+        engine.says(EngineEvent.Reconnected)
+        runCurrent()
+        engine.microphoneOpen = true
+        engine.says(EngineEvent.MicrophoneSent)
+        runCurrent()
+        assertFalse(engine.microphoneOpen, "the library sent it again by itself, and it was taken back")
+        assertFalse(voice.now().microphoneOpen)
+
+        // Its person opens it.
+        assertEquals(Answer.Done(Unit), voice.openMicrophone())
+        engine.says(EngineEvent.MicrophoneSent)
+        runCurrent()
+        assertTrue(engine.microphoneOpen && voice.now().microphoneOpen)
+    }
+
+    @Test
+    fun a_microphone_that_is_sent_before_its_opening_was_answered_is_left_alone() = runTest {
+        val voice = inRoom(hasLeave = true)
+        val engine = engines.single()
+        engine.opening = CompletableDeferred()
+        val opening = async { voice.openMicrophone() }
+        runCurrent()
+        engine.says(EngineEvent.MicrophoneSent)
+        runCurrent()
+        engine.opening.complete(true)
+        assertEquals(Answer.Done(Unit), opening.await())
+        assertTrue(engine.microphoneOpen && voice.now().microphoneOpen)
+    }
+
     @Test
     fun a_person_the_service_removed_is_out_and_the_sound_stays_held_while_a_new_pass_may_bring_them_back() =
         runTest {

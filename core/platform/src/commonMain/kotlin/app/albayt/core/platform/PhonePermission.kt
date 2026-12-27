@@ -12,6 +12,12 @@ interface PhonePermission {
     val allowed: Boolean
 
     /**
+     * After a "no": whether the phone would show its question once more. False where it asks no more, so that its
+     * settings are the one way; and before it was ever asked, since a phone does not tell the two apart.
+     */
+    val asksAgain: Boolean get() = false
+
+    /**
      * Opens the phone's own question, as the phone allows it (Android asks twice at most). With [orSettings], when
      * the phone asks no more, its settings for the app open.
      */

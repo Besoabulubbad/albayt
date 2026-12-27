@@ -32,7 +32,9 @@ val liveModule: Module = module {
         if (voice.canBeHeard) VoiceLiveSound(voice, get(), get(), get()) else NoLiveSound
     }
     // Two pages, one kind of argument: each is asked for by its own type.
-    viewModel { (live: String) -> LiveViewModel(LiveId(live), get(), get(), get(), get(), get(), get()) }
+    viewModel { (live: String) ->
+        LiveViewModel(LiveId(live), get(), get(), get(), get(), get(), get(), WhatTakesAMicrophone(get(), get()))
+    }
     viewModel { (live: String) ->
         ReciteViewModel(LiveId(live), get(), get(), get(), get(), get(), get(), get(), get(), get())
     }

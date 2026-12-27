@@ -90,9 +90,12 @@ import app.albayt.feature.live.resources.live_entering
 import app.albayt.feature.live.resources.live_fixed_chosen
 import app.albayt.feature.live.resources.live_fixed_last
 import app.albayt.feature.live.resources.live_fixed_none
+import app.albayt.feature.live.resources.live_hand_cancel
 import app.albayt.feature.live.resources.live_leave
 import app.albayt.feature.live.resources.live_listen
 import app.albayt.feature.live.resources.live_lost
+import app.albayt.feature.live.resources.live_me
+import app.albayt.feature.live.resources.live_mic_allow
 import app.albayt.feature.live.resources.live_mic_closed
 import app.albayt.feature.live.resources.live_mic_open
 import app.albayt.feature.live.resources.live_network_allow
@@ -110,13 +113,11 @@ import app.albayt.feature.live.resources.live_people_reciting
 import app.albayt.feature.live.resources.live_people_title
 import app.albayt.feature.live.resources.live_pill_lost
 import app.albayt.feature.live.resources.live_reciter_away
-import app.albayt.feature.live.resources.live_reciter_back
 import app.albayt.feature.live.resources.live_refused
 import app.albayt.feature.live.resources.live_refused_text
 import app.albayt.feature.live.resources.live_removed
 import app.albayt.feature.live.resources.live_removed_text
 import app.albayt.feature.live.resources.live_retry
-import app.albayt.feature.live.resources.live_returned
 import app.albayt.feature.live.resources.live_returning
 import app.albayt.feature.live.resources.live_schedule
 import app.albayt.feature.live.resources.live_sound_closed
@@ -148,10 +149,14 @@ import app.albayt.feature.live.resources.live_wheel_previous
 import app.albayt.feature.live.resources.live_wheel_return
 import app.albayt.feature.live.resources.live_wheel_stopped
 import app.albayt.feature.live.resources.live_wheel_unsure
+import app.albayt.feature.live.resources.recite_mic_closed
+import app.albayt.feature.live.resources.recite_mic_open
+import app.albayt.feature.live.resources.recite_mic_refused
+import app.albayt.feature.live.resources.recite_open_settings
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The listener's page of a live, stateless (design v10 L3a, L3c, L3d, L3h, L5, L6, L6a, L6b, L6d). The bar on top
+ * The listener's page of a live, stateless (design v10 L3a, L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2). The bar on top
  * holds the way back, the live's title and, while the live runs, how many listen and the pill of its state. Under
  * it the page is what [LiveUiState.page] says:
  *
@@ -169,6 +174,9 @@ import org.jetbrains.compose.resources.stringResource
  * **The sound** has one line at the page's foot, and only where there is something to say of it: that this build has
  * none, that it is being joined, or why it is not heard with the one thing to do. Where the phone needs its person's
  * leave to reach the voice server, a sheet says why before the phone asks.
+ *
+ * **The foot** is the person's own ([LiveFoot]): the hand, or on the stage their microphone and the way down. It stands
+ * while the live runs, in a build that has a sound for a live, and the line over the page stands over it.
  *
  * On a short screen (under 480 of height, Z3) the stage folds into the bar's second line, which
  * opens everyone, and the wheel drops the ayah before and its line of help.
@@ -238,9 +246,10 @@ internal fun LiveScreen(
                 )
             }
         }
-        SaidLine(state)
         PeopleSheet(state, format, onIntent, voices, still)
         NetworkSheet(state, onIntent, still)
+        MicrophoneSheet(state, onIntent, still)
+        LeaveStageSheet(state, onIntent, still)
     }
 }
 
@@ -265,13 +274,13 @@ private fun Bar(
         is LivePage.OnAir -> {
             val live = page.live
             // On a short screen the stage is the bar's second line, and a press on it opens everyone (Z3).
-            val first = live.stage.firstOrNull().takeIf { short }
+            val first = (live.me.takeIf { !page.returning } ?: live.stage.firstOrNull()).takeIf { short }
             val folded = first != null
             LiveTopBar(
                 title = title,
                 back = back,
                 line = if (first != null) {
-                    format.parts(nameOf(first), stripLine(page))
+                    format.parts(calledOnStrip(first), stripLine(page, first, state.standing))
                 } else {
                     listenersLine(live.listeners, format)
                 },
@@ -350,8 +359,27 @@ private fun ColumnScope.OnAir(
 ) {
     val live = page.live
     val reciting = live.phase == Phase.Reciting
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+        Middle(page, state, format, short, onIntent, voices, still)
+        SaidLine(state, onIntent)
+    }
+    LiveFoot(state.standing, enabled = !page.returning, voices.ofMe(live), onIntent)
+}
+
+@Composable
+private fun Middle(
+    page: LivePage.OnAir,
+    state: LiveUiState,
+    format: AppFormatter,
+    short: Boolean,
+    onIntent: (LiveIntent) -> Unit,
+    voices: Voices,
+    still: Boolean,
+) {
+    val live = page.live
+    val reciting = live.phase == Phase.Reciting
     LiveMiddle(
-        modifier = Modifier.weight(1f),
+        modifier = Modifier.fillMaxSize(),
         holdsWheel = reciting,
         above = {
             if (live.phase == Phase.ReciterAway) {
@@ -360,7 +388,7 @@ private fun ColumnScope.OnAir(
                     Modifier.padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8),
                 )
             }
-            if (!short) Strip(page, format, voices, onIntent)
+            if (!short) Strip(page, state.standing, format, voices, onIntent)
             if (!reciting) Fixed(live.place, state.fonts, format)
             if (!reciting && live.chatOpen) SystemLine(stringResource(Res.string.live_chat_open))
         },
@@ -398,17 +426,38 @@ private class Voices(private val heard: State<VoicesHeard>, private val there: B
     fun ofReciter(live: OnAirLive): (() -> Float)? =
         if (live.isMuted) SILENCE else live.stage.firstOrNull { it.isReciter }?.let(::of)
 
+    /** How loud this person's own microphone is as it is sent, for its mark: nothing of a quiet room. */
+    fun ofMe(live: OnAirLive): () -> Float {
+        val me = live.me ?: return SILENCE
+        return { aboveTheRoom(heard.value.levels[me.id] ?: 0f) }
+    }
+
     fun of(person: OnStage): (() -> Float)? =
         if (there) each.getOrPut(person.id) { { heard.value.levels[person.id] ?: 0f } } else null
 }
 
+/** The person holding this phone, in a break of a live on whose stage they are (L4c). */
+private val OnAirLive.me: OnStage? get() = stage.firstOrNull { it.isMe }.takeIf { phase != Phase.Reciting }
+
+/** «أنت» for the person holding this phone (L4c), and anyone else by their name. */
+@Composable
+private fun calledOnStrip(person: OnStage): String =
+    if (person.isMe) stringResource(Res.string.live_me) else nameOf(person)
+
 /**
  * What the strip's line says of its first person: reciting, reciting with his microphone closed, speaking in a break
- * ([speaks]), in a break, away, or the last heard before the cut.
+ * ([speaks]), in a break, away, or the last heard before the cut. Of the person holding this phone it says how their
+ * microphone is, as this phone has it and not as the live last heard.
  */
 @Composable
-private fun stripLine(page: LivePage.OnAir, speaks: Boolean = false): String = stringResource(
+private fun stripLine(
+    page: LivePage.OnAir,
+    first: OnStage,
+    standing: Standing,
+    speaks: Boolean = false,
+): String = stringResource(
     when {
+        first.isMe -> if (standing.isOpen) Res.string.recite_mic_open else Res.string.recite_mic_closed
         speaks -> Res.string.live_strip_speaking
         page.live.phase == Phase.ReciterAway -> Res.string.live_strip_away
         page.live.phase != Phase.Reciting -> Res.string.live_strip_break
@@ -425,19 +474,33 @@ private fun stripLine(page: LivePage.OnAir, speaks: Boolean = false): String = s
  *
  * A reciter who closed his microphone while he recites is not heard: his circle has the mark of a closed microphone in
  * place of the ring, and the line says so, by itself to a screen reader, whose person hears only silence.
+ *
+ * In a break a person who is on the stage themselves has the first place while nobody else speaks (L4c): «أنت», how
+ * their microphone is, and with it open the ring of their own voice.
  */
 @Composable
-private fun Strip(page: LivePage.OnAir, format: AppFormatter, voices: Voices, onIntent: (LiveIntent) -> Unit) {
+private fun Strip(
+    page: LivePage.OnAir,
+    standing: Standing,
+    format: AppFormatter,
+    voices: Voices,
+    onIntent: (LiveIntent) -> Unit,
+) {
     val live = page.live
     val reciting = live.phase == Phase.Reciting
     val speaker = live.stage.firstOrNull { it.id == voices.first }.takeIf { !reciting && !page.returning }
-    val first = speaker ?: live.stage.firstOrNull() ?: return
+    val first = speaker ?: live.me.takeIf { !page.returning } ?: live.stage.firstOrNull() ?: return
     val others = live.stage - first
-    val line = stripLine(page, speaks = speaker != null)
+    val line = stripLine(page, first, standing, speaks = speaker != null)
     val muted = live.isMuted && !page.returning
-    val who = if (first.isReciter) reciterSaid(first, format) else nameOf(first)
+    val who = if (first.isReciter) reciterSaid(first, format) else calledOnStrip(first)
+    val isHeard = when {
+        first.isMe -> standing.isOpen
+        reciting -> !page.returning && !live.isMuted
+        else -> speaker != null
+    }
     StageStrip(
-        speaker = StagePerson(nameOf(first), first.picture),
+        speaker = StagePerson(calledOnStrip(first), first.picture),
         line = line,
         others = others.take(STRIP_OTHERS).map { StagePerson(nameOf(it), it.picture) },
         said = format.parts(
@@ -448,7 +511,7 @@ private fun Strip(page: LivePage.OnAir, format: AppFormatter, voices: Voices, on
         ),
         more = (others.size - STRIP_OTHERS).takeIf { it > 0 }
             ?.let { stringResource(Res.string.live_strip_more, format.digits(it)) },
-        voice = live.voiceOf(first, speaker != null || (reciting && !page.returning && !live.isMuted), voices),
+        voice = live.voiceOf(first, isHeard, voices),
         mic = PersonMic.Closed.takeIf { muted },
         modifier = if (muted) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
         quiet = reciting,
@@ -627,6 +690,9 @@ private class SoundSaid(val words: String, val act: LiveAct? = null)
  * that it is being joined, or why it is not heard, each of the last with the one thing the person can do. While the
  * live is heard there is nothing, and nothing while the page itself says that the phone is trying to return
  * ([returning]): one lost connection is said once.
+ *
+ * In a break of a person on the stage whose phone does not let the app use its microphone, that stands here instead,
+ * with its way out: they hear, and cannot speak.
  */
 @Composable
 private fun soundSaid(state: LiveUiState, returning: Boolean, onIntent: (LiveIntent) -> Unit): SoundSaid? {
@@ -639,7 +705,7 @@ private fun soundSaid(state: LiveUiState, returning: Boolean, onIntent: (LiveInt
     return when (sound) {
         SoundState.NotBuilt -> SoundSaid(stringResource(Res.string.live_sound_later))
         SoundState.Joining -> joining
-        is SoundState.On -> joining.takeIf { sound.returning }
+        is SoundState.On -> if (sound.returning) joining else microphoneSaid(state, onIntent)
         is SoundState.Failed -> {
             val why = Problem.of(sound.cause, again = state.soundAgain).words()?.body.orEmpty()
             SoundSaid(stringResource(Res.string.live_sound_failed, why), retry)
@@ -658,6 +724,21 @@ private fun soundSaid(state: LiveUiState, returning: Boolean, onIntent: (LiveInt
         )
         SoundState.Off -> null
     }
+}
+
+/** «لا نستطيع فتح الميكروفون», with the phone's question once more, or its settings where it asks no more (X2). */
+@Composable
+private fun microphoneSaid(state: LiveUiState, onIntent: (LiveIntent) -> Unit): SoundSaid? {
+    val live = (state.page as? LivePage.OnAir)?.live
+    val act = when ((state.standing as? Standing.Seated)?.microphone.takeIf { live?.phase != Phase.Reciting }) {
+        OwnMicrophoneIs.RefusedOnce -> Res.string.live_mic_allow
+        OwnMicrophoneIs.RefusedForGood -> Res.string.recite_open_settings
+        else -> return null
+    }
+    return SoundSaid(
+        stringResource(Res.string.recite_mic_refused),
+        LiveAct(stringResource(act), { onIntent(LiveIntent.Microphone) }),
+    )
 }
 
 /**
@@ -743,24 +824,24 @@ private fun NetworkSheet(state: LiveUiState, onIntent: (LiveIntent) -> Unit, sti
 
 /**
  * The one line over the page's foot, said by itself to a screen reader when it comes: that the phone is trying to
- * return (for as long as it tries), that it is back, that the reciter is back.
+ * return (for as long as it tries), that it is back, that the reciter is back, and what became of the person's hand,
+ * their seat or their microphone. «ألغِ» takes back the hand that was just raised.
  */
 @Composable
-private fun BoxScope.SaidLine(state: LiveUiState) {
+private fun BoxScope.SaidLine(state: LiveUiState, onIntent: (LiveIntent) -> Unit) {
     val returning = (state.page as? LivePage.OnAir)?.returning == true
-    val text = when {
-        returning -> stringResource(Res.string.live_returning)
-        state.said == LiveSaid.Returned -> stringResource(Res.string.live_returned)
-        state.said == LiveSaid.ReciterIsBack -> stringResource(Res.string.live_reciter_back)
-        else -> return
-    }
+    val said = state.said
+    val text = if (returning) stringResource(Res.string.live_returning) else said?.words() ?: return
+    val cancel = stringResource(Res.string.live_hand_cancel).takeIf { !returning && said is LiveSaid.HandSent }
     Box(Modifier.align(Alignment.BottomCenter)) {
         Toast(
             text,
             modifier = Modifier
                 .padding(start = Space.s14, end = Space.s14, bottom = Space.s12)
                 .semantics { liveRegion = LiveRegionMode.Polite },
-            icon = AppIcon.Warning.takeIf { returning },
+            icon = if (returning) AppIcon.Warning else said?.icon,
+            action = cancel,
+            onAction = { onIntent(LiveIntent.Hand) },
         )
     }
 }
@@ -801,14 +882,20 @@ private fun PeopleSheet(
         val open = stringResource(Res.string.live_mic_open)
         val closed = stringResource(Res.string.live_mic_closed)
         val seats = live.stage.map { person ->
+            // Their own is as this phone has it: closed here, it is shown closed before the live has heard of it.
+            val isOpen = if (person.isMe) state.standing.isOpen else person.micOpen
             StageSeat(
                 person = StagePerson(nameOf(person), person.picture),
-                mic = if (person.micOpen) PersonMic.Open else PersonMic.Closed,
-                micSaid = if (person.micOpen) open else closed,
+                mic = if (isOpen) PersonMic.Open else PersonMic.Closed,
+                micSaid = if (isOpen) open else closed,
                 role = PersonRole.Reciter.takeIf { person.isReciter },
                 voice = live.voiceOf(
                     person,
-                    heard = if (reciting) person.isReciter && person.micOpen else person.id in voices.speaking,
+                    heard = when {
+                        reciting -> person.isReciter && person.micOpen
+                        person.isMe -> isOpen && person.id in voices.speaking
+                        else -> person.id in voices.speaking
+                    },
                     voices,
                 ),
             )

@@ -59,6 +59,9 @@ class RoomVoice(
 
         /** What the library said before the joining was answered: taken once the phone is in the room. */
         val early = mutableListOf<EngineEvent>()
+
+        /** The microphone was asked for and the library has not answered yet. */
+        var opening = false
     }
 
     private val lock = Mutex()
@@ -204,7 +207,7 @@ class RoomVoice(
                 hold.hold(speaks = false)
                 Answer.Failed(Cause.Permission)
             }
-            else -> Answer.Done(checkNotNull(session))
+            else -> Answer.Done(checkNotNull(session).also { it.opening = true })
         }
     }
 
@@ -212,10 +215,16 @@ class RoomVoice(
         val opened = try {
             microphone.withLock { mine.engine.openMicrophone() }
         } catch (cancelled: CancellationException) {
-            withContext(NonCancellable) { lock.withLock { closeNow(mine) } }
+            withContext(NonCancellable) {
+                lock.withLock {
+                    mine.opening = false
+                    closeNow(mine)
+                }
+            }
             throw cancelled
         }
         return lock.withLock {
+            mine.opening = false
             val now = (said.value as? VoiceState.In)?.takeIf { session === mine }
             if (opened && now != null && now.now.hasLeave) {
                 said.value = now.copy(now = now.now.copy(microphoneOpen = true))
@@ -274,6 +283,10 @@ class RoomVoice(
                 if (!event.has && open) closeNow(mine)
             }
             EngineEvent.MicrophoneClosed -> if (now()?.microphoneOpen == true) closeNow(mine)
+            // Sent though nobody asked for it, or after it was closed: the library sends again what it sent before a
+            // connection it made anew. A microphone never opens by itself, so it is closed at once.
+            EngineEvent.MicrophoneSent ->
+                if (now()?.microphoneOpen != true && !mine.opening) mine.engine.closeMicrophone()
             EngineEvent.Reconnecting -> (said.value as? VoiceState.In)?.let {
                 said.value = VoiceState.Reconnecting(it.room, it.now)
             }
