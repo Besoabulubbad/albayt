@@ -1,0 +1,93 @@
+package app.albayt.core.tracking
+
+/**
+ * A report of the engine arrives. In يدوي it changes nothing. One from before the last resume is dropped: a person's
+ * correction came after it. The rest are taken in the engine's own order, each once: one that arrives before an
+ * earlier one waits for it, for as long as [TrackingNumbers.lateWithin] allows, and one whose number is passed is
+ * dropped.
+ */
+internal fun TrackingState.heard(event: TrackingEvent.Heard, quran: QuranShape): Verdict {
+    val numbers = automatic
+    return when {
+        numbers == null || !mode.follows -> no(TrackingRefusal.ByHand)
+        !reciting -> no(TrackingRefusal.NotReciting)
+        event.since < resumes -> no(TrackingRefusal.BeforeTheResume)
+        event.since > resumes -> no(TrackingRefusal.NoSuchResume)
+        event.number <= followed.heardUpTo || waiting.any { it.number == event.number } ->
+            no(TrackingRefusal.HeardOrPassed)
+        else -> {
+            var next = followed
+            val held = (waiting + Waiting(event.number, event.hearing)).sortedBy { it.number }.toMutableList()
+            while (held.isNotEmpty() && (held.first().number == next.heardUpTo + 1 || held.size > numbers.lateWithin)) {
+                val first = held.removeAt(0)
+                next = Judge(this, numbers, quran).hear(next, first)
+            }
+            Verdict.Yes(copy(followed = next, waiting = held, quietSince = asOf))
+        }
+    }
+}
+
+/** One report, taken in its turn. */
+private class Judge(val state: TrackingState, val numbers: TrackingNumbers, val quran: QuranShape) {
+
+    fun hear(from: Followed, report: Waiting): Followed {
+        val heard = from.copy(heardUpTo = report.number, confidence = null, pending = null, candidates = emptyList())
+        val named = report.hearing.candidates.filter { !it.confidence.isNaN() }
+        return when (report.hearing.state) {
+            // «يستمع ليجد الموضع».
+            EngineState.Acquiring -> heard.copy(head = Head.Finding)
+            // «التتبّع متوقف ، آخر آية».
+            EngineState.Lost -> heard.copy(head = Head.Stopped)
+            // "Hold the last sure ayah, candidates go to the moderator." A place that is not in the Quran is none.
+            EngineState.Ambiguous -> heard.copy(
+                head = Head.Unsure,
+                candidates = named.filter { quran.has(it.ayah, it.word) }.distinct(),
+            )
+            EngineState.Locked -> locked(heard, from.pending, named.maxByOrNull { it.confidence })
+        }
+    }
+
+    /**
+     * The one event that can move the place. [lock] is the place the engine is surest of. It is taken when it is a
+     * place of the Quran, inside the range in مقفل, and proven: by its confidence when it follows on from the shown
+     * place, and by more when it is a jump. Otherwise the place is held, and the head says so.
+     */
+    private fun locked(heard: Followed, pending: Pending?, lock: Candidate?): Followed {
+        val held = heard.copy(head = Head.Unsure)
+        val shown = heard.place
+        return when {
+            lock == null || !quran.has(lock.ayah, lock.word) -> held
+            // "A lock outside the range never moves the wheel. It produces one line for the moderator, once."
+            // The ayah a person put the wheel on is not news to anyone, also when it is outside the range.
+            !state.holds(lock.ayah) ->
+                if (state.tellOutside && lock.ayah != shown?.ayah) held.copy(outside = lock.ayah) else held
+            shown != null && followsOn(shown, lock) ->
+                if (lock.confidence >= numbers.followsConfidence) taken(heard, lock) else held
+            lock.confidence >= numbers.jumpConfidence -> {
+                val agreed = pending?.takeIf {
+                    quran.ahead(Place(it.ayah, it.word), lock.ayah, lock.word, numbers.followsAhead) != null
+                }
+                val locks = (agreed?.locks ?: 0) + 1
+                if (locks >= numbers.jumpLocks) {
+                    taken(heard, lock)
+                } else {
+                    held.copy(pending = Pending(lock.ayah, lock.word, locks))
+                }
+            }
+            else -> held
+        }
+    }
+
+    private fun followsOn(shown: Place, lock: Candidate): Boolean =
+        quran.ahead(shown, lock.ayah, lock.word, numbers.followsAhead) != null ||
+            quran.behind(shown, lock.ayah, lock.word, numbers.followsBack) != null
+
+    /** The recitation is where the lock says, and inside the range again: what was heard outside it is over. */
+    private fun taken(heard: Followed, lock: Candidate): Followed = heard.copy(
+        place = Place(lock.ayah, lock.word),
+        setBy = SetBy.ALock,
+        head = Head.Following,
+        confidence = lock.confidence,
+        outside = null,
+    )
+}
