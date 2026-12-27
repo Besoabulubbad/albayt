@@ -56,11 +56,15 @@ import app.albayt.feature.dhikr.resources.live_leave_later
 import app.albayt.feature.dhikr.resources.live_leave_text
 import app.albayt.feature.dhikr.resources.live_leave_title
 import app.albayt.feature.dhikr.resources.live_listen_later
+import app.albayt.feature.dhikr.resources.live_mine_begin
 import app.albayt.feature.dhikr.resources.live_mine_next
 import app.albayt.feature.dhikr.resources.live_mine_none
 import app.albayt.feature.dhikr.resources.live_mine_open
 import app.albayt.feature.dhikr.resources.live_mine_owner
+import app.albayt.feature.dhikr.resources.live_mine_ready
 import app.albayt.feature.dhikr.resources.live_mine_reciter
+import app.albayt.feature.dhikr.resources.live_mine_return
+import app.albayt.feature.dhikr.resources.live_mine_running
 import app.albayt.feature.dhikr.resources.live_mine_section
 import app.albayt.feature.dhikr.resources.live_needs_account
 import app.albayt.feature.dhikr.resources.live_new
@@ -132,7 +136,7 @@ internal fun LiveSection(
             UnknownCard(part.cause, onIntent)
         }
         is LivePart.Known -> {
-            if (state.viewer.recites) MineStrip(part, state.viewer, format, onIntent)
+            if (state.viewer.recites) MineStrip(part, state.viewer, state.heard, format, onIntent)
             KnownPart(part, state, format, onIntent, mayNotify, still)
             ReminderCard(state, part, mayNotify, onIntent)
         }
@@ -144,25 +148,47 @@ internal fun LiveSection(
  * live or that they have set none, and «بث جديد». Under it, the lives they set and that have not begun, each a row
  * that opens its page, where it is changed or taken off the schedule.
  *
- * No «ابدأ» stands here yet: a live is begun with its sound, which is not built (docs/specs/screens/dhikr.md, "«بث
- * جديد»").
+ * In a build that has a sound for a live ([heard]), the line's one button is what he came for: «عُد إلى بثك» while his
+ * live is on air, «ابدأ» once one of his is about to begin (S0: "a scheduled live shows here with «ابدأ» when its
+ * time comes"), and «بث جديد» otherwise, which then stands over the lives he set.
  */
 @Composable
-private fun MineStrip(part: LivePart.Known, viewer: Viewer, format: AppFormatter, onIntent: (ScheduleIntent) -> Unit) {
+private fun MineStrip(
+    part: LivePart.Known,
+    viewer: Viewer,
+    heard: Boolean,
+    format: AppFormatter,
+    onIntent: (ScheduleIntent) -> Unit,
+) {
     val mine = part.coming.filter { it.mine }
     val next = mine.firstOrNull()
+    val running = part.onAir.firstOrNull { heard && it.mine }
+    val ready = mine.firstOrNull { heard && it.soon }.takeIf { running == null }
+    val new = stringResource(Res.string.live_new)
+    val openNew = { onIntent(ScheduleIntent.NewLive) }
     ReciterStrip(
         title = stringResource(if (viewer.owner) Res.string.live_mine_owner else Res.string.live_mine_reciter),
         modifier = Modifier.padding(horizontal = Space.screenGutter).padding(top = Space.cardGap),
-        line = if (next == null) {
-            stringResource(Res.string.live_mine_none)
-        } else {
-            stringResource(Res.string.live_mine_next, whenLine(next, part.now, part.zone, format))
+        line = when {
+            running != null -> stringResource(Res.string.live_mine_running, running.title)
+            ready != null -> stringResource(Res.string.live_mine_ready, ready.title)
+            next == null -> stringResource(Res.string.live_mine_none)
+            else -> stringResource(Res.string.live_mine_next, whenLine(next, part.now, part.zone, format))
         },
-        action = LiveAct(stringResource(Res.string.live_new), { onIntent(ScheduleIntent.NewLive) }),
+        action = when {
+            running != null ->
+                LiveAct(stringResource(Res.string.live_mine_return), { onIntent(ScheduleIntent.Recite(running.id)) })
+            ready != null ->
+                LiveAct(stringResource(Res.string.live_mine_begin), { onIntent(ScheduleIntent.Recite(ready.id)) })
+            else -> LiveAct(new, openNew)
+        },
     )
     if (mine.isEmpty()) return
-    PlainHeader(stringResource(Res.string.live_mine_section))
+    if (running != null || ready != null) {
+        SectionHeader(stringResource(Res.string.live_mine_section), link = new, onLink = openNew)
+    } else {
+        PlainHeader(stringResource(Res.string.live_mine_section))
+    }
     RowList {
         mine.forEachIndexed { index, live ->
             if (index > 0) Divider()

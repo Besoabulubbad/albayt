@@ -254,7 +254,7 @@ class ReciteViewModel(
             else -> {
                 hourOf(view)
                 if (currentState.portion == null) launch { portion(view.portion) }
-                listOfNotNull(view.place, view.me.chosen).forEach(::readPlace)
+                view.place?.let(::readPlace)
                 if (view.phase != Phase.Reciting) press(null)
                 heard()
                 if (was?.returning == true && !returning) say(ReciteSaid.Returned(view.phase != Phase.Reciting))
@@ -514,7 +514,10 @@ class ReciteViewModel(
 
     private fun willShow(ayah: Ayah) {
         press(null)
-        places[ayah]?.let { say(ReciteSaid.WillShow(it)) }
+        launch(twiceIsSafe = true) {
+            val place = (portions.placeOf(ayah) as? AppResult.Success)?.value ?: return@launch
+            say(ReciteSaid.WillShow(place))
+        }
     }
 
     // One line over the page.

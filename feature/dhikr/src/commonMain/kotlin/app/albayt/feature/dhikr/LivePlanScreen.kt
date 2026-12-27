@@ -49,6 +49,7 @@ import app.albayt.feature.dhikr.resources.dhikr_back
 import app.albayt.feature.dhikr.resources.live_hizb
 import app.albayt.feature.dhikr.resources.live_juz
 import app.albayt.feature.dhikr.resources.live_surah
+import app.albayt.feature.dhikr.resources.plan_begin_where
 import app.albayt.feature.dhikr.resources.plan_begun
 import app.albayt.feature.dhikr.resources.plan_cancel
 import app.albayt.feature.dhikr.resources.plan_cancel_no
@@ -63,6 +64,7 @@ import app.albayt.feature.dhikr.resources.plan_gone
 import app.albayt.feature.dhikr.resources.plan_hizb
 import app.albayt.feature.dhikr.resources.plan_hour_said
 import app.albayt.feature.dhikr.resources.plan_juz
+import app.albayt.feature.dhikr.resources.plan_later
 import app.albayt.feature.dhikr.resources.plan_less_day
 import app.albayt.feature.dhikr.resources.plan_less_hizb
 import app.albayt.feature.dhikr.resources.plan_less_hour
@@ -81,11 +83,13 @@ import app.albayt.feature.dhikr.resources.plan_name_hint
 import app.albayt.feature.dhikr.resources.plan_name_long
 import app.albayt.feature.dhikr.resources.plan_name_note
 import app.albayt.feature.dhikr.resources.plan_needs_account
+import app.albayt.feature.dhikr.resources.plan_next
 import app.albayt.feature.dhikr.resources.plan_no_begin
 import app.albayt.feature.dhikr.resources.plan_not_a_reciter
 import app.albayt.feature.dhikr.resources.plan_not_cancelled
 import app.albayt.feature.dhikr.resources.plan_not_set
 import app.albayt.feature.dhikr.resources.plan_not_yours
+import app.albayt.feature.dhikr.resources.plan_now
 import app.albayt.feature.dhikr.resources.plan_once
 import app.albayt.feature.dhikr.resources.plan_passed
 import app.albayt.feature.dhikr.resources.plan_refused
@@ -115,10 +119,11 @@ import org.jetbrains.compose.resources.stringResource
  * - **The weekdays are seven chips,** from Saturday, shown only for «أيام محددة».
  * - **«من آية إلى آية» and «المشرفون» are not here.** No picker is drawn for a range's two ends; and the list of
  *   moderators gives nobody a tool until a live has people in it.
- * - **«الآن» is not here, and nothing begins a live:** a live is begun with its sound, which is not built. One
- *   plain line says so, over the button.
- * - **Its foot** is one button, «حدّد الموعد», off until the plan is whole. On a live's own page it is «احفظ
- *   التغيير», with «ألغِ هذا البث» under it, which asks first.
+ * - **«الآن» and «لاحقًا»** stand under «الموعد» in a build that holds a live's sound, for a live that is not set yet.
+ *   With «الآن» there is no day, no hour and no repeat to choose. In a build with no sound neither is here, nothing
+ *   begins a live, and one plain line says so over the button.
+ * - **Its foot** is one button, off until the plan is whole: «حدّد الموعد», or with «الآن» the board's «التالي: فحص
+ *   الصوت». On a live's own page it is «احفظ التغيير», with «ألغِ هذا البث» under it, which asks first.
  * - **A live that is gone** has nothing to change: the page says so, and holds nothing else.
  *
  * With [still], whatever moves is held still: so do the theme's reduced motion and the pictures.
@@ -190,22 +195,28 @@ private fun Form(state: LivePlanUiState, format: AppFormatter, onIntent: (LivePl
         refusing = state.titleTooLong,
     )
     SectionHeader(stringResource(Res.string.plan_when))
-    Column(sides, verticalArrangement = between) {
-        Hour(state, format, onIntent)
-        Caption(stringResource(Res.string.plan_zone))
-        if (state.passed) {
-            WarningLine(
-                stringResource(Res.string.plan_passed),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
+    if (state.begins && state.live == null) {
+        SegmentedControl(
+            options = listOf(stringResource(Res.string.plan_now), stringResource(Res.string.plan_later)),
+            selected = if (state.atOnce) 0 else 1,
+            onSelect = { onIntent(LivePlanIntent.AtOnce(now = it == 0)) },
+            modifier = sides.fillMaxWidth().padding(bottom = Space.s8),
+        )
     }
-    SectionHeader(stringResource(Res.string.plan_repeat))
-    Column(sides, verticalArrangement = between) { Repeats(state, onIntent) }
+    if (!state.atOnce) Later(state, format, onIntent)
     Column(sides.padding(top = Space.s16), verticalArrangement = Arrangement.spacedBy(Space.s12)) {
-        Caption(stringResource(Res.string.plan_no_begin))
+        when {
+            !state.begins -> Caption(stringResource(Res.string.plan_no_begin))
+            !state.atOnce -> Caption(stringResource(Res.string.plan_begin_where))
+        }
         Button(
-            text = stringResource(if (state.live == null) Res.string.plan_set else Res.string.plan_save),
+            text = stringResource(
+                when {
+                    state.live != null -> Res.string.plan_save
+                    state.atOnce -> Res.string.plan_next
+                    else -> Res.string.plan_set
+                },
+            ),
             onClick = { onIntent(LivePlanIntent.Submit) },
             modifier = Modifier.fillMaxWidth(),
             enabled = state.whole && !state.busy,
@@ -220,6 +231,25 @@ private fun Form(state: LivePlanUiState, format: AppFormatter, onIntent: (LivePl
             )
         }
     }
+}
+
+/** A live for a later hour: its day, its hour and its minute, and whether it repeats. */
+@Composable
+private fun Later(state: LivePlanUiState, format: AppFormatter, onIntent: (LivePlanIntent) -> Unit) {
+    val sides = Modifier.padding(horizontal = Space.screenGutter)
+    val between = Arrangement.spacedBy(Space.s8)
+    Column(sides, verticalArrangement = between) {
+        Hour(state, format, onIntent)
+        Caption(stringResource(Res.string.plan_zone))
+        if (state.passed) {
+            WarningLine(
+                stringResource(Res.string.plan_passed),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+    SectionHeader(stringResource(Res.string.plan_repeat))
+    Column(sides, verticalArrangement = between) { Repeats(state, onIntent) }
 }
 
 /** The day, the hour and the minute, each a stepper that stops at its ends. */

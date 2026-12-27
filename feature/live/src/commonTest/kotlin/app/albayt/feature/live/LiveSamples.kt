@@ -1,10 +1,15 @@
 package app.albayt.feature.live
 
 import app.albayt.core.domain.LiveVerse
+import app.albayt.core.domain.ReaderPage
 import app.albayt.core.domain.VersesAround
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.MushafLine
+import app.albayt.core.model.MushafPage
 import app.albayt.core.model.QuranWord
+import app.albayt.core.model.RevelationPlace
+import app.albayt.core.model.Surah
 import app.albayt.core.quran.PlainVerse
 
 /**
@@ -217,6 +222,25 @@ internal object LiveSamples {
     /** The wheel on the [index]th of the four, with the one before it and the two after it where there are any. */
     fun around(index: Int): VersesAround =
         VersesAround(verses.getOrNull(index - 1), verses[index], verses.drop(index + 1).take(2))
+
+    /**
+     * The Mushaf page these four are the whole of, line by line as it is printed (page 22), for the pictures of the
+     * reciter's page: how many words each of its fifteen lines holds was read from the built database, and the words
+     * are the ones above, which are that page's word for word (read against it on 27 December 2026).
+     */
+    val page22: ReaderPage = run {
+        val words = listOf(ayah142, ayah143, ayah144, ayah145).flatMap { it.words }
+        var first = 0
+        val lines = WORDS_ON_A_LINE.mapIndexed { index, count ->
+            MushafLine.Words(index + 1, centered = false, words.subList(first, first + count)).also { first += count }
+        }
+        check(first == words.size) { "the page's lines do not hold its words" }
+        ReaderPage(MushafPage(22, lines), albaqara, juz = 2, hizb = 3, quarter = 1, emptyMap(), emptyList())
+    }
+
+    val albaqara get() = Surah(2, "البقرة", 286, RevelationPlace.Medinan, 87, 2)
+
+    private val WORDS_ON_A_LINE get() = listOf(10, 10, 7, 8, 10, 10, 10, 9, 7, 9, 10, 9, 10, 8, 9)
 
     private fun ayah(surah: Int, number: Int, page: Int, simple: String, words: List<String>): Ayah {
         val key = AyahKey(surah, number)

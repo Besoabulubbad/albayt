@@ -55,6 +55,8 @@ sealed interface PlanSaid {
  * - [passed]: the hour chosen is not after now. [longest]: the longest title the rules take.
  * - [days]: the weekdays of «أيام محددة», the weekday of [day] always among them; empty for any other [repeat].
  * - [near]: the live is about to begin, and those who asked were told so.
+ * - [begins]: this build has a sound for a live, so one may be set to begin now. [atOnce]: «الآن» is chosen, and the
+ *   plan has no day, no hour and no repeat to choose.
  * - [busy]: a request is on its way. [cancelling]: the question before «ألغِ البث» is up.
  */
 data class LivePlanUiState(
@@ -77,12 +79,14 @@ data class LivePlanUiState(
     val busy: Boolean = false,
     val cancelling: Boolean = false,
     val said: PlanSaid? = null,
+    val begins: Boolean = false,
+    val atOnce: Boolean = false,
 ) : UiState {
     val titleTooLong: Boolean get() = title.trim().length > longest
 
     /** Everything a plan needs is there, and its hour is to come. */
     val whole: Boolean
-        get() = title.isNotBlank() && !titleTooLong && !passed
+        get() = title.isNotBlank() && !titleTooLong && (atOnce || !passed)
 
     val lastNumber: Int get() = kind.last
 }
@@ -105,6 +109,9 @@ sealed interface LivePlanIntent : UiIntent {
     data class Step(val by: Int) : LivePlanIntent
     data class Title(val text: String) : LivePlanIntent
 
+    /** «الآن» or «لاحقًا», under «الموعد». */
+    data class AtOnce(val now: Boolean) : LivePlanIntent
+
     /** The three steppers of «الموعد»: a day, an hour, five minutes, less or more. */
     data class Day(val by: Int) : LivePlanIntent
     data class Hour(val by: Int) : LivePlanIntent
@@ -114,7 +121,7 @@ sealed interface LivePlanIntent : UiIntent {
     /** A weekday of «أيام محددة», chosen or let go. The day's own weekday is not let go: its press does nothing. */
     data class Weekly(val day: Weekday) : LivePlanIntent
 
-    /** «حدّد الموعد», or «احفظ التغيير». */
+    /** «حدّد الموعد», «احفظ التغيير», or «التالي: فحص الصوت». */
     data object Submit : LivePlanIntent
 
     /** «ألغِ هذا البث»: the question first. */
@@ -135,6 +142,9 @@ sealed interface LivePlanIntent : UiIntent {
 
 sealed interface LivePlanEffect : UiEffect {
     data object Back : LivePlanEffect
+
+    /** The live is set to begin now: the check before it opens in this page's place (S2). */
+    data class OpenRecite(val live: LiveId) : LivePlanEffect
 }
 
 private const val HIZBS = 60

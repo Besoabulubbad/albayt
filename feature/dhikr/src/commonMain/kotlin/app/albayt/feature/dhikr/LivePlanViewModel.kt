@@ -49,8 +49,11 @@ import kotlin.time.Instant
  *   the day when the day is moved. The days the person chose themselves stay where they put them.
  * - **A live's own page reads its plan from the schedule.** A live that is not there is said to be gone, and
  *   nothing of it is offered.
- * - **No live is begun here.** A live is begun with its sound, which is not built, and the page says so.
- * - **Set, changed or cancelled, the page closes:** the live is then on ذِكر, as the service has it.
+ * - **«الآن» sets a live to begin at once,** in a build that has a sound for a live ([begins]), and its check
+ *   opens in this page's place; the live itself is begun there and not here. It has no hour and does not repeat: a
+ *   repeat goes on from an hour that was chosen. In a build with no sound neither «الآن» nor «لاحقًا» is offered, and
+ *   the page says that beginning comes later.
+ * - **Set for later, changed or cancelled, the page closes:** the live is then on ذِكر, as the service has it.
  */
 @Suppress("TooManyFunctions") // one for each thing a form of nine controls does
 class LivePlanViewModel(
@@ -58,8 +61,10 @@ class LivePlanViewModel(
     private val radio: Radio,
     private val clock: AppClock,
     private val live: LiveId?,
+    /** Whether this build, on this phone, has a sound for a live: only there is one begun from the app. */
+    begins: Boolean = false,
     numbers: LiveNumbers = LiveNumbers(),
-) : ScreenViewModel<LivePlanUiState, LivePlanIntent, LivePlanEffect>(first(clock, numbers, live)) {
+) : ScreenViewModel<LivePlanUiState, LivePlanIntent, LivePlanEffect>(first(clock, numbers, live, begins)) {
 
     /**
      * The weekdays the person chose themselves, or that the live already had: every chosen day but the plan's own,
@@ -123,6 +128,8 @@ class LivePlanViewModel(
             is LivePlanIntent.Kind -> kind(intent.kind)
             is LivePlanIntent.Step -> number((currentState.number + intent.by).coerceIn(1, currentState.lastNumber))
             is LivePlanIntent.Title -> change { copy(title = intent.text) }
+            // Only a new live has the choice: one already set has its hour, and is moved by it.
+            is LivePlanIntent.AtOnce -> if (currentState.begins && live == null) change { copy(atOnce = intent.now) }
             is LivePlanIntent.Day -> day(intent.by)
             is LivePlanIntent.Hour -> change { copy(hour = (hour + intent.by).coerceIn(0, LAST_HOUR)) }
             is LivePlanIntent.Minute -> change {
@@ -228,11 +235,18 @@ class LivePlanViewModel(
         if (state.busy || !state.whole || !state.ready) return
         last = LivePlanIntent.Submit
         setState { copy(busy = true, said = null) }
+        if (state.atOnce) return write { answered(schedule.set(planNow(state), at = null)) { PlanSaid.NotSet(it) } }
         write {
             val at = Moment(state.at().toEpochMilliseconds())
             val answer = if (live == null) schedule.set(state.plan(), at) else schedule.change(live, state.plan(), at)
             answered(answer) { PlanSaid.NotSet(it) }
         }
+    }
+
+    /** The plan of a live that begins now: its day and its minute are this moment's, and it is once. */
+    private fun planNow(state: LivePlanUiState): Plan {
+        val now = clock.now().toLocalDateTime(clock.timeZone)
+        return state.copy(day = now.date, hour = now.hour, minute = now.minute, repeat = RepeatKind.Once).plan()
     }
 
     private fun cancel() {
@@ -248,8 +262,9 @@ class LivePlanViewModel(
         when (answer) {
             is Answer.Done -> {
                 failures = 0
+                val begins = (answer.value as? LiveId).takeIf { currentState.atOnce }
                 setState { copy(busy = false) }
-                sendEffect(LivePlanEffect.Back)
+                sendEffect(if (begins != null) LivePlanEffect.OpenRecite(begins) else LivePlanEffect.Back)
             }
             is Answer.Refused -> setState {
                 copy(busy = false, said = said(answer.why), gone = gone || answer.why == Refusal.LiveEnded).checked()
@@ -295,7 +310,7 @@ class LivePlanViewModel(
         const val DAYS_AHEAD = 60
 
         /** A new live: the next whole hour, which after eleven at night is tomorrow's first. */
-        fun first(clock: AppClock, numbers: LiveNumbers, live: LiveId?): LivePlanUiState {
+        fun first(clock: AppClock, numbers: LiveNumbers, live: LiveId?, begins: Boolean): LivePlanUiState {
             val now = clock.now()
             val next: LocalDateTime = (now + 1.hours).toLocalDateTime(clock.timeZone)
             return LivePlanUiState(
@@ -306,6 +321,9 @@ class LivePlanViewModel(
                 day = next.date,
                 hour = next.hour,
                 minute = 0,
+                begins = begins,
+                // «الآن» is the board's own first choice, for a live that is not set yet.
+                atOnce = begins && live == null,
             )
         }
     }

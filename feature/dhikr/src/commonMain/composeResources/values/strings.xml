@@ -194,6 +194,11 @@
     <string name="live_mine_next">بثك القادم: %1$s</string>
     <string name="live_mine_none">لم تحدّد بثًا بعد</string>
     <string name="live_new">بث جديد</string>
+    <!-- In a build that holds a live's sound: his live is about to begin, with S0's «ابدأ»; and his live is on air, with the way back into it. %1$s is the live's title. Ours but «ابدأ» -->
+    <string name="live_mine_ready">بثك جاهز: %1$s</string>
+    <string name="live_mine_begin">ابدأ</string>
+    <string name="live_mine_running">بثك مباشر الآن: %1$s</string>
+    <string name="live_mine_return">عُد إلى بثك</string>
     <!-- The lives the person set, under their line: a press opens one to change it or take it off. Ours -->
     <string name="live_mine_section">ما حدّدته من بث</string>
     <string name="live_mine_open">غيّره أو ألغِه</string>
@@ -235,6 +240,11 @@
     <string name="plan_repeat_note">يبقى في ساعته عندك حين يتغير التوقيت.</string>
     <!-- No live can be begun from the app until its sound is built: said in one plain line. Ours -->
     <string name="plan_no_begin">بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب.</string>
+    <!-- «الآن», «لاحقًا» and «التالي: فحص الصوت» are the board's (S1), in a build that holds a live's sound. The line over the button for a later live is ours: where it is begun -->
+    <string name="plan_now">الآن</string>
+    <string name="plan_later">لاحقًا</string>
+    <string name="plan_next">التالي: فحص الصوت</string>
+    <string name="plan_begin_where">حين يقترب موعده تجد «ابدأ» في ذِكر.</string>
     <string name="plan_set">حدّد الموعد</string>
     <string name="plan_save">احفظ التغيير</string>
     <string name="plan_cancel">ألغِ هذا البث</string>
