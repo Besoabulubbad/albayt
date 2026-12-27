@@ -127,7 +127,7 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
     private var subjectsMade = 0
 
     /** The subjects by the names a live shows them under. */
-    val subjects: List<Subject> get() = asked.map { Subject(it.id, it.name) }
+    val subjects: List<Subject> get() = asked.map { Subject(it.id, it.name, it.about.ifBlank { null }) }
 
     /** The subjects each live began with, by the names they had then: a live keeps its subjects. */
     val subjectsOf = HashMap<LiveId, List<Subject>>()

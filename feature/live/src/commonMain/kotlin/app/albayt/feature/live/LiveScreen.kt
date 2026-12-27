@@ -56,6 +56,7 @@ import app.albayt.core.designsystem.component.Toast
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.component.VerseWheel
 import app.albayt.core.designsystem.component.WarningLine
+import app.albayt.core.designsystem.component.WheelBack
 import app.albayt.core.designsystem.component.WheelHead
 import app.albayt.core.designsystem.component.WheelHelp
 import app.albayt.core.designsystem.component.WheelLook
@@ -78,6 +79,8 @@ import app.albayt.core.model.PageFont
 import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.words
 import app.albayt.feature.live.resources.Res
+import app.albayt.feature.live.resources.live_ask
+import app.albayt.feature.live.resources.live_ask_undo
 import app.albayt.feature.live.resources.live_back
 import app.albayt.feature.live.resources.live_chat_closed
 import app.albayt.feature.live.resources.live_chat_closed_text
@@ -247,6 +250,7 @@ internal fun LiveScreen(
         NetworkSheet(state, onIntent, still)
         MicrophoneSheet(state, onIntent, still)
         LeaveStageSheet(state, onIntent, still)
+        AskAyahSheet(state, format, onIntent, still)
     }
 }
 
@@ -358,9 +362,17 @@ private fun ColumnScope.OnAir(
     val reciting = live.phase == Phase.Reciting
     Box(Modifier.weight(1f).fillMaxWidth()) {
         Middle(page, state, format, short, onIntent, voices, still)
-        SaidLine(state, onIntent)
+        SaidLine(state, format, onIntent)
     }
-    LiveFoot(state.standing, enabled = !page.returning, voices.ofMe(live), onIntent)
+    LiveFoot(state.standing, askOf(state, live, format), enabled = !page.returning, voices.ofMe(live), onIntent)
+}
+
+/** «اسأل عن الآية ١٥٢», of the ayah in the band, while the live is recited; null where nothing can be asked. */
+@Composable
+private fun askOf(state: LiveUiState, live: OnAirLive, format: AppFormatter): String? {
+    val at = live.place as? PlaceShown.At
+    if (!state.asks || at == null || live.phase != Phase.Reciting) return null
+    return stringResource(Res.string.live_ask, format.digits(at.band.key.ayah))
 }
 
 @Composable
@@ -542,7 +554,19 @@ private fun Wheel(
     still: Boolean,
 ) {
     val pageFonts = state.fonts
-    val foot = @Composable { WheelFoot(state, page, short, onIntent) }
+    // There is somebody to return to only where there is a wheel that rolls.
+    val back = (page.live.place as? PlaceShown.At)?.takeIf { !page.returning }?.let { at ->
+        LiveAct(
+            stringResource(Res.string.live_wheel_return, format.digits(at.reciter.key.ayah)),
+            { onIntent(LiveIntent.ReturnToReciter) },
+        )
+    }
+    val said = if (state.sound == SoundState.NotBuilt) null else soundSaid(state, page.returning, onIntent)
+    // At large text the way back has the foot, where nothing is said there: over the wheel it would hide the ayah.
+    val backInFoot = said == null && LocalDensity.current.fontScale >= TextScales.large
+    val foot = @Composable {
+        WheelFoot(state, page, short, said, back.takeIf { backInFoot })
+    }
     when (val place = page.live.place) {
         PlaceShown.None -> VerseWheel(
             head = headOf(page, placed = false, at = null, format),
@@ -589,10 +613,7 @@ private fun Wheel(
                 pick = stringResource(Res.string.live_wheel_pick),
             ),
             here = stringResource(Res.string.live_wheel_here),
-            back = LiveAct(
-                stringResource(Res.string.live_wheel_return, format.digits(place.reciter.key.ayah)),
-                { onIntent(LiveIntent.ReturnToReciter) },
-            ),
+            back = back.takeIf { !backInFoot },
             loudness = voices.ofReciter(page.live),
             // On a short screen the wheel holds the recited ayah and the next (Z3).
             short = short,
@@ -604,27 +625,32 @@ private fun Wheel(
 
 /**
  * The wheel's foot: the line of help over an ayah that can be moved, and in its place whatever there is to say of the
- * live's sound. The two share one room, as tall as the tallest of them at this text size, whether anything is said or
- * not: a sound that comes, fails and returns never moves the verse over it, and the room is taken from the verse once.
+ * live's sound; or, at large text, the way [back] to the reciter while the person has rolled away. They share one room,
+ * as tall as the tallest of them at this text size, whether anything is said or not: a sound that comes, fails and
+ * returns never moves the verse over it, and the room is taken from the verse once.
  *
  * A build that has no sound for a live says so for good, under the card, and the help has the foot to itself.
  */
 @Composable
-private fun WheelFoot(state: LiveUiState, page: LivePage.OnAir, short: Boolean, onIntent: (LiveIntent) -> Unit) {
+private fun WheelFoot(state: LiveUiState, page: LivePage.OnAir, short: Boolean, said: SoundSaid?, back: LiveAct?) {
     val words = stringResource(Res.string.live_wheel_hint).takeIf { !short }
-    val placed = page.live.place is PlaceShown.At
-    if (state.sound == SoundState.NotBuilt) {
-        if (placed && words != null) WheelHelp(words) else Spacer(Modifier.height(Space.s10))
+    val at = page.live.place as? PlaceShown.At
+    if (state.sound == SoundState.NotBuilt && back == null) {
+        if (at != null && words != null) WheelHelp(words) else Spacer(Modifier.height(Space.s10))
         return
     }
-    val said = soundSaid(state, page.returning, onIntent)
     SteadyRoom(
         tallest = {
             if (words != null) WheelHelp(words)
-            SoundsTallest()
+            if (back != null) WheelBack(back)
+            if (state.sound != SoundState.NotBuilt) SoundsTallest()
         },
     ) {
-        if (said != null) SoundWords(said) else if (placed && words != null) WheelHelp(words)
+        when {
+            said != null -> SoundWords(said)
+            back != null && at?.browsing == true -> WheelBack(back)
+            at != null && words != null -> WheelHelp(words)
+        }
     }
 }
 
@@ -807,11 +833,15 @@ private fun NetworkSheet(state: LiveUiState, onIntent: (LiveIntent) -> Unit, sti
  * their seat or their microphone. «ألغِ» takes back the hand that was just raised.
  */
 @Composable
-private fun BoxScope.SaidLine(state: LiveUiState, onIntent: (LiveIntent) -> Unit) {
+private fun BoxScope.SaidLine(state: LiveUiState, format: AppFormatter, onIntent: (LiveIntent) -> Unit) {
     val returning = (state.page as? LivePage.OnAir)?.returning == true
     val said = state.said
-    val text = if (returning) stringResource(Res.string.live_returning) else said?.words() ?: return
-    val cancel = stringResource(Res.string.live_hand_cancel).takeIf { !returning && said is LiveSaid.HandSent }
+    val text = if (returning) stringResource(Res.string.live_returning) else said?.words(format) ?: return
+    val cancel = when (said.takeIf { !returning }) {
+        is LiveSaid.HandSent -> stringResource(Res.string.live_hand_cancel)
+        is LiveSaid.QuestionSent -> stringResource(Res.string.live_ask_undo)
+        else -> null
+    }
     Box(Modifier.align(Alignment.BottomCenter)) {
         Toast(
             text,
@@ -820,7 +850,9 @@ private fun BoxScope.SaidLine(state: LiveUiState, onIntent: (LiveIntent) -> Unit
                 .semantics { liveRegion = LiveRegionMode.Polite },
             icon = if (returning) AppIcon.Warning else said?.icon,
             action = cancel,
-            onAction = { onIntent(LiveIntent.Hand) },
+            onAction = {
+                onIntent(if (said is LiveSaid.QuestionSent) LiveIntent.TakeBackQuestion else LiveIntent.Hand)
+            },
         )
     }
 }

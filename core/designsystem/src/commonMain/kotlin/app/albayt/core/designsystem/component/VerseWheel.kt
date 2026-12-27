@@ -272,6 +272,13 @@ fun WheelHelp(text: String) {
 }
 
 /**
+ * The pill that returns the wheel to the reciter, at the wheel's foot in place of its help and not over its verses:
+ * from large text on it would cover what little of the ayah the wheel has room for.
+ */
+@Composable
+fun WheelBack(act: LiveAct) = Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { BackPill(act) }
+
+/**
  * The wheel's card: its [head], the room its verses stand in, which is what the other two leave and which a finger
  * [rolls], and its [foot]. The least it can be given and still show a verse is its least height
  * ([WheelCardPolicy]): [LiveMiddle] gives it no less.

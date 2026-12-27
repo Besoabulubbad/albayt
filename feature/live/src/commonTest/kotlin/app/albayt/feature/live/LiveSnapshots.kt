@@ -5,16 +5,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.live.Ayah
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
+import app.albayt.core.live.SubjectId
+import app.albayt.core.realtime.Subject
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
 import app.albayt.feature.live.LiveSaid.Pressed
+import kotlin.time.Duration.Companion.seconds
 
 /**
- * The listener's page of a live (design v10 L3a, L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2), in every state it
+ * The listener's page of a live (design v10 L3a, L3c to L3h, L4c, L5, L6, L6a, L6b, L6d, X2), in every state it
  * has, over a build that has the service and a live on air: no published build shows any of it. Light and dark at 100,
  * 130 and 200 %; the states the board draws also at 320 dp, on a phone on its side (Z3) and on a tablet (Z6). The live,
  * its title and its people are made up; the ayahs are the bundled data's, drawn in Digital Khatt; whatever pulses
@@ -134,6 +138,35 @@ internal val liveSnapshots = listOf(
         Hand(HandIs.Down, LiveSaid.NotDone(Pressed.RaiseHand, Problem.of(Cause.Service)))
     },
     SnapshotCase("live_handGone") { Hand(HandIs.Down, LiveSaid.HandGone, Phase.Break) },
+    // L3a and L3d: the button names the ayah in the band, the reciter's or the one the person rolled to; alone in a
+    // build with no sound, off while the phone returns, and over the row of a person on the stage.
+    SnapshotCase("live_askBrowsing", fullMatrix = true, screen = SnapshotScreen.Page) { Asking(band = 0) },
+    SnapshotCase("live_askAlone") { Asking(standing = Standing.None) },
+    SnapshotCase("live_askReturning") { Asking(returning = true) },
+    SnapshotCase("live_askSeated", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Asking(standing = Standing.Seated(OwnMicrophoneIs.HeldClosed))
+    },
+    // L3e: a subject chosen; none yet; one asked before; and two subjects with no line of their own, as an older
+    // service sends them.
+    SnapshotCase("live_askSheet", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Asking(band = 0, sheet = askSheet.copy(chosen = subjects[0].id))
+    },
+    SnapshotCase("live_askSheetNone") { Asking(band = 0, sheet = askSheet) },
+    SnapshotCase("live_askSheetAsked") {
+        Asking(band = 0, sheet = askSheet.copy(asked = setOf(subjects[0].id), chosen = subjects[2].id))
+    },
+    SnapshotCase("live_askSheetPlain") {
+        Asking(band = 0, sheet = askSheet.copy(subjects = subjects.take(3).map { it.copy(about = null) }))
+    },
+    // L3f: it arrived, with the way to take it back; and what else is said of one.
+    SnapshotCase("live_askSent", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Asking(said = LiveSaid.QuestionSent(askSheet.about, subjects[0].name, 5.seconds))
+    },
+    SnapshotCase("live_askBefore") { Asking(said = LiveSaid.QuestionAskedBefore) },
+    SnapshotCase("live_askStays") { Asking(said = LiveSaid.QuestionStays) },
+    SnapshotCase("live_askNotSent") {
+        Asking(said = LiveSaid.NotDone(Pressed.SendQuestion, Problem.of(Cause.Service)))
+    },
     // X2: accepted, and the phone not asked yet.
     SnapshotCase("live_seatAsks", fullMatrix = true, screen = SnapshotScreen.Page) {
         Seat(OwnMicrophoneIs.Closed, sheet = SeatSheet.AskMicrophone)
@@ -278,6 +311,33 @@ private fun Hand(hand: HandIs, said: LiveSaid? = null, phase: Phase = Phase.Reci
         standing = Standing.Listens(hand),
     )
 
+/** While he recites, with the button of a question: the wheel's [band] on one of the sample ayahs. */
+@Composable
+private fun Asking(
+    band: Int = 1,
+    standing: Standing = Standing.Listens(HandIs.Down),
+    sheet: AskSheet? = null,
+    said: LiveSaid? = null,
+    returning: Boolean = false,
+) = Live(
+    onAir(LiveSamples.wheel(band, reciter = 1), stage = if (standing is Standing.Seated) seated else nine),
+    returning = returning,
+    said = said,
+    sound = SoundState.On(),
+    standing = standing,
+    askSheet = sheet,
+    asks = true,
+)
+
+/** The board's four subjects, each with its line (L3e). They are the owner's data. */
+private val subjects = listOf(
+    Subject(SubjectId("words"), "شرح كلمات", "معنى كلمة في الآية"),
+    Subject(SubjectId("meaning"), "تأويل", "المراد بالآية"),
+    Subject(SubjectId("related"), "آيات متصلة", "آيات أخرى في معناها"),
+    Subject(SubjectId("reading"), "التلاوة", "نطق أو وقف"),
+)
+private val askSheet = AskSheet(AskedAbout(Ayah(2, 142), "البقرة"), subjects)
+
 /** ... and of somebody on the stage. */
 @Composable
 private fun Seat(
@@ -309,6 +369,8 @@ private fun Live(
     heard: VoicesHeard = VoicesHeard(),
     standing: Standing = Standing.None,
     seatSheet: SeatSheet? = null,
+    askSheet: AskSheet? = null,
+    asks: Boolean = standing != Standing.None,
 ) = LiveScreen(
     LiveUiState(
         TITLE,
@@ -319,6 +381,8 @@ private fun Live(
         people = people,
         standing = standing,
         seatSheet = seatSheet,
+        asks = asks,
+        askSheet = askSheet,
         said = said,
     ),
     {},

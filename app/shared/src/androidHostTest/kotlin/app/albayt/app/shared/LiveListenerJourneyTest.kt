@@ -291,6 +291,49 @@ class LiveListenerJourneyTest {
         listOf(JOIN, "البث المباشر", NO_SOUND).forEach { words -> assertTrue(!shows(words), "«$words» is on ذِكر") }
     }
 
+    /** L3e and L3f: a question about the ayah the wheel holds, sent, taken back, and sent again. */
+    @Test
+    fun a_member_asks_about_an_ayah_takes_it_back_and_asks_again() {
+        start(signedIn = Cast.layla)
+        step(LiveScript.PLACE_SET)
+        tap(DHIKR)
+        tap(JOIN)
+        see("البقرة ١٤٢")
+        tap("اسأل عن الآية ١٤٢")
+        see("سؤالك عن البقرة ١٤٢")
+        choose("معنى كلمة")
+        tap("أرسل السؤال")
+        gone("سؤالك عن البقرة ١٤٢")
+        see("تراجع")
+        until { asked().isNotEmpty() }
+        assertEquals(listOf(142), asked().map { it.ayah.ayah })
+        tap("تراجع")
+        until { asked().isEmpty() }
+
+        tap("اسأل عن الآية ١٤٢")
+        choose("معنى كلمة")
+        tap("أرسل السؤال")
+        until { asked().isNotEmpty() }
+        // It is theirs to see: the subject is not offered twice, and the other one is.
+        tap("اسأل عن الآية ١٤٢")
+        see("أُرسل من قبل")
+        choose("في التلاوة")
+        tap("أرسل السؤال")
+        until { asked().size == 2 }
+    }
+
+    /** What this person asked, as the live says it to them. */
+    private fun asked() = assertIs<LiveLink.In>(phone.lives.state.value).seen.view.me.asked
+
+    private fun choose(subject: String) {
+        val option = hasText(subject) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        compose.waitUntil("the subject «$subject»", WAIT) {
+            compose.onAllNodes(option).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNode(option).performClick()
+        compose.waitForIdle()
+    }
+
     // ---- The app
 
     private fun start(signedIn: CastMember? = null, service: Boolean = true) {

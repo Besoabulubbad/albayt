@@ -439,7 +439,9 @@ The reciter's own leave is in his pass, so none is ordered: when his live begins
 - **A change on another phone** is one order to the voice server and one asking after the press. In the emulator on this Mac, from the reciter's press to the listener's phone showing it: 30 to 45 ms, with the room's word standing in for itself (`EmulatorLivesTest`). On the real project it is not measured.
 - One live is one record, so its changes are made one after another. In the emulator, fifty phones that entered at the same moment through one server were all in after 1.2 seconds, and a hundred after 1.7. Through a server for each, as the emulator runs them by itself, they lose the record to each other and twelve took from 3 to 12 seconds: that is what a crowd would meet if Google spread it over many servers, which it does only past some tens of asks at once for each. *Neither is measured on the real project.*
 
-**Not in it:** the page a question is asked from (L3e): a live has the owner's subjects since 27 December 2026 ([What an owner sets](#roles-and-the-owners-page-house)), read in the transaction that begins it and kept with it, and the service takes a question under one of them, but no screen asks one; who is speaking now by their face (the voice names people its own way, and the live does not say whose each name is); a chat sent a part at a time (each change sends all of it); a visitor's listening; the iPhone's side.
+**A question's subjects** are the owner's since 27 December 2026 ([What an owner sets](#roles-and-the-owners-page-house)), read in the transaction that begins a live and kept with it. They are sent by their names (`subjects`: `id`, `name`); the app also reads a line of their own (`about`, «معنى كلمة في الآية»), **which the service does not send yet**, and draws the sheet of a question (L3e) without it.
+
+**Not in it:** who is speaking now by their face (the voice names people its own way, and the live does not say whose each name is); a chat sent a part at a time (each change sends all of it); a visitor's listening; the iPhone's side.
 
 ### A phone is told
 

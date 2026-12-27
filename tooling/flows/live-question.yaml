@@ -1,0 +1,85 @@
+# A person who listens asks about an ayah: from the button that names the ayah of the wheel, by one of the live's own
+# subjects, taken back within its five seconds, and asked again (design v10 L3a, L3e, L3f).
+#
+# IT NEEDS A DEVELOPER'S BUILD OVER THE REAL FUNCTIONS AND THE RECITER ON THIS MAC, as live-hand.yaml does (its head
+# says how to start both, and that the emulator is started with -no-audio). Run by its name.
+appId: app.albayt
+tags:
+  - developer
+env:
+  RECITER: http://127.0.0.1:17891
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+- extendedWaitUntil:
+    visible: "دخول"
+    timeout: 120000
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Google"
+- extendedWaitUntil:
+    visible: "اختر اسمًا يراه الناس|حسابي"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "اختر اسمًا يراه الناس"
+    commands:
+      - tapOn: "تابع"
+      - extendedWaitUntil:
+          visible: "حسابي"
+          timeout: 30000
+- back
+- tapOn: "ذِكر"
+- extendedWaitUntil:
+    visible: "انضم للبث"
+    timeout: 60000
+- tapOn: "انضم للبث"
+- extendedWaitUntil:
+    visible: "اسأل عن الآية ١٤٢"
+    timeout: 30000
+- takeScreenshot: shots/live-question-button
+
+# The subjects are those a new house has. With none chosen nothing is sent.
+- tapOn: "اسأل عن الآية ١٤٢"
+- extendedWaitUntil:
+    visible: "سؤالك عن البقرة ١٤٢"
+    timeout: 5000
+- tapOn: "أرسل السؤال"
+- assertVisible: "سؤالك عن البقرة ١٤٢"
+- tapOn: "شرح كلمات"
+- takeScreenshot: shots/live-question-sheet
+- tapOn: "أرسل السؤال"
+- extendedWaitUntil:
+    visible: "وصل سؤالك عن الآية ١٤٢.*"
+    timeout: 5000
+- takeScreenshot: shots/live-question-sent
+- tapOn: "تراجع"
+- extendedWaitUntil:
+    notVisible: "وصل سؤالك.*"
+    timeout: 5000
+
+# Taken back, it may be asked again; and once it is there it is not offered a second time.
+- tapOn: "اسأل عن الآية ١٤٢"
+- assertNotVisible: "أُرسل من قبل"
+- tapOn: "شرح كلمات"
+- tapOn: "أرسل السؤال"
+- extendedWaitUntil:
+    visible: "وصل سؤالك عن الآية ١٤٢.*"
+    timeout: 5000
+- tapOn: "اسأل عن الآية ١٤٢"
+- extendedWaitUntil:
+    visible: "أُرسل من قبل.*"
+    timeout: 5000
+- takeScreenshot: shots/live-question-asked
+- tapOn: "التلاوة"
+- tapOn: "أرسل السؤال"
+- extendedWaitUntil:
+    visible: "وصل سؤالك عن الآية ١٤٢.*"
+    timeout: 5000
+- runScript: { file: scripts/reciter.js, env: { DOES: end } }

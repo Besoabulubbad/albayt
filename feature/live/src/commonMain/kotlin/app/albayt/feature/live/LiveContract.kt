@@ -7,6 +7,7 @@ import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
+import app.albayt.core.live.SubjectId
 import app.albayt.core.model.PageFont
 import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
@@ -153,8 +154,9 @@ sealed interface LivePage {
 }
 
 /**
- * The listener's page of a live (design v10 L3a with L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2).
+ * The listener's page of a live (design v10 L3a with L3c, L3d, L3e, L3f, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2).
  *
+ * - [asks]: whether a question about an ayah can be asked here at all, and [askSheet] the one being asked (L3e).
  * - [title]: the live's title, from the live itself once the phone is in it, from the schedule before that, and
  *   null where neither says it.
  * - [signedIn]: whether a person is signed in on this phone. A visitor listens and is counted like anyone; what
@@ -182,6 +184,8 @@ data class LiveUiState(
     val people: Boolean = false,
     val standing: Standing = Standing.None,
     val seatSheet: SeatSheet? = null,
+    val asks: Boolean = false,
+    val askSheet: AskSheet? = null,
     val said: LiveSaid? = null,
 ) : UiState {
     /**
@@ -249,6 +253,15 @@ sealed interface LiveIntent : UiIntent {
 
     /** The hand: a request to join the stage, or, raised, that request taken back. «ألغِ» of its line is the same. */
     data object Hand : LiveIntent
+
+    /** «اسأل عن الآية ١٥٢»: the sheet of a question about the ayah in the band (L3e). */
+    data object Ask : LiveIntent
+    data class ChooseSubject(val subject: SubjectId) : LiveIntent
+    data object SendQuestion : LiveIntent
+    data object CloseAsk : LiveIntent
+
+    /** «تراجع», for as long as its line stands (L3f). */
+    data object TakeBackQuestion : LiveIntent
 
     /** The microphone's line of a person on the stage: what is open is closed, and what is closed is opened. */
     data object Microphone : LiveIntent
