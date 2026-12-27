@@ -1,0 +1,151 @@
+package app.albayt.tooling.trackingcheck
+
+import app.albayt.core.live.Ayah
+import app.albayt.core.live.Portion
+import app.albayt.core.tracking.Candidate
+import app.albayt.core.tracking.EngineState
+import app.albayt.core.tracking.Hearing
+import app.albayt.core.tracking.Mode
+import app.albayt.core.tracking.QuranShape
+import app.albayt.core.tracking.TrackingNumbers
+import app.albayt.core.tracking.TrackingRange
+import java.io.File
+import java.util.Locale
+import kotlin.time.Duration.Companion.seconds
+
+/** The engine's reports as `replay.mjs` writes them. */
+fun reports(file: File): List<Report> = file.readLines().filter { it.isNotBlank() }.map { line ->
+    val part = line.split('\t')
+    val named = part[PLACES].split(' ').filter { it.isNotEmpty() }.map { place ->
+        val number = place.split(':')
+        val ayah = Ayah(number[0].toInt(), number[AYAH].toInt())
+        Candidate(ayah, number[2].toInt(), number[CONFIDENCE].toDouble())
+    }
+    Report(part[0].toLong(), Hearing(EngineState.valueOf(part[STATE].replaceFirstChar { it.uppercase() }), named))
+}
+
+/**
+ * What was recited, ayah by ayah, from lines of surah, ayah, from and to in milliseconds. The basmala before a surah
+ * is an ayah numbered 0 in these times and in no Mushaf: it is left out, and what is shown over it is not marked.
+ */
+fun recited(file: File): List<Recited> = file.readLines().filter { it.isNotBlank() }
+    .map { line -> line.split('\t').map(String::toLong) }
+    .filter { it[AYAH] > 0 }
+    .map { Recited(Ayah(it[0].toInt(), it[AYAH].toInt()), it[FROM], it[TO]) }
+
+/** The words of one surah with the moment each began, from lines of ayah, word, from and to. */
+fun said(file: File, surah: Int): List<Said> = file.takeIf { it.exists() }?.readLines().orEmpty()
+    .filter { it.isNotBlank() }.map { line -> line.split('\t').map(String::toLong) }
+    .filter { it[0] > 0 }
+    .map { Said(Ayah(surah, it[0].toInt()), it[AYAH].toInt(), it[FROM]) }
+
+/** The recording's own range, as a moderator would have set it: from its first ayah in the Mushaf to its last. */
+fun rangeOf(recited: List<Recited>): TrackingRange {
+    val ayahs = recited.map { it.ayah }.sortedWith(compareBy(Ayah::surah, Ayah::ayah))
+    return TrackingRange.Of(Portion.Range(ayahs.first(), ayahs.last()))
+}
+
+/** Numbers written as `ahead,back,confidence,jump confidence,jump locks,quiet seconds`. */
+fun numbers(written: String): TrackingNumbers {
+    val part = written.split(',').map(String::toDouble).iterator()
+    return TrackingNumbers(
+        followsAhead = part.next().toInt(),
+        followsBack = part.next().toInt(),
+        followsConfidence = part.next(),
+        jumpConfidence = part.next(),
+        jumpLocks = part.next().toInt(),
+        quietAfter = part.next().seconds,
+        lateWithin = 0,
+    )
+}
+
+/** One recording: what the engine reported of it, and what was recited in it. */
+private class Recording(val name: String, val reports: List<Report>, val recited: List<Recited>, val said: List<Said>)
+
+private class Marked(val name: String, val marks: Marks, val words: List<Long>)
+
+/**
+ * `COUNTS EVENTS TRUTH MODE START NUMBERS...`: marks every recording that has a file in both folders, once for each
+ * set of numbers. START is `named` (the reciter named his first ayah) or `alone`. One set prints a line for each
+ * recording and then the whole; several print the whole of each.
+ */
+fun main(args: Array<String>) {
+    val quran = Counts(File(args[0]))
+    val mode = Mode.valueOf(args[MODE])
+    val named = args[START] == "named"
+    val sets = args.drop(START + 1)
+    val recordings = File(args[1]).listFiles { file -> file.extension == "tsv" }.orEmpty().sorted()
+        .map { it to File(args[2], it.name) }.filter { (_, truth) -> truth.exists() }
+        .map { (events, truth) ->
+            val recited = recited(truth)
+            val words = said(File(truth.parentFile, "words/${truth.name}"), recited.first().ayah.surah)
+            Recording(events.nameWithoutExtension, reports(events), recited, words)
+        }
+    println(HEAD)
+    sets.forEach { set ->
+        val each = recordings.map { it.marked(numbers(set), mode, named, quran) }
+        if (sets.size == 1) each.forEach { println(line(it.name, listOf(it))) }
+        println(line("ALL $set", each))
+        if (sets.size == 1) each.forEach { faults(it.name, it.marks) }
+    }
+}
+
+private fun Recording.marked(numbers: TrackingNumbers, mode: Mode, named: Boolean, quran: QuranShape): Marked {
+    val begins = recited.first().ayah.takeIf { named }
+    val shown = shown(reports, rangeOf(recited), mode, numbers, quran, recited.last().to, begins)
+    return Marked(name, marks(recited, shown), wordDelays(said, shown))
+}
+
+/** Where a recording went wrong, for a person to go and listen: places and times, never words. */
+private fun faults(name: String, marks: Marks) {
+    marks.falseJumps.forEach { (at, to) ->
+        println("# $name ${at / SECOND} s: the wheel moved to ${to.surah}:${to.ayah}")
+    }
+    if (marks.neverShown.isNotEmpty()) {
+        println("# $name never shown: ${marks.neverShown.joinToString(" ") { "${it.surah}:${it.ayah}" }}")
+    }
+}
+
+private fun line(name: String, each: List<Marked>): String {
+    val all = each.map { it.marks }
+    val recited = all.sumOf { it.recited }.toDouble()
+    fun share(seen: Seen) = PERCENT * all.sumOf { it.time[seen] ?: 0 } / recited
+    val delays = all.flatMap { it.delays }.sorted()
+    val words = each.flatMap { it.words }.sorted()
+    val first = all.mapNotNull { it.firstPlace }.sorted()
+    val numbers = listOf(
+        all.sumOf { it.wrong } / SECOND / (recited / SECOND / HOUR),
+        all.maxOf { it.longestWrong } / SECOND,
+        share(Seen.Right),
+        share(Seen.Late),
+        share(Seen.Held),
+        share(Seen.Nothing),
+        delays.part(HALF),
+        delays.part(NINE_TENTHS),
+        words.part(HALF),
+        words.part(NINE_TENTHS),
+        first.part(NINE_TENTHS),
+    ).map { "%.1f".format(Locale.ROOT, it) }
+    val counts = listOf(all.sumOf { it.falseJumps.size }, all.sumOf { it.neverShown.size }, delays.size)
+    return (listOf(name, "%.0f".format(Locale.ROOT, recited / SECOND)) + numbers + counts).joinToString("\t")
+}
+
+/** The value that [share] of these lie under, in seconds. */
+private fun List<Long>.part(share: Double): Double =
+    if (isEmpty()) 0.0 else this[(size * share).toInt().coerceAtMost(lastIndex)] / SECOND
+
+private const val AYAH = 1
+private const val FROM = 2
+private const val TO = 3
+private const val STATE = 2
+private const val PLACES = 3
+private const val CONFIDENCE = 3
+private const val MODE = 3
+private const val START = 4
+private const val SECOND = 1000.0
+private const val HOUR = 3600.0
+private const val PERCENT = 100.0
+private const val HALF = 0.5
+private const val NINE_TENTHS = 0.9
+private const val HEAD = "recording\trecited s\twrong s/h\tlongest wrong\tright %\tlate %\theld %\tnothing %\t" +
+    "ayah half\tayah 9/10\tword half\tword 9/10\tfirst 9/10\tfalse jumps\tnever shown\tayahs shown"
