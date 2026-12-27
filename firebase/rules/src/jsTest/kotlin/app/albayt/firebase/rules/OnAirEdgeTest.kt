@@ -102,7 +102,10 @@ class OnAirEdgeTest {
         val still = read(onAirAt(text(away.live), live.holders, "[]", NOW + 11_000))
         assertEquals(away.live.number.unsafeCast<Double>(), still.live.number.unsafeCast<Double>())
         assertEquals(listOf("TakeLeave reciter"), orders(still, "owed"))
-        val back = Kept(away.live, away.held.unsafeCast<Array<String>>()).ask("reciter", Role.Reciter, enter, NOW + 12_000)
+        val back = Kept(
+            away.live,
+            away.held.unsafeCast<Array<String>>(),
+        ).ask("reciter", Role.Reciter, enter, NOW + 12_000)
         assertEquals("Break", back.live.phase)
         assertEquals("MakeRoom", back.room)
     }

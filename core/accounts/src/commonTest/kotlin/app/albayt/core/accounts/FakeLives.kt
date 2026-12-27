@@ -218,9 +218,11 @@ internal class FakeLives {
             putJsonArray("told") {
                 told[live.id.value].orEmpty()
                     .filter { (number, tell) -> number > since && live.hears(tell.to, by.id) }
-                    .forEach { (number, tell) -> add(
-                        JsonObject(tell.what.asTree().asJson() + ("n" to JsonPrimitive(number))),
-                    ) }
+                    .forEach { (number, tell) ->
+                        add(
+                            JsonObject(tell.what.asTree().asJson() + ("n" to JsonPrimitive(number))),
+                        )
+                    }
             }
             put("every", every)
             put("apartEvery", apart)
