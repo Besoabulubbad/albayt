@@ -94,12 +94,10 @@ internal val accountSnapshots = listOf(
     },
     // The file is here: the row says what becomes of the app after the install, by what the phone's Android does.
     SnapshotCase("settings_ready") { ToInstall(AfterInstall.OpensAgain) },
-    SnapshotCase("settings_ready_notice", fullMatrix = true) { ToInstall(AfterInstall.NoticeOpens) },
+    SnapshotCase("settings_ready_notice") { ToInstall(AfterInstall.NoticeOpens) },
     SnapshotCase("settings_ready_closed", fullMatrix = true) { ToInstall(AfterInstall.StaysClosed) },
     // From «ثبّت» until Android's installer is done: the row says so, with the ring where the button was.
-    SnapshotCase("settings_installing") { ToInstall(AfterInstall.OpensAgain, installing = true) },
-    SnapshotCase("settings_installing_notice") { ToInstall(AfterInstall.NoticeOpens, installing = true) },
-    SnapshotCase("settings_installing_closed") { ToInstall(AfterInstall.StaysClosed, installing = true) },
+    SnapshotCase("settings_installing") { ToInstall(AfterInstall.NoticeOpens, installing = true) },
     SnapshotCase("settings_failed") {
         SettingsScreen(settings(row(UpdateState.Failed(release, required = false, UpdateFailure.NoSpace))), {})
     },

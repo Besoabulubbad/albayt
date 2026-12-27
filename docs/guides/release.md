@@ -101,7 +101,7 @@ What the trials showed, to know what to expect:
 It says first what this phone's Android should do, then a line with the phone's own time for each step it can see: the download's service (only a download started from the notification has one), Android's installer on screen, the app ended and Android's reason, the new version and who installed it, the app on screen again (by itself, by a press on the notice, or from its icon), the notice and whether it came up over the screen. The last line is the verdict, and whether it is what this phone should do. For example, on an emulator with Android 13:
 
 ```
-VERDICT, from 9.9.2 to 9.9.3: البيت stayed closed, and its notice came up over the screen 1.4 s after Android ended it, as this phone should.
+VERDICT, from 9.9.2 to 9.9.3: البيت stayed closed, and its notice came up over the screen 3.6 s after Android ended it, as this phone should.
 ```
 
 - It reads Android's journal of events, filtered on the phone to the lines that name البيت or Android's own installer. Nothing of another app leaves the phone.

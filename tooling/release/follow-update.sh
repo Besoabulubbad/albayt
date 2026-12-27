@@ -269,7 +269,7 @@ if (( sdk >= 30 )); then
     # Android keeps the last ends of the app's processes, the newest first; the update's own is not always that one.
     records="$(phone dumpsys activity exit-info $app | awk '
         / reason=/ { why = $0; sub(/.* process=[^ ]* reason=/, "", why); sub(/\).*/, ")", why) }
-        / description=/ { sub(/.* description=/, ""); print why ", \"" $0 "\"" }')"
+        / description=/ { sub(/.* description=/, ""); sub(/ state=.*/, ""); print why ", \"" $0 "\"" }')"
     record="$(grep -E 'nstall|pdate|eplac' <<< "$records" | head -1)"
     echo "Android's own record of the end: ${record:-none that names an update}."
 fi
