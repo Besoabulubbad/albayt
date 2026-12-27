@@ -57,7 +57,10 @@ import app.albayt.core.navigation.WhatWeKeepKey
  *
  * This function alone decides it. Every page has its own line for each sound: a page added to the app without one
  * does not compile, so none gets a dock, or goes without it, by accident. Turning the decision back is a change to
- * this function alone. A live will have its own lines when its stage builds it.
+ * this function alone.
+ *
+ * **A live has no dock yet** (W2e, the next piece of the map's version 11): it is heard only while its own page is
+ * open, so no other page can stand under it. Its lines, one for each page, come with the dock.
  *
  * Only one sound plays at a time (ADR 0038, "One sound"), so the shell asks this for the one that plays, and the two
  * docks never show together.
@@ -68,6 +71,7 @@ import app.albayt.core.navigation.WhatWeKeepKey
 internal fun dockShowsOn(sound: Sound, key: AppNavKey): Boolean = when (sound) {
     Sound.Recitation -> recitationsDockShowsOn(key)
     Sound.Radio -> radiosDockShowsOn(key)
+    Sound.Live -> false
 }
 
 @Suppress("CyclomaticComplexMethod") // one line for each page: the list is the point

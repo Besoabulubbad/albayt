@@ -135,6 +135,12 @@ object NoVoice : Voice {
 }
 
 /**
+ * Whether a live can be heard on this phone: there is a voice behind the seam, and not [NoVoice]. It is what a page
+ * asks before it says that listening comes later.
+ */
+val Voice.canBeHeard: Boolean get() = this !== NoVoice
+
+/**
  * Whether this build holds a voice library behind [Voice] (ADR 0058). It is what «مصادر النص والصوت» reads: the
  * page names the library and its terms in a build that holds it, and says nothing of it in one that does not
  * ("the app says only what is true of its build"). It is true of the file, whether or not this phone can run the

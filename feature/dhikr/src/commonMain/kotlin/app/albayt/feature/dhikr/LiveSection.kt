@@ -105,9 +105,9 @@ import org.jetbrains.compose.resources.stringResource
  *
  * And, whatever the schedule says:
  *
- * - **The live's card has one way in.** «انضم للبث» opens the live's own page. «استمع» leads to the live's sound,
- *   which comes with the next piece: a button that leads nowhere is not drawn, and the card says so in a line
- *   under its button.
+ * - **The live's card has one way in.** «انضم للبث» opens the live's own page. «استمع», which plays the live's sound
+ *   in place, comes with the next piece: a button that leads nowhere is not drawn. Where this build has no sound for
+ *   a live, the card says that listening comes later, in a line under its button.
  * - **«ذكّرني»** is the card's button for the next live and the bell of a row for the others; a row is its bell's
  *   switch, whole. The choice shown is the service's. A choice on its way holds the card's button still. It is
  *   offered to someone signed in: a visitor's card and rows have none, and a card under the part says why.
@@ -232,7 +232,7 @@ private fun KnownPart(
                 onAir = stringResource(Res.string.live_now),
                 still = still,
             )
-            part.onAir.forEach { live -> OnAirCard(live, format, onIntent) }
+            part.onAir.forEach { live -> OnAirCard(live, format, onIntent, heard = state.heard) }
             if (next != null) {
                 SectionHeader(stringResource(Res.string.live_next), link = all, onLink = openAll)
                 RowList { ComingRow(next, part, format, onIntent, mayNotify, reminds = reminds) }
@@ -296,12 +296,17 @@ private fun KnownPart(
 private fun PlainHeader(title: String) = SectionHeader(title, Modifier.heightIn(min = Size.tapTarget))
 
 /**
- * The card of a live on air (W2). «انضم للبث» opens the live's own page, which enters it. «استمع» plays the live's
- * sound in place, and the sound is not built: a button that leads nowhere is not drawn, and a line under the
- * card's button says that listening from here comes later.
+ * The card of a live on air (W2). «انضم للبث» opens the live's own page, which enters it, and where [heard] plays its
+ * sound. «استمع», which plays it in place, is not built (W2d, the next piece): a button that leads nowhere is not
+ * drawn. In a build with no sound for a live, a line under the card's button says that listening comes later.
  */
 @Composable
-internal fun OnAirCard(live: LiveOnAir, format: AppFormatter, onIntent: (ScheduleIntent) -> Unit) {
+internal fun OnAirCard(
+    live: LiveOnAir,
+    format: AppFormatter,
+    onIntent: (ScheduleIntent) -> Unit,
+    heard: Boolean = false,
+) {
     LiveCard(
         reciter = reciterLine(live.reciter, format),
         title = live.title,
@@ -310,7 +315,7 @@ internal fun OnAirCard(live: LiveOnAir, format: AppFormatter, onIntent: (Schedul
         listeners = format.number(live.listeners),
         listenersSaid = listenersSaid(live.listeners, format),
         join = LiveAct(stringResource(Res.string.live_join), { onIntent(ScheduleIntent.Join(live.id)) }),
-        note = stringResource(Res.string.live_listen_later),
+        note = stringResource(Res.string.live_listen_later).takeUnless { heard },
     )
 }
 

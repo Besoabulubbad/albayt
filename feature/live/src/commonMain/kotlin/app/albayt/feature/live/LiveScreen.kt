@@ -35,6 +35,7 @@ import app.albayt.core.designsystem.component.OnAirPill
 import app.albayt.core.designsystem.component.PageFontFamilies
 import app.albayt.core.designsystem.component.PersonMic
 import app.albayt.core.designsystem.component.PersonRole
+import app.albayt.core.designsystem.component.SheetAnswers
 import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.component.StageGrid
 import app.albayt.core.designsystem.component.StagePerson
@@ -77,9 +78,15 @@ import app.albayt.feature.live.resources.live_fixed_chosen
 import app.albayt.feature.live.resources.live_fixed_last
 import app.albayt.feature.live.resources.live_fixed_none
 import app.albayt.feature.live.resources.live_leave
+import app.albayt.feature.live.resources.live_listen
 import app.albayt.feature.live.resources.live_lost
 import app.albayt.feature.live.resources.live_mic_closed
 import app.albayt.feature.live.resources.live_mic_open
+import app.albayt.feature.live.resources.live_network_allow
+import app.albayt.feature.live.resources.live_network_later
+import app.albayt.feature.live.resources.live_network_refused
+import app.albayt.feature.live.resources.live_network_text
+import app.albayt.feature.live.resources.live_network_title
 import app.albayt.feature.live.resources.live_not_begun
 import app.albayt.feature.live.resources.live_not_begun_later
 import app.albayt.feature.live.resources.live_not_begun_soon
@@ -99,9 +106,12 @@ import app.albayt.feature.live.resources.live_retry
 import app.albayt.feature.live.resources.live_returned
 import app.albayt.feature.live.resources.live_returning
 import app.albayt.feature.live.resources.live_schedule
+import app.albayt.feature.live.resources.live_sound_closed
+import app.albayt.feature.live.resources.live_sound_elsewhere
 import app.albayt.feature.live.resources.live_sound_failed
 import app.albayt.feature.live.resources.live_sound_joining
 import app.albayt.feature.live.resources.live_sound_later
+import app.albayt.feature.live.resources.live_sound_other
 import app.albayt.feature.live.resources.live_strip_away
 import app.albayt.feature.live.resources.live_strip_break
 import app.albayt.feature.live.resources.live_strip_last
@@ -141,8 +151,11 @@ import org.jetbrains.compose.resources.stringResource
  *   is trying again; when it stops trying, «تعذّر الاتصال» with «أعد المحاولة» and «اخرج».
  * - **Ended (L5), removed (L6d), refused:** said plainly, each with its one way on.
  *
- * The sound of a live is not in this version: the page says so in one line at its foot, and shows nothing that
- * needs a sound. On a short screen (under 480 of height, Z3) the stage folds into the bar's second line, which
+ * **The sound** has one line at the page's foot, and only where there is something to say of it: that this build has
+ * none, that it is being joined, or why it is not heard with the one thing to do. Where the phone needs its person's
+ * leave to reach the voice server, a sheet says why before the phone asks.
+ *
+ * On a short screen (under 480 of height, Z3) the stage folds into the bar's second line, which
  * opens everyone, and the wheel drops the ayah before and its line of help.
  *
  * With [still], whatever moves is held still: so do the theme's reduced motion and the pictures.
@@ -206,6 +219,7 @@ fun LiveScreen(
         }
         SaidLine(state)
         PeopleSheet(state, format, onIntent, still)
+        NetworkSheet(state, onIntent, still)
     }
 }
 
@@ -339,7 +353,7 @@ private fun ColumnScope.OnAir(
                 )
             }
         },
-        below = { SoundLine(state.sound) },
+        below = { SoundLine(state, page.returning, onIntent) },
     )
 }
 
@@ -519,17 +533,86 @@ private fun Fixed(place: PlaceShown, pageFonts: Map<Int, PageFont>, fonts: PageF
     }
 }
 
-/** The sound's one line at the page's foot: that it is not in this version, that it is being joined, or why not. */
+/**
+ * The sound's one line at the page's foot (docs/specs/screens/live.md, "The sound of a live"): that this build has
+ * none, that it is being joined, or why it is not heard, each of the last with the one thing the person can do.
+ * While the live is heard nothing is said, and nothing while the page itself says that the phone is trying to
+ * return ([returning]): one lost connection is said once.
+ */
 @Composable
-private fun SoundLine(sound: SoundState) {
-    val text = when (sound) {
-        SoundState.NotBuilt -> stringResource(Res.string.live_sound_later)
-        SoundState.Joining -> stringResource(Res.string.live_sound_joining)
-        is SoundState.Failed ->
-            stringResource(Res.string.live_sound_failed, Problem.of(sound.cause).words()?.body.orEmpty())
-        SoundState.Off, is SoundState.On, SoundState.NeedsLocalNetwork, is SoundState.Stopped -> return
+private fun SoundLine(state: LiveUiState, returning: Boolean, onIntent: (LiveIntent) -> Unit) {
+    val sound = state.sound
+    val hearAgain = { onIntent(LiveIntent.HearAgain) }
+    val retry = LiveAct(stringResource(Res.string.live_retry), hearAgain)
+    val listen = LiveAct(stringResource(Res.string.live_listen), hearAgain)
+    if (returning && sound != SoundState.NotBuilt) return
+    when (sound) {
+        SoundState.NotBuilt -> SoundWords(stringResource(Res.string.live_sound_later))
+        SoundState.Joining -> SoundWords(stringResource(Res.string.live_sound_joining))
+        is SoundState.On -> if (sound.returning) SoundWords(stringResource(Res.string.live_sound_joining))
+        is SoundState.Failed -> {
+            val why = Problem.of(sound.cause, again = state.soundAgain).words()?.body.orEmpty()
+            SoundWords(stringResource(Res.string.live_sound_failed, why), retry)
+        }
+        is SoundState.Stopped -> when (sound.why) {
+            SoundStop.OtherSound -> SoundWords(stringResource(Res.string.live_sound_other), listen)
+            SoundStop.OtherPhone -> SoundWords(stringResource(Res.string.live_sound_elsewhere), listen)
+            SoundStop.RoomClosed -> SoundWords(stringResource(Res.string.live_sound_closed), retry)
+        }
+        SoundState.NeedsLocalNetwork -> SoundWords(
+            stringResource(Res.string.live_network_refused),
+            LiveAct(
+                stringResource(Res.string.live_network_allow),
+                { onIntent(LiveIntent.AllowNetwork(orSettings = true)) },
+            ),
+        )
+        SoundState.Off -> Unit
     }
-    SystemLine(text, Modifier.padding(top = Space.s4, bottom = Space.s8))
+}
+
+/** [words] at the page's foot, and [act] under them; with one, they are said by themselves to a screen reader. */
+@Composable
+private fun SoundWords(words: String, act: LiveAct? = null) {
+    if (act == null) {
+        SystemLine(words, Modifier.padding(top = Space.s4, bottom = Space.s8))
+        return
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = Space.s4),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        SystemLine(
+            words,
+            Modifier.padding(top = Space.s4).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        Button(act.label, act.onClick, kind = ButtonKind.Text)
+    }
+}
+
+/**
+ * The sheet before the phone's own question about devices on its network, in the manner of X1: what the leave is for,
+ * «اسمح», which opens that question, and «ليس الآن», the scrim and Back, which ask nothing. The live goes on under it.
+ */
+@Composable
+private fun NetworkSheet(state: LiveUiState, onIntent: (LiveIntent) -> Unit, still: Boolean) {
+    ModalSheet(
+        visible = state.askingNetwork && state.page is LivePage.OnAir,
+        onDismiss = { onIntent(LiveIntent.NotNow) },
+        reducedMotion = still || LocalReducedMotion.current,
+        actions = {
+            SheetAnswers(
+                first = stringResource(Res.string.live_network_allow),
+                onFirst = { onIntent(LiveIntent.AllowNetwork(orSettings = false)) },
+                second = stringResource(Res.string.live_network_later),
+                onSecond = { onIntent(LiveIntent.NotNow) },
+            )
+        },
+    ) {
+        SheetText(
+            title = stringResource(Res.string.live_network_title),
+            text = stringResource(Res.string.live_network_text),
+        )
+    }
 }
 
 /**

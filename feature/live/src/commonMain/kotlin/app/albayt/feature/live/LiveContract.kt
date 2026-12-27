@@ -163,6 +163,9 @@ enum class LiveSaid {
  * - [signedIn]: whether a person is signed in on this phone. A visitor listens and is counted like anyone; what
  *   needs an account is offered with its own pieces.
  * - [sound]: the sound of this live on this phone ([LiveSound]).
+ * - [soundAgain]: the sound failed again after it was tried again, which changes what is worth saying.
+ * - [askingNetwork]: the sheet before the phone's own question about devices on its network is open: the voice
+ *   server is on the house's Wi-Fi, and the phone needs its person's leave to reach it (ADR 0059).
  * - [fonts]: the font of each page a shown verse is printed on, as it arrives.
  * - [people]: «في البث» is open over the page (L3c).
  * - [said]: the one line over the page.
@@ -172,6 +175,8 @@ data class LiveUiState(
     val page: LivePage = LivePage.Entering(),
     val signedIn: Boolean = false,
     val sound: SoundState = SoundState.NotBuilt,
+    val soundAgain: Boolean = false,
+    val askingNetwork: Boolean = false,
     val fonts: Map<Int, PageFont> = emptyMap(),
     val people: Boolean = false,
     val said: LiveSaid? = null,
@@ -201,6 +206,24 @@ sealed interface LiveIntent : UiIntent {
 
     /** The line over the page has been read. */
     data object SaidRead : LiveIntent
+
+    /** The page is on screen, opened or come back to: a sound that failed meanwhile is asked for again. */
+    data object Shown : LiveIntent
+
+    /** «أعد المحاولة» or «استمع» of the sound's line: the sound is joined anew. */
+    data object HearAgain : LiveIntent
+
+    /**
+     * «اسمح»: the phone's own question about devices on its network is opened. With [orSettings], from the sound's
+     * line after it was refused: where the phone asks no more, its settings for the app open.
+     */
+    data class AllowNetwork(val orSettings: Boolean) : LiveIntent
+
+    /** «ليس الآن», the scrim or Back, on the sheet: nothing is asked, and the live goes on without its sound. */
+    data object NotNow : LiveIntent
+
+    /** What the phone says of that leave after it was asked. */
+    data class NetworkAnswered(val allowed: Boolean) : LiveIntent
 }
 
 sealed interface LiveEffect : UiEffect {
@@ -208,4 +231,7 @@ sealed interface LiveEffect : UiEffect {
 
     /** Open the page of every live, in this page's place. */
     data object OpenSchedule : LiveEffect
+
+    /** Open the phone's own question about devices on its network; with [orSettings], its settings after it. */
+    data class AskNetwork(val orSettings: Boolean) : LiveEffect
 }

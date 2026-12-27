@@ -10,6 +10,7 @@ kotlin {
             api(project(":core:common")) // a failure's cause, in the page's state
             api(project(":core:realtime")) // the page is built over the seam's lives, its schedule and its session
             api(project(":core:live")) // a live's id, its states and the rules' own refusals
+            implementation(project(":core:platform")) // the phone's own questions: its network, its notifications
             api(libs.kotlinx.coroutines.core) // the sound of a live says its state as a StateFlow
         }
         commonTest.dependencies {
