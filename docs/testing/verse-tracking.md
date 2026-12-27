@@ -74,6 +74,26 @@ Rules that must hold for every sequence of inputs (property tests with generated
 - Events that arrive twice, late or out of order give the same result as events in order.
 - A moderator's or reciter's correction («أنا هنا», «السابقة», «التالية») always wins, and the engine resumes from it.
 
+**Built** (27 December 2026): the rules are `:core:tracking`, written out in [tracking-rules.md](../specs/tracking-rules.md), with the engine as an interface of events and no engine behind it yet. Each line above is held twice: by a property of `TrackingPromisesTest`, checked after every event of every sequence, and by named cases of `TrackingRulesTest`. The sequences are every sequence of three events a small case can produce (448,000, from seven starts) and 300 generated sequences of 200 events over generated Qurans with generated numbers. `RealQuranTrackingTest` holds the same over the Quran's own counts, read from the verse data. They run on the JVM, on Node and on Android.
+
+| The line | The property, after every event | Named cases |
+|---|---|---|
+| The place changes only on a lock, or by a person's act | `checkThePlace`, `checkALockMovedIt` | "a lock inside the range is shown with its word and the head follows" |
+| In `acquiring`, `ambiguous` and `lost` it does not move | The same two | "acquiring ambiguous and lost each say so and never move the place" |
+| In مقفل a lock outside the range never moves the wheel; one line, once | `checkALockMovedIt` (the wheel never leaves the range), `checkWhoIsTold` (the line, once, to those who run the live only) | "in locked a lock outside the range never moves the wheel and tells those who run it once"; over the real Quran, "locked to each hizb in turn the wheel never leaves it" |
+| In يدوي, engine events change nothing | `checkByHand` | "by hand the engine changes nothing and the word goes"; "with no numbers nothing an engine says ever changes anything" |
+| The shown word exists in the shown ayah | `checkWhatIsShown` | "a place that is not in the Quran is never shown"; over the real Quran, "every word of the Quran is shown when it is locked on and a word past an ayah's end never is" |
+| A far jump needs more evidence than the next word | `checkTheEvidence` | "the next words are taken at the lower bar and a jump is not"; "a jump is taken when enough locks in a row agree on it"; "the numbers refuse a jump that needs no more than the next word" |
+| Two candidates: the one inside the range is taken, the other offered to the moderator only | `checkWhatRunnersSee`; and what a listener is sent has no field for a candidate | "of two candidates the one inside the range is marked taken and listeners are shown neither" |
+| Twice, late or out of order give the same result as in order | "reports that arrive twice late or out of order give what they give in order"; "at every moment what was taken is what the reports up to there give in order"; `checkWhatArrivesAgain`; and every event of every sequence is sent a second time | "a report that arrives before an earlier one waits for it and both are taken in order"; "a press that arrives twice is one press" |
+| A correction always wins, and the engine resumes from it | `checkThePlace` (the place is where the act put it), `checkWhatArrivesAgain` (what was heard before it is refused), `checkWhoIsTold` (the engine is told) | "a correction wins in every mode is not held to the range and tells the engine where to resume"; "what the engine heard before a correction counts for nothing" |
+
+Three of the lines are built more exactly than they are written, each a reading of engineering's that the owner may change ([tracking-rules.md](../specs/tracking-rules.md), "Decided where the documents were silent"):
+
+- **"Taken"** is marked as the rules' choice for those who run the live. Listeners are shown it when the engine locks on it, since an ambiguous report never moves the place. The other reading, in which the wheel moves at once, is written there for the owner.
+- **"In order"** is the engine's own order: its reports are numbered, one that arrives before an earlier one waits for it, and one that is later than the numbers allow is dropped, as is one from before a person's correction. A report that waited is taken when the missing one arrives, so the place can move at that moment; it is still a lock that moves it.
+- **"The thresholds are set from the replays"**: the code holds no value for any of them. Without them there is no automatic mode.
+
 ### 3. Replays
 
 The engine gives the same events for the same audio, so accuracy can be measured without a microphone and repeated exactly. Audio is pushed at 16 kHz, the engine's events are saved, and our rules and the scoring run on the saved events.
