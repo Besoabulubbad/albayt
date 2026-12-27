@@ -24,6 +24,8 @@ import app.albayt.app.shared.resources.shell_notify_leave_title
 import app.albayt.app.shared.resources.shell_update_after_closed
 import app.albayt.app.shared.resources.shell_update_after_notice
 import app.albayt.app.shared.resources.shell_update_after_opens
+import app.albayt.app.shared.resources.shell_update_after_opens_or_icon
+import app.albayt.app.shared.resources.shell_update_after_opens_or_notice
 import app.albayt.app.shared.resources.shell_update_available
 import app.albayt.app.shared.resources.shell_update_bad_file
 import app.albayt.app.shared.resources.shell_update_downloading
@@ -142,6 +144,8 @@ internal fun UpdateLine(
 private fun AfterInstall.line(): String = stringResource(
     when (this) {
         AfterInstall.OpensAgain -> Res.string.shell_update_after_opens
+        AfterInstall.OpensOrNotice -> Res.string.shell_update_after_opens_or_notice
+        AfterInstall.OpensOrStays -> Res.string.shell_update_after_opens_or_icon
         AfterInstall.NoticeOpens -> Res.string.shell_update_after_notice
         AfterInstall.StaysClosed -> Res.string.shell_update_after_closed
     },

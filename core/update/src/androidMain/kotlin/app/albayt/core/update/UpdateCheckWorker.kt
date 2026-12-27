@@ -95,6 +95,7 @@ class UpdateWorkerFactory internal constructor(
  * - the background check, about twice a day, on any connection;
  * - the notification's rule: it is for a person who is not in the app, so it goes away once the app is on screen,
  *   and is not shown while it is. The line on the main page carries the update there;
+ * - the way back to the app after its own update, when Android does not say that there was one ([AfterTheUpdate]);
  * - what the notification's own buttons need: «حدّث» finds the app's updater ([UpdateDownloadService]), and «ثبّت»,
  *   which opens the app, is passed on to its screens ([AppScreens]).
  */
@@ -105,7 +106,10 @@ class UpdateSchedule internal constructor(
     private val dispatchers: DispatcherProvider,
 ) {
     fun start() {
-        UpdateParts.current = UpdateParts(updates, notifications, dispatchers)
+        val parts = UpdateParts(updates, notifications, dispatchers)
+        UpdateParts.current = parts
+        // This start may be the new version's first, and Android may never say so.
+        AfterTheUpdate(parts, WayBack(context, notifications)).atStart()
         val connected = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
         val check = PeriodicWorkRequestBuilder<UpdateCheckWorker>(EVERY_HOURS, TimeUnit.HOURS)
             .setConstraints(connected)

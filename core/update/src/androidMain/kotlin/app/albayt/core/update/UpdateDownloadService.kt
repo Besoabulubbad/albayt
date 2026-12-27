@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -31,6 +32,9 @@ internal class UpdateParts(
     val notifications: UpdateNotifications,
     val dispatchers: DispatcherProvider,
 ) {
+    /** Whether this process has begun to see to the update that started it ([AfterTheUpdate]): once is enough. */
+    val seesToUpdate = AtomicBoolean(false)
+
     companion object {
         @Volatile
         var current: UpdateParts? = null
