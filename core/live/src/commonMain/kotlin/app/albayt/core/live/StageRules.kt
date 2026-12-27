@@ -45,7 +45,7 @@ private fun LiveState.raiseHand(by: Asker): Verdict = when {
 /**
  * Accepting or declining a raised hand: the reciter's and the moderators', in a break ("Join requests: can be sent;
  * answered in the break", the brief, 7.1), and never one's own. An accepted person sits with the microphone closed:
- * the app asks for the microphone first (X2), and they open it.
+ * the app asks the phone for it first (X2), and then asks here to open it.
  */
 private fun LiveState.answerHand(by: Asker, person: PersonId, accept: Boolean): Verdict {
     val hand = handOf(person)

@@ -20,7 +20,8 @@
  *   /mute /down /remove                    the first on the stage beside him
  *   /state                                 the live, who asks, who is on the stage, and who was heard how long ago
  *   /sounds?ms=3000                        what reached the listener of everyone but him: each stretch of a voice, and
- *                                          how many pieces of sound there were at all, which is none from a closed one
+ *                                          how many frames came at all, which is none from a closed microphone
+ *   /opens                                 how long after his last press whoever sits beside him is open and heard
  *   /voice /novoice                        a voice in the microphone of the app's emulator, on and off
  *   /quiet /recite                         his own tone, off and on
  *   /silence?ms=15000                      the voice server says nothing for so long: a connection that is lost
@@ -79,43 +80,64 @@ function sounds(last: number): string[] {
 }
 
 /**
- * How many pieces of sound (ten milliseconds each) with anything in them, however faint, reached the ear from anyone but
- * the reciter: a microphone that is open sends some even when its phone takes the noise out, a closed one sends none.
+ * When each frame (ten milliseconds of sound) reached the ear from anyone but the reciter, loud or not: a microphone
+ * that is open sends a hundred a second whatever is in them, and one that is closed sends none at all.
  */
-function pieces(last: number, faintest = 0): number {
-  const since = now() - last;
-  let out = 0;
-  for (const [who, heard] of ear.sound.heard) {
-    if (who !== reciter.name) out += heard.sounds.filter(({ at, loud }) => at >= since && loud > faintest).length;
-  }
-  return out;
+function frames(since: number): number[] {
+  const others = [...ear.sound.heard].filter(([who]) => who !== reciter.name);
+  return others.flatMap(([, heard]) => heard.sounds.map(({ at }) => at).filter((at) => at >= since)).sort((a, b) => a - b);
 }
 
+/** When he last pressed something. */
+let lastPress = now();
+
 async function asked(what: string | object): Promise<object> {
-  const pressed = now();
+  const pressed = (lastPress = now());
   held = await reciter.ask(what);
   return { answeredAfter: ms(now() - pressed), phase: held.view.phase };
+}
+
+/** Whoever sits beside him opens by themselves: how long after his press the live says so, and they are heard. */
+async function opens(): Promise<object> {
+  let said: number | undefined;
+  let heard: number | undefined;
+  const asked = now();
+  while (now() - asked < 10_000 && (said === undefined || heard === undefined)) {
+    if (said === undefined && (await reciter.see()).view.stage.some((seat) => seat.person !== top.id && seat.micOpen)) said = now();
+    heard ??= frames(lastPress)[0];
+    await sleep(10);
+  }
+  return { theLiveSaysSoAfter: ms(said === undefined ? undefined : said - lastPress), heardAfter: ms(heard === undefined ? undefined : heard - lastPress) };
+}
+
+/** A voice begins only in a microphone that is open: the emulator ends otherwise (`emulator-microphone.ts`). */
+async function voice(): Promise<object> {
+  for (let tries = 0; frames(now() - 300).length === 0; tries += 1) {
+    if (tries === 50) throw new Error("no microphone of the app's is open");
+    await sleep(200);
+  }
+  await (microphone ??= new EmulatorMicrophone(emulator)).speak();
+  return {};
 }
 
 /** Play, with everyone who spoke until then listened to for two seconds after. */
 async function play(): Promise<object> {
   const speakers = others().map((seat) => seat.person);
-  const pressed = now();
+  const pressed = (lastPress = now());
   held = await reciter.ask("Resume");
   const answered = now();
   await sleep(2000);
   const last = speakers.map((person) => ear.sound.lastVoice(nameOf(person))).filter((at) => at !== undefined);
   const latest = last.length > 0 ? Math.max(...last) : undefined;
-  const pieces = speakers.map((person) => ear.sound.heard.get(nameOf(person))?.sounds.findLast(({ loud }) => loud > 0)?.at);
-  const piece = pieces.filter((at) => at !== undefined).sort((a, b) => a - b).at(-1);
+  const frame = frames(pressed - 3000).at(-1);
   return {
     phase: held.view.phase,
     answeredAfter: ms(answered - pressed),
     lastHeardAfterThePress: ms(latest === undefined ? undefined : latest - pressed),
     lastHeardAfterTheAnswer: ms(latest === undefined ? undefined : latest - answered),
-    // The last piece of sound with anything in it at all, a voice or not.
-    lastPieceAfterThePress: ms(piece === undefined ? undefined : piece - pressed),
-    lastPieceAfterTheAnswer: ms(piece === undefined ? undefined : piece - answered),
+    // The last frame that came at all, with a voice in it or not.
+    lastFrameAfterThePress: ms(frame === undefined ? undefined : frame - pressed),
+    lastFrameAfterTheAnswer: ms(frame === undefined ? undefined : frame - answered),
     reciterStillHeard: (reciter.sound !== undefined && (ear.sound.lastHeard(reciter.name, RECITER) ?? 0)) > answered,
   };
 }
@@ -133,7 +155,7 @@ const does: Record<string, (url: URL) => Promise<object>> = {
   }),
   "/sounds": async (url) => {
     const last = Number(url.searchParams.get("ms") ?? 3000);
-    return { stretches: sounds(last), pieces: pieces(last), frames: pieces(last, -1) };
+    return { stretches: sounds(last), frames: frames(now() - last).length };
   },
   "/break": () => asked("StartBreak"),
   "/play": play,
@@ -143,7 +165,8 @@ const does: Record<string, (url: URL) => Promise<object>> = {
   "/mute": async () => asked({ ask: "Mute", person: await first("stage") }),
   "/down": async () => asked({ ask: "TakeDown", person: await first("stage") }),
   "/remove": async () => asked({ ask: "Remove", person: await first("stage") }),
-  "/voice": async () => (await (microphone ??= new EmulatorMicrophone(emulator)).speak(), {}),
+  "/opens": opens,
+  "/voice": voice,
   "/novoice": async () => (microphone?.quiet(), {}),
   "/quiet": async () => (reciter.sound.tone(0), {}),
   "/recite": async () => (reciter.sound.tone(RECITER), {}),

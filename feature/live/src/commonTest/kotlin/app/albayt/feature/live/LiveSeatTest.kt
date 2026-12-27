@@ -70,6 +70,9 @@ class LiveSeatTest {
     private val calls = FakePhoneCalls()
     private val network = FakeNetworkInfo()
     private val pages = ViewModelStore()
+
+    /** Off: a voice server that is late with taking a leave, or never does. */
+    private var takesLeave = true
     private val live get() = house.scriptedLive
 
     private suspend fun TestScope.page(
@@ -121,10 +124,11 @@ class LiveSeatTest {
         phone.lives.state.collect { link ->
             val view = (link as? LiveLink.In)?.seen?.view ?: return@collect
             val seat = view.me.seat
-            if (view.phase != Phase.Reciting && seat?.micOpen == true) {
+            val mayNoMore = view.phase == Phase.Reciting || seat == null
+            if (!mayNoMore && seat?.micOpen == true) {
                 held = true
                 sound.leave(true)
-            } else if (held && (view.phase == Phase.Reciting || seat == null)) {
+            } else if (held && takesLeave && mayNoMore) {
                 held = false
                 sound.state.value = SoundState.Joining
                 sound.state.value = SoundState.On()
@@ -612,6 +616,20 @@ class LiveSeatTest {
         assertFalse(sound.isSent || seenOpen(), "nor does time")
     }
 
+    /** The phone does not wait to be silenced: it closes on the live's own word, whatever the voice server does. */
+    @Test
+    fun it_closes_by_itself_as_he_goes_on_while_the_voice_server_still_lets_it_speak() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        takesLeave = false
+        reciterAsks(StateAsk.Resume)
+        assertTrue((sound.state.value as SoundState.On).maySpeak, "it could still be heard")
+        assertFalse(sound.isSent || seenOpen())
+        assertEquals(OwnMicrophoneIs.HeldClosed, page.microphone)
+        does(page, LiveIntent.Microphone)
+        pass(30.seconds)
+        assertFalse(sound.isSent)
+    }
+
     /** The voice server puts them out before the live is said to recite: the phone shows it on the first of the two. */
     @Test
     fun put_out_of_the_room_it_is_shown_closed_before_the_live_says_why() = runAppTest { dispatchers ->
@@ -750,6 +768,7 @@ class LiveSeatTest {
             runCurrent()
             val asked = sound.asked
             reciterAsks(StateAsk.StartBreak)
+            assertEquals<LiveSaid?>(LiveSaid.MayOpen, page.said, "$what: closed, and theirs to open")
             pass(10.seconds)
             assertEquals(asked, sound.asked, what)
             assertFalse(seenOpen(), "$what: the live was not even asked")

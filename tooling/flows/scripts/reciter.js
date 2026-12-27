@@ -1,5 +1,6 @@
 // What the reciter's side on the Mac does (tooling/voice-trial/reciter.ts), asked from a flow: DOES names his act, or
-// one of two things to be so of the person on the phone, by a second listener's ear: `heard`, `silent`.
+// one of three things to be so of the person on the phone, by a second listener's ear: `heard` with a voice, `silent` with
+// not one frame, or `opens`, by itself and after his last press.
 function ask(path) {
   var answer = http.get(RECITER + path)
   if (!answer.ok) throw new Error(path + ': ' + answer.body)
@@ -12,11 +13,11 @@ if (DOES === 'heard' || DOES === 'silent') {
   while (Date.now() < until) {}
   var ear = ask('/sounds?ms=2000')
   if (DOES === 'heard' && ear.stretches.length === 0) throw new Error('nobody heard them')
-  // A voice would be a stretch; a microphone that is open and says nothing still sends pieces of sound.
-  if (DOES === 'silent' && ear.pieces > 0) throw new Error('not silent: ' + ear.pieces + ' ; ' + ear.stretches.join(' ; '))
+  if (DOES === 'silent' && ear.frames > 0) throw new Error('not silent: ' + ear.frames + ' frames ; ' + ear.stretches.join(' ; '))
 } else {
   var said = ask('/' + DOES)
-  if (DOES === 'play' && said.lastPieceAfterTheAnswer !== null && said.lastPieceAfterTheAnswer > 250) {
-    throw new Error('heard ' + said.lastPieceAfterTheAnswer + ' ms after he was told that he recites')
+  if (DOES === 'opens' && (said.heardAfter === null || said.theLiveSaysSoAfter === null)) throw new Error('it did not open')
+  if (DOES === 'play' && said.lastFrameAfterTheAnswer !== null && said.lastFrameAfterTheAnswer > 250) {
+    throw new Error('heard ' + said.lastFrameAfterTheAnswer + ' ms after he was told that he recites')
   }
 }

@@ -207,8 +207,8 @@ Built 27 December 2026 (L3g, L4c, X2; stage 5, the first part of version 12 of [
 
 ##### Accepted, and the phone's question
 
-- **The phone is asked for its microphone only now,** and only where it was not answered before: the board's sheet (X2), with «قُبل طلبك.» before its line, since it opens by itself. «اسمح» opens the phone's own question. «ليس الآن» gives the seat back. The scrim and Back only close it: the seat stays theirs, and a press on their microphone opens it again.
-- **A seat begins with the microphone closed, whatever the phone answers,** and their own press opens it: «قُبل طلبك. ميكروفونك مغلق ، اضغطه لتتكلم.» The board's line has it open already; [the rules](../live-rules.md#the-stage-of-nine) and the owner's "a person must not be heard by surprise" do not.
+- **The phone is asked for its microphone only now,** and only where it was not answered before: the board's sheet (X2), with «قُبل طلبك.» before its line, since the sheet comes by itself. «اسمح» opens the phone's own question, and a yes to it opens the microphone. «ليس الآن» gives the seat back. The scrim and Back only close it: the seat stays theirs, and a press on their microphone opens it again.
+- **Then their microphone opens by itself,** as L4c has it: «قُبل طلبك. ميكروفونك مفتوح ، اضغطه لتكتمه.» ([When it opens](#when-it-opens)). In the live's own state the seat still begins closed ([the rules](../live-rules.md#the-stage-of-nine)), and the phone asks to open it.
 - **Refused at the phone's question** they keep the seat, closed (the answers, point 13), and over their microphone stands «لا نستطيع فتح الميكروفون» with its way out: «اسمح» where the phone would ask once more, «افتح الإعدادات» where it asks no more. It is on the screen at every size, and never in what scrolls. A second "no" opens nothing by itself.
 - **From the phone the hand was raised on.** The seat is that phone's. Another of theirs says «المقعد على هاتف آخر لك», opens nothing, and can still leave the stage.
 
@@ -216,15 +216,27 @@ Built 27 December 2026 (L3g, L4c, X2; stage 5, the first part of version 12 of [
 
 - **It is the reciter's own quiet line** ([his own microphone](#his-own-microphone)), at the foot's start: the mark that fills with their voice, and beside it «ميكروفونك مفتوح» or «ميكروفونك مغلق», the whole of it pressed. The board's yellow round button gave way to it, so that the page speaks of a microphone in one way whoever holds it. While he recites it says «مغلق أثناء التلاوة» and cannot be pressed.
 - **Opening one takes three answers:** the live lets it, the voice server gives this phone leave, and the phone's microphone opens. Until the third the line says «جارٍ فتحه», and a press then is a change of mind. What stood in the way is said with its cause, and the live is told that it is closed.
-- **«غادر المنصة»** stands at the row's end, as the answers have it ("beside the microphone"), and not in the strip, whose first place moves with whoever speaks. It asks once: «تغادر المنصة؟», «غادر», «ابقَ».
+- **«غادر المنصة»** stands at the row's end, as the answers have it ("beside the microphone"), and not in the strip, whose first place moves with whoever speaks. It asks once: «تغادر المنصة؟», «غادر», «ابقَ». It leads back among the listeners, with the hand free to be raised again; the page's arrow is what leaves the live.
 - **The strip names them first in a break,** «أنت» and how their microphone is, with the ring of their own voice while it is open (L4c), and gives the place to anyone else who speaks.
+
+##### When it opens
+
+The owner, 27 December 2026: "When the reciter pause the mic for them open". What goes beyond that sentence is engineering's.
+
+- **By itself at two moments and at no other:** when they are accepted, once the phone allows the microphone; and when the recitation pauses.
+- **At a pause it comes back as they left it.** Open, unless they closed it themselves or whoever runs the live muted them: then it stays closed, at every pause, until their own press. The recitation closing it, the app left, a call, a cut: none of these is their wish, and the next pause opens it again.
+- **A moment that finds the phone taken passes.** It does not open while the app is not in front, the phone is in a call, the connection or the sound is not there, or the seat is on another phone of theirs; and it does not open later in that break because one of these is over. It is closed until their press or the next pause. The one thing waited for is the live's sound on its way back into the room, five seconds: every play puts whoever might speak out of it.
+- **They are told before anybody hears them:** the board's line when accepted, and «ميكروفونك مفتوح ، اضغطه لتكتمه.» at a later pause. Where it could not open, the same two say that it is closed, and wait for whoever was not in front.
+- **What this page did not see is not guessed.** A page made anew over a seat that is theirs already does not know how the microphone was left, nor whether they were muted: it waits for a press.
+- **The live is asked only once all of the phone's side is ready,** and told that it is closed if the phone's microphone then does not open. It says "open" a moment before the phone sends, since the voice server's leave follows the live's word ([the rules](../live-rules.md#the-services-orders-to-the-voice-server)); the person's own page says it only once it is so.
+- **The reciter's own microphone is another rule** ([his own microphone](#his-own-microphone)): at a break it is closed until he opens it.
 
 ##### What closes a microphone
 
 Three things hold whatever happens (`OwnSeat`), each with its test:
 
 1. **While he recites nobody but him is heard.** The voice server lets nobody else speak, and takes their leave before the live is said to recite ([realtime.md](../realtime.md), "A live, on Firebase"). The phone closes it by itself besides, at the first word of either.
-2. **It never opens by itself:** not when a hand is accepted, a leave is given, a call is over, a connection is back, or the app is in front again. It is open only from the person's press, and one that is sent though nobody pressed is closed at once. *Found on the way:* the voice library sends again by itself whatever it sent before a connection it makes anew, also a microphone that was closed meanwhile. The voice's rules take it back ([realtime.md](../realtime.md), "The Android side").
+2. **Its end opens nothing:** not a call that is over, a connection that is back, nor the app in front again. It opens at [the two moments](#when-it-opens) and at their press, and one that is sent without either is closed at once. *Found on the way:* the voice library sends again by itself whatever it sent before a connection it makes anew, also a microphone that was closed meanwhile. The voice's rules take it back ([realtime.md](../realtime.md), "The Android side").
 3. **It is shown closed at once, before its sound has stopped and never after it.** What the page shows is this phone's own word and not the live's, in the foot, in the strip and in «في البث». The live is told after, and again every five seconds until it has heard.
 
 | What closes it | How the phone knows |
@@ -242,6 +254,8 @@ One line over the foot for five seconds, said by itself to a screen reader:
 
 | When | The line |
 |---|---|
+| Accepted, and open; a later pause, and open | «قُبل طلبك. ميكروفونك مفتوح ، اضغطه لتكتمه.»; «ميكروفونك مفتوح ، اضغطه لتكتمه.» |
+| The same two, where it could not open; and allowed in the phone's settings | «قُبل طلبك. ميكروفونك مغلق ، اضغطه لتتكلم.»; «ميكروفونك مغلق ، اضغطه لتتكلم.» |
 | The recitation went on over an open microphone | «عادت التلاوة ، فأُغلق ميكروفونك.» |
 | Muted | «كُتم ميكروفونك ، ويمكنك فتحه من جديد.» |
 | Taken down | «أُنزلت عن المنصة ، وما زلت تسمع البث.» |
@@ -259,9 +273,9 @@ Removed is not a line but the page's own state (L6d).
 
 **Checked by**
 
-- `LiveSeatTest`, over the stand-in's real rules, the reciter on a phone of his own and a sound that answers as the voice server does: the hand raised, sent, taken back, waiting, full, declined, from two phones, failed by each cause; accepted with each answer of the phone; the microphone opened by its three answers and what stands in the way of each; each thing that closes it, that its end opens nothing, and that it is shown closed while its sound is still being let go; each act of whoever runs the live; coming down.
+- `LiveSeatTest`, over the stand-in's real rules, the reciter on a phone of his own and a sound that answers as the voice server does: the hand raised, sent, taken back, waiting, full, declined, from two phones, failed by each cause; accepted with each answer of the phone; the microphone opened by its three answers and what stands in the way of each; the two moments that open it, told of first, at a pause as its person left it, and not while the phone is taken nor after; each thing that closes it, that its end opens nothing, that the phone closes it while the voice server would still let it speak, and that it is shown closed while its sound is still being let go; each act of whoever runs the live; coming down.
 - `LiveSeatScreenTest`, which lays the page out and reads it: the hand and the microphone in every state as a screen reader hears them, the two sheets, every line, no verse moved, and the foot at 320 dp at the largest text. `LivePiecesTest` (`core:designsystem`): the two rows. `RoomVoiceTest` (`:core:voice`): a microphone closed during a cut stays closed after it. `AndroidPhoneCallsTest` (`:core:platform`).
-- `LiveSeatJourneyTest`, in the real shell: a hand raised while he recites, accepted in his break, the phone's leave, a voice heard, silence as he goes on, the app left and come back to, a call, and the way down.
+- `LiveSeatJourneyTest`, in the real shell: a hand raised while he recites, accepted in his break, the phone's leave, a voice heard, silence as he goes on, heard again at his next pause, the app left and come back to, a call, the way down, listening, a second request, and out of the live.
 - Pictures of every state and line, in light and dark at 100, 130 and 200%; the board's frames also at 320 dp, on a phone on its side and on a tablet.
 - A drive with two sides, over the real functions and a real voice server: [what it showed](../../research/voice-server.md#a-listener-speaks-on-two-sides-27-december-2026).
 
@@ -318,7 +332,7 @@ Built 27 December 2026 with M5's list of requests, which a moderator will have a
 - **The places of a break** (`FootPlaces`, the board's `.nav3`) have a row of their own over the foot's button: «المصحف», and «الغرفة» with how many are on the stage. They change by a press and not by a swipe, since a swipe on the page turns the page (the map's point 51). The way back from the room is the page; from the page it asks, as ever (S7). **A place he leaves is as he left it when he comes back,** the page of the Mushaf he was at above all: the play stands in the room too, and he recites on from the page he stopped at. **A request that waits is a dot in the accent on «الغرفة»,** also while he is on the page, and «٣ طلبات انضمام» to a screen reader. While he recites nothing is said of raised hands: they are answered in a break.
 - **The stage:** «على المنصة», «٤ من ٩», and everyone in circles, five in a row (three from 150%), himself first, each with the mark of their microphone. Whoever is heard has the ring, which lives with the voice as on the listener's page.
 - **The requests:** «طلبات الانضمام» and how many, a row each (`RequestRow`), the longest waiting first: the name they chose, how long they have waited, «ارفض» and «اقبل». Every request is a row: the board shows the first and "and two others", to leave room for the chat, which is not built and of which nothing is said here. On a full stage «المنصة ممتلئة. أنزِل أحدًا لتقبل طلبًا.» stands over them and nobody can be accepted; declining goes on. With none: «لا طلبات انضمام الآن».
-- **Whoever is accepted sits with their microphone closed** and opens it themselves (the rules).
+- **Whoever is accepted sits with their microphone closed** until their phone allows it, and it opens by itself then, as at each of his later pauses ([When it opens](#when-it-opens)).
 - **A press on a person** opens what he may do about them, each with what comes of it: «اكتم الميكروفون» (while it is open), «أنزِل عن المنصة», «أخرِج من البث». Removing cannot be undone, so it is asked once more in the same sheet. His own circle is no button.
 - **A request taken back as he answers it,** and a person who left the stage as he acts, are nothing to be told of: it is so already. What did not come through is said with its cause.
 - **The play closes everyone's microphone but his,** and the line under it says so once someone else is on the stage: «التشغيل يكمل التلاوة ، ويفتح ميكروفونك ، ويغلق ميكروفونات غيرك». The voice server takes their leave before the live is said to recite ([realtime.md](../realtime.md), "Who may speak in the live's room").

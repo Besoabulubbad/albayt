@@ -95,7 +95,7 @@ The first that applies is the answer.
 | Mute a person, take them off the stage | Those who run it | Never the reciter. The person is told, and a muted person can open the microphone again |
 | Remove a person from the live | Those who run it | Never the reciter. Also in the kept chat. The person is told, loses seat and hand, and cannot return to this live |
 
-- An accepted person sits with the microphone closed: the app asks for the microphone first (X2), and they open it.
+- An accepted person sits with the microphone closed: the app asks the phone for it first (X2). **The app then opens it by itself, and again at each pause** (the owner, 27 December 2026: "When the reciter pause the mic for them open"), by the same request as a press, "Open the microphone": these rules did not change for it. When, and when not, is [the page's](screens/live.md#when-it-opens).
 - Never more than nine on the stage with the reciter, and nobody on it whom somebody else did not accept.
 - A moderator may mute, take down, stop or remove another moderator: the documents protect the reciter only, and the rules add nothing.
 
@@ -328,7 +328,7 @@ What the owner has answered since the rules were first built. Each replaced a pr
 
 2. **The reciter's microphone is his to close and to open** (27 December 2026, after his first live: "stop microfon option even when live is playing", "also allowin microhone in pause"). The brief has it open throughout (7.8, "his microphone stays open"), and no frame gave him a way to close it. Now:
    - While he recites he closes it and opens it, with no break and nothing ended. Nobody else can: the reciter is still never muted.
-   - It starts closed at every break, and he opens it there when he wants to speak. This part is engineering's: a person who presses the pause at home must not be heard by surprise.
+   - It starts closed at every break, and he opens it there when he wants to speak. This part is engineering's: a person who presses the pause at home must not be heard by surprise. It is about the reciter alone: for whoever sits with him the owner has said otherwise ([the stage](#the-stage-of-nine)).
    - Going on after a break opens it, whatever it was before.
    - Everyone in the live is shown it, as every seat's microphone is.
    - Back within ten seconds of a cut he finds it as he left it. Later the live is in a break, and it is closed.

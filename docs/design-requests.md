@@ -109,7 +109,13 @@ H4 and H4b are built (24 December 2026). The board gives one evening in one city
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
 - **The hand, and speaking in the break** (L3g, L4c, X2, L6d; engineering, 27 December 2026, with the first part of version 12 of the map of stage 5; `docs/specs/screens/live.md`, "The hand, and speaking"). Only a build that has a sound for a live shows any of it, and no published build has one. The words that are not the board's are engineering's and wait for the owner's eye. Decided, not asked:
-  - **A microphone never opens by itself,** so an accepted person sits with it closed and opens it with a press. L4c draws it open at once, with «قُبل طلبك. ميكروفونك مفتوح ، اضغطه لتكتمه.»; the rules have it closed. The line is «قُبل طلبك. ميكروفونك مغلق ، اضغطه لتتكلم.» It holds after «اسمح» of X2 too, though that sheet is called «افتح الميكروفون لتتكلم»: a leave is not a press.
+  - **In a break their microphone opens by itself** (the owner, 27 December 2026: "When the reciter pause the mic for them open"), as L4c draws it, with its line «قُبل طلبك. ميكروفونك مفتوح ، اضغطه لتكتمه.» Beyond his sentence, engineering's:
+    - **At two moments and no other:** accepted, once the phone allows it (X2 first), and each pause of the recitation.
+    - **At a pause as they left it.** Closed by their own press or by a mute it stays closed until their own press. What else closed it (the recitation, the app left, a call, a cut) was not their wish.
+    - **Not while the phone is taken, nor when that is over:** the app not in front, a call, no connection or no sound, the seat on another phone. They find it closed, and the next pause opens it.
+    - **Said each time, before anybody hears:** at a later pause the end of the board's line, «ميكروفونك مفتوح ، اضغطه لتكتمه.»
+    - **A leave given in the phone's settings opens nothing:** the app was left for it. A yes to the phone's own question does.
+    - **A page made anew over a seat waits for a press:** it does not know whether they were muted.
   - **Their microphone is the reciter's quiet line** and not the board's yellow round button: the owner chose that line for the reciter ("I like how was the microphone only a text and you could make it live and pressable to mute"), and a page should not speak of a microphone in two ways. It stands in the hand's place.
   - **«غادر المنصة» stands beside the microphone,** at the row's end, as the answers (point 11) and the brief (7.5) say; L4c draws it in the strip, whose first place moves to whoever speaks.
   - **The strip has «أنت» first only while nobody else speaks.** L4c draws the person first and shows no other. In a room where people answer each other, who speaks now is worth more.

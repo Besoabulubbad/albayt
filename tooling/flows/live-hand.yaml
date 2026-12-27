@@ -1,8 +1,9 @@
 # A person who listens raises a hand, is accepted, speaks and is heard, and is silent the moment the reciter goes on
 # (design v10 L3g, X2, L4c): the app's side of a drive with two sides (docs/testing/live.md, layer 5). The hand is
 # raised while he recites, taken back and raised again; accepted in his break; the phone's own question is met, refused
-# once and then allowed; the microphone is opened by a press, closed when he presses play, and by leaving the app; the
-# person is muted, and comes down by themselves.
+# once and then allowed; their microphone opens by itself, is closed when he presses play, and is open again at his next
+# pause, but not after they closed it or were muted; it closes as the app is left; and they come down, listen, ask again
+# and leave the live.
 #
 # IT NEEDS THE OTHER SIDE ON THIS MAC, AND A DEVELOPER'S BUILD OVER THE REAL FUNCTIONS (docs/specs/realtime.md, "The
 # real functions in a developer's build"):
@@ -94,15 +95,12 @@ env:
 - tapOn: "اسمح"
 - tapOn:
     id: "com.android.permissioncontroller:id/permission_allow_foreground_only_button"
+# Allowed, it opens by itself, and they are told. The emulator's microphone is given a voice once, to hear that one goes
+# the whole way (`emulator-microphone.ts` says why once); after it `opens` and `silent` count the frames that come.
 - extendedWaitUntil:
-    visible: "ميكروفونك مغلق ، اضغطه لتتكلم."
+    visible: "ميكروفونك مفتوح ، اضغطه لتكتمه."
     timeout: 15000
-
-# Nothing opened by itself: nobody has heard anything, and `silent` takes not the faintest piece of sound. The emulator's
-# microphone is given its voice once it is open (it ends the emulator before that), and anew after every opening
-# (`emulator-microphone.ts` says why): every silence after this is one of a phone whose person is speaking.
-- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
-- tapOn: "افتح الميكروفون"
+- runScript: { file: scripts/reciter.js, env: { DOES: opens } }
 - extendedWaitUntil:
     visible: "أغلق الميكروفون"
     timeout: 15000
@@ -110,7 +108,7 @@ env:
 - runScript: { file: scripts/reciter.js, env: { DOES: heard } }
 - takeScreenshot: shots/live-hand-speaks
 
-# He presses play: silent, and told so. The next break opens nothing.
+# He presses play: silent, and told so. At his next pause it is open again, and they are told first.
 - runScript: { file: scripts/reciter.js, env: { DOES: play } }
 - extendedWaitUntil:
     visible: "مباشر ، تلاوة"
@@ -118,18 +116,13 @@ env:
 - takeScreenshot: shots/live-hand-recitation
 - runScript: { file: scripts/reciter.js, env: { DOES: silent } }
 - runScript: { file: scripts/reciter.js, env: { DOES: break } }
+- runScript: { file: scripts/reciter.js, env: { DOES: opens } }
 - extendedWaitUntil:
-    visible: "افتح الميكروفون"
-    timeout: 20000
-- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
-
-# Left and come back to: closed, and said. Muted: the same.
-- tapOn: "افتح الميكروفون"
-- extendedWaitUntil:
-    visible: "أغلق الميكروفون"
+    visible: "ميكروفونك مفتوح ، اضغطه لتكتمه."
     timeout: 15000
-- runScript: { file: scripts/reciter.js, env: { DOES: voice } }
-- runScript: { file: scripts/reciter.js, env: { DOES: heard } }
+- takeScreenshot: shots/live-hand-pause
+
+# Left and come back to: closed for the rest of the break, and said. The next pause opens it.
 - pressKey: Home
 - runScript: { file: scripts/reciter.js, env: { DOES: silent } }
 - launchApp:
@@ -139,38 +132,37 @@ env:
     timeout: 5000
 - takeScreenshot: shots/live-hand-away
 - runScript: { file: scripts/reciter.js, env: { DOES: silent } }
-- tapOn: "افتح الميكروفون"
-- extendedWaitUntil:
-    visible: "أغلق الميكروفون"
-    timeout: 15000
-- runScript: { file: scripts/reciter.js, env: { DOES: voice } }
-- runScript: { file: scripts/reciter.js, env: { DOES: heard } }
+- runScript: { file: scripts/reciter.js, env: { DOES: play } }
+- runScript: { file: scripts/reciter.js, env: { DOES: break } }
+- runScript: { file: scripts/reciter.js, env: { DOES: opens } }
+
+# Muted, and closed by their own press: it stays closed at his pauses, until they press.
 - runScript: { file: scripts/reciter.js, env: { DOES: mute } }
 - extendedWaitUntil:
     visible: "افتح الميكروفون"
     timeout: 15000
-- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
-
-# Taken down, raised again and accepted: untouched, it is silent for as long as nobody presses.
-- runScript: { file: scripts/reciter.js, env: { DOES: down } }
-- extendedWaitUntil:
-    visible: "اطلب الانضمام"
-    timeout: 15000
-- tapOn: "اطلب الانضمام"
-- runScript: { file: scripts/reciter.js, env: { DOES: accept } }
+- runScript: { file: scripts/reciter.js, env: { DOES: play } }
+- runScript: { file: scripts/reciter.js, env: { DOES: break } }
 - extendedWaitUntil:
     visible: "افتح الميكروفون"
     timeout: 15000
 - runScript: { file: scripts/reciter.js, env: { DOES: silent } }
-- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
 - tapOn: "افتح الميكروفون"
+- runScript: { file: scripts/reciter.js, env: { DOES: opens } }
 - extendedWaitUntil:
     visible: "أغلق الميكروفون"
     timeout: 15000
-- runScript: { file: scripts/reciter.js, env: { DOES: voice } }
-- runScript: { file: scripts/reciter.js, env: { DOES: heard } }
+- tapOn: "أغلق الميكروفون"
+- runScript: { file: scripts/reciter.js, env: { DOES: play } }
+- runScript: { file: scripts/reciter.js, env: { DOES: break } }
+- extendedWaitUntil:
+    visible: "افتح الميكروفون"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
+- tapOn: "افتح الميكروفون"
+- runScript: { file: scripts/reciter.js, env: { DOES: opens } }
 
-# The way down, asked once.
+# The way down, asked once. Among the listeners again, his pause opens nothing of theirs.
 - tapOn: "غادر المنصة"
 - assertVisible: "تغادر المنصة؟"
 - tapOn: "غادر"
@@ -178,7 +170,27 @@ env:
     visible: "اطلب الانضمام"
     timeout: 15000
 - takeScreenshot: shots/live-hand-down
-- runScript: { file: scripts/reciter.js, env: { DOES: end } }
+- runScript: { file: scripts/reciter.js, env: { DOES: play } }
 - extendedWaitUntil:
-    visible: "انتهى البث"
+    visible: "مباشر ، تلاوة"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: break } }
+- extendedWaitUntil:
+    visible: "مباشر ، استراحة"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
+
+# Asked again and accepted: open at once. Then the page's arrow, and they are out of the live.
+- tapOn: "اطلب الانضمام"
+- runScript: { file: scripts/reciter.js, env: { DOES: accept } }
+- extendedWaitUntil:
+    visible: "قُبل طلبك. ميكروفونك مفتوح ، اضغطه لتكتمه."
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: opens } }
+- takeScreenshot: shots/live-hand-again
+- tapOn: "رجوع"
+- extendedWaitUntil:
+    visible: "انضم للبث"
     timeout: 20000
+- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
+- runScript: { file: scripts/reciter.js, env: { DOES: end } }
