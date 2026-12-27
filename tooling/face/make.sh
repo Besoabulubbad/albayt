@@ -1,20 +1,26 @@
 #!/bin/bash
-# Draws the pictures of the repository's main page (README.md) into docs/face, on a Mac.
-#   tooling/face/make.sh
-# The page they are drawn from is face.html. Its screens are the app's own: those of ذِكر, the live and the moon are the
-# pictures the tests keep, so they are never behind; those of قُرآن are photographs of the app over the real text and
-# the printed page's fonts, in docs/screenshots (the tests' own pages of the Mushaf repeat one sample ayah, and must
-# never stand on a public page). At each version: the numbers and the date of the panel `path`, from STATUS.md.
+# Draws the pictures of the repository's main page and of its documents into docs/face, on a Mac.
+#
+#   QPC_WOFF_DIR=<the printed page's fonts> tooling/face/make.sh
+#
+# They are drawn from face.html, each for a light and a dark page. An ayah comes from the app's own data by its place
+# (draw.py) and is never typed. page-001.png and page-002.png are the first two pages of the Mushaf as the app draws
+# them, photographed whole; they are kept, and are not drawn here.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+fonts="${QPC_WOFF_DIR:?the folder of the page fonts, which are not kept in the repository}"
+command -v cwebp > /dev/null || { echo "cwebp is not installed: brew install webp" >&2; exit 1; }
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-command -v cwebp > /dev/null || { echo "cwebp is not installed: brew install webp" >&2; exit 1; }
 swiftc -O -o "$work/shot" tooling/face/shot.swift
-draw() { # panel, name, and "dark" for its dark form
-    "$work/shot" tooling/face/face.html "#$1" ${3:+"$3"} "$work/$2.png"
-    cwebp -quiet -q 90 -alpha_q 100 "$work/$2.png" -o "docs/face/$2.webp"
-}
-for panel in hero quran dhikr moon proof path; do draw "$panel" "$panel"; done
-for panel in path; do draw "$panel" "$panel-dark" dark; done
-ls -la docs/face | awk 'NR > 3 { print $5, $9 }'
+python3 -I tooling/face/draw.py "$fonts" "$work/page.html"
+panels="$(sed -n 's/.*<section class="panel[^"]*" id="\([^"]*\)".*/\1/p' tooling/face/face.html)"
+for panel in $panels; do
+    "$work/shot" "$work/page.html" "#$panel" "$work/$panel.png" > /dev/null
+    cwebp -quiet -q 90 -alpha_q 100 "$work/$panel.png" -o "docs/face/$panel.webp"
+    # The Mushaf is one picture on every page: its paper is its own.
+    [[ "$panel" == open ]] && continue
+    "$work/shot" "$work/page.html" "#$panel" dark "$work/$panel-dark.png" > /dev/null
+    cwebp -quiet -q 90 -alpha_q 100 "$work/$panel-dark.png" -o "docs/face/$panel-dark.webp"
+done
+ls docs/face

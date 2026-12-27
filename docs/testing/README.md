@@ -1,5 +1,12 @@
 # Testing strategy
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../face/ayah-015-009-dark.webp">
+  <img src="../face/ayah-015-009.webp" alt="سورة الحجر ، الآية ٩">
+</picture>
+
+What is tested here is our own work: that no letter is shown wrong by it, and no ayah out of its place.
+
 البيت is used to read the Quran and to listen to it with other people. A wrong word, a verse shown that is not the one recited, a microphone that opens when it must not, or a lost note each cost a person's trust. This page names the parts where a mistake is not acceptable, and how each is proven before it ships.
 
 - [The Quran: reader and listening](quran.md)

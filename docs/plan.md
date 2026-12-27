@@ -1,12 +1,17 @@
 # Plan
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="face/ayah-018-023-dark.webp">
+  <img src="face/ayah-018-023.webp" alt="سورة الكهف ، الآيتان ٢٣ و٢٤">
+</picture>
+
 What **البيت** is in its final version (design v10, [ADR 0036](adr/0036-design-v10-final.md)), the decisions it rests on, and what each stage must prove. After this version only small changes are expected, so each stage ends in a finished, tested part, not a draft. A stage is done when its **exit** can be seen in the repository: a passing test, a measured number, a recorded check. The gates are in [testing/README.md](testing/README.md).
 
 **Where the work stands, and the order of what is left, is one page: [STATUS.md](../STATUS.md).** This page does not repeat it.
 
 ## What this product is
 
-A calm, non-profit, source-available app built around the Quran. Arabic first, the Quran its only source. Android and iPhone from one codebase.
+A calm, non-profit, source-available app for the Quran. Arabic first. Android and iPhone from one codebase.
 
 - **قُرآن:** the printed Mushaf as a place to read and research: index, search, the page, listening, study, and the person's own shelf.
 - **ذِكر:** a Quran radio, and one live room where a reciter reads, listeners follow the verses, and breaks hold questions and talk.
