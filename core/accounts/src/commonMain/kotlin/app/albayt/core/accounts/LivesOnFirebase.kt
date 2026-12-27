@@ -495,10 +495,6 @@ internal class LivesOnFirebase(
             val subject = each as? JsonObject
             Subject(SubjectId(subject?.word("id") ?: return null), subject.word("name") ?: return null)
         } ?: return null
-        // A service older than the app does not say it, and the live is whole without it.
-        val voices = (given["voices"] as? JsonObject)?.mapNotNull { (id, name) ->
-            (name as? JsonPrimitive)?.contentOrNull?.let { PersonId(id) to VoiceName(it) }
-        }
         // A notice this app does not know is left out: the state is whole without it.
         val told = (given["told"] as? JsonArray)?.mapNotNull { each ->
             val said = each as? JsonObject
@@ -507,12 +503,18 @@ internal class LivesOnFirebase(
             if (number == null || notice == null) null else number to notice
         } ?: return null
         return Got.Cut(
-            seen = SeenLive(view, faces.toMap(), subjects, voices.orEmpty().toMap()),
+            seen = SeenLive(view, faces.toMap(), subjects, voices(given)),
             told = told,
             every = given.long("every")?.milliseconds ?: APART,
             apart = given.long("apartEvery")?.milliseconds ?: APART,
         )
     }
+
+    /** What the stage's people are called in the voice room. A service older than the app does not say it. */
+    private fun voices(given: JsonObject): Map<PersonId, VoiceName> =
+        (given["voices"] as? JsonObject).orEmpty().mapNotNull { (id, name) ->
+            (name as? JsonPrimitive)?.contentOrNull?.let { PersonId(id) to VoiceName(it) }
+        }.toMap()
 
     companion object {
         /** How long one asking of the watch is waited for: the reciter's phone must be heard from in ten seconds. */

@@ -569,8 +569,8 @@ class LiveScreenTest {
         val reciter = stage[0].id
         val before = composed
         val (band, words) = bandAndItsWords()
-        (1..20).forEach { step ->
-            heard.value = VoicesHeard(levels = mapOf(reciter to step / 20f))
+        repeat(20) { step ->
+            heard.value = VoicesHeard(levels = mapOf(reciter to (step + 1) / 20f))
             compose.waitForIdle()
         }
         assertEquals(before, composed, "the page is not composed again for a voice")

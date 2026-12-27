@@ -127,6 +127,7 @@ import app.albayt.feature.live.resources.live_sound_other
 import app.albayt.feature.live.resources.live_strip_away
 import app.albayt.feature.live.resources.live_strip_break
 import app.albayt.feature.live.resources.live_strip_last
+import app.albayt.feature.live.resources.live_strip_mic_closed
 import app.albayt.feature.live.resources.live_strip_more
 import app.albayt.feature.live.resources.live_strip_open
 import app.albayt.feature.live.resources.live_strip_reciting
@@ -392,6 +393,10 @@ private class Voices(private val heard: State<VoicesHeard>, private val there: B
     val speaking: Set<PersonId> by derivedStateOf { heard.value.speaking }
     val first: PersonId? by derivedStateOf { heard.value.first }
 
+    /** The reciter's: nobody is heard over a microphone he closed, so it rests, whatever this build can hear. */
+    fun ofReciter(live: OnAirLive): (() -> Float)? =
+        if (live.isMuted) SILENCE else live.stage.firstOrNull { it.isReciter }?.let(::of)
+
     fun of(person: OnStage): (() -> Float)? =
         if (there) each.getOrPut(person.id) { { heard.value.levels[person.id] ?: 0f } } else null
 }
@@ -521,8 +526,7 @@ private fun Wheel(
                 stringResource(Res.string.live_wheel_return, format.digits(place.reciter.key.ayah)),
                 { onIntent(LiveIntent.ReturnToReciter) },
             ),
-            // Nobody is heard over a microphone its reciter closed: the bars rest, whatever this build can hear.
-            loudness = if (page.live.isMuted) SILENCE else page.live.stage.firstOrNull { it.isReciter }?.let(voices::of),
+            loudness = voices.ofReciter(page.live),
             // On a short screen the wheel holds the recited ayah and the next (Z3).
             short = short,
             still = still,

@@ -29,7 +29,8 @@ class WhoSpeaksTest {
     private val nour = PersonId("nour")
     private val names = listOf(ahmad, sara, nour).associateWith { VoiceName("voice-of-${it.value}") }
 
-    private fun voices(vararg loud: Pair<PersonId, Float>) = loud.associate { (who, level) -> names.getValue(who) to level }
+    private fun voices(vararg loud: Pair<PersonId, Float>) =
+        loud.associate { (who, level) -> names.getValue(who) to level }
 
     // ---- Whose
 

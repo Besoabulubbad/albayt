@@ -32,8 +32,8 @@ import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Space
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The on-air dot by itself (the board's `.dot.pulse`): 8 across, in `accent`, beside the words that say what is on

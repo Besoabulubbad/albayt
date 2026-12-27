@@ -81,8 +81,10 @@ internal class WhoSpeaks {
         }
         voices.values.removeAll { !it.speaks && it.heardFor == Duration.ZERO }
         val silent = voices[first]?.let { !it.speaks || it.heardFor == Duration.ZERO } != false
-        if (silent) first = voices.entries.firstOrNull { it.value.speaks && it.value.heardFor > Duration.ZERO }?.key
-            ?: first?.takeIf { voices[it]?.speaks == true }
+        if (silent) {
+            val another = voices.entries.firstOrNull { it.value.speaks && it.value.heardFor > Duration.ZERO }?.key
+            first = another ?: first?.takeIf { voices[it]?.speaks == true }
+        }
     }
 
     /** The break is over: nobody speaks. */

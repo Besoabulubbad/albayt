@@ -24,6 +24,7 @@ import app.albayt.core.model.QuranWord
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Surah
 import app.albayt.core.quran.QuranReader
+import app.albayt.core.realtime.LEVELS_EVERY
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.Lives
 import app.albayt.core.realtime.NoService
@@ -501,7 +502,8 @@ class LiveViewModelTest {
 
         // The recitation goes on: nobody but him, and the first place is his by the live's own state.
         to(LiveScript.RECITING_AGAIN)
-        assertEquals(VoicesHeard(), heard)
+        pass(LEVELS_EVERY)
+        assertEquals(VoicesHeard(), heard, "from the next step on")
         // The live is over: nothing is heard of it.
         sound.levels.value = SoundLevels(voices = mapOf(voice(Cast.reciter.id) to 0.6f))
         runCurrent()
