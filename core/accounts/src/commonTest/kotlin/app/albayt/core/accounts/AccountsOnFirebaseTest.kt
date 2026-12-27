@@ -34,7 +34,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -467,9 +466,9 @@ class AccountsOnFirebaseTest {
         assertEquals(AccountRefusal.NeedsAccount, accounts.account.unblock(PersonId("x")).refusalOrNull())
         assertEquals(AccountRefusal.NeedsAccount, accounts.session.deleteAccount().refusalOrNull())
         assertTrue(phone.service.asks.isEmpty() && phone.service.passes.isEmpty())
-        // The blocked list comes with the live: signed in, asking for it is a fault of the app.
+        // Signed in, a person this account never blocked is on no list to be taken off.
         accounts.session.signIn(google)
-        assertEquals(Answer.Failed(Cause.Unexpected), accounts.account.unblock(PersonId("x")))
+        assertEquals(Answer.Refused(AccountRefusal.AlreadySo), accounts.account.unblock(PersonId("x")))
     }
 
     @Test
@@ -571,13 +570,4 @@ class AccountsOnFirebaseTest {
     }
 
     // The rest of the seam.
-
-    @Test
-    fun everything_else_of_the_seam_is_a_build_with_no_services() = runTest {
-        val accounts = phone().start()
-        accounts.session.signIn(google)
-        // The schedule and the pass into a room's sound have something real behind them (`ScheduleOnFirebaseTest`,
-        // `VoiceDoorOnFirebaseTest`).
-        assertSame(NoService.lives, accounts.lives)
-    }
 }

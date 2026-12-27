@@ -6,23 +6,24 @@
 import { type AccountRecord, type House } from "./house.js";
 import { claim, forgetPhone } from "./house.js";
 import { type Told, passTime } from "./lives.js";
+import { type PassedOnAir, passOnAir } from "./onair.js";
 import { forgetOrders } from "./orders.js";
 import { KEPT_AFTER_ANSWER_MS } from "./requests.js";
 
 /** A phone that has not given its address for two months is taken off its account. */
 export const PHONE_UNSEEN_MS = 60 * 24 * 60 * 60 * 1000;
 
-export interface Ticked extends Told {
+export interface Ticked extends Told, PassedOnAir {
   claims: number;
 }
 
 /**
- * One tick: what the clock moves for the lives that have not begun (`lives.ts`, `passTime`), and a claim that
- * failed to set.
+ * One tick: what the clock moves for the lives that have not begun (`lives.ts`, `passTime`) and for those that run
+ * (`onair.ts`, `passOnAir`), and a claim that failed to set.
  */
 export async function tick(house: House, at: number): Promise<Ticked> {
   const { db } = house;
-  const ticked: Ticked = { ...(await passTime(house, at)), claims: 0 };
+  const ticked: Ticked = { ...(await passTime(house, at)), ...(await passOnAir(house, at)), claims: 0 };
   const owed = await db.collection("accounts").where("claimOwed", "==", true).get();
   for (const account of owed.docs) {
     await claim(house, account.id, (account.data() as AccountRecord).role);

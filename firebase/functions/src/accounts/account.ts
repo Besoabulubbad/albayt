@@ -8,6 +8,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { type AccountRecord, type Answer, type House, Failed, GONE, SERVER } from "./house.js";
 import { accountOf, claim, dayOf, done, forgetPhone, nameKey, noteOf, refused } from "./house.js";
 import { forgetPerson } from "./lives.js";
+import { forgetInLives } from "./onair.js";
 import * as rules from "./rules.js";
 
 /** What a person is answered of their own account. */
@@ -53,7 +54,7 @@ export async function enter(
   id: string,
   at: number,
   draw: () => number = drawNumber,
-): Promise<Answer<{ account: OwnAccount; first: boolean; renew: boolean }>> {
+): Promise<Answer<{ account: OwnAccount; first: boolean; renew: boolean; blocked: Blocked[] }>> {
   let user: UserRecord;
   try {
     user = await house.auth.getUser(id);
@@ -123,7 +124,39 @@ export async function enter(
   const claimed = (user.customClaims?.role as string | undefined) ?? "Member";
   const renew = entered.account.claimOwed || claimed !== entered.account.role;
   if (renew) await claim(house, id, entered.account.role);
-  return done({ account: own(entered.account), first: entered.first, renew });
+  return done({ account: own(entered.account), first: entered.first, renew, blocked: await blockedBy(house, id) });
+}
+
+/** A person this account blocked, by the name and the picture they hold now. */
+export interface Blocked {
+  id: string;
+  name: string | null;
+  picture: number | null;
+}
+
+/**
+ * The people this account blocked in a live («احجب»), whose messages it is not sent (`onair.ts`). One whose own
+ * account is gone since is nobody any more, and is taken off the list as it is read.
+ */
+async function blockedBy(house: House, id: string): Promise<Blocked[]> {
+  const { db } = house;
+  const listed = (await db.collection(`accounts/${id}/blocked`).get()).docs;
+  if (listed.length === 0) return [];
+  const people = await db.getAll(...listed.map((each) => db.doc(`accounts/${each.id}`)));
+  await Promise.all(people.map((person, index) => (person.exists ? null : listed[index].ref.delete())));
+  return people
+    .filter((person) => person.exists)
+    .map((person) => ({ id: person.id, name: person.get("name") as string | null, picture: person.get("picture") as number | null }));
+}
+
+/** Takes a person off the list of those this account blocked. */
+export async function unblock(house: House, id: string, person: unknown): Promise<Answer> {
+  if (typeof person !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(person)) throw new Failed("invalid-argument", "Person");
+  await accountOf(house, id);
+  const listed = house.db.doc(`accounts/${id}/blocked/${person}`);
+  if (!(await listed.get()).exists) return refused("AlreadySo");
+  await listed.delete();
+  return done({});
 }
 
 /** The name people see: kept as the rules keep it, refused as they refuse it. */
@@ -190,7 +223,12 @@ export const DELETING_STEPS = 7;
  * what the later ones need, and each can be done twice. [stopAfter] stops it after that step; only the emulator's
  * tests are able to hand it in.
  */
-export async function deleteAccount(house: House, id: string, stopAfter = DELETING_STEPS): Promise<Answer> {
+export async function deleteAccount(
+  house: House,
+  id: string,
+  at: number,
+  stopAfter = DELETING_STEPS,
+): Promise<Answer> {
   const { db, auth } = house;
   const record = db.doc(`accounts/${id}`);
   const was = (await record.get()).data() as AccountRecord | undefined;
@@ -214,7 +252,8 @@ export async function deleteAccount(house: House, id: string, stopAfter = DELETI
     },
     // 2. The request to recite and its conversation.
     () => db.recursiveDelete(db.doc(`requests/${id}`)),
-    // 3. Its name on any list of people a part is open for; a live it set and never began; its reminders.
+    // 3. Its name on any list of people a part is open for; everything of it in a live that runs; a live it set and
+    // never began; its reminders.
     async () => {
       await db.runTransaction(async (tx) => {
         const lists = db.doc("private/parts");
@@ -224,6 +263,7 @@ export async function deleteAccount(house: House, id: string, stopAfter = DELETI
         );
         if (JSON.stringify(without) !== JSON.stringify(chosen)) tx.set(lists, { chosen: without });
       });
+      await forgetInLives(house, id, at);
       await forgetPerson(house, id);
     },
     // 4. Its lines of the record: the line stays, and the person's id in it is replaced.

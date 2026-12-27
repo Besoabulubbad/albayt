@@ -4,12 +4,16 @@ import app.albayt.core.common.Cause
 import app.albayt.core.live.AccountNumber
 import app.albayt.core.live.AccountRefusal
 import app.albayt.core.live.DeviceId
+import app.albayt.core.live.LiveId
+import app.albayt.core.live.LiveView
 import app.albayt.core.live.LocalDay
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Role
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
+import app.albayt.core.realtime.Face
 import app.albayt.core.realtime.House
+import app.albayt.core.realtime.Lives
 import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.Notices
 import app.albayt.core.realtime.OwnAccount
@@ -23,6 +27,7 @@ import app.albayt.core.realtime.SessionState
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.realtime.VoiceDoor
 import app.albayt.core.realtime.VoiceRoom
+import app.albayt.core.realtime.VoiceState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -33,12 +38,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.random.Random
+import kotlin.time.TimeSource
 
 /**
  * The first real thing behind the seam (docs/specs/realtime.md, "The Android side"; ADR 0054, ADR 0057): the
@@ -77,12 +84,16 @@ import kotlin.random.Random
  *
  * **The pass into a room's sound** is the fifth ([VoiceDoorOnFirebase]): asked of the function `voicePass`.
  *
+ * **A live** is the sixth ([LivesOnFirebase]): asked of `house`, and followed by the number the sound's room carries
+ * ([sound]), for whoever is signed in. A phone nobody is signed in on is in no live.
+ *
  * **The phone is told of its person's account** where the build gives what that needs of the phone ([telling]):
  * the phone's address is given to the service for a signed-in person who lets the app notify, and a word that
  * arrives becomes the phone's own notification ([NoticesOnFirebase]). Without it nothing tells this phone, and the
  * seam says so.
  *
- * [connected] is the phone's own word on whether it has a connection; [scope] carries the quiet work.
+ * [connected] is the phone's own word on whether it has a connection; [scope] carries the quiet work; [sound] is the
+ * room of the voice server this phone is in, whose word is the number of a live's state.
  */
 // The session's three requests, the account's three, and the steps they share; and the four narrow things it is
 // written over, the phone's word on its connection, the switch, its scope, and what telling the phone needs.
@@ -97,6 +108,8 @@ internal class AccountsOnFirebase(
     private val scope: CoroutineScope,
     telling: Telling? = null,
     zone: () -> String = { UTC },
+    sound: StateFlow<VoiceState> = MutableStateFlow(VoiceState.Left),
+    clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) : Realtime by NoService {
 
     /** One thing at a time changes who is signed in, and what the phone shows of them. */
@@ -167,6 +180,30 @@ internal class AccountsOnFirebase(
     )
     override val voice: VoiceDoor get() = voiceSide
 
+    /** A live, asked of `house` as whoever is signed in, with the name the pass is asked with. */
+    private val livesSide = LivesOnFirebase(
+        me = { signedIn()?.account },
+        ask = { what -> ask(HOUSE, what) },
+        ended = { gate.withLock { if (signedIn() != null) forgetThisPhone() } },
+        phone = phone,
+        scope = scope,
+        voice = sound,
+        news = object : LivesNews {
+            override suspend fun seen(view: LiveView) = scheduleSide.sees(view)
+
+            override fun blocked(face: Face) = accountState.update { mine ->
+                if (mine.blocked.any { it.id == face.id }) mine else mine.copy(blocked = mine.blocked + face)
+            }
+
+            /** A pass into a live's sound goes when the live, as it was last sent, would no longer give it. */
+            override fun moved() = voiceSide.takenBack { room -> room !is VoiceRoom.OfLive || holds(room.live) }
+        },
+        clock = clock,
+    )
+    override val lives: Lives get() = livesSide
+
+    private fun holds(live: LiveId): Boolean = livesSide.holds(live)
+
     /** What this phone is told of the account, asked of `account` as whoever is signed in; null: nothing tells it. */
     private val noticesSide: NoticesOnFirebase? = telling?.let {
         NoticesOnFirebase(
@@ -204,6 +241,7 @@ internal class AccountsOnFirebase(
         requestsSide.follow(account)
         scheduleSide.follow(account)
         voiceSide.follow(account)
+        livesSide.follow(account)
         noticesSide?.follow(account)
         scope.launch {
             early.collect { on ->
@@ -241,13 +279,17 @@ internal class AccountsOnFirebase(
      * session's. [known] is what the service just said of the house; without it, what the phone knew stays.
      */
     private fun show(account: Account?, firstName: String? = null, known: Known? = null) {
-        accountState.value = OwnAccountState(account)
+        // The people this account blocked stay with it, and with nobody who signs in after.
+        accountState.update { was ->
+            OwnAccountState(account, was.blocked.takeIf { account != null && was.account?.id == account.id }.orEmpty())
+        }
         ownersPage.show(account, known)
         sessionState.value = account?.let { SessionState.SignedIn(it, firstName.takeIf { _ -> it.name == null }) }
             ?: signedOut()
         requestsSide.follow(account)
         scheduleSide.follow(account)
         voiceSide.follow(account)
+        livesSide.follow(account)
         noticesSide?.follow(account)
     }
 
@@ -276,6 +318,8 @@ internal class AccountsOnFirebase(
             if (signedIn() == null) return Answer.Refused(SessionRefusal.NotSignedIn)
             // The phone's address is taken back while the service still knows who asks; the sign-out does not
             // wait long for it, and never fails for it.
+            // So is the live this phone is in: who signs out has left it.
+            livesSide.leaving()
             noticesSide?.leaving()
             forgetThisPhone()
             Answer.Done(Unit)
@@ -317,12 +361,32 @@ internal class AccountsOnFirebase(
                 },
             )
 
-        /**
-         * The list of people an account blocked comes with the live, where blocking is asked: the service has no
-         * such request yet, and no screen of this build offers one. Asked all the same, it is a fault of the app.
-         */
-        override suspend fun unblock(person: PersonId): Answer<Unit, AccountRefusal> =
-            if (signedIn() == null) Answer.Refused(AccountRefusal.NeedsAccount) else Answer.Failed(Cause.Unexpected)
+        /** Taken off the list of the people this account blocked: a live they are both in shows their words again. */
+        override suspend fun unblock(person: PersonId): Answer<Unit, AccountRefusal> {
+            val answer = gate.withLock { unblocked(person) }
+            if (answer is Answer.Done) livesSide.again(whole = true)
+            return answer
+        }
+    }
+
+    private suspend fun unblocked(person: PersonId): Answer<Unit, AccountRefusal> {
+        if (signedIn() == null) return Answer.Refused(AccountRefusal.NeedsAccount)
+        val asked = ask(
+            ACCOUNT,
+            buildJsonObject {
+                put("ask", "unblock")
+                put("person", person.value)
+            },
+        )
+        return when (asked) {
+            is Asked.Done -> {
+                accountState.update { mine -> mine.copy(blocked = mine.blocked.filterNot { it.id == person }) }
+                Answer.Done(Unit)
+            }
+            is Asked.Refused -> refusal(asked.why)
+            is Asked.Unknown -> ended()
+            is Asked.Failed -> Answer.Failed(asked.cause)
+        }
     }
 
     /**
@@ -344,12 +408,14 @@ internal class AccountsOnFirebase(
             when (val entered = enter()) {
                 is Answer.Done -> {
                     // The house is asked before the role is shown, so a role that arrives arrives with its pages.
-                    val known = ownersPage.known(entered.value)
-                    if (entered.value != before.account) {
-                        keepAndShow(entered.value, before.firstName, known)
+                    val account = entered.value.account
+                    val known = ownersPage.known(account)
+                    if (account != before.account) {
+                        keepAndShow(account, before.firstName, known)
                     } else {
-                        ownersPage.show(entered.value, known)
+                        ownersPage.show(account, known)
                     }
+                    accountState.update { it.copy(blocked = entered.value.blocked) }
                 }
                 is Answer.Refused -> forgetThisPhone()
                 is Answer.Failed -> Unit
@@ -358,6 +424,7 @@ internal class AccountsOnFirebase(
         if (signedIn() != null) requestsSide.again()
         // A pass into the room of a request goes when the request, as the service just gave it, has it closed.
         voiceSide.takenBack { room -> room !is VoiceRoom.OfRequest || requestsSide.roomIsOpen(room.person) }
+        if (signedIn() != null) livesSide.again()
         if (signedIn() != null) scheduleSide.again()
         if (signedIn() != null) noticesSide?.settle()
     }
@@ -399,7 +466,7 @@ internal class AccountsOnFirebase(
     private suspend fun withAnAccount(firstName: String?): Answer<Account, SessionRefusal> =
         withContext(NonCancellable) {
             when (val entered = enter()) {
-                is Answer.Done -> if (keepAndShow(entered.value, firstName, ownersPage.known(entered.value))) {
+                is Answer.Done -> if (keptAndShown(entered.value, firstName)) {
                     // Their request to recite, if they have one, is asked for quietly once they are signed in, and
                     // the phone's address is given if they let the app notify.
                     scope.launch {
@@ -407,7 +474,7 @@ internal class AccountsOnFirebase(
                         scheduleSide.again()
                         noticesSide?.settle()
                     }
-                    entered
+                    Answer.Done(entered.value.account)
                 } else {
                     // The account cannot be kept on this phone: a sign-in that would be lost at the next start.
                     forgetThisPhone()
@@ -419,8 +486,16 @@ internal class AccountsOnFirebase(
             }
         }
 
+    private suspend fun keptAndShown(mine: Mine, firstName: String?): Boolean =
+        keepAndShow(mine.account, firstName, ownersPage.known(mine.account)).also {
+            accountState.update { it.copy(blocked = mine.blocked) }
+        }
+
+    /** What `enter` answers: the account, and the people it blocked. */
+    private class Mine(val account: Account, val blocked: List<Face>)
+
     /** `account`'s `enter`: the account as its record has it now. Refused only when the sign-in is no more. */
-    private suspend fun enter(): Answer<Account, Unit> {
+    private suspend fun enter(): Answer<Mine, Unit> {
         val (asked, claim) = askedWith(ACCOUNT, ENTER)
         return when (asked) {
             is Asked.Done -> {
@@ -432,7 +507,7 @@ internal class AccountsOnFirebase(
                 val changed = (asked.given["renew"] as? JsonPrimitive)?.booleanOrNull == true
                 val behind = account != null && (claim ?: Role.Member.name) != account.role.name
                 if (changed || behind) signIns.pass(renew = true)
-                account?.let { Answer.Done(it) } ?: Answer.Failed(Cause.Unexpected)
+                account?.let { Answer.Done(Mine(it, blockedIn(asked.given))) } ?: Answer.Failed(Cause.Unexpected)
             }
             is Asked.Refused -> Answer.Failed(Cause.Unexpected)
             is Asked.Unknown -> Answer.Refused(Unit)
@@ -524,6 +599,12 @@ internal class AccountsOnFirebase(
                 since = LocalDay(since),
             )
         }
+    }
+
+    /** The people an account blocked, each by the name and the picture they hold now. A service of before has none. */
+    private fun blockedIn(given: JsonObject): List<Face> = (given["blocked"] as? JsonArray).orEmpty().mapNotNull {
+        val face = it as? JsonObject
+        face?.word("id")?.let { id -> Face(PersonId(id), face.word("name"), face.whole("picture")) }
     }
 
     private companion object {

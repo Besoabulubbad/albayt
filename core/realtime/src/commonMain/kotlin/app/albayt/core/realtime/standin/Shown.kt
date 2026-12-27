@@ -15,6 +15,7 @@ import app.albayt.core.live.changeRole
 import app.albayt.core.live.decideRequest
 import app.albayt.core.live.findsAPerson
 import app.albayt.core.live.houseRefusal
+import app.albayt.core.live.named
 import app.albayt.core.live.seenBy
 import app.albayt.core.live.seesEmails
 import app.albayt.core.live.seesFullNames
@@ -132,21 +133,9 @@ internal fun Ledger.schedule(person: PersonId?): ScheduleState.Known = ScheduleS
 /** The live as the rules cut it for [viewer], with the faces of the people that cut names. */
 internal fun Ledger.seen(live: LiveState, viewer: Asker): SeenLive {
     val view = live.seenBy(viewer, blocked[viewer.id].orEmpty())
-    val named = buildSet {
-        add(view.reciter)
-        view.stage.forEach { add(it.person) }
-        view.messages.forEach { add(it.by) }
-        view.running?.let { running ->
-            running.hands.forEach { add(it.person) }
-            running.reportedMessages.forEach { add(it.by) }
-            addAll(running.reportedPeople.keys)
-            addAll(running.stoppedWriting)
-            addAll(running.removed)
-        }
-    }
     return SeenLive(
         view = view,
-        faces = named.mapNotNull { id -> face(id)?.let { id to it } }.toMap(),
+        faces = view.named.mapNotNull { id -> face(id)?.let { id to it } }.toMap(),
         subjects = subjects.filter { it.id in view.subjects },
     )
 }

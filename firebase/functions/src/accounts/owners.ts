@@ -6,6 +6,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { type AccountRecord, type Answer, type House, Failed, GONE, SERVER } from "./house.js";
 import { accountOf, claim, done, nameKey, refused, tellPhones } from "./house.js";
+import { roleChanged } from "./onair.js";
 import * as rules from "./rules.js";
 
 /** A person as the asker's role may see them: the full name to an owner and a «مشرف أول», the email to an owner. */
@@ -78,6 +79,7 @@ export async function give(
   if ("refused" in said) return refused(said.refused);
 
   if (!failClaim) await claim(house, of, said.given.to);
+  await roleChanged(house, of, said.given.to, at);
   if (said.given.from === "Owner") {
     // An owner who was unmade is taken off the owners' list too, so that the next sign-in does not give it back.
     const email = (await house.auth.getUser(of)).email;
