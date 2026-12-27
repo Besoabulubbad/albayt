@@ -78,6 +78,8 @@ First built in the second trial (`tooling/voice-trial`, [its result](../research
 - A person listening from the card hears exactly what a person inside the live hears.
 - The server holds no recording afterwards, and recording features are off in its settings (a test reads them).
 
+**The app's own voice, on a device** (since 26 December 2026; [realtime.md](../specs/realtime.md), "The voice"). The same room is entered by the app's module, `:core:voice`, through the interface the app asks (`tooling/voice-trial/module.ts`, with the module's own test on a device): it hears the reciter's tone and no other, is refused the microphone without leave with no microphone of the phone open, is heard once the service gives it leave and cut when the leave is taken, with the phone's microphone let go; and the service that holds its sound is read from Android's own list, as playback for a listener and as playback and microphone for a speaker. It needs a voice server and an emulator, so it is run by hand with a version, not on every change.
+
 ### 4. Staying in step
 
 - Every client reaches the same state whatever the order of arrival, with messages delayed, repeated or lost.

@@ -35,6 +35,21 @@ googleServices {
     missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN
 }
 
+/**
+ * Where the voice server is (ADR 0058, ADR 0059; CLAUDE.md: "the live server's address and keys come from build
+ * settings"): `-Palbayt.voiceServer=ws://192.168.1.23:7880` for the Mac on the house's Wi-Fi, or the same line in
+ * `~/.gradle/gradle.properties`, never in the repository. It is an address and never a key: the way in is a pass a
+ * function makes (ADR 0054).
+ *
+ * **A build carries the voice library only when it is given this.** With no setting, which is every build that is
+ * published today, the `direct` app holds nothing of LiveKit: not the module, not the library, not its native code,
+ * not the microphone's permission, not the service. So it is as it was, to the byte of what it holds. With the
+ * setting it holds all of it, and the file is larger by the library (docs/research/voice-server.md, "The module in
+ * the app"). Either way `check…VoiceRules` reads what the build really holds against the setting it was given.
+ */
+val voiceServer: Provider<String> = providers.gradleProperty("albayt.voiceServer").map { it.trim() }.orElse("")
+val carriesVoice: Boolean = voiceServer.get().isNotEmpty()
+
 android {
     namespace = "app.albayt"
 
@@ -70,11 +85,37 @@ android {
         }
     }
 
+    // The voice library's native code is carried for the two kinds of processor phones have (ADR 0058,
+    // docs/specs/realtime.md, "The voice"). Its code for the two kinds of an Intel processor is left out: it is
+    // 31 MB that no phone the app runs on would load, and for one of the two LiveKit's own part has no code at
+    // all. On such a device the voice is not bound (`carries`, `:core:voice`). Only a `direct` build that was given a
+    // voice server holds the library, so for every other build these lines leave out nothing.
+    packaging {
+        jniLibs {
+            excludes += setOf(
+                "lib/x86/liblkjingle_peerconnection_so.so",
+                "lib/x86_64/liblkjingle_peerconnection_so.so",
+                "lib/x86_64/liblivekit_ffi.so",
+                // The loader LiveKit's own part is found with (JNA) comes for seven kinds of processor, three of
+                // which no Android of today runs on. It is kept for the two the voice is carried for.
+                "lib/x86/libjnidispatch.so",
+                "lib/x86_64/libjnidispatch.so",
+                "lib/armeabi/libjnidispatch.so",
+                "lib/mips/libjnidispatch.so",
+                "lib/mips64/libjnidispatch.so",
+            )
+        }
+    }
+
     // `DeveloperBuild` has two files: the debug build's, which can bind the stand-in for the service, and the one
     // of every build that is handed out or measured, which holds nothing (docs/specs/realtime.md, "What is bound").
     sourceSets {
         getByName("release").kotlin.directories.add("src/published/kotlin")
         getByName("benchmark").kotlin.directories.add("src/published/kotlin")
+        // `VoiceBuild` has two files too: the one of a `direct` build that was given a voice server, which binds the
+        // voice from the module that holds the library, and the one of every other `direct` build, which holds
+        // nothing and names nothing of that module (it is not there to name).
+        getByName("direct").kotlin.directories.add(if (carriesVoice) "src/voice/kotlin" else "src/noVoice/kotlin")
     }
 }
 
@@ -97,6 +138,12 @@ androidComponents {
         val publishedEarly = if (release) "$releases/download/early/latest.json" else ""
         val early = providers.gradleProperty("albayt.updateFeedEarly").orElse(publishedEarly)
         variant.resValues.put(variant.makeResValueKey("string", "update_feed_early"), early.map { ResValue(it) })
+        // The voice server's address, written into the build that carries the voice and into no other. What a plain
+        // address adds to the app (plain traffic to that one host, the local network's question) is written by the
+        // build (`make…VoiceNetwork`, build-logic).
+        if (carriesVoice) {
+            variant.resValues.put(variant.makeResValueKey("string", "voice_server"), voiceServer.map { ResValue(it) })
+        }
 
         if (release) {
             tasks.register<ReleaseFilesTask>("directReleaseFiles") {
@@ -112,6 +159,14 @@ androidComponents {
                 notes.set(providers.gradleProperty("albayt.releaseNotes").orElse(""))
                 downloadFrom.set("$releases/download")
                 into.set(layout.buildDirectory.dir("release"))
+                // "No version for everyone carries a plain address" (ADR 0059): the files a release publishes are
+                // never made from a build that was given the house's own voice server.
+                val plainVoice = voiceServer.map { it.trim().startsWith("ws://") }
+                doFirst {
+                    check(!plainVoice.get()) {
+                        "albayt.voiceServer is a plain address of the house's Wi-Fi: no release is published with it (ADR 0059)."
+                    }
+                }
             }
         }
     }
@@ -132,6 +187,11 @@ dependencies {
     // The session and the person's own account on Firebase (ADR 0054, ADR 0057). Only the app that has the switch
     // «النسخ المبكرة» offers the way in, so only it holds the sign-in's libraries.
     "directImplementation"(project(":core:accounts"))
+    // The sound of a live, by LiveKit's library (ADR 0058). Only the app that has a service behind the seam can be
+    // given a pass into a room, and only a build that was given a voice server can use one: so only such a build
+    // holds the library. The store's build is checked for it (`check…StoreRules`), and every `direct` build for
+    // what it holds against its setting (`check…VoiceRules`).
+    if (carriesVoice) "directImplementation"(project(":core:voice"))
     "directImplementation"(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.activity) // enableEdgeToEdge
     implementation(libs.androidx.activity.compose)

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The module's own trial on a device (tooling/voice-trial/module.ts) speaks to the voice server of this Mac,
+         which is a device of the local network at a plain address. The app is given both by its own build, for the
+         one host of its setting (ADR 0059); this test, which nobody is handed, takes them whole. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <application android:usesCleartextTraffic="true" />
+</manifest>

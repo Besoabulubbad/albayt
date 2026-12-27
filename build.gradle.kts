@@ -69,6 +69,15 @@ dependencyAnalysis {
             includeDependency("io.insert-koin:koin-compose-viewmodel")
             includeDependency("io.insert-koin:koin-core-viewmodel")
         }
+        // LiveKit's library speaks in WebRTC's types and OkHttp's (an address server, the client it may be handed),
+        // and brings both at the versions it was built with (ADR 0058). `:core:voice` names LiveKit alone, so that
+        // the three never drift apart; nothing else in the app declares LiveKit.
+        bundle("livekit") {
+            primary("io.livekit:livekit-android")
+            includeDependency("io.livekit:livekit-android")
+            includeDependency("io.github.webrtc-sdk:android-prefixed")
+            includeDependency("com.squareup.okhttp3:okhttp")
+        }
     }
     issues {
         all {
@@ -105,6 +114,8 @@ dependencyAnalysis {
                 exclude(":core:realtime")
                 // The session and the account on Firebase are bound by every `direct` build (ADR 0057).
                 exclude(":core:accounts")
+                // The sound of a live is bound by every `direct` build that was given a voice server (ADR 0058).
+                exclude(":core:voice")
             }
         }
     }

@@ -23,13 +23,18 @@ import org.koin.core.module.Module
  * the owner's page on Firebase take the place of "no service", in a build that was given the app's Firebase settings
  * with the sign-in's client in them. The way in is offered only to a person who turned «النسخ المبكرة» on, and that
  * switch is this app's alone.
+ *
+ * And it is the app that may hold the voice library (ADR 0058): a build that was given the address of a voice server
+ * (`albayt.voiceServer`) carries the library and binds the sound of a room in place of "no voice"; every other build
+ * carries nothing of it ([VoiceBuild], which has a file for each). No screen joins a room yet.
  */
 internal object Flavor {
     fun modules(context: Application): List<Module> {
         val feed = context.getString(R.string.update_feed)
         val early = context.getString(R.string.update_feed_early)
         val update = if (feed.isBlank()) emptyList() else listOf(updateModule(feed, early))
-        return update + listOfNotNull(accountsModule(context) { get<AppSettings>().earlyVersions })
+        val accounts = accountsModule(context) { get<AppSettings>().earlyVersions }
+        return update + listOfNotNull(accounts) + VoiceBuild.modules(context)
     }
 
     /**

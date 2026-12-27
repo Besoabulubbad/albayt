@@ -244,6 +244,12 @@
     <string name="sources_moon_from">NASA Scientific Visualization Studio</string>
     <string name="sources_moon_by">من قياسات المركبة Lunar Reconnaissance Orbiter</string>
     <string name="sources_moon_terms">ملكية عامة</string>
+    <!-- Only in a build that holds the voice library (ADR 0058). -->
+    <string name="sources_voice">صوت البث المباشر</string>
+    <string name="sources_voice_livekit">LiveKit</string>
+    <string name="sources_voice_apache">رخصة Apache 2.0</string>
+    <string name="sources_voice_webrtc">WebRTC</string>
+    <string name="sources_voice_bsd">رخصة BSD</string>
 
     <!-- «ما نحفظه عنك» (design v10 A9; words from design/v10/DESIGN-ANSWERS-v10.md, round 3, point 1) -->
     <string name="keep_title">ما نحفظه عنك</string>

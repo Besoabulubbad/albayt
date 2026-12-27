@@ -117,6 +117,8 @@ internal val accountSnapshots = listOf(
     SnapshotCase("what_we_keep_before_read") { WhatWeKeepScreen(WhatWeKeepUiState(counts = true), {}) },
     SnapshotCase("what_we_keep_nothing_counted") { WhatWeKeepScreen(WhatWeKeepUiState(counts = false, true), {}) },
     SnapshotCase("sources", fullMatrix = true) { SourcesScreen({}) },
+    // A build that holds the voice library (ADR 0058): its line, last.
+    SnapshotCase("sources_with_voice", fullMatrix = true) { SourcesScreen({}, voiceLibrary = true) },
 ) + signedInSnapshots + houseSnapshots + recitingSnapshots + newsSnapshots
 
 private val running = AppVersion(1000, "1.0")
