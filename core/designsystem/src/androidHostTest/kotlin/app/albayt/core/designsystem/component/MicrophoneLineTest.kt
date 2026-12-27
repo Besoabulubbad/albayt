@@ -53,8 +53,10 @@ class MicrophoneLineTest {
 
     private fun line() = compose.onNode(hasContentDescription(LABEL))
 
-    /** The rows of the line in which the mark is filled, from its top to its base. */
-    private fun filled(): List<Int> {
+    /** The rows of the line in which the mark is filled, from its top to its base, [after] so long. */
+    private fun filled(after: Long = EASED): List<Int> {
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(after)
         compose.waitForIdle()
         val picture = line().captureToImage().toPixelMap()
         return (0 until picture.height).filter { y ->
@@ -70,7 +72,10 @@ class MicrophoneLineTest {
             level = 0f
             assertEquals(emptyList(), filled(), "$theme, silent")
             level = 1f
+            // It goes up with the voice and not at once: the mark smooths what it is given by itself.
+            val rising = filled(after = 0)
             val whole = filled()
+            assertTrue(rising.size < whole.size, "$theme: ${rising.size} rows at once, of ${whole.size}")
             // Readable at its size: the body of a mark of 24, thirteen of the icon's 24 parts tall.
             assertTrue(whole.size > 3 * 11, "$theme: ${whole.size} rows of a phone with three to a dp")
             val composedBefore = composed
@@ -134,6 +139,9 @@ class MicrophoneLineTest {
         const val OPEN = "ميكروفونك مفتوح"
         const val CLOSED = "ميكروفونك مغلق"
         const val ACCENT = 0.12f
+
+        /** A voice that holds is reached long before this, in milliseconds, up or down. */
+        const val EASED = 3_000L
 
         /** Fewer than this in a row are the edge of a stroke. */
         const val FEW = 3

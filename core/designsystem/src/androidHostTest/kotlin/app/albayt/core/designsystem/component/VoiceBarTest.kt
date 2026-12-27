@@ -44,6 +44,9 @@ class VoiceBarTest {
 
     /** The columns of the row's middle that are drawn in the accent. */
     private fun filled(): List<Int> {
+        // The bar smooths what it is given by itself: a voice that holds is reached long before this.
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(EASED)
         compose.waitForIdle()
         val picture: PixelMap = compose.onNodeWithTag(ROW).captureToImage().toPixelMap()
         return (0 until picture.width).filter { x -> picture[x, picture.height / 2].let { it.red - it.blue > ACCENT } }
@@ -82,5 +85,6 @@ class VoiceBarTest {
     private companion object {
         const val ROW = "row"
         const val ACCENT = 0.12f
+        const val EASED = 3_000L
     }
 }

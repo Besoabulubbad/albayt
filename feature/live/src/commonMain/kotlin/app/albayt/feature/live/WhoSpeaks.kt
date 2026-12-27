@@ -37,9 +37,10 @@ internal fun heardOnStage(
 }
 
 /**
- * What is heard of a live now, for its page to draw: how loud each person of the stage is ([levels], 0 to 1, eased; a
- * person who is not there is silent), and in a break who speaks ([speaking]) and which of them has the strip's first
- * place ([first]). While the live is recited the last two are empty: who is heard then is the rules' to say.
+ * What is heard of a live now, for its page to draw: how loud each person of the stage is ([levels], 0 to 1, as it
+ * was measured; a person who is not there is silent), and in a break who speaks ([speaking]) and which of them has
+ * the strip's first place ([first]). While the live is recited the last two are empty: who is heard then is the rules'
+ * to say.
  */
 internal data class VoicesHeard(
     val levels: Map<PersonId, Float> = emptyMap(),
@@ -51,7 +52,8 @@ internal data class VoicesHeard(
  * Who speaks in a break, and who of them stands first: a person keeps it through a breath, and nobody gets it for a
  * cough. It is told how loud each person is and how long it was so, and knows no clock.
  *
- * - Somebody speaks once they were heard for [BEGINS] in one go, and until they were not heard for [ENDS].
+ * - Somebody speaks once they were heard for [BEGINS] in one go, and until they were not heard for [ENDS]. The gaps
+ *   between syllables, as long as [GAP], are part of one go; the time of a gap itself is not counted as heard.
  * - The first place is the one's who began, until they end, or until another speaks while they are silent.
  */
 internal class WhoSpeaks {
@@ -59,6 +61,13 @@ internal class WhoSpeaks {
         var heardFor = Duration.ZERO
         var silentFor = Duration.ZERO
         var speaks = false
+
+        /** For the time [after] they were [heard], or silent. */
+        fun hears(heard: Boolean, after: Duration) {
+            silentFor = if (heard) Duration.ZERO else silentFor + after
+            if (heard) heardFor += after else if (silentFor > GAP) heardFor = Duration.ZERO
+            speaks = if (speaks) silentFor < ENDS else heardFor >= BEGINS
+        }
     }
 
     private val voices = LinkedHashMap<PersonId, Voice>()
@@ -73,12 +82,7 @@ internal class WhoSpeaks {
     /** For the time [after], each person is as loud as [levels] says. */
     fun next(levels: Map<PersonId, Float>, after: Duration) {
         levels.filterValues { it >= HEARD }.keys.forEach { voices.getOrPut(it, ::Voice) }
-        voices.forEach { (person, voice) ->
-            val heard = (levels[person] ?: 0f) >= HEARD
-            voice.heardFor = if (heard) voice.heardFor + after else Duration.ZERO
-            voice.silentFor = if (heard) Duration.ZERO else voice.silentFor + after
-            voice.speaks = if (voice.speaks) voice.silentFor < ENDS else voice.heardFor >= BEGINS
-        }
+        voices.forEach { (person, voice) -> voice.hears((levels[person] ?: 0f) >= HEARD, after) }
         voices.values.removeAll { !it.speaks && it.heardFor == Duration.ZERO }
         val silent = voices[first]?.let { !it.speaks || it.heardFor == Duration.ZERO } != false
         if (silent) {
@@ -97,6 +101,7 @@ internal class WhoSpeaks {
         /** Quieter than this is a room and not a voice. */
         const val HEARD = 0.15f
         val BEGINS = 300.milliseconds
+        val GAP = 120.milliseconds
         val ENDS = 2.seconds
     }
 }

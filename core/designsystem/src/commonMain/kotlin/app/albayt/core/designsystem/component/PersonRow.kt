@@ -21,7 +21,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import app.albayt.core.designsystem.AppTheme
-import app.albayt.core.designsystem.person.Picture
 import app.albayt.core.designsystem.tokens.BoardMeasure
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
@@ -36,7 +35,8 @@ import app.albayt.core.designsystem.tokens.TextScales
  * decide.
  *
  * - **[latin]:** one more line, in Latin letters (O3's sign-in email), set left to right and kept at the start side.
- * - **[speaking]:** the ring around the circle (M5's «على المنصة»).
+ * - **[voice]:** how the person's voice stands, on their circle ([PersonCircle]): the ring while they are heard, as in
+ *   M5's «على المنصة», living with their voice where its loudness is given.
  * - **[account]:** a row of the list of accounts (`.acc`): at least 56 high, 8 above and below, 10 between its
  *   parts. Otherwise it is a list's row (`.row`): at least 48 high, 10 above and below, 12 between its parts. 12 at
  *   the sides in both.
@@ -54,7 +54,7 @@ fun PersonRow(
     role: PersonRole? = null,
     lines: List<String> = emptyList(),
     latin: String? = null,
-    speaking: Boolean = false,
+    voice: PersonVoice = PersonVoice.Still,
     account: Boolean = false,
     trailing: RowTrailing = RowTrailing.None,
     onClick: (() -> Unit)? = null,
@@ -80,9 +80,7 @@ fun PersonRow(
             horizontalArrangement = Arrangement.spacedBy(if (account) Space.s10 else Space.rowPartsGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.clearAndSetSemantics { }) {
-                Circle(firstLetter(name), Picture.of(picture), Measure.avatarSmall, letterOf32(), speaking)
-            }
+            PersonCircle(name, picture = picture, size = PersonCircleSize.Small, voice = voice)
             Column(Modifier.weight(1f)) {
                 NameAndTag(name, role)
                 lines.forEach { MetaLine(it) }

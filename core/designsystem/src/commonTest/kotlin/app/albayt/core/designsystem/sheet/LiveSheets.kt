@@ -21,6 +21,7 @@ import app.albayt.core.designsystem.component.NoticeCard
 import app.albayt.core.designsystem.component.OnAirPill
 import app.albayt.core.designsystem.component.PersonMic
 import app.albayt.core.designsystem.component.PersonRole
+import app.albayt.core.designsystem.component.PersonVoice
 import app.albayt.core.designsystem.component.ReciterStrip
 import app.albayt.core.designsystem.component.RoundAct
 import app.albayt.core.designsystem.component.RoundActLook
@@ -244,7 +245,7 @@ private fun StageStripSheet() = Column {
         "ننتظر عودة القارئ",
         four.take(2),
         said = "ننتظر عودة القارئ",
-        heard = false,
+        voice = PersonVoice.Lost,
     )
     StageStrip(reciter, "", four, said = NINE, more = "+٤", quiet = true, compact = true)
 }
@@ -256,7 +257,7 @@ private fun StageGridSheet() = Column(
 ) {
     val closed = "الميكروفون مغلق"
     val nine = listOf(
-        StageSeat(reciter, PersonMic.Open, "الميكروفون مفتوح", PersonRole.Reciter, speaking = true),
+        StageSeat(reciter, PersonMic.Open, "الميكروفون مفتوح", PersonRole.Reciter, voice = PersonVoice.Heard()),
         StageSeat(StagePerson("أحمد"), PersonMic.Closed, closed, PersonRole.Moderator),
         StageSeat(StagePerson("ليلى", 6), PersonMic.Closed, closed, PersonRole.SeniorModerator),
         StageSeat(StagePerson("عمر"), PersonMic.Closed, closed),
