@@ -2,6 +2,9 @@ package app.albayt.core.testing
 
 import app.albayt.core.common.Cause
 import app.albayt.core.live.AccountRefusal
+import app.albayt.core.live.Announcement
+import app.albayt.core.live.AnnouncementRefusal
+import app.albayt.core.live.AnnouncementRules
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.ChatAsk
 import app.albayt.core.live.Holder
@@ -15,6 +18,7 @@ import app.albayt.core.live.Moment
 import app.albayt.core.live.Notice
 import app.albayt.core.live.PartAccess
 import app.albayt.core.live.PartId
+import app.albayt.core.live.PartStep
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceAsk
@@ -29,9 +33,15 @@ import app.albayt.core.live.RoleOutcome
 import app.albayt.core.live.RoleRefusal
 import app.albayt.core.live.StageAsk
 import app.albayt.core.live.StateAsk
+import app.albayt.core.live.SubjectDraft
+import app.albayt.core.live.SubjectId
+import app.albayt.core.live.SubjectRules
+import app.albayt.core.live.SubjectsRefusal
 import app.albayt.core.live.Way
+import app.albayt.core.live.announcementRefusal
 import app.albayt.core.live.changeRole
 import app.albayt.core.live.houseRefusal
+import app.albayt.core.live.subjectsRefusal
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveLink
@@ -375,6 +385,19 @@ private val housePromises = listOf(
             assertEquals(houseRefusal(role, HouseAsk.Find) == null, state.finds, "$who is shown the search")
             assertEquals(houseRefusal(role, HouseAsk.ReadRecord) == null, state.record != null, "$who and the record")
             assertEquals(houseRefusal(role, HouseAsk.ReadParts) == null, state.parts != null, "$who and the parts")
+            assertEquals(houseRefusal(role, HouseAsk.ReadRecord) == null, state.opened != null, "$who, a part's lines")
+            assertEquals(houseRefusal(role, HouseAsk.ReadSubjects) == null, state.subjects != null, "$who, subjects")
+            assertEquals(
+                houseRefusal(role, HouseAsk.ReadAnnouncement) == null,
+                state.announcement != null,
+                "$who and the announcement as it is kept",
+            )
+            // Asking again is anyone's who is signed in: it gives nobody anything their role does not hold.
+            assertEquals(
+                HouseRefusal.NeedsAccount.takeIf { !role.signedIn },
+                phone.house.refresh().refusalOrNull(),
+                "$who asks again",
+            )
         }
     },
     Promise("a person is found by name and by account number, and shown as the finder's role may see them") {
@@ -483,6 +506,170 @@ private val housePromises = listOf(
         assertEquals(HouseRefusal.NoSuchPart, owner.house.setPart(PartId("no-such-part"), everyone).refusalOrNull())
         val nobody = PartAccess.Chosen(setOf(PersonId("nobody")))
         assertEquals(HouseRefusal.NoSuchPerson, owner.house.setPart(part, nobody).refusalOrNull())
+    },
+    Promise("one person's switch opens a part for them and for no other, and each change is a line of the record") {
+        val owner = phone(Who.Owner)
+        val member = phone(Who.Member)
+        val other = phone(Who.OtherMember)
+        val part = assertNotNull(owner.house.state.value.parts).first().id
+        fun access() = assertNotNull(owner.house.state.value.parts).first { it.id == part }.access
+        fun steps() = assertNotNull(owner.house.state.value.opened).map { it.change.step }
+        // From a closed part, whatever the house began with.
+        owner.house.setPart(part, PartAccess.Closed).done()
+        val before = steps().size
+        // Open for everyone, there is nothing to choose for one person.
+        owner.house.setPart(part, PartAccess.Everyone).done()
+        assertEquals(
+            HouseRefusal.OpenForEveryone,
+            owner.house.setPartFor(part, member.me().id, open = true).refusalOrNull(),
+        )
+        owner.house.setPart(part, PartAccess.Closed).done()
+        // On a closed part the switch opens it for that person alone.
+        owner.house.setPartFor(part, member.me().id, open = true).done()
+        assertEquals(PartAccess.Chosen(setOf(member.me().id)), access())
+        assertTrue(part in member.house.state.value.open)
+        assertFalse(part in other.house.state.value.open)
+        owner.house.setPartFor(part, other.me().id, open = true).done()
+        assertTrue(listOf(member, other).all { part in it.house.state.value.open })
+        assertEquals(
+            setOf(member.me().face, other.me().face),
+            owner.house.chosen(part).done().map { it.face }.toSet(),
+        )
+        // The newest line is the first, and says who did what for whom.
+        val line = assertNotNull(owner.house.state.value.opened).first()
+        assertEquals(PartStep.OpenedForOne, line.change.step)
+        assertEquals(part, line.change.part)
+        assertEquals(owner.me().face, line.by)
+        assertEquals(other.me().face, line.of)
+        // What is so already is done, and writes nothing.
+        val written = steps().size
+        owner.house.setPartFor(part, other.me().id, open = true).done()
+        owner.house.setPart(part, access()).done()
+        // "For people", with nobody named, keeps those another owner's page has named meanwhile.
+        owner.house.setPart(part, PartAccess.Chosen(emptySet())).done()
+        assertEquals(PartAccess.Chosen(setOf(member.me().id, other.me().id)), access())
+        assertEquals(written, steps().size)
+        // One switch off leaves the other person as they were; the last one off leaves a part for nobody named.
+        owner.house.setPartFor(part, member.me().id, open = false).done()
+        assertFalse(part in member.house.state.value.open)
+        assertTrue(part in other.house.state.value.open)
+        owner.house.setPartFor(part, other.me().id, open = false).done()
+        assertEquals(PartAccess.Chosen(emptySet()), access())
+        assertTrue(owner.house.chosen(part).done().isEmpty())
+        assertEquals(
+            listOf(
+                PartStep.ClosedForOne,
+                PartStep.ClosedForOne,
+                PartStep.OpenedForOne,
+                PartStep.OpenedForOne,
+                PartStep.Closed,
+                PartStep.ForEveryone,
+            ),
+            steps().dropLast(before),
+        )
+        // Refused, each with its reason, and nothing of anyone is given to a person who may not read it.
+        val nobody = PersonId("nobody")
+        assertEquals(HouseRefusal.NoSuchPerson, owner.house.setPartFor(part, nobody, open = true).refusalOrNull())
+        assertEquals(
+            HouseRefusal.NoSuchPart,
+            owner.house.setPartFor(PartId("no-such-part"), member.me().id, open = true).refusalOrNull(),
+        )
+        assertEquals(HouseRefusal.NoSuchPart, owner.house.chosen(PartId("no-such-part")).refusalOrNull())
+        for (who in listOf(Who.Member, Who.Moderator, Who.Reciter, Who.SeniorModerator, Who.Visitor)) {
+            val phone = phone(who)
+            val expected = if (who == Who.Visitor) HouseRefusal.NeedsAccount else HouseRefusal.NotForYourRole
+            assertEquals(expected, phone.house.setPartFor(part, other.me().id, true).refusalOrNull(), "$who")
+            assertEquals(expected, phone.house.chosen(part).refusalOrNull(), "$who reads who is chosen")
+        }
+        assertEquals(PartAccess.Chosen(emptySet()), access())
+    },
+    Promise("the question subjects are an owner's to set, two to six, and nothing is written over another's change") {
+        val owner = phone(Who.Owner)
+        val top = phone(Who.TopOwner)
+        val read = assertNotNull(owner.house.state.value.subjects)
+        assertTrue(read.size in SubjectRules.FEWEST..SubjectRules.MOST, "a house begins with subjects")
+        val drafts = read.map { SubjectDraft(it.id, it.name, it.about) }
+        // Added: kept as the rules keep it, at the place asked, with an id of the service's own.
+        val added = owner.house.setSubjects(read, drafts + SubjectDraft(null, "  موضوع جديد ", " في  المعنى ")).done()
+        assertEquals(read, added.dropLast(1))
+        assertEquals("موضوع جديد" to "في المعنى", added.last().let { it.name to it.about })
+        assertFalse(added.last().id in read.map { it.id })
+        assertEquals(added, owner.house.state.value.subjects)
+        assertEquals(added, top.house.state.value.subjects, "every owner reads them")
+        // Renamed and reordered, a subject keeps its id.
+        val moved = added.reversed().map { SubjectDraft(it.id, it.name, it.about) }
+        val renamed = listOf(moved.first().copy(name = "موضوع آخر")) + moved.drop(1)
+        val now = top.house.setSubjects(added, renamed).done()
+        assertEquals(added.reversed().map { it.id }, now.map { it.id })
+        assertEquals("موضوع آخر", now.first().name)
+        // The first owner's page still shows the list before: nothing of the other's change is written over.
+        assertEquals(
+            SubjectsRefusal.ChangedElsewhere,
+            owner.house.setSubjects(added, drafts).refusalOrNull(),
+        )
+        assertEquals(now, top.house.state.value.subjects)
+        // Every list the rules refuse is refused with their reason, and changes nothing.
+        val kept = now.map { SubjectDraft(it.id, it.name, it.about) }
+        val refused = listOf(
+            kept.take(1),
+            kept + (1..SubjectRules.MOST).map { SubjectDraft(null, "موضوع $it", "") },
+            kept + SubjectDraft(null, " ", ""),
+            kept + SubjectDraft(null, "س".repeat(SubjectRules.LONGEST_NAME + 1), ""),
+            kept + SubjectDraft(null, "جديد", "س".repeat(SubjectRules.LONGEST_ABOUT + 1)),
+            kept + SubjectDraft(null, kept.first().name, ""),
+            kept + kept.first(),
+            kept + SubjectDraft(SubjectId("no-such-subject"), "غريب", ""),
+        )
+        for (to in refused) {
+            val ruled = assertNotNull(subjectsRefusal(Role.Owner, now, now, to), "$to")
+            assertEquals(ruled, top.house.setSubjects(now, to).refusalOrNull(), "$to")
+        }
+        assertEquals(now, top.house.state.value.subjects)
+        // Removed, down to two and no further.
+        val two = top.house.setSubjects(now, kept.take(2)).done()
+        assertEquals(now.take(2), two)
+        for (who in listOf(Who.Member, Who.Moderator, Who.Reciter, Who.SeniorModerator, Who.Visitor)) {
+            val phone = phone(who)
+            val expected = if (who == Who.Visitor) SubjectsRefusal.NeedsAccount else SubjectsRefusal.NotForYourRole
+            assertEquals(expected, phone.house.setSubjects(two, kept).refusalOrNull(), "$who")
+            assertNull(phone.house.state.value.subjects, "$who is not shown what the owner sets")
+        }
+        assertEquals(two, top.house.state.value.subjects)
+    },
+    Promise("the announcement line is an owner's to write, and others are shown it only while it is on") {
+        val owner = phone(Who.Owner)
+        val member = phone(Who.Member)
+        assertNull(member.house.state.value.line, "nothing is announced until an owner says so")
+        assertNull(member.house.state.value.announcement)
+        val written = owner.house.setAnnouncement("  بث جديد غدا\nبعد الفجر ", shown = true).done()
+        assertEquals(Announcement("بث جديد غدا بعد الفجر", shown = true), written)
+        assertEquals(written, owner.house.state.value.announcement)
+        assertEquals("بث جديد غدا بعد الفجر", owner.house.state.value.line)
+        assertEquals("بث جديد غدا بعد الفجر", member.house.state.value.line)
+        assertNull(member.house.state.value.announcement, "how it is kept is the owners' to read")
+        // Hidden, it keeps its words for the owner, and nobody is shown it.
+        assertEquals(written.copy(shown = false), owner.house.setAnnouncement(written.text, shown = false).done())
+        assertNull(member.house.state.value.line)
+        assertNull(owner.house.state.value.line)
+        assertEquals(written.copy(shown = false), owner.house.state.value.announcement)
+        // Every line the rules refuse is refused with their reason, and changes nothing.
+        val refused = listOf(
+            "س".repeat(AnnouncementRules.LONGEST + 1) to false,
+            "انظر https://example.com" to false,
+            "example.com" to true,
+            "   " to true,
+        )
+        for ((text, shown) in refused) {
+            val ruled = assertNotNull(announcementRefusal(Role.Owner, text, shown), text)
+            assertEquals(ruled, owner.house.setAnnouncement(text, shown).refusalOrNull(), text)
+        }
+        assertEquals(written.copy(shown = false), owner.house.state.value.announcement)
+        for (who in listOf(Who.Member, Who.Moderator, Who.Reciter, Who.SeniorModerator, Who.Visitor)) {
+            val expected =
+                if (who == Who.Visitor) AnnouncementRefusal.NeedsAccount else AnnouncementRefusal.NotForYourRole
+            assertEquals(expected, phone(who).house.setAnnouncement("سطر", shown = true).refusalOrNull(), "$who")
+        }
+        assertNull(member.house.state.value.line)
     },
 )
 
@@ -872,6 +1059,27 @@ private val livePromises = listOf(
         member.lives.ask(live, PresenceAsk.Leave).done()
         assertEquals(LiveLink.Out, member.lives.state.value)
         assertEquals(1, card.seen().view.listeners)
+    },
+    Promise("a live has the question subjects as they are when it begins, and keeps them whatever the owner sets") {
+        val owner = phone(Who.Owner)
+        val reciter = phone(Who.Reciter)
+        val member = phone(Who.Member)
+        // Set before the owner's change, and begun after it: "a change shows from the next live".
+        val live = reciter.schedule.set(PLAN, at = null).done()
+        val read = assertNotNull(owner.house.state.value.subjects)
+        val drafts = read.map { SubjectDraft(it.id, it.name, it.about) }
+        val now = owner.house.setSubjects(read, drafts + SubjectDraft(null, "موضوع جديد", "")).done()
+        reciter.lives.ask(live, StateAsk.Begin).done()
+        member.lives.ask(live, PresenceAsk.Enter()).done()
+        fun shown() = member.seen().subjects.map { it.id to it.name }
+        assertEquals(now.map { it.id to it.name }, shown())
+        assertEquals(now.map { it.id }.toSet(), member.seen().view.subjects)
+        // A live that is running keeps its subjects, by the names it began with.
+        val renamed = now.map { SubjectDraft(it.id, it.name, it.about) }.dropLast(1)
+            .mapIndexed { index, draft -> if (index == 0) draft.copy(name = "موضوع آخر") else draft }
+        owner.house.setSubjects(now, renamed).done()
+        reciter.lives.ask(live, StateAsk.StartBreak).done()
+        assertEquals(now.map { it.id to it.name }, shown())
     },
     Promise("what one person does in a live, every phone in it is shown, each as the rules cut it") {
         val reciter = phone(Who.Reciter)

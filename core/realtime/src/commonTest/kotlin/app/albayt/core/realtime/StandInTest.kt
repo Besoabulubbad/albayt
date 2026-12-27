@@ -8,6 +8,7 @@ import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.LocalDay
 import app.albayt.core.live.MessageId
 import app.albayt.core.live.Notice
+import app.albayt.core.live.PartAccess
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Plan
 import app.albayt.core.live.Portion
@@ -17,6 +18,7 @@ import app.albayt.core.live.RequestState
 import app.albayt.core.live.Role
 import app.albayt.core.live.StageAsk
 import app.albayt.core.live.StateAsk
+import app.albayt.core.live.SubjectDraft
 import app.albayt.core.live.Way
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.LiveScript
@@ -605,4 +607,44 @@ class StandInTest {
             assertEquals(Answer.Done(Unit), layla.requests.takeBack())
             assertEquals(listOf(Cast.nour.id), owner.requests.state.value.toAnswer?.map { it.person.id })
         }
+
+    @Test
+    fun `a live keeps the subjects it was opened with whatever the owner sets afterwards`() = runTest {
+        val house = StandInHouse()
+        val owner = house.phone("owner").also { it.signInAs(Cast.owner) }
+        val listener = house.phone("listener").also { it.signInAs(Cast.sara) }
+        house.script.stepTo(LiveScript.PEOPLE_ENTER)
+        listener.lives.ask(house.scriptedLive, PresenceAsk.Enter())
+        val before = assertIs<LiveLink.In>(listener.lives.state.value).seen.subjects
+        assertEquals(listOf("معنى كلمة", "في التلاوة"), before.map { it.name })
+        // The owner renames one, removes none, and adds one: "a change shows from the next live".
+        val read = assertNotNull(owner.house.state.value.subjects)
+        val drafts = read.map { SubjectDraft(it.id, it.name, it.about) }
+        val to = listOf(drafts.first().copy(name = "شرح كلمات")) + drafts.drop(1) + SubjectDraft(null, "آيات متصلة", "")
+        assertIs<Answer.Done<*>>(owner.house.setSubjects(read, to))
+        assertEquals(before, assertIs<LiveLink.In>(listener.lives.state.value).seen.subjects)
+        // The next live an owner sets is opened with the subjects as they are now.
+        val at = house.now + 3.hours
+        val plan =
+            Plan("تلاوة", Portion.Hizb(1), LocalDay((at.ms / 86_400_000).toInt()), ((at.ms / 60_000) % 1440).toInt())
+        val live = assertIs<Answer.Done<LiveId>>(owner.schedule.set(plan, at)).value
+        assertEquals(3, house.ledger.lives.getValue(live).subjects.size)
+    }
+
+    @Test
+    fun `an account that is deleted is named by no part and its lines of the record stay without its name`() = runTest {
+        val house = StandInHouse()
+        val owner = house.phone("owner").also { it.signInAs(Cast.owner) }
+        val sara = house.phone("sara").also { it.signInAs(Cast.sara) }
+        val part = assertNotNull(owner.house.state.value.parts).first().id
+        assertIs<Answer.Done<*>>(owner.house.setPart(part, PartAccess.Closed))
+        assertIs<Answer.Done<*>>(owner.house.setPartFor(part, Cast.sara.id, open = true))
+        assertTrue(part in sara.house.state.value.open)
+        assertIs<Answer.Done<*>>(sara.session.deleteAccount())
+        assertEquals(PartAccess.Chosen(emptySet()), assertNotNull(owner.house.state.value.parts).first().access)
+        val line = assertNotNull(owner.house.state.value.opened).first()
+        assertEquals(Cast.sara.id, line.change.of)
+        assertNull(line.of, "the line stays, and the name does not")
+        assertEquals(Cast.owner.id, line.by?.id)
+    }
 }

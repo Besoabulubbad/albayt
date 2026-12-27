@@ -10,7 +10,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
@@ -226,7 +226,7 @@ class LiveScheduleJourneyTest {
         see(
             NO_BEGIN,
         )
-        compose.onAllNodes(hasText("حدّد الموعد") and button).assertCountEquals(0)
+        compose.onNode(hasText("حدّد الموعد") and button).assertIsNotEnabled()
         tap("جزء")
         compose.onNodeWithContentDescription("الجزء التالي").performClick()
         see("الجزء ٢")

@@ -112,11 +112,11 @@ class HouseOnFirebaseTest {
             assertEquals(houseRefusal(role, HouseAsk.Browse) == null, state.browses, "$role has the list")
             assertEquals(houseRefusal(role, HouseAsk.ReadRecord) == null, state.record != null, "$role, the record")
             assertEquals(houseRefusal(role, HouseAsk.ReadParts) == null, state.parts != null, "$role, the parts")
-            // The app is closed and opened with no service: the same, before anything is asked. The parts and
-            // what is open are not kept on the phone: they are asked for again.
+            // The app is closed and opened with no service: the same, before anything is asked. What the service
+            // last said of the house is kept on the phone, what is open among it (ADR 0040).
             phone.service.failing = Asked.Failed(Cause.Offline)
             assertEquals(
-                state.copy(open = emptySet(), parts = state.parts?.let { emptyList() }),
+                state,
                 phone.start().house.state.value,
                 "$role, at the next start",
             )
@@ -534,7 +534,7 @@ class HouseOnFirebaseTest {
         assertEquals(setOf(study), owner.house.state.value.open)
         phone.service.asks.clear()
         owner.refresh()
-        assertEquals(listOf("account.enter", "house.record", "house.parts"), phone.service.asks)
+        assertEquals(listOf("account.enter", "house.record", "house.parts", "house.settings"), phone.service.asks)
         assertEquals(setOf(study), owner.house.state.value.open, "from the parts, which an owner is given whole")
 
         assertEquals(Answer.Done(Unit), owner.house.setPart(furqan, PartAccess.Chosen(setOf(someone, owner.me().id))))

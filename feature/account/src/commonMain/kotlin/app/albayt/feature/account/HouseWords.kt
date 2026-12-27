@@ -16,8 +16,10 @@ import app.albayt.feature.account.resources.record_the_service
 import app.albayt.feature.account.resources.refused_already
 import app.albayt.feature.account.resources.refused_gives_nothing
 import app.albayt.feature.account.resources.refused_no_account
+import app.albayt.feature.account.resources.refused_no_part
 import app.albayt.feature.account.resources.refused_only_owner
 import app.albayt.feature.account.resources.refused_only_top_owner
+import app.albayt.feature.account.resources.refused_open_for_everyone
 import app.albayt.feature.account.resources.refused_own
 import app.albayt.feature.account.resources.refused_owner_member
 import app.albayt.feature.account.resources.refused_server
@@ -44,7 +46,7 @@ import kotlinx.datetime.number
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-// The words the pages of «إدارة البيت» share (design v10 O1 to O5). No line follows a person's gender, and a name is
+// The words the pages of «إدارة البيت» share (design v10 O1 to O8). No line follows a person's gender, and a name is
 // never put into a grammatical case: it is written as its person wrote it (the owner, 26 December 2026).
 
 /**
@@ -99,8 +101,11 @@ internal fun Role.named(): StringResource? = when (this) {
 /** Why a page of «إدارة البيت» is closed, in the rules' two reasons. */
 internal fun HouseRefusal.words(): StringResource = when (this) {
     HouseRefusal.NeedsAccount -> Res.string.house_closed_account
-    // The two that speak of a part of the app are not a page's: said as the role's, which is what the page asked by.
-    HouseRefusal.NotForYourRole, HouseRefusal.NoSuchPart, HouseRefusal.NoSuchPerson -> Res.string.house_closed_role
+    // The three that speak of a part of the app are said on its pages: under the part, or under a person's switch.
+    HouseRefusal.NotForYourRole -> Res.string.house_closed_role
+    HouseRefusal.NoSuchPart -> Res.string.refused_no_part
+    HouseRefusal.NoSuchPerson -> Res.string.refused_no_account
+    HouseRefusal.OpenForEveryone -> Res.string.refused_open_for_everyone
 }
 
 /**

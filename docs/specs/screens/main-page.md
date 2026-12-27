@@ -35,7 +35,20 @@ Built 26 December 2026 (stage 5, version 10 of [its map](../stage-5-map.md)). Th
 - **Nothing is counted** of the mark.
 - **Checked by** `HomeViewModelTest` (the scripted live stepped from before its hour to its end; a live already on air in the page's first frame; a schedule that cannot be known; a build with no service), in the real shell `LiveScheduleJourneyTest`, and pictures in light and dark at the three sizes, at 320 dp, on a phone on its side and on a tablet.
 
-**Not built yet:** H1e, the line for a role given or taken; and the live's dock on this page (W2e), which comes with listening.
+### A role given or taken (H1e)
+
+Built 27 December 2026 (stage 5, version 8 of [its map](../stage-5-map.md)).
+
+- **One line under the head** says it, with the shield and «تمّ», which takes it away. It is there the next time the app is opened, or at once if it is open, and stays, however often the app is opened, until «تمّ» is pressed.
+- **Its words name the role and never the person,** so they hold for anyone (the owner's rewrite of 26 December 2026; the board's «صرتِ مشرفة» and «لم تعودي مشرفة» follow the reader's gender): «لك الآن دور المشرف في البيت», with where what it gives is found: for «المشرف», «أدوات المشرف في البث تأتي في إصدار قادم.», until the live's page has them; for «القارئ», «موعد البث يُحدَّد من ذِكر ، من «بث جديد».»; for «المشرف الأول», ««الأدوار» في أعلى الإعدادات.»; for «المالك», ««إدارة البيت» في أعلى الإعدادات.» **A role taken** is one quiet line and no more: «لم يعد لك دور المشرف في البيت». One role in another's place is said as the one held now.
+- **One line at a time under the head,** as the answers order them: the update, then this, then that counting is on.
+- **How the phone knows.** It keeps the role its person was last told of (`RoleNews`, `:core:domain`), and the line is due while the session says another. So a role given while the app was closed is said at the next opening with no message needed, and one given and taken back before it was read is not said at all.
+- **An account seen for the first time on a phone is told nothing,** whatever it holds: the phone cannot know when that was given. A person signing in on a second phone is not told again of a role they have had for months. The first start of the version that brought the line is such a first time.
+- **What is kept is the account's id and the role,** on the phone alone, beside the word that stops the counting, in the file no backup takes along; a sign-out forgets it, and another person who signs in is not told of the last one's. «ما نحفظه عنك» and the public privacy page say so.
+- **The notification** of a role given is [the account's](account.md), as before: shown to a phone that allows it, also while this line stands.
+- **Checked by** `RoleNewsTest` (6: every role at a first sight, a role given and not read over several starts, taken, given back unread, another person, a sign-out, words that cannot be read, a build with no service), in the real shell `OwnersPageJourneyTest`, and pictures in light and dark, at 320 dp, on a phone on its side and on a tablet.
+
+**Not built yet:** the live's dock on this page (W2e), which comes with listening.
 
 ### One history
 

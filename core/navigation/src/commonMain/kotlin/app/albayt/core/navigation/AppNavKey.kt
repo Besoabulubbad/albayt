@@ -83,6 +83,21 @@ sealed interface MoonPageKey : AppNavKey
 /** «سجل التغييرات» (O5): who gave or took which role, newest first. The owners' alone. */
 @Serializable data object HouseRecordKey : AppNavKey
 
+/** «ما هو مفتوح» (O6): each part of the app that can be opened, for nobody, for people or for everyone. The owners'. */
+@Serializable data object HousePartsKey : AppNavKey
+
+/**
+ * The people a part is open for by name, which «غيّرهم» opens from «ما هو مفتوح» (O6). [part] is the part's own id;
+ * the key holds nothing of anyone, and the page asks the service who they are.
+ */
+@Serializable data class HouseChosenKey(val part: String) : AppNavKey
+
+/** «مواضيع الأسئلة» (O7): the subjects a listener picks from when asking about an ayah. The owners' alone. */
+@Serializable data object HouseSubjectsKey : AppNavKey
+
+/** «الإذاعة والإعلان» (O8): the radio's stations, and the line everyone sees in ذِكر. The owners' alone. */
+@Serializable data object HouseAirKey : AppNavKey
+
 /**
  * «طلبك أن تتلو» (ADR 0054; no frame draws it): a member's own request to become a reciter, from the page that
  * says what is asked, through its writing and its conversation, to its answer. Opened from the row of حسابي.

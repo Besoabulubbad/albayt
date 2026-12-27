@@ -52,6 +52,9 @@ async function someoneWithEverything(tag: string): Promise<Full> {
   await did("house", top.token, { ask: "request", step: "Write", person: person.id, text: "ردّ" });
   // A part opened for them by name; what a later version keeps under an account; a live they set and never began.
   await did("house", top.token, { ask: "setPart", part: "furqan", access: "Chosen", people: [person.id, other.id] });
+  // And one opened for them by their own switch (O4), which the record names them in.
+  await did("house", top.token, { ask: "setPart", part: "diyaa", access: "Closed" });
+  await did("house", top.token, { ask: "partFor", part: "diyaa", person: person.id, open: true });
   await put(`accounts/${person.id}/blocked/${other.id}`, { since: 1 });
   await put(`accounts/${person.id}/questions/q1`, { ayah: "2:255", subject: "s" });
   await put(`accounts/${person.id}/questions/q1/more/deep`, { x: 1 });
@@ -100,6 +103,12 @@ test("deleting an account leaves nothing behind: every collection of the databas
   const theirs = record.filter((line) => line.by === "(deleted)" || line.of === "(deleted)");
   assert.equal(theirs.length, 3);
   for (const line of theirs) assert.equal(line.by === "(deleted)" ? line.byName : line.ofName, null);
+  // The record's lines about a part stand too, without the person: the switch turned for them names nobody now.
+  const parts = (await did("house", top.token, { ask: "record" })).parts as Record<string, unknown>[];
+  const switched = parts.filter((line) => line.of === "(deleted)");
+  assert.equal(switched.length, 1);
+  assert.deepEqual([switched[0].part, switched[0].step, switched[0].ofName], ["diyaa", "OpenedForOne", null]);
+  assert.deepEqual(((await look("private/parts")) as { chosen: Record<string, string[]> }).chosen.diyaa, []);
   // The part's list lost one name and kept the other.
   assert.equal(((await look("private/parts")) as { chosen: Record<string, string[]> }).chosen.furqan.length, 1);
 });

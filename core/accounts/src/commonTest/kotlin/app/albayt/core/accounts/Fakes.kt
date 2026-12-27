@@ -1,16 +1,28 @@
 package app.albayt.core.accounts
 
 import app.albayt.core.common.Cause
+import app.albayt.core.live.Announcement
 import app.albayt.core.live.Holder
 import app.albayt.core.live.HouseAsk
 import app.albayt.core.live.Moment
+import app.albayt.core.live.PartAccess
+import app.albayt.core.live.PartAsk
+import app.albayt.core.live.PartChange
+import app.albayt.core.live.PartId
+import app.albayt.core.live.PartOutcome
 import app.albayt.core.live.PersonId
+import app.albayt.core.live.QuestionSubject
 import app.albayt.core.live.ReciterRequest
 import app.albayt.core.live.RequestAsk
 import app.albayt.core.live.RequestOutcome
 import app.albayt.core.live.RequestState
 import app.albayt.core.live.Role
 import app.albayt.core.live.RoleOutcome
+import app.albayt.core.live.SubjectDraft
+import app.albayt.core.live.SubjectId
+import app.albayt.core.live.announcementAsKept
+import app.albayt.core.live.announcementRefusal
+import app.albayt.core.live.changePart
 import app.albayt.core.live.changeRole
 import app.albayt.core.live.decideRequest
 import app.albayt.core.live.houseRefusal
@@ -19,7 +31,11 @@ import app.albayt.core.live.nameRefusal
 import app.albayt.core.live.pictureRefusal
 import app.albayt.core.live.seesEmails
 import app.albayt.core.live.seesFullNames
+import app.albayt.core.live.subjectsMade
+import app.albayt.core.live.subjectsRefusal
 import app.albayt.core.realtime.Account
+import app.albayt.core.realtime.Face
+import app.albayt.core.realtime.PartLine
 import app.albayt.core.realtime.RequestForm
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -49,6 +65,38 @@ internal class FakeSheet(var answer: SheetAnswer = SheetAnswer.Chosen("word-of-r
 
     override suspend fun forget() {
         forgotten += 1
+    }
+}
+
+/**
+ * The sign-in one phone keeps, where several phones ask one [service]: each has its own person, and its own role in
+ * the pass it holds. A test with one phone uses the service's own ([FakeService.kept]).
+ */
+internal class PhoneSignIns(private val service: FakeService) : SignIns {
+    override var kept: String? = null
+        private set
+    private var renewals = 0
+    private var claim: String? = null
+
+    override suspend fun enter(idToken: String): Entered {
+        val id = "id-of-$idToken"
+        service.signIns += id
+        kept = id
+        return Entered.As(id)
+    }
+
+    override suspend fun pass(renew: Boolean): Pass {
+        val id = kept
+        if (id == null || (renew && id !in service.signIns)) return Pass.Ended
+        if (renew) {
+            renewals += 1
+            claim = service.records[id]?.role
+        }
+        return Pass.Held("$id#$renewals", claim)
+    }
+
+    override fun leave() {
+        kept = null
     }
 }
 
@@ -359,13 +407,46 @@ internal class FakeService : SignIns, Functions {
             "browse" -> refusal(HouseAsk.Browse) ?: people(id, records.keys)
             "find" -> refusal(HouseAsk.Find) ?: people(id, found(asked.text("how"), asked.text("text")))
             "give" -> give(id, asked.text("of"), Role.valueOf(asked.text("to")))
-            "record" -> refusal(HouseAsk.ReadRecord) ?: done { put("lines", JsonArray(lines.reversed().map(::line))) }
+            "record" -> refusal(HouseAsk.ReadRecord) ?: done {
+                put("lines", JsonArray(lines.reversed().map(::line)))
+                if (saysPartLines) put("parts", partLinesSaid(partLines.reversed().map(::faced)))
+            }
             "parts" -> refusal(HouseAsk.ReadParts) ?: theParts()
-            "setPart" -> refusal(HouseAsk.SetPart) ?: setPart(asked)
+            "setPart" -> part(id, asked.text("part"), PartAsk.To(accessAsked(asked)))
+            "partFor" -> part(
+                id,
+                asked.text("part"),
+                PartAsk.ForOne(PersonId(asked.text("person")), asked.text("open").toBooleanStrict()),
+            )
+            "chosen" -> refusal(HouseAsk.ReadParts) ?: chosen(id, asked.text("part"))
+            "settings" -> refusal(HouseAsk.ReadSubjects) ?: done {
+                put("subjects", subjectsSaid(subjects))
+                put("announcement", announcementSaid(announcement))
+            }
+            "setSubjects" -> setSubjects(role, asked)
+            "setAnnouncement" -> setAnnouncement(role, asked)
             // Anyone signed in asks what is open for themselves: for everyone, or for them by name.
             "open" -> openFor(id)
             else -> Asked.Failed(Cause.Unexpected)
         }
+    }
+
+    /** The record's lines about a part, oldest first; [saysPartLines] is false for a service from before them. */
+    val partLines = ArrayList<PartChange>()
+    var saysPartLines = true
+
+    /** The question subjects and the announcement line, as the function has them at first. */
+    var subjects = listOf(
+        QuestionSubject(SubjectId("words"), "شرح كلمات", "معنى كلمة في الآية"),
+        QuestionSubject(SubjectId("related"), "آيات متصلة", "آيات أخرى في معناها"),
+        QuestionSubject(SubjectId("recitation"), "التلاوة", "نطق أو وقف"),
+    )
+    var announcement = Announcement("", shown = false)
+    private var subjectsMade = 0
+
+    private fun faced(change: PartChange): PartLine {
+        fun face(id: PersonId) = records[id.value]?.let { Face(id, it.name, it.picture) }
+        return PartLine(change, face(change.by), change.of?.let(::face))
     }
 
     private fun theParts() = done {
@@ -384,6 +465,67 @@ internal class FakeService : SignIns, Functions {
             access == "Everyone" || (access == "Chosen" && id in people)
         }
         putJsonArray("open") { mine.keys.forEach { add(JsonPrimitive(it)) } }
+        if (saysTheLine) put("line", announcement.line)
+    }
+
+    /** False for a service from before the announcement line: its `open` says nothing of one. */
+    var saysTheLine = true
+
+    private fun accessAsked(asked: JsonObject): PartAccess = when (asked.text("access")) {
+        "Closed" -> PartAccess.Closed
+        "Everyone" -> PartAccess.Everyone
+        else -> PartAccess.Chosen(
+            (asked["people"] as JsonArray).map { PersonId((it as JsonPrimitive).content) }.toSet(),
+        )
+    }
+
+    private fun kept(state: Pair<String, List<String>>): PartAccess = when (state.first) {
+        "Closed" -> PartAccess.Closed
+        "Everyone" -> PartAccess.Everyone
+        else -> PartAccess.Chosen(state.second.map(::PersonId).toSet())
+    }
+
+    /** A part is changed as the rules decide, as the function changes it. */
+    private fun part(by: String, part: String, ask: PartAsk): Asked {
+        val all = parts ?: AT_FIRST.toMutableMap()
+        val me = Holder(PersonId(by), Role.valueOf(records.getValue(by).role))
+        val outcome = changePart(me, PartId(part), all[part]?.let(::kept), ask, Moment(now)) { it.value in records }
+        return when (outcome) {
+            is PartOutcome.Refused -> Asked.Refused(outcome.why.name)
+            PartOutcome.AsItWas -> done { }
+            is PartOutcome.Changed -> {
+                val people = (outcome.access as? PartAccess.Chosen)?.people.orEmpty().map { it.value }
+                all[part] = accessWord(outcome.access) to people
+                parts = all
+                partLines += outcome.change
+                now += A_MINUTE
+                done { }
+            }
+        }
+    }
+
+    private fun chosen(by: String, part: String): Asked {
+        val state = (parts ?: AT_FIRST)[part] ?: return Asked.Refused("NoSuchPart")
+        return people(by, state.second.takeIf { state.first == "Chosen" }.orEmpty().filter { it in records })
+    }
+
+    private fun setSubjects(role: Role, asked: JsonObject): Asked {
+        val read = subjectsOf(asked["read"] as JsonArray) ?: return Asked.Failed(Cause.Unexpected)
+        val to = (asked["to"] as JsonArray).map {
+            val one = it as JsonObject
+            SubjectDraft(one.word("id")?.let(::SubjectId), one.text("name"), one.text("about"))
+        }
+        subjectsRefusal(role, subjects, read, to)?.let { return Asked.Refused(it.name) }
+        subjects = subjectsMade(to) { SubjectId("made-${++subjectsMade}") }
+        return done { put("subjects", subjectsSaid(subjects)) }
+    }
+
+    private fun setAnnouncement(role: Role, asked: JsonObject): Asked {
+        val text = asked.text("text")
+        val shown = asked.text("shown").toBooleanStrict()
+        announcementRefusal(role, text, shown)?.let { return Asked.Refused(it.name) }
+        announcement = Announcement(announcementAsKept(text), shown)
+        return done { put("announcement", announcementSaid(announcement)) }
     }
 
     private fun done(given: JsonObjectBuilder.() -> Unit) = Asked.Done(spoil(buildJsonObject(given)))
@@ -459,18 +601,6 @@ internal class FakeService : SignIns, Functions {
         put("ofPicture", records[line.of]?.picture)
     }
 
-    @Suppress("ReturnCount")
-    private fun setPart(asked: JsonObject): Asked {
-        val now = parts ?: AT_FIRST.toMutableMap()
-        val part = asked.text("part")
-        if (part !in now) return Asked.Refused("NoSuchPart")
-        val people = (asked["people"] as JsonArray).map { (it as JsonPrimitive).content }
-        if (people.any { it !in records }) return Asked.Refused("NoSuchPerson")
-        now[part] = asked.text("access") to people
-        parts = now
-        return done { }
-    }
-
     companion object {
         const val FIRST_NUMBER = 48_217_730
         const val SINCE = 20_813
@@ -524,6 +654,12 @@ internal class FakeKept(private var account: Account? = null, override var wayIn
             if (!full) field = value
         }
 
+    /** What was last said of the house, kept for whoever is signed in. */
+    override var house: String? = null
+        set(value) {
+            if (!full) field = value
+        }
+
     override fun account(): Account? = account
 
     override fun keep(account: Account?): Boolean {
@@ -532,6 +668,7 @@ internal class FakeKept(private var account: Account? = null, override var wayIn
         this.account = account
         if (account == null) {
             record = null
+            house = null
             given = null
         }
         return true

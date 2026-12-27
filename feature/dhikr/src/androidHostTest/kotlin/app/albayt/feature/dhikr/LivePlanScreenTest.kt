@@ -81,10 +81,9 @@ class LivePlanScreenTest {
         compose.waitForIdle()
     }
 
-    /** The foot's button stands there and cannot be pressed: a button that is off is no button to a screen reader. */
+    /** The foot's button stands there and cannot be pressed, and a screen reader is told both, with its words. */
     private fun isOff(words: String) {
-        compose.onNodeWithText(words).performScrollTo().assertExists()
-        compose.onAllNodes(hasText(words) and button).assertCountEquals(0)
+        compose.onNode(hasText(words) and button).performScrollTo().assertIsNotEnabled()
     }
 
     /** Whether the chip of [day] is drawn, and said, as chosen. */

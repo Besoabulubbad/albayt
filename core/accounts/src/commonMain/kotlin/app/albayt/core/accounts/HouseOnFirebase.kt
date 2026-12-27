@@ -2,6 +2,8 @@ package app.albayt.core.accounts
 
 import app.albayt.core.common.Cause
 import app.albayt.core.live.AccountNumber
+import app.albayt.core.live.Announcement
+import app.albayt.core.live.AnnouncementRefusal
 import app.albayt.core.live.Holder
 import app.albayt.core.live.HouseAsk
 import app.albayt.core.live.HouseRefusal
@@ -10,10 +12,13 @@ import app.albayt.core.live.Moment
 import app.albayt.core.live.PartAccess
 import app.albayt.core.live.PartId
 import app.albayt.core.live.PersonId
+import app.albayt.core.live.QuestionSubject
 import app.albayt.core.live.Role
 import app.albayt.core.live.RoleChange
 import app.albayt.core.live.RoleOutcome
 import app.albayt.core.live.RoleRefusal
+import app.albayt.core.live.SubjectDraft
+import app.albayt.core.live.SubjectsRefusal
 import app.albayt.core.live.browsesAccounts
 import app.albayt.core.live.changeRole
 import app.albayt.core.live.findsAPerson
@@ -23,6 +28,7 @@ import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.Face
 import app.albayt.core.realtime.House
 import app.albayt.core.realtime.HouseState
+import app.albayt.core.realtime.PartLine
 import app.albayt.core.realtime.PartRow
 import app.albayt.core.realtime.PersonRow
 import app.albayt.core.realtime.RecordLine
@@ -34,7 +40,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -66,13 +71,21 @@ internal interface Signed {
 /**
  * What the service said of the house, for one person. Each part is null when it was not asked or could not be,
  * and what the phone knew of it then stays. [recordAsSaid] is the record in the service's own words, to be kept.
+ * [line] is the announcement everyone is shown, which may be none ([Said] of null), apart from not being told.
  */
-internal class Known(
+internal data class Known(
     val record: List<RecordLine>? = null,
     val recordAsSaid: String? = null,
     val parts: List<PartRow>? = null,
     val open: Set<PartId>? = null,
+    val opened: List<PartLine>? = null,
+    val subjects: List<QuestionSubject>? = null,
+    val announcement: Announcement? = null,
+    val line: Said<String?>? = null,
 )
+
+/** What was asked of the house for one person: what is [known] of it now, and the first answer that was no answer. */
+private class Answered(val known: Known, val failure: Asked?)
 
 /**
  * Roles and the owner's page on Firebase (docs/specs/realtime.md, "The Android side"; ADR 0040, ADR 0041,
@@ -87,10 +100,13 @@ internal class Known(
  * - **A person is shown as the service sent them.** The full name and the email are in an answer only for the
  *   roles the rules name, by the function; nothing is taken out here, and nothing is added.
  * - **What to show or hide follows the session's role** ([show]): who finds, who has the list, who reads the
- *   record. It is asked with the role and arrives with it, at a sign-in, at each start and at each return to the
- *   app. The record is also asked again with the list of everyone and after every role this phone gave or took,
- *   and is kept on the phone, so an owner's pages say what was last known from a start's first moment and with no
- *   connection.
+ *   record, the parts, the question subjects and the announcement line. It is asked with the role and arrives with
+ *   it, at a sign-in, at each start and at each return to the app. The record is also asked again with the list of
+ *   everyone and after every role this phone gave or took.
+ * - **What was last known is kept on the phone,** for whoever is signed in: the record, and beside it what is open
+ *   for them, the announcement line and, for an owner, the parts, the subjects and the line as it is kept. So an
+ *   owner's pages say what was last known from a start's first moment and with no connection, and "offline, the
+ *   app keeps the last answer it had" of what is open (ADR 0040). It goes with a sign-out, and with the role.
  * - **A no that shows the phone's role is out of date** (a role taken elsewhere) has the service asked who the
  *   person is now, before the answer is given: the pages that were theirs close with it.
  * - **There is no listener.** A role given or taken on another phone reaches this one's pages at its next asking.
@@ -98,7 +114,7 @@ internal class Known(
  * [show] is called by the session alone, one call at a time; a request of this class that changes what is shown
  * does so through [Signed.stillAs].
  */
-@Suppress("TooManyFunctions") // the four requests, what each reads of an answer, and the state they share
+@Suppress("TooManyFunctions", "LargeClass") // the house's requests, what each reads of an answer, and their state
 internal class HouseOnFirebase(
     private val signed: Signed,
     private val kept: KeptSession,
@@ -113,71 +129,148 @@ internal class HouseOnFirebase(
 
     // What is shown.
 
-    /** What the phone kept of the house: the record as the service last gave it. */
-    fun asKept(): Known = Known(record = kept.record?.let(::parsed)?.let(::linesOf))
+    /**
+     * What the phone kept of the house for [account]: the record as the service last gave it, and what else it
+     * last said. What was kept for another person is nobody's now, and is not read.
+     */
+    fun asKept(account: Account): Known {
+        val house = kept.house?.let(::parsedObject)?.takeIf { it.word("of") == account.id.value }
+        return Known(
+            record = kept.record?.let(::parsed)?.let(::linesOf),
+            parts = (house?.get("parts") as? JsonObject)?.let(::partsOf),
+            open = (house?.get("open") as? JsonArray)?.let(::openOf),
+            opened = (house?.get("partLines") as? JsonArray)?.let(::partLinesOf),
+            subjects = (house?.get("subjects") as? JsonArray)?.let(::subjectsOf),
+            announcement = (house?.get("announcement") as? JsonObject)?.let(::announcementOf),
+            line = house?.let(::shownLineOf),
+        )
+    }
 
     /**
      * Shows the house as [account]'s role holds it, or as a phone nobody is signed in on has it. What [known]
      * holds takes the place of what was known; the rest stays, for the same person, and is forgotten for another.
      */
     fun show(account: Account?, known: Known? = null) {
-        val role = account?.role ?: Role.Visitor
-        val same = account?.id == whose
-        val was = shown.value
-        val reads = houseRefusal(role, HouseAsk.ReadRecord) == null
+        // Nothing of one person is shown to the next, nor to a phone nobody is signed in on.
+        val was = if (account?.id == whose) shown.value else HouseState()
         whose = account?.id
-        shown.value = HouseState(
-            open = if (account == null) emptySet() else known?.open ?: was.open.takeIf { same }.orEmpty(),
-            finds = role.findsAPerson,
-            browses = role.browsesAccounts,
-            record = if (reads) known?.record ?: was.record.takeIf { same }.orEmpty() else null,
-            parts = if (houseRefusal(role, HouseAsk.ReadParts) == null) {
-                known?.parts ?: was.parts.takeIf { same }.orEmpty()
-            } else {
-                null
-            },
-        )
-        val said = known?.recordAsSaid
-        when {
-            // The record is an owner's: it leaves the phone with the role.
-            !reads -> if (kept.record != null) kept.record = null
-            said != null && said != kept.record -> kept.record = said
-        }
+        shown.value = account?.let { held(it, known ?: Known(), was) } ?: HouseState()
+        keep(account, known?.recordAsSaid)
     }
 
+    /** The house as [account]'s role holds it: what is [known] now, over what [was] known of it before. */
+    private fun held(account: Account, known: Known, was: HouseState): HouseState {
+        val role = account.role
+        fun <T> theirs(ask: HouseAsk, what: () -> T): T? = if (houseRefusal(role, ask) == null) what() else null
+        val announcement = theirs(HouseAsk.ReadAnnouncement) { known.announcement ?: was.announcement }
+        return HouseState(
+            open = known.open ?: was.open,
+            finds = role.findsAPerson,
+            browses = role.browsesAccounts,
+            record = theirs(HouseAsk.ReadRecord) { known.record ?: was.record.orEmpty() },
+            parts = theirs(HouseAsk.ReadParts) { known.parts ?: was.parts.orEmpty() },
+            opened = theirs(HouseAsk.ReadRecord) { known.opened ?: was.opened.orEmpty() },
+            subjects = theirs(HouseAsk.ReadSubjects) { known.subjects ?: was.subjects.orEmpty() },
+            announcement = announcement,
+            // One who reads the line as it is kept is shown it as everyone is: while it is on.
+            line = if (announcement != null) announcement.line else (known.line ?: Said(was.line)).value,
+        )
+    }
+
+    /** What is shown is what is kept, for whoever is signed in; a phone nobody is signed in on keeps nothing. */
+    private fun keep(account: Account?, recordAsSaid: String?) {
+        when {
+            // The record is an owner's: it leaves the phone with the role.
+            shown.value.record == null -> if (kept.record != null) kept.record = null
+            recordAsSaid != null && recordAsSaid != kept.record -> kept.record = recordAsSaid
+        }
+        val house = account?.let { houseSaid(it, shown.value) }
+        if (house != kept.house) kept.house = house
+    }
+
+    /** The house as it is shown to [account], in the service's own words, to be kept on the phone. */
+    private fun houseSaid(account: Account, state: HouseState): String = buildJsonObject {
+        put("of", account.id.value)
+        putJsonArray("open") { state.open.forEach { add(JsonPrimitive(it.value)) } }
+        put("line", state.line)
+        state.parts?.let { put("parts", partsSaid(it)) }
+        state.opened?.let { put("partLines", partLinesSaid(it)) }
+        state.subjects?.let { put("subjects", subjectsSaid(it)) }
+        state.announcement?.let { put("announcement", announcementSaid(it)) }
+    }.toString()
+
     /**
-     * Asks the service what [account]'s role holds of the house: for an owner, the record and the parts; for
-     * everyone, what is open for them. It changes nothing by itself: the session shows it with the role.
+     * Asks the service what [account]'s role holds of the house: for an owner, the record, the parts, and the
+     * subjects with the announcement line; for everyone else, what is open for them and the line they are shown.
+     * It changes nothing by itself: the session shows it with the role.
      */
-    suspend fun known(account: Account): Known = coroutineScope {
-        val readsParts = houseRefusal(account.role, HouseAsk.ReadParts) == null
-        val record = async { if (houseRefusal(account.role, HouseAsk.ReadRecord) == null) recordAsked() else null }
-        val parts = async { if (readsParts) partsAsked() else null }
+    suspend fun known(account: Account): Known = asked(account).known
+
+    private suspend fun asked(account: Account): Answered = coroutineScope {
+        fun reads(ask: HouseAsk): Boolean = houseRefusal(account.role, ask) == null
+        val readsParts = reads(HouseAsk.ReadParts)
+        val record = async { if (reads(HouseAsk.ReadRecord)) signed.ask(HOUSE, RECORD) else null }
+        val parts = async { if (readsParts) signed.ask(HOUSE, PARTS) else null }
+        val settings = async { if (reads(HouseAsk.ReadSubjects)) signed.ask(HOUSE, SETTINGS) else null }
         // One who is given the parts whole needs no second asking of what is open for them.
-        val open = async { if (readsParts) null else openAsked() }
-        val lines = record.await()?.let(::linesOf)
-        Known(
+        val open = async { if (readsParts) null else signed.ask(HOUSE, OPEN) }
+        val answers = listOf(record.await(), parts.await(), settings.await(), open.await())
+        val rows = (parts.await().given()?.get("parts") as? JsonObject)?.let(::partsOf)
+        val set = settings.await().given()
+        val opened = open.await().given()
+        Answered(
+            known = recorded(record.await().given()).let { read ->
+                Known(
+                    record = read.record,
+                    recordAsSaid = read.recordAsSaid,
+                    opened = read.opened,
+                    parts = rows,
+                    open = rows?.openFor(account.id) ?: (opened?.get("open") as? JsonArray)?.let(::openOf),
+                    subjects = (set?.get("subjects") as? JsonArray)?.let(::subjectsOf),
+                    announcement = (set?.get("announcement") as? JsonObject)?.let(::announcementOf),
+                    line = opened?.let(::shownLineOf),
+                )
+            },
+            failure = answers.firstOrNull { it != null && it !is Asked.Done },
+        )
+    }
+
+    private fun Asked?.given(): JsonObject? = (this as? Asked.Done)?.given
+
+    /**
+     * The record as the service just gave it: the lines of roles, kept in its own words, and the lines of parts
+     * beside them. A record that cannot be read is not kept in the place of one that can. A service from before
+     * the parts' lines says nothing of them, and what was known of them stays.
+     */
+    private fun recorded(given: JsonObject?): Known {
+        val said = given?.get("lines") as? JsonArray
+        val lines = said?.let(::linesOf)
+        return Known(
             record = lines,
-            // A record that cannot be read is not kept in the place of one that can.
-            recordAsSaid = record.await()?.takeIf { lines != null }?.toString(),
-            parts = parts.await(),
-            open = parts.await()?.openFor(account.id) ?: open.await(),
+            recordAsSaid = said?.takeIf { lines != null }?.toString(),
+            opened = (given?.get("parts") as? JsonArray)?.let(::partLinesOf),
         )
     }
 
     private fun List<PartRow>.openFor(person: PersonId): Set<PartId> =
         filter { it.access.opensFor(person) }.map { it.id }.toSet()
 
-    private suspend fun recordAsked(): JsonArray? =
-        (signed.ask(HOUSE, RECORD) as? Asked.Done)?.given?.get("lines") as? JsonArray
+    private suspend fun recordAsked(): Known? = (signed.ask(HOUSE, RECORD) as? Asked.Done)?.let { recorded(it.given) }
 
     private suspend fun partsAsked(): List<PartRow>? =
         ((signed.ask(HOUSE, PARTS) as? Asked.Done)?.given?.get("parts") as? JsonObject)?.let(::partsOf)
 
-    /** The parts open for whoever asks: for everyone, or for them by name. The service says which, and no more. */
-    private suspend fun openAsked(): Set<PartId>? =
-        ((signed.ask(HOUSE, OPEN) as? Asked.Done)?.given?.get("open") as? JsonArray)
-            ?.mapNotNull { (it as? JsonPrimitive)?.takeIf { part -> part.isString }?.content }?.map(::PartId)?.toSet()
+    override suspend fun refresh(): Answer<Unit, HouseRefusal> {
+        val me = signed.account ?: return asAVisitor(HouseAsk.ReadParts)
+        val answered = asked(me)
+        signed.stillAs(me) { show(it, answered.known) }
+        return when (val failure = answered.failure) {
+            null, is Asked.Done -> Answer.Done(Unit)
+            is Asked.Refused -> refused(me, HouseAsk.ReadParts, failure.why)
+            is Asked.Unknown -> ended(me)
+            is Asked.Failed -> Answer.Failed(failure.cause)
+        }
+    }
 
     // The requests.
 
@@ -187,14 +280,14 @@ internal class HouseOnFirebase(
         // page has the lines others wrote since, without leaving the app.
         val record = async { if (houseRefusal(me.role, HouseAsk.ReadRecord) == null) recordAsked() else null }
         val people = people(me, HouseAsk.Browse, listOf(BROWSE))
-        record.await()?.let { lines -> recorded(me, lines) }
+        record.await()?.let { read -> recorded(me, read) }
         people
     }
 
     /** The record as the service just gave it is shown and kept; one that cannot be read changes nothing. */
-    private suspend fun recorded(me: Account, said: JsonArray) {
-        val lines = linesOf(said) ?: return
-        signed.stillAs(me) { show(it, Known(record = lines, recordAsSaid = said.toString())) }
+    private suspend fun recorded(me: Account, read: Known) {
+        if (read.record == null && read.opened == null) return
+        signed.stillAs(me) { show(it, read) }
     }
 
     override suspend fun find(words: String): Answer<List<PersonRow>, HouseRefusal> {
@@ -215,7 +308,7 @@ internal class HouseOnFirebase(
     suspend fun roleGiven() {
         val me = signed.account ?: return
         if (houseRefusal(me.role, HouseAsk.ReadRecord) != null) return
-        recordAsked()?.let { lines -> recorded(me, lines) }
+        recordAsked()?.let { read -> recorded(me, read) }
     }
 
     override suspend fun setRole(of: PersonId, to: Role): Answer<RoleChange, RoleRefusal> {
@@ -225,7 +318,7 @@ internal class HouseOnFirebase(
                 val change = (asked.given["line"] as? JsonObject)?.let(::changeOf)
                     ?: return Answer.Failed(Cause.Unexpected)
                 // The record gained this line: it is asked for again, so that the state has changed before the answer.
-                recordAsked()?.let { lines -> recorded(me, lines) }
+                recordAsked()?.let { read -> recorded(me, read) }
                 Answer.Done(change)
             }
             is Asked.Refused -> {
@@ -247,17 +340,117 @@ internal class HouseOnFirebase(
         }
     }
 
-    override suspend fun setPart(part: PartId, access: PartAccess): Answer<Unit, HouseRefusal> {
+    override suspend fun setPart(part: PartId, access: PartAccess): Answer<Unit, HouseRefusal> =
+        partAsked(setting(part, access))
+
+    override suspend fun setPartFor(part: PartId, person: PersonId, open: Boolean): Answer<Unit, HouseRefusal> =
+        partAsked(switching(part, person, open))
+
+    /**
+     * A change of a part. Done, the parts and the record are asked for again, so that the state has changed before
+     * the answer. A no that says the part is not as this phone believed (opened for everyone, a person who is no
+     * more) has them asked for again too: the page then shows the part as it is.
+     */
+    private suspend fun partAsked(what: JsonObject): Answer<Unit, HouseRefusal> {
         val me = signed.account ?: return asAVisitor(HouseAsk.SetPart)
-        return when (val asked = signed.ask(HOUSE, setting(part, access))) {
+        return when (val asked = signed.ask(HOUSE, what)) {
             is Asked.Done -> {
-                partsAsked()?.let { rows ->
-                    signed.stillAs(me) { show(it, Known(parts = rows, open = rows.openFor(it.id))) }
-                }
+                partsAgain(me)
                 Answer.Done(Unit)
             }
-            is Asked.Refused -> refused(me, HouseAsk.SetPart, asked.why)
+            is Asked.Refused -> {
+                if (asked.why in CHANGED_UNDER_THE_PAGE) partsAgain(me)
+                refused(me, HouseAsk.SetPart, asked.why)
+            }
             is Asked.Unknown -> ended(me)
+            is Asked.Failed -> Answer.Failed(asked.cause)
+        }
+    }
+
+    private suspend fun partsAgain(me: Account) = coroutineScope {
+        val rows = async { partsAsked() }
+        val read = async { recordAsked() }
+        val parts = rows.await()
+        val record = read.await()
+        if (parts == null && record == null) return@coroutineScope
+        signed.stillAs(me) {
+            show(
+                it,
+                Known(
+                    record = record?.record,
+                    recordAsSaid = record?.recordAsSaid,
+                    opened = record?.opened,
+                    parts = parts,
+                    open = parts?.openFor(it.id),
+                ),
+            )
+        }
+    }
+
+    override suspend fun chosen(part: PartId): Answer<List<PersonRow>, HouseRefusal> {
+        val me = signed.account ?: return asAVisitor(HouseAsk.ReadParts)
+        return people(me, HouseAsk.ReadParts, listOf(choosing(part)))
+    }
+
+    override suspend fun setSubjects(
+        read: List<QuestionSubject>,
+        to: List<SubjectDraft>,
+    ): Answer<List<QuestionSubject>, SubjectsRefusal> = settled(
+        what = settingSubjects(read, to),
+        visitors = SubjectsRefusal.NeedsAccount,
+        read = { given -> (given["subjects"] as? JsonArray)?.let(::subjectsOf) },
+        known = { Known(subjects = it) },
+    ) { me, word ->
+        val why = SubjectsRefusal.entries.firstOrNull { it.name == word }
+        // Someone else changed them: the state has the subjects as they are now before the answer.
+        if (why == SubjectsRefusal.ChangedElsewhere) settingsAgain(me)
+        if (why == SubjectsRefusal.NotForYourRole && me.role.isOwner) signed.again()
+        why
+    }
+
+    private suspend fun settingsAgain(me: Account) {
+        val set = (signed.ask(HOUSE, SETTINGS) as? Asked.Done)?.given ?: return
+        val subjects = (set["subjects"] as? JsonArray)?.let(::subjectsOf)
+        val announcement = (set["announcement"] as? JsonObject)?.let(::announcementOf)
+        signed.stillAs(me) { show(it, Known(subjects = subjects, announcement = announcement)) }
+    }
+
+    override suspend fun setAnnouncement(text: String, shown: Boolean): Answer<Announcement, AnnouncementRefusal> =
+        settled(
+            what = announcing(text, shown),
+            visitors = AnnouncementRefusal.NeedsAccount,
+            read = { given -> (given["announcement"] as? JsonObject)?.let(::announcementOf) },
+            known = { Known(announcement = it) },
+        ) { me, word ->
+            val why = AnnouncementRefusal.entries.firstOrNull { it.name == word }
+            if (why == AnnouncementRefusal.NotForYourRole && me.role.isOwner) signed.again()
+            why
+        }
+
+    /**
+     * What an owner sets, asked for and answered with as it is kept: [read] of the answer, and shown before it is
+     * given. [visitors] is the rules' answer to a phone nobody is signed in on, and to one whose sign-in is no more;
+     * [refused] reads the service's own word, null for one this app does not know.
+     */
+    private suspend fun <T : Any, W> settled(
+        what: JsonObject,
+        visitors: W,
+        read: (JsonObject) -> T?,
+        known: (T) -> Known,
+        refused: suspend (Account, String) -> W?,
+    ): Answer<T, W> {
+        val me = signed.account ?: return Answer.Refused(visitors)
+        val unread = Answer.Failed(Cause.Unexpected)
+        return when (val asked = signed.ask(HOUSE, what)) {
+            is Asked.Done -> read(asked.given)?.let { set ->
+                signed.stillAs(me) { show(it, known(set)) }
+                Answer.Done(set)
+            } ?: unread
+            is Asked.Refused -> refused(me, asked.why)?.let { Answer.Refused(it) } ?: unread
+            is Asked.Unknown -> {
+                signed.ended(me)
+                Answer.Refused(visitors)
+            }
             is Asked.Failed -> Answer.Failed(asked.cause)
         }
     }
@@ -334,17 +527,34 @@ internal class HouseOnFirebase(
     private fun setting(part: PartId, access: PartAccess) = buildJsonObject {
         put("ask", "setPart")
         put("part", part.value)
-        put(
-            "access",
-            when (access) {
-                PartAccess.Closed -> CLOSED
-                is PartAccess.Chosen -> CHOSEN
-                PartAccess.Everyone -> EVERYONE
-            },
-        )
+        put("access", accessWord(access))
         putJsonArray("people") {
             (access as? PartAccess.Chosen)?.people?.forEach { add(JsonPrimitive(it.value)) }
         }
+    }
+
+    private fun switching(part: PartId, person: PersonId, open: Boolean) = buildJsonObject {
+        put("ask", "partFor")
+        put("part", part.value)
+        put("person", person.value)
+        put("open", open)
+    }
+
+    private fun choosing(part: PartId) = buildJsonObject {
+        put("ask", "chosen")
+        put("part", part.value)
+    }
+
+    private fun settingSubjects(read: List<QuestionSubject>, to: List<SubjectDraft>) = buildJsonObject {
+        put("ask", "setSubjects")
+        put("read", subjectsSaid(read))
+        put("to", draftsSaid(to))
+    }
+
+    private fun announcing(text: String, shown: Boolean) = buildJsonObject {
+        put("ask", "setAnnouncement")
+        put("text", text)
+        put("shown", shown)
     }
 
     // What is read of an answer. An answer that is not what it must be is no answer: nothing is guessed from it.
@@ -400,22 +610,6 @@ internal class HouseOnFirebase(
         )
     }
 
-    /** Nobody's face stands where an account was deleted, or where the service itself gave the role. */
-    private fun faceOf(id: PersonId, said: JsonObject, name: String, picture: String): Face? =
-        if (id.value == GONE || id.value == THE_SERVICE) null else Face(id, said.word(name), said.whole(picture))
-
-    private fun partsOf(said: JsonObject): List<PartRow>? =
-        said.map { (id, part) -> PartRow(PartId(id), accessOf(part) ?: return null) }
-
-    private fun accessOf(said: JsonElement): PartAccess? = when ((said as? JsonObject)?.word("access")) {
-        CLOSED -> PartAccess.Closed
-        EVERYONE -> PartAccess.Everyone
-        CHOSEN -> (said["people"] as? JsonArray)
-            ?.mapNotNull { (it as? JsonPrimitive)?.takeIf { id -> id.isString }?.content }
-            ?.let { people -> PartAccess.Chosen(people.map(::PersonId).toSet()) }
-        else -> null
-    }
-
     private companion object {
         /** The function every request here is one of. */
         const val HOUSE = "house"
@@ -425,13 +619,14 @@ internal class HouseOnFirebase(
         val PARTS = buildJsonObject { put("ask", "parts") }
         val OPEN = buildJsonObject { put("ask", "open") }
 
-        const val CLOSED = "Closed"
-        const val CHOSEN = "Chosen"
-        const val EVERYONE = "Everyone"
+        val SETTINGS = buildJsonObject { put("ask", "settings") }
 
-        /** In a line of the record: where an account was deleted, and where the service itself gave the role. */
-        const val GONE = "(deleted)"
-        const val THE_SERVICE = "(server)"
+        /** The service's no to a change of a part that says the part is not as this phone believed. */
+        val CHANGED_UNDER_THE_PAGE = setOf(
+            HouseRefusal.OpenForEveryone.name,
+            HouseRefusal.NoSuchPerson.name,
+            HouseRefusal.NoSuchPart.name,
+        )
 
         /** Whoever asks with no sign-in: nobody a role could be given to. */
         val NOBODY = PersonId("")

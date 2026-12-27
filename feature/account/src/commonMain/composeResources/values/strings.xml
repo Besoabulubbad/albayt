@@ -267,8 +267,10 @@
     <string name="keep_ours_ids">ما يعرّفنا به Google أنك أنت</string>
     <string name="keep_ours_ids_text">رقم من Google ورقم منّا لحسابك ، لا يراهما أحد</string>
     <string name="keep_ours_role">دورك ، ومتى انضممت</string>
+    <!-- A part of the app opened for one account by name (O4, O6), kept with the role's record -->
+    <string name="keep_ours_role_text">وما فُتح لك من أقسام البيت باسمك ، إن فُتح. يراه الملّاك</string>
     <string name="keep_ours_record">سطور سجلّ الأدوار التي تذكرك</string>
-    <string name="keep_ours_record_text">من أعطاك دورًا أو أخذه ومتى ، ومن أعطيته أنت. يراها الملّاك</string>
+    <string name="keep_ours_record_text">من أعطاك دورًا أو أخذه ، أو فتح لك قسمًا باسمك أو أغلقه ، ومتى ، وما كان من ذلك بيدك. يراها الملّاك</string>
     <!-- A row is shown only for what is kept today (the owner, 26 December 2026): the questions, the blocked people
          and the lives' reminders have no row until their parts are built. The phone's address has one while the
          service holds it: for a person who lets the app notify of their account (ADR 0054, its amendment) -->
@@ -306,10 +308,11 @@
     <string name="keep_tool_text">رقم عشوائي لهذا التثبيت ، ونوع هاتفك ولغته ، وبلدك ومنطقتك من اتصالك. المدينة متوقفة.</string>
     <string name="keep_roles">من له دور في البيت</string>
     <string name="keep_roles_text">المالك والمشرف والقارئ لا يُعدّ استخدامهم.</string>
-    <!-- In the switch's place for a person who holds a role (A9's caption). The second line is engineering's: the
-         one word the phone keeps so that such a person is not counted with no connection (docs/specs/realtime.md) -->
+    <!-- In the switch's place for a person who holds a role (A9's caption). The second line is engineering's: what the
+         phone keeps so that such a person is not counted with no connection, and is told once of a change (H1e;
+         docs/specs/realtime.md) -->
     <string name="keep_role">لا نعدّ استخدامك ، لأن لك دورًا في البيت.</string>
-    <string name="keep_role_text">يحفظ هاتفك أنّ لك دورًا ، لا أيّ دور هو ، لئلا يُعدّ استخدامك وهو بلا اتصال.</string>
+    <string name="keep_role_text">يحفظ هاتفك دورك ، لئلا يُعدّ استخدامك وهو بلا اتصال ، ولنخبرك مرة واحدة إن تغيّر.</string>
     <string name="keep_if_off">إن أوقفته: يتوقف العدّ فورًا ، ونحذف ما عددناه من هاتفك.</string>
     <!-- For a signed-in person: the counts and the account (the owner's answer of 26 December 2026; ADR 0054) -->
     <string name="keep_not_joined">لا نربط الأعداد بحسابك ، ولا نعطي أداة العدّ شيئًا منه.</string>
@@ -323,15 +326,14 @@
          published build does until the service exists. No line follows a person's gender, and a name is never put
          into a grammatical case: it stands after a colon, as its person wrote it (the owner, 26 December 2026;
          docs/design-requests.md, "Three sets of words rewritten"). A line about another person speaks of «الحساب». -->
-    <!-- O1, the row on top of الإعدادات. An owner's second line names what the page has today; the board's is
-         «الأدوار ، ما هو مفتوح ، الإذاعة», for the page with all of its rows -->
+    <!-- O1, the row on top of الإعدادات, as the board writes it -->
     <string name="house_title">إدارة البيت</string>
-    <string name="house_about">الأدوار ، سجل التغييرات</string>
+    <string name="house_about">الأدوار ، ما هو مفتوح ، الإذاعة</string>
     <!-- For a «مشرف أول» the row reads «الأدوار» (O1's caption), which is also his page's title (O3b). Its second
          line is engineering's: the two roles that are his to give -->
     <string name="house_roles">الأدوار</string>
     <string name="house_roles_about">دور المشرف ، ودور القارئ</string>
-    <!-- O2, the rows whose pages exist -->
+    <!-- O2 -->
     <string name="house_accounts">الحسابات والأدوار</string>
     <string name="house_accounts_zero">لا حساب</string>
     <string name="house_accounts_one">حساب واحد</string>
@@ -433,11 +435,20 @@
     <string name="record_top_owner">صار المالك الأول: %1$s</string>
     <string name="record_by">من قِبل: %1$s</string>
     <string name="record_the_service">الخادم</string>
+    <!-- A part of the app (O6). The board's «عبد الله فتح ضِياء لأربعة أشخاص» follows a person's gender, and a verb of
+         the part's would follow the part's: each verb here agrees with «قسم». %1$s is the part's name, %2$s the
+         person whose switch it was. The last stands for a part another version of the app has and this one does not -->
+    <string name="record_part_closed">أُغلق قسم «%1$s»</string>
+    <string name="record_part_people">صار قسم «%1$s» لأشخاص</string>
+    <string name="record_part_everyone">فُتح قسم «%1$s» للجميع</string>
+    <string name="record_part_opened_for">فُتح قسم «%1$s» لحساب: %2$s</string>
+    <string name="record_part_closed_for">أُغلق قسم «%1$s» عن حساب: %2$s</string>
+    <string name="part_unknown">لا يعرفه هذا الإصدار</string>
     <!-- A day of this year, «٢١ ديسمبر», and of another, «٢١ ديسمبر ٢٠٢٥» -->
     <string name="record_day">%1$s %2$s</string>
     <string name="record_day_year">%1$s %2$s %3$s</string>
     <string name="record_empty">لا تغيير بعد</string>
-    <string name="record_empty_text">كل دور يُعطى أو يُزال يُكتب هنا: لمن ، ومن قِبل من ، ومتى.</string>
+    <string name="record_empty_text">كل دور يُعطى أو يُزال ، وكل قسم يُفتح أو يُغلق ، يُكتب هنا: لمن ، ومن قِبل من ، ومتى.</string>
 
     <!-- The request to become a reciter (ADR 0054). No frame of the design draws it: every word here is
          engineering's, in the manner of design/v10/COPY.md, and is listed in docs/design-requests.md for the owner.
@@ -588,4 +599,119 @@
     <string name="request_declining">جارٍ الإرسال</string>
     <string name="request_decline_failed">تعذّر الاعتذار</string>
     <string name="request_no">تراجع</string>
+
+    <!-- What an owner sets (design v10 O6 to O8, and O4's «مفتوح له»). The words no frame draws are engineering's
+         (docs/design-requests.md). Where the phone could not ask: the cause's own line, %1$s, then that what is on
+         the page is what was last known -->
+    <string name="sets_failed">تعذّر عرض هذه الصفحة</string>
+    <string name="sets_last_known">%1$s هذا آخر ما عُرف.</string>
+    <string name="house_not_known">لم يُعرف بعد</string>
+
+    <!-- O6 «ما هو مفتوح». A part has its name, where it is, and one line for each of its three states, as O2 says it -->
+    <string name="parts_title">ما هو مفتوح</string>
+    <string name="part_study">دراسة</string>
+    <string name="part_study_place">في قُرآن</string>
+    <string name="part_study_nobody">دراسة مغلقة</string>
+    <string name="part_study_people">دراسة لأشخاص</string>
+    <string name="part_study_everyone">دراسة للجميع</string>
+    <string name="open_nobody">مغلق</string>
+    <string name="open_people">لأشخاص</string>
+    <string name="open_everyone">للجميع</string>
+    <string name="parts_people_zero">لا أحد بعد ، اخترهم</string>
+    <string name="parts_people_one">شخص واحد ، غيّره</string>
+    <string name="parts_people_two">شخصان ، غيّرهما</string>
+    <string name="parts_people_few">%1$s أشخاص ، غيّرهم</string>
+    <string name="parts_people_many">%1$s شخصًا ، غيّرهم</string>
+    <string name="parts_people_other">%1$s شخص ، غيّرهم</string>
+    <string name="parts_note">«لأشخاص» يحتاج دخولهم بحساب. دون اتصال يبقى التطبيق على آخر ما عرفه.</string>
+    <!-- A part that is not in the app yet: what is chosen for it is kept, and holds from the day it comes -->
+    <string name="part_not_here">لم يصل قسم «%1$s» إلى البيت بعد. ما تختاره هنا يُحفظ ، ويعمل يوم يصل.</string>
+    <!-- The one question before a part is taken from those who have it, or those named for it are let go -->
+    <string name="part_close_title">تغلق قسم «%1$s»؟</string>
+    <string name="part_people_title">تجعل قسم «%1$s» لأشخاص؟</string>
+    <string name="part_everyone_title">تفتح قسم «%1$s» للجميع؟</string>
+    <string name="part_everyone_to_nobody">يُغلق عن الجميع.</string>
+    <string name="part_everyone_to_people">يُغلق عن الجميع ، إلا من تفتحه لهم من صفحات حساباتهم.</string>
+    <string name="part_people_to_nobody">يُغلق عن كل من فُتح لهم ، وتُمحى قائمتهم. ولفتحه لهم من جديد يُختارون واحدًا واحدًا.</string>
+    <string name="part_people_to_everyone">يُفتح للجميع ، وتُمحى قائمة من فُتح لهم. والعودة إلى «لأشخاص» تبدأ بقائمة فارغة.</string>
+    <string name="part_close_yes">أغلق القسم</string>
+    <string name="part_people_yes">اجعله لأشخاص</string>
+    <string name="part_everyone_yes">افتحه للجميع</string>
+    <string name="refused_no_part">لم يعد هذا القسم في القائمة.</string>
+    <string name="refused_open_for_everyone">القسم مفتوح للجميع الآن ، ولا يُختار له أحد.</string>
+    <!-- The people a part is open for, which «غيّرهم» opens; its title is «دراسة ، لأشخاص» -->
+    <string name="chosen_note">يُفتح القسم لكل حساب ويُغلق عنه من صفحته.</string>
+    <string name="chosen_pick">اختر من الحسابات</string>
+    <string name="chosen_nobody">لا أحد بعد</string>
+    <string name="chosen_closed_now">القسم مغلق الآن</string>
+    <string name="chosen_everyone_now">القسم مفتوح للجميع الآن</string>
+    <string name="chosen_when">تُختار الحسابات حين يكون القسم لأشخاص.</string>
+
+    <!-- O4 «مفتوح له», which follows the person's gender: said of the account -->
+    <string name="person_parts">مفتوح لهذا الحساب</string>
+    <string name="part_study_for_everyone">مفتوحة للجميع</string>
+    <string name="part_study_closed_for_all">مغلقة ، وفتحها هنا لهذا الحساب وحده</string>
+
+    <!-- O7 «مواضيع الأسئلة» -->
+    <string name="subjects_title">مواضيع الأسئلة</string>
+    <string name="subjects_zero">لا موضوع</string>
+    <string name="subjects_one">موضوع واحد</string>
+    <string name="subjects_two">موضوعان</string>
+    <string name="subjects_few">%1$s مواضيع</string>
+    <string name="subjects_many">%1$s موضوعًا</string>
+    <string name="subjects_other">%1$s موضوع</string>
+    <string name="subjects_about">يختار السائل واحدًا منها حين يسأل عن آية.</string>
+    <string name="subjects_note">من موضوعين إلى ستة. التغيير يظهر في البث القادم.</string>
+    <!-- True until a live's page has its questions (L3e; the map of stage 5, version 13): it goes with them -->
+    <string name="subjects_wait">السؤال عن آية في البث يأتي في إصدار قادم.</string>
+    <string name="subject_add">أضف موضوعًا</string>
+    <string name="subject_edit">عدّل: %1$s</string>
+    <string name="subject_move">غيّر مكان: %1$s</string>
+    <string name="subject_new_title">موضوع جديد</string>
+    <string name="subject_edit_title">الموضوع</string>
+    <string name="subject_name">اسم الموضوع</string>
+    <string name="subject_name_note">حتى %1$s حرفًا.</string>
+    <string name="subject_line">سطر يوضّحه</string>
+    <string name="subject_line_note">حتى %1$s حرفًا ، ويجوز تركه فارغًا.</string>
+    <string name="subject_remove">احذف الموضوع</string>
+    <string name="subject_stays">لا يُحذف الآن: أقل ما يكون موضوعان.</string>
+    <string name="subject_remove_title">تحذف الموضوع: %1$s؟</string>
+    <string name="subject_remove_text">لا يظهر في البث القادم. والبث الجاري يبقى على مواضيعه.</string>
+    <string name="subject_place_title">مكان الموضوع: %1$s</string>
+    <string name="place_1">الأول</string>
+    <string name="place_2">الثاني</string>
+    <string name="place_3">الثالث</string>
+    <string name="place_4">الرابع</string>
+    <string name="place_5">الخامس</string>
+    <string name="place_6">السادس</string>
+    <string name="subjects_changed">تغيّرت المواضيع من حساب آخر ، وهذه هي الآن.</string>
+    <string name="subjects_removed">حُذف هذا الموضوع من حساب آخر.</string>
+    <string name="subject_refused_changed">تغيّرت المواضيع من حساب آخر ، ولم يُحفظ شيء. «احفظ» يحفظ ما كُتب هنا مع المواضيع كما هي الآن.</string>
+    <string name="subject_refused_name">للموضوع اسم.</string>
+    <string name="subject_refused_name_long">الاسم أطول مما يجوز.</string>
+    <string name="subject_refused_line_long">السطر أطول مما يجوز.</string>
+    <string name="subject_refused_twice">في القائمة موضوع بهذا الاسم.</string>
+    <string name="subject_refused_few">أقل ما يكون موضوعان.</string>
+    <string name="subject_refused_most">أكثر ما يكون ستة مواضيع.</string>
+
+    <!-- O8 «الإذاعة والإعلان». The board's station says «حفص ، تعمل الآن»: the app names no riwayah (the owner, 26
+         December 2026). A station is a release (ADR 0052), so there is no «أضف» -->
+    <string name="air_title">الإذاعة والإعلان</string>
+    <string name="air_stations">محطات الإذاعة</string>
+    <string name="air_one_station">محطة واحدة</string>
+    <string name="air_station">علي جابر</string>
+    <string name="air_station_now">تعمل الآن</string>
+    <string name="air_stations_note">تأتي المحطات مع إصدارات البيت ، فلا تُضاف من هنا ولا تُوقف.</string>
+    <string name="air_line">سطر الإعلان</string>
+    <string name="air_line_off">متوقف</string>
+    <string name="air_line_on">ظاهر الآن</string>
+    <string name="air_show">أظهر السطر</string>
+    <string name="air_placeholder">سطر واحد يراه الجميع في ذِكر</string>
+    <string name="air_note">حتى %1$s حرفًا ، بلا روابط.</string>
+    <!-- Whom it truly reaches today: a phone nobody is signed in on asks the service nothing (ADR 0057), and no
+         message is sent for it -->
+    <string name="air_reaches">يراه في ذِكر من دخل بحسابه ، حين يفتح البيت أو يعود إليه. ولا يصل به تنبيه.</string>
+    <string name="air_refused_link">الروابط لا تُقبل هنا.</string>
+    <string name="air_refused_long">السطر أطول مما يجوز.</string>
+    <string name="air_refused_empty">لا كلمات تظهر. اكتب السطر أولًا.</string>
 </resources>

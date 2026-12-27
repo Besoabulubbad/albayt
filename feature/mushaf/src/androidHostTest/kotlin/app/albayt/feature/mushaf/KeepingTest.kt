@@ -12,7 +12,6 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -204,7 +203,7 @@ class KeepingTest {
         val field = compose.onNode(hasSetTextAction())
         field.assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, true))
         compose.onNodeWithText("حتى ٤٠ حرفًا.").assertExists()
-        compose.onNode(isNotEnabled() and hasAnyDescendant(hasText("أضف"))).assertExists()
+        compose.onNode(isNotEnabled() and hasText("أضف")).assertExists()
 
         field.performTextInput("الشكر")
         assertEquals(MushafIntent.NameTyped("الشكر"), intents.last())
@@ -228,7 +227,7 @@ class KeepingTest {
         compose.onAllNodesWithText("حتى ٤٠ حرفًا.").assertCountEquals(0)
         compose.onNode(hasSetTextAction())
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "لديك مجموعة بهذا الاسم."))
-        compose.onNode(isNotEnabled() and hasAnyDescendant(hasText("أضف"))).assertExists()
+        compose.onNode(isNotEnabled() and hasText("أضف")).assertExists()
     }
 
     /** Where the node with [text] is on the screen, whichever window it is in (the bar has its own). */

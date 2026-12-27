@@ -2,6 +2,7 @@ package app.albayt.feature.dhikr
 
 import app.albayt.core.common.AppError
 import app.albayt.core.model.SleepTimer
+import app.albayt.core.realtime.NoService
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
 import kotlinx.coroutines.test.TestScope
@@ -72,7 +73,7 @@ class RadioViewModelTest {
     fun the_page_opened_while_the_radio_plays_shows_it_on_air_at_once() = runAppTest {
         val air = OnAir(this)
         // Started from the ذِكر page's card.
-        DhikrViewModel(air.radio).onIntent(DhikrIntent.PlayRadio)
+        DhikrViewModel(air.radio, NoService.house).onIntent(DhikrIntent.PlayRadio)
         pass(SECOND_MS)
         val page = page(air)
         assertEquals(firstOnAir, page.state.value.air)

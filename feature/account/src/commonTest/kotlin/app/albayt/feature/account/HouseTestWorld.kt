@@ -3,9 +3,12 @@ package app.albayt.feature.account
 import app.albayt.core.common.AppClock
 import app.albayt.core.live.HouseRefusal
 import app.albayt.core.live.PersonId
+import app.albayt.core.live.QuestionSubject
 import app.albayt.core.live.Role
 import app.albayt.core.live.RoleChange
 import app.albayt.core.live.RoleRefusal
+import app.albayt.core.live.SubjectDraft
+import app.albayt.core.live.SubjectsRefusal
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.House
 import app.albayt.core.realtime.HouseState
@@ -13,6 +16,7 @@ import app.albayt.core.realtime.PersonRow
 import app.albayt.core.realtime.standin.CastMember
 import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.realtime.standin.StandInPhone
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.TimeZone
 import kotlin.test.assertNotNull
@@ -75,4 +79,42 @@ internal class Leaking(private val house: House) : House by house {
             is Answer.Done -> Answer.Done(answer.value.map { it.copy(email = "${it.face.id.value}@example.org") })
             else -> answer
         }
+}
+
+/**
+ * An owner's phone at its first start, before the service has said anything of what an owner sets: whose role it is
+ * is known, and nothing else, until [refresh] is answered (docs/specs/realtime.md, "not known yet is not none").
+ */
+internal class NotHeard(private val real: House) : House by real {
+    override val state = MutableStateFlow(
+        real.state.value.copy(
+            open = emptySet(),
+            parts = emptyList(),
+            opened = emptyList(),
+            subjects = emptyList(),
+            announcement = null,
+            line = null,
+        ),
+    )
+
+    override suspend fun refresh(): Answer<Unit, HouseRefusal> = real.refresh().also {
+        if (it is Answer.Done) state.value = real.state.value
+    }
+}
+
+/** Someone else's change that this phone has not heard of: what it shows is what was, until it is asked again. */
+internal class Stale(private val real: House) : House by real {
+    override val state = MutableStateFlow(real.state.value)
+
+    override suspend fun refresh(): Answer<Unit, HouseRefusal> = Answer.Done(Unit)
+
+    /** The phone hears what the house is now. */
+    fun hears() {
+        state.value = real.state.value
+    }
+
+    override suspend fun setSubjects(
+        read: List<QuestionSubject>,
+        to: List<SubjectDraft>,
+    ): Answer<List<QuestionSubject>, SubjectsRefusal> = real.setSubjects(read, to).also { hears() }
 }

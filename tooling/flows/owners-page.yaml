@@ -1,6 +1,6 @@
 # «إدارة البيت», as an owner has it (design v10 O1 to O5): the row on top of الإعدادات, the owner's page, the accounts
 # and their search, a person's account with a role given and taken back after the one question, the record of
-# changes, and another owner's page.
+# changes, and another owner's page. What an owner sets (O6 to O8) is another flow's: owner-sets.yaml.
 #
 # IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE, WITH AN OWNER BEHIND «تابع بحساب Apple».
 # No published build has a service, so none shows «دخول», and this flow fails on one at its first line. Install the
@@ -34,17 +34,20 @@ tags:
 # O1: the row on top of الإعدادات, which only an owner and a «مشرف أول» have.
 - tapOn: "الإعدادات"
 - assertVisible: "إدارة البيت"
-- assertVisible: "الأدوار ، سجل التغييرات"
+- assertVisible: "الأدوار ، ما هو مفتوح ، الإذاعة"
 - takeScreenshot: shots/owners-way-in
 - tapOn: "إدارة البيت"
 
-# O2: the rows whose pages exist, each with what the service says.
+# O2: every row, each with what the service says.
 - assertVisible: "الحسابات والأدوار"
 - assertVisible: "١٢ حسابًا"
 - assertVisible: "سجل التغييرات"
 - assertVisible: "لا تغيير بعد"
-- assertNotVisible: "ما هو مفتوح"
-- assertNotVisible: "محطات الإذاعة"
+- assertVisible: "ما هو مفتوح"
+- assertVisible: "دراسة للجميع"
+- assertVisible: "مواضيع الأسئلة"
+- assertVisible: "محطات الإذاعة"
+- assertVisible: "سطر الإعلان"
 - takeScreenshot: shots/owners-page
 
 # O3: everyone, with full names and sign-in emails; the chips narrow the list.
@@ -63,6 +66,8 @@ tags:
 
 # The field asks the service to find: here by the whole sign-in email.
 - tapOn: "اسم ، بريد ، أو رقم حساب"
+# The keyboard first comes to rest: typed while it rises, Maestro gives the first letter twice.
+- waitForAnimationToEnd
 - inputText: "sara@example.org"
 - pressKey: Enter
 - assertVisible: "سارة الأمل"
@@ -125,7 +130,7 @@ tags:
 # Out again: الإعدادات, then حسابي, where خروج asks first.
 - back
 - tapOn: "خروج"
-- tapOn:
-    text: "خروج"
-    index: 1
+# The question is a sheet, and the page behind it is hidden from what reads the screen: «خروج» is there once.
+- assertVisible: "تخرج من حسابك؟"
+- tapOn: "خروج"
 - assertVisible: "دخول"

@@ -33,6 +33,7 @@ kotlin {
             implementation(project(":core:data"))
             implementation(project(":core:domain"))
             implementation(project(":core:realtime")) // the seam to the service, bound to nothing by default
+            implementation(project(":core:live")) // the role the main page's line names (H1e)
             implementation(project(":core:model")) // the ayah the dock names
             // Features, as they land.
             implementation(project(":feature:home"))
@@ -60,7 +61,6 @@ kotlin {
         }
         named("androidHostTest").dependencies {
             implementation(project(":core:testing")) // RecordingSink: what the app would have sent
-            implementation(project(":core:live")) // a role, as the account's journey reads it of the stand-in
             implementation(libs.koin.test)
             implementation(libs.ktor.client.core) // the wiring test names the HTTP client's own types
             // The journeys: the real screens over the real Quran, used as a reader uses them.

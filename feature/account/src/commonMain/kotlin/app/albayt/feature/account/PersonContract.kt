@@ -29,6 +29,12 @@ data class PersonShown(
     val removesOwnership: Boolean = false,
 )
 
+/**
+ * A part of the app on a person's page («مفتوح له», O4): whom it is open for now, and whether this person has it by
+ * name ([theirs]). One that is open for everyone has no switch: there is nothing to choose.
+ */
+data class PersonPart(val part: AppPart, val to: OpenFor, val theirs: Boolean)
+
 /** What stands under the bar of a person's page. */
 sealed interface PersonBody {
     /** The service is being asked who this is. */
@@ -61,6 +67,8 @@ data class RoleGiven(val role: Role, val before: Role)
  * - [changedElsewhere]: someone else gave or took this person's role while the page was open; it shows the role as
  *   it is now and says so.
  * - [given] is the line with «تراجع» that stands for five seconds after a role was given.
+ * - [parts] are the parts of the app an owner may open for this person by name (O4, «مفتوح له»); empty for a
+ *   «مشرف أول», and while the service has not said what is open. [partSaid] is what became of the last switch.
  */
 data class PersonUiState(
     val closed: HouseRefusal? = null,
@@ -71,6 +79,8 @@ data class PersonUiState(
     val refused: RoleRefusal? = null,
     val changedElsewhere: Boolean = false,
     val given: RoleGiven? = null,
+    val parts: List<PersonPart> = emptyList(),
+    val partSaid: PartSaid? = null,
 ) : UiState
 
 sealed interface PersonIntent : UiIntent {
@@ -96,6 +106,15 @@ sealed interface PersonIntent : UiIntent {
 
     /** That line has been shown its five seconds. */
     data object GivenShown : PersonIntent
+
+    /** What is asked of the parts of the app (O4, «مفتوح له»). */
+    sealed interface OfAPart : PersonIntent
+
+    /** A part's switch, turned to [open]. */
+    data class SwitchPart(val part: AppPart, val open: Boolean) : OfAPart
+
+    /** «أعد المحاولة» under the switches: the one that could not be asked, again. */
+    data object RetryPart : OfAPart
 }
 
 sealed interface PersonEffect : UiEffect {

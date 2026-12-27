@@ -12,11 +12,15 @@ import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.HouseAccountsKey
+import app.albayt.core.navigation.HouseAirKey
+import app.albayt.core.navigation.HouseChosenKey
 import app.albayt.core.navigation.HouseKey
+import app.albayt.core.navigation.HousePartsKey
 import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
+import app.albayt.core.navigation.HouseSubjectsKey
 import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMonthKey
@@ -330,7 +334,8 @@ class ScreenViewsTest {
     @Test
     fun the_owners_pages_have_no_name_and_nothing_is_sent_from_them() {
         val requests = listOf(HouseRequestsKey, HouseRequestKey("sara"))
-        val pages = listOf(HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey) + requests
+        val sets = listOf(HousePartsKey, HouseChosenKey("study"), HouseSubjectsKey, HouseAirKey)
+        val pages = listOf(HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey) + requests + sets
         pages.forEach { assertNull(screenName(it), "$it") }
         // Nor has the page of the account's notices: nothing of an account is counted (tracking plan, rule 6).
         assertNull(screenName(SettingsAccountNewsKey))
@@ -345,6 +350,12 @@ class ScreenViewsTest {
         views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseAccountsKey))
         views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey))
         views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseRecordKey))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey))
+        // What the owner sets (O6 to O8), and the people of a part.
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HousePartsKey))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HousePartsKey, HouseChosenKey("study")))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseSubjectsKey))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseAirKey))
         views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey))
         // The requests to recite, and one of them (ADR 0054): the pages of those who answer.
         views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseRequestsKey))

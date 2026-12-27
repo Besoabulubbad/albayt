@@ -166,7 +166,8 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     // From «ثبّت» until Android's installer is done, the app says so where the button was.
     val handingOver by updates.installing.collectAsState()
     val installing = Installing(handingOver, still = koinInject<MotionSettings>().reduceMotion)
-    // The line that says counting is on (H1f) takes the place under the head when the update does not want it.
+    // One line at a time under the head: the update, then a role given or taken (H1e), then that counting is on (H1f).
+    val role = roleLine()
     val usage = usageLine(navigator)
     val line: @Composable () -> Unit = {
         if (found != null) {
@@ -177,7 +178,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
                 onInstall = install,
             )
         } else {
-            usage?.invoke()
+            (role ?: usage)?.invoke()
         }
     }
 

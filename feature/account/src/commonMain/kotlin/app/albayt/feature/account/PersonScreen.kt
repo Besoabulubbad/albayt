@@ -23,9 +23,13 @@ import app.albayt.core.designsystem.component.AccountHeadBlocks
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.Card
+import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.EmptyState
+import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.OptionBox
+import app.albayt.core.designsystem.component.RowList
+import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SectionHeader
 import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.component.Toast
@@ -42,9 +46,12 @@ import app.albayt.feature.account.resources.account_number
 import app.albayt.feature.account.resources.account_save_failed
 import app.albayt.feature.account.resources.accounts_email_hidden
 import app.albayt.feature.account.resources.name_saving
+import app.albayt.feature.account.resources.part_study_closed_for_all
+import app.albayt.feature.account.resources.part_study_for_everyone
 import app.albayt.feature.account.resources.person_changed_elsewhere
 import app.albayt.feature.account.resources.person_failed
 import app.albayt.feature.account.resources.person_gone
+import app.albayt.feature.account.resources.person_parts
 import app.albayt.feature.account.resources.person_remove_ownership
 import app.albayt.feature.account.resources.person_remove_ownership_note
 import app.albayt.feature.account.resources.person_role
@@ -53,6 +60,8 @@ import app.albayt.feature.account.resources.person_since
 import app.albayt.feature.account.resources.person_title
 import app.albayt.feature.account.resources.person_undo
 import app.albayt.feature.account.resources.record_given
+import app.albayt.feature.account.resources.settings_off
+import app.albayt.feature.account.resources.settings_on
 import app.albayt.feature.account.resources.take_moderator
 import app.albayt.feature.account.resources.take_no
 import app.albayt.feature.account.resources.take_ownership
@@ -66,6 +75,7 @@ import app.albayt.feature.account.resources.take_words
 import app.albayt.feature.account.resources.take_yes
 import kotlinx.coroutines.delay
 import kotlinx.datetime.number
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -81,6 +91,8 @@ import org.jetbrains.compose.resources.stringResource
  * - **While a role is on its way** the options cannot be pressed and a line says so. **A refusal** is said under
  *   the options in the rules' own reason; **a failure** in its cause's line with «أعد المحاولة»; **a role changed
  *   by someone else** in a line of its own.
+ * - **«مفتوح لهذا الحساب»** (O4's «مفتوح له») is under the role for an owner's eyes alone: a switch for each part of
+ *   the app, and no switch for one that is open for everyone. What became of a switch is said under them.
  * - **A role that was given** is said at the page's foot for five seconds, with «تراجع».
  * - **While the person is asked for:** grey blocks in the head's shape, once the wait has lasted. **An account that
  *   is no longer there** and **a failure** say so, with the way back or «أعد المحاولة».
@@ -154,6 +166,48 @@ private fun Shown(
             }
         }
         Said(state, onIntent, reducedMotion)
+        if (state.parts.isNotEmpty()) Parts(state, onIntent, reducedMotion)
+    }
+}
+
+/**
+ * The parts of the app opened for this person by name (O4, «مفتوح له»). The switch of a closed part says what it
+ * does: it opens the part for this account and for nobody else. A part whose place is not built yet says so.
+ */
+@Composable
+private fun Parts(state: PersonUiState, onIntent: (PersonIntent) -> Unit, reducedMotion: Boolean) {
+    SectionHeader(stringResource(Res.string.person_parts), Modifier.sectionSpace())
+    RowList {
+        state.parts.forEachIndexed { index, part ->
+            if (index > 0) Divider()
+            ListRow(
+                title = stringResource(part.part.title()),
+                subtitle = part.about()?.let { stringResource(it) },
+                trailing = if (part.to == OpenFor.Everyone) {
+                    RowTrailing.None
+                } else {
+                    RowTrailing.Toggle(
+                        checked = part.theirs,
+                        onCheckedChange = { onIntent(PersonIntent.SwitchPart(part.part, it)) },
+                        onLabel = stringResource(Res.string.settings_on),
+                        offLabel = stringResource(Res.string.settings_off),
+                    )
+                },
+            )
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = Space.s20).padding(top = Space.s4)) {
+        SaidOfAPart(state.partSaid, reducedMotion) { onIntent(PersonIntent.RetryPart) }
+    }
+    state.parts.forEach { part -> part.part.waits()?.let { Caption(it) } }
+}
+
+/** Whom the part is open for beside this person, where the switch does not say it by itself. */
+private fun PersonPart.about(): StringResource? = when (part) {
+    AppPart.Study -> when (to) {
+        OpenFor.Everyone -> Res.string.part_study_for_everyone
+        OpenFor.Nobody -> Res.string.part_study_closed_for_all
+        OpenFor.People -> null
     }
 }
 

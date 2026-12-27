@@ -89,6 +89,24 @@ class DhikrScreenTest {
     private fun says(word: String) = compose.onAllNodes(hasText(word, substring = true)).fetchSemanticsNodes().size
 
     @Test
+    fun the_announcement_line_stands_under_the_bar_and_over_the_cards_and_has_nothing_to_press() {
+        show()
+        assertEquals(0, says(LINE))
+        state = DhikrUiState(announcement = LINE)
+        for (scale in listOf(1f, 2f)) {
+            textScale = scale
+            compose.waitForIdle()
+            val line = compose.onNode(hasText(LINE))
+            val card = radioCard().getUnclippedBoundsInRoot()
+            assertTrue(line.getUnclippedBoundsInRoot().bottom <= card.top, "over the cards, at $scale")
+            assertEquals(0, compose.onAllNodes(hasText(LINE) and button).fetchSemanticsNodes().size)
+        }
+        state = DhikrUiState()
+        compose.waitForIdle()
+        assertEquals(0, says(LINE), "gone with its switch")
+    }
+
+    @Test
     fun the_top_bar_names_the_page_and_back_leaves_it() {
         show()
         compose.onNodeWithText(TITLE).assertExists()
@@ -256,6 +274,7 @@ class DhikrScreenTest {
     private fun whole(node: SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot().rect()
 
     private companion object {
+        const val LINE = "بث جديد غدًا بعد الفجر"
         const val TITLE = "الذكر"
         const val BACK = "رجوع"
         const val DAILY = "تلاوة اليوم"

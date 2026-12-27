@@ -2,6 +2,10 @@ package app.albayt.feature.account
 
 import app.albayt.core.live.HouseRefusal
 import app.albayt.core.live.Moment
+import app.albayt.core.live.PartAccess
+import app.albayt.core.live.PartChange
+import app.albayt.core.live.PartId
+import app.albayt.core.live.PartStep
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Role
 import app.albayt.core.live.RoleChange
@@ -9,6 +13,7 @@ import app.albayt.core.realtime.Face
 import app.albayt.core.realtime.House
 import app.albayt.core.realtime.HouseState
 import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.PartLine
 import app.albayt.core.realtime.RecordLine
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.realtime.standin.Cast
@@ -23,6 +28,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.days
@@ -39,6 +45,9 @@ class RecordViewModelTest {
     private val firstDay = LocalDate(2027, 1, 1)
 
     private fun page(phone: StandInPhone) = RecordViewModel(phone.session, phone.house, clock)
+
+    /** The record's lines about roles, which is all there is where no part was opened or closed. */
+    private fun RecordViewModel.roles(): List<RecordEntry> = state.value.entries.map { it as RecordEntry }
 
     private fun TestScope.settle() = testScheduler.advanceUntilIdle()
 
@@ -98,7 +107,7 @@ class RecordViewModelTest {
             // She is an owner no longer: the page closed with the last line, and holds none of them.
             assertEquals(RecordUiState(closed = HouseRefusal.NotForYourRole), page.state.value)
 
-            val entries = page(top).state.value.entries
+            val entries = page(top).roles()
             val nextDay = LocalDate(2027, 1, 2)
             assertEquals(
                 listOf(
@@ -130,7 +139,7 @@ class RecordViewModelTest {
         sara.session.deleteAccount()
         senior.session.deleteAccount()
         settle()
-        val entries = page.state.value.entries
+        val entries = page.roles()
         assertEquals(2, entries.size, "the lines stay")
         assertEquals(PersonName.Deleted to PersonName.Chosen("نور"), entries[0].by to entries[0].of)
         assertEquals(PersonName.Deleted to PersonName.Deleted, entries[1].by to entries[1].of)
@@ -144,7 +153,7 @@ class RecordViewModelTest {
         val account = house.phone("another").holds(Cast.newcomer).session.signIn(SignInProvider.Google).valueOrNull()
         owner.house.setRole(assertNotNull(account).id, Role.Reciter)
         settle()
-        assertEquals(PersonName.NotChosen, page.state.value.entries.single().of)
+        assertEquals(PersonName.NotChosen, page.roles().single().of)
     }
 
     @Test
@@ -159,9 +168,51 @@ class RecordViewModelTest {
                 HouseState(record = listOf(RecordLine(named, by = null, of = me, byService = true))),
             )
         }
-        val entry = RecordViewModel(top.session, given, clock).state.value.entries.single()
+        val entry = RecordViewModel(top.session, given, clock).roles().single()
         assertEquals(PersonName.TheService to PersonName.Chosen("عبد الله"), entry.by to entry.of)
         assertEquals(RecordKind.TopOwnerNamed, entry.kind)
+    }
+
+    @Test
+    fun parts_opened_and_closed_stand_among_the_roles_by_their_time_with_who_and_for_whom() = runAppTest {
+        val owner = house.phoneOf(Cast.owner)
+        val page = page(owner)
+        val part = AppPart.Study.id
+        house.pass(1.minutes)
+        owner.house.setPart(part, PartAccess.Closed)
+        house.pass(1.minutes)
+        owner.house.setRole(Cast.sara.id, Role.Moderator)
+        house.pass(1.minutes)
+        owner.house.setPartFor(part, Cast.nour.id, open = true)
+        settle()
+        val entries = page.state.value.entries
+        assertEquals(listOf(3, 2, 1), entries.map { it.at.time.minute }, "newest first")
+        val fatima = PersonName.Chosen("فاطمة")
+        val opened = assertIs<RecordPart>(entries.first())
+        assertEquals(
+            RecordPart(fatima, AppPart.Study, PartStep.OpenedForOne, PersonName.Chosen("نور"), opened.at),
+            opened,
+        )
+        assertIs<RecordEntry>(entries[1])
+        val closed = assertIs<RecordPart>(entries.last())
+        assertEquals(PartStep.Closed to null, closed.step to closed.of, "the part's own state is about no one person")
+        // The account it was opened for is deleted: the line stays, without the name.
+        house.phoneOf(Cast.nour).session.deleteAccount()
+        settle()
+        assertEquals(PersonName.Deleted, assertIs<RecordPart>(page.state.value.entries.first()).of)
+    }
+
+    @Test
+    fun a_part_only_another_version_of_the_app_has_is_a_line_with_no_name() = runAppTest {
+        val top = house.phoneOf(Cast.topOwner)
+        val change = PartChange(Cast.topOwner.id, PartId("later"), PartStep.ForEveryone, of = null, Moment(0))
+        val given = object : House by top.house {
+            override val state = MutableStateFlow(
+                HouseState(record = emptyList(), opened = listOf(PartLine(change, by = null, of = null))),
+            )
+        }
+        val line = assertIs<RecordPart>(RecordViewModel(top.session, given, clock).state.value.entries.single())
+        assertEquals(null to PersonName.Deleted, line.part to line.by)
     }
 
     @Test

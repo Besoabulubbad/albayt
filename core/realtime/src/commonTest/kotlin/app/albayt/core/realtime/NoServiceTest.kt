@@ -2,6 +2,7 @@ package app.albayt.core.realtime
 
 import app.albayt.core.common.Cause
 import app.albayt.core.live.AccountRefusal
+import app.albayt.core.live.AnnouncementRefusal
 import app.albayt.core.live.HouseRefusal
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LocalDay
@@ -16,6 +17,7 @@ import app.albayt.core.live.Refusal
 import app.albayt.core.live.RequestRefusal
 import app.albayt.core.live.Role
 import app.albayt.core.live.RoleRefusal
+import app.albayt.core.live.SubjectsRefusal
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.StandInHouse
 import kotlinx.coroutines.flow.toList
@@ -85,6 +87,17 @@ class NoServiceTest {
             Answer.Refused(HouseRefusal.NeedsAccount),
             NoService.house.setPart(PartId("study"), PartAccess.Everyone),
         )
+        assertEquals(
+            Answer.Refused(HouseRefusal.NeedsAccount),
+            NoService.house.setPartFor(PartId("study"), someone, open = true),
+        )
+        assertEquals(Answer.Refused(HouseRefusal.NeedsAccount), NoService.house.chosen(PartId("study")))
+        assertEquals(
+            Answer.Refused(SubjectsRefusal.NeedsAccount),
+            NoService.house.setSubjects(emptyList(), emptyList()),
+        )
+        assertEquals(Answer.Refused(AnnouncementRefusal.NeedsAccount), NoService.house.setAnnouncement("سطر", true))
+        assertEquals(Answer.Refused(HouseRefusal.NeedsAccount), NoService.house.refresh())
         assertEquals(unexpected, NoService.schedule.refresh())
         assertEquals(unexpected, NoService.schedule.remind(live, true))
         assertEquals(unexpected, NoService.schedule.tellOfEveryLive(true))

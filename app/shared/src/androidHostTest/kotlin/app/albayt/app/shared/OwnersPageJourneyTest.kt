@@ -17,12 +17,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
 import app.albayt.core.common.AppClock
 import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.live.PartId
 import app.albayt.core.live.RoleRefusal
 import app.albayt.core.realtime.SessionState
 import app.albayt.core.realtime.refusalOrNull
@@ -30,6 +32,7 @@ import app.albayt.core.realtime.standInModule
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.CastMember
 import app.albayt.core.realtime.standin.StandInHouse
+import app.albayt.core.realtime.standin.StandInPhone
 import app.albayt.core.testing.RecordingSink
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
@@ -48,8 +51,10 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import app.albayt.core.live.Role as HouseRole
 
@@ -84,6 +89,8 @@ class OwnersPageJourneyTest {
 
     private val app: Context = RuntimeEnvironment.getApplication()
     private var screen: ActivityController<AppScreen>? = null
+
+    private val switch = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)
 
     /** The service. Its first moment is Friday, 1 January 2027, at six in the evening of its own clock. */
     private val house = StandInHouse()
@@ -164,14 +171,13 @@ class OwnersPageJourneyTest {
         compose.onNodeWithContentDescription(ACCOUNT).performClick()
         tap(SETTINGS)
         see(HOUSE)
-        see("الأدوار ، سجل التغييرات")
+        see("الأدوار ، ما هو مفتوح ، الإذاعة")
         tap(HOUSE)
         see("الحسابات والأدوار")
         see("١٢ حسابًا")
         see(RECORD)
         see("لا تغيير بعد")
-        // The rows whose pages do not exist yet are not drawn.
-        listOf("ما هو مفتوح", "مواضيع الأسئلة", "محطات الإذاعة", "سطر الإعلان").forEach(::gone)
+        listOf(PARTS, "دراسة للجميع", SUBJECTS, "موضوعان", "محطات الإذاعة", LINE, "متوقف").forEach(::see)
     }
 
     /** O4b: taking a role away is asked about first. «تراجع» changes nothing; the other answer takes it. */
@@ -264,10 +270,131 @@ class OwnersPageJourneyTest {
             compose.waitForIdle()
             assertEquals(0, saying(HOUSE), "${person.role}: no «إدارة البيت»")
             assertEquals(0, saying(ROLES), "${person.role}: no «الأدوار»")
-            assertEquals(0, saying("الأدوار ، سجل التغييرات"))
+            assertEquals(0, saying("الأدوار ، ما هو مفتوح ، الإذاعة"))
             closed()
             runBlocking { phone.session.signOut() }
         }
+    }
+
+    /** O6 with O4's «مفتوح له»: the access list of ADR 0040, set in the app and read on other phones. */
+    @Test
+    fun an_owner_closes_a_part_opens_it_for_one_person_and_reads_both_in_the_record() {
+        startAs(Cast.owner, RecordingSink())
+        val (sara, nour) = runBlocking {
+            house.phone("sara").also { it.signInAs(Cast.sara) } to house.phone("nour").also { it.signInAs(Cast.nour) }
+        }
+        fun has(phone: StandInPhone) = STUDY in phone.house.state.value.open
+        opensTheOwnersPageFromTheSettings()
+        tap(PARTS)
+        see("لم يصل قسم «دراسة» إلى البيت بعد. ما تختاره هنا يُحفظ ، ويعمل يوم يصل.")
+
+        // Closing it is asked about first. «تراجع» changes nothing; the other answer closes it on every phone.
+        press("مغلق")
+        see("تغلق قسم «دراسة»؟")
+        tap("تراجع")
+        gone("تغلق قسم «دراسة»؟")
+        assertTrue(has(sara) && has(nour), "«تراجع» changed nothing")
+        press("مغلق")
+        tap("أغلق القسم")
+        until { !has(sara) && !has(nour) }
+        gone("أغلق القسم")
+        back()
+        see("دراسة مغلقة")
+
+        // On one person's page, the switch opens it for them and for nobody else.
+        tap("الحسابات والأدوار")
+        search("سارة")
+        tap("سارة الأمل")
+        see("مفتوح لهذا الحساب")
+        see("مغلقة ، وفتحها هنا لهذا الحساب وحده")
+        compose.onNode(hasText("دراسة") and switch).performScrollTo().performClick()
+        until { has(sara) }
+        assertFalse(has(nour), "nobody else")
+        back()
+        back()
+        see("دراسة لأشخاص")
+
+        // «غيّره» opens the people it is open for, and a row there opens their page again.
+        tap(PARTS)
+        tap("شخص واحد ، غيّره")
+        see("sara@example.org")
+        see("اختر من الحسابات")
+        back()
+        back()
+        tap(RECORD)
+        see("فُتح قسم «دراسة» لحساب: ${isolated("سارة")}")
+        see("أُغلق قسم «دراسة»")
+    }
+
+    /** O7 and O8: what a live offers its listeners from the next one on, and the line everyone is told. */
+    @Test
+    fun an_owner_adds_a_subject_moves_it_and_shows_a_line_that_a_members_phone_is_told() {
+        startAs(Cast.owner, RecordingSink())
+        val sara = runBlocking { house.phone("sara").also { it.signInAs(Cast.sara) } }
+        fun names() = phone.house.state.value.subjects.orEmpty().map { it.name }
+        opensTheOwnersPageFromTheSettings()
+        tap(SUBJECTS)
+        see("معنى كلمة")
+        compose.onNodeWithContentDescription("أضف موضوعًا").performClick()
+        see("موضوع جديد")
+        compose.onNode(hasSetTextAction() and hasContentDescription("اسم الموضوع")).performTextReplacement("آيات متصلة")
+        tap("احفظ")
+        until { names() == listOf("معنى كلمة", "في التلاوة", "آيات متصلة") }
+        gone("موضوع جديد")
+        compose.onNodeWithContentDescription("غيّر مكان: آيات متصلة").performClick()
+        tap("الأول")
+        until { names() == listOf("آيات متصلة", "معنى كلمة", "في التلاوة") }
+        gone("الأول")
+        back()
+        see("٣ مواضيع")
+
+        tap(LINE)
+        see("أظهر السطر")
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextReplacement("بث جديد غدًا بعد الفجر")
+        compose.onNode(hasText("أظهر السطر") and switch).performScrollTo().performClick()
+        until { sara.house.state.value.line == "بث جديد غدًا بعد الفجر" }
+        back()
+        see("ظاهر الآن")
+    }
+
+    /** O8: "when on, everyone sees it at the top of ذِكر". Here, a member's phone. */
+    @Test
+    fun a_member_reads_the_line_at_the_top_of_dhikr_until_it_is_turned_off() {
+        val owner = house.phone("another").also { runBlocking { it.signInAs(Cast.owner) } }
+        startAs(Cast.sara, RecordingSink())
+        runBlocking { owner.house.setAnnouncement("بث جديد غدًا بعد الفجر", shown = true) }
+        gone("بث جديد غدًا بعد الفجر")
+        tap("ذِكر")
+        see("بث جديد غدًا بعد الفجر")
+        runBlocking { owner.house.setAnnouncement("بث جديد غدًا بعد الفجر", shown = false) }
+        gone("بث جديد غدًا بعد الفجر")
+    }
+
+    /** H1e: "one line under the head says so the next time they open the app", until «تمّ». */
+    @Test
+    fun a_role_given_while_the_app_was_closed_is_one_line_on_the_main_page_until_it_is_read() {
+        // The first start with this account: what it holds is no news.
+        startAs(Cast.sara, RecordingSink())
+        gone("تمّ")
+        closed()
+        val another = house.phone("another")
+        runBlocking {
+            another.signInAs(Cast.owner)
+            another.house.setRole(Cast.sara.id, HouseRole.Moderator)
+        }
+        startAgain()
+        see("لك الآن دور المشرف في البيت")
+        see("أدوات المشرف في البث تأتي في إصدار قادم.")
+        tap("تمّ")
+        gone("لك الآن دور المشرف في البيت")
+        closed()
+        startAgain()
+        gone("لك الآن دور المشرف في البيت")
+        // Taken while the app is open: one quiet line, and nothing about where anything is.
+        runBlocking { another.house.setRole(Cast.sara.id, HouseRole.Member) }
+        see("لم يعد لك دور المشرف في البيت")
+        tap("تمّ")
+        gone("لم يعد لك دور المشرف في البيت")
     }
 
     @Test
@@ -302,6 +429,13 @@ class OwnersPageJourneyTest {
     /** The app starts with [person] signed in on this phone, as a kept sign-in starts it. */
     private fun startAs(person: CastMember, sink: RecordingSink) {
         runBlocking { phone.signInAs(person) }
+        start(sink)
+    }
+
+    /** The app is opened again on the same phone, with whoever is signed in on it. */
+    private fun startAgain() = start(RecordingSink())
+
+    private fun start(sink: RecordingSink) {
         startKoin {
             modules(
                 appModules + standInModule(house, PHONE) + module {
@@ -374,6 +508,14 @@ class OwnersPageJourneyTest {
         }
     }
 
+    /** A segment of the page's one choice. */
+    private fun press(segment: String) {
+        see(segment)
+        compose.onNode(
+            hasText(segment) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
+        ).performClick()
+    }
+
     /** Brings the row of the page's list that says [text] onto the screen: a long list builds only what shows. */
     private fun scrollTo(text: String) {
         compose.waitForIdle()
@@ -401,6 +543,10 @@ class OwnersPageJourneyTest {
         const val HOUSE = "إدارة البيت"
         const val ROLES = "الأدوار"
         const val RECORD = "سجل التغييرات"
+        const val PARTS = "ما هو مفتوح"
+        const val SUBJECTS = "مواضيع الأسئلة"
+        const val LINE = "سطر الإعلان"
+        val STUDY = PartId("study")
         const val ARABIC_INDIC_ZERO = '٠'
         const val WAIT = 30_000L
     }

@@ -58,18 +58,26 @@ sealed interface AccountsCount {
 }
 
 /**
- * «إدارة البيت» (design v10 O2), with the rows whose pages exist: the accounts, and the record of changes.
+ * «إدارة البيت» (design v10 O2): the accounts and what is open; the question subjects, the radio's stations and the
+ * announcement line; and the record of changes.
  *
  * - [closed]: the page is not this person's to see, in the rules' own reason. Nothing else of it is drawn.
  * - [lastChange]: when the newest line of the record was written; null while the record is empty.
  * - [requests]: how many requests to become a reciter wait for an answer (ADR 0054); null in a build whose service
  *   keeps none, where the row is not drawn.
+ * - [parts], [subjects] (how many) and [announced] (whether the line is shown) are what the phone last knew of what
+ *   the owner sets: empty and null while the service has not said. [unasked]: it could not be asked, and a row with
+ *   nothing known says so.
  */
 data class HouseUiState(
     val closed: HouseRefusal? = null,
     val accounts: AccountsCount = AccountsCount.Asking,
     val lastChange: ChangeTime? = null,
     val requests: Int? = null,
+    val parts: List<PartShown> = emptyList(),
+    val subjects: Int? = null,
+    val announced: Boolean? = null,
+    val unasked: Boolean = false,
 ) : UiState
 
 sealed interface HouseIntent : UiIntent {
@@ -82,6 +90,15 @@ sealed interface HouseIntent : UiIntent {
 
     /** «طلبات التلاوة». */
     data object OpenRequests : HouseIntent
+
+    /** «ما هو مفتوح». */
+    data object OpenParts : HouseIntent
+
+    /** «مواضيع الأسئلة». */
+    data object OpenSubjects : HouseIntent
+
+    /** «محطات الإذاعة» and «سطر الإعلان»: one page holds the two (O8). */
+    data object OpenAir : HouseIntent
 }
 
 sealed interface HouseEffect : UiEffect {

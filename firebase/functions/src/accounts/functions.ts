@@ -110,7 +110,9 @@ export function accountsFunctions(inEmulator: boolean) {
         logger.info(name, { ask, failed: error.message });
         throw new HttpsError(error.code, error.message);
       }
-      logger.error(name, { ask, failed: "Unexpected" });
+      // The kind of the error alone, as `voiceProgram` says it: its code or its class, and never its words.
+      const { code, name: kind } = error as { code?: unknown; name?: unknown };
+      logger.error(name, { ask, failed: "Unexpected", kind: code ?? kind ?? "unknown" });
       throw new HttpsError("internal", "Unexpected");
     }
   };
@@ -143,7 +145,13 @@ export function accountsFunctions(inEmulator: boolean) {
         record: (by) => owners.record(theHouse(), by),
         parts: (by) => owners.parts(theHouse(), by),
         open: (by) => owners.open(theHouse(), by),
-        setPart: (by, asked) => owners.setPart(theHouse(), by, asked.part, asked.access, asked.people),
+        setPart: (by, asked, at) => owners.setPart(theHouse(), by, asked.part, asked.access, asked.people, at),
+        // What is left of the owner's page (O4's «مفتوح له», O6 to O8).
+        partFor: (by, asked, at) => owners.partFor(theHouse(), by, asked.part, asked.person, asked.open, at),
+        chosen: (by, asked) => owners.chosen(theHouse(), by, asked.part),
+        settings: (by) => owners.settings(theHouse(), by),
+        setSubjects: (by, asked) => owners.setSubjects(theHouse(), by, asked.read, asked.to),
+        setAnnouncement: (by, asked) => owners.setAnnouncement(theHouse(), by, asked.text, asked.shown),
         request: (by, asked, at, trial) => askOfARequest(theHouse(), by, asked, at, trial.failClaim === true),
         requests: (by, _, at) => readRequests(theHouse(), by, at),
         // The lives' schedule (`lives.ts`).

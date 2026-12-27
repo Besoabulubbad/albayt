@@ -6,7 +6,16 @@
 import * as kotlin from "../../rules/albayt-rules.mjs";
 
 export type Role = "Visitor" | "Member" | "Reciter" | "Moderator" | "SeniorModerator" | "Owner" | "TopOwner";
-export type HouseAsk = "Browse" | "Find" | "ReadRecord" | "ReadParts" | "SetPart";
+export type HouseAsk =
+  | "Browse"
+  | "Find"
+  | "ReadRecord"
+  | "ReadParts"
+  | "SetPart"
+  | "ReadSubjects"
+  | "SetSubjects"
+  | "ReadAnnouncement"
+  | "SetAnnouncement";
 
 export const ROLES = kotlin.roles() as Role[];
 export const REQUEST_ASKS: readonly string[] = kotlin.requestAsks();
@@ -62,6 +71,64 @@ export function decideRequest(
 }
 
 export const houseRefusal = (by: Role, ask: HouseAsk): string | null => kotlin.houseRefusal(by, ask) ?? null;
+
+// What an owner sets of the house (`firebase/rules`, `House.kt`).
+
+export type Access = "Closed" | "Chosen" | "Everyone";
+
+/** A part as it is kept: its state, and the people it is open for by name while it is for people. */
+export interface KeptPart {
+  access: Access;
+  people: string[];
+}
+
+/** What is asked of a part: its own state, or one person's switch. */
+export type PartAsk = { to: KeptPart } | { person: string; open: boolean };
+
+/** One line of the record about a part: who, which part, what was done, for whom when it was for one person. */
+export interface PartLine {
+  by: string;
+  part: string;
+  step: string;
+  of: string | null;
+  at: number;
+}
+
+export type PartAnswer = { refused: string } | { same: true } | { access: KeptPart; line: PartLine };
+
+/** [accounts]: those of the people the ask names who have an account. */
+export const changePart = (
+  by: Holder,
+  part: string,
+  was: KeptPart | null,
+  ask: PartAsk,
+  at: number,
+  accounts: string[],
+): PartAnswer =>
+  JSON.parse(
+    kotlin.changePart(by.id, by.role, part, was === null ? undefined : JSON.stringify(was), JSON.stringify(ask), at, accounts),
+  );
+
+/** A question subject as it is kept. */
+export interface Subject {
+  id: string;
+  name: string;
+  about: string;
+}
+
+/** A subject as an owner writes it: with no id when it is new. */
+export interface SubjectDraft {
+  id: string | null;
+  name: string;
+  about: string;
+}
+
+export const subjectsRefusal = (by: Role, kept: Subject[], read: Subject[], to: SubjectDraft[]): string | null =>
+  kotlin.subjectsRefusal(by, JSON.stringify(kept), JSON.stringify(read), JSON.stringify(to)) ?? null;
+export const subjectsAsKept = (to: SubjectDraft[]): SubjectDraft[] => JSON.parse(kotlin.subjectsAsKept(JSON.stringify(to)));
+export const announcementRefusal = (by: Role, text: string, shown: boolean): string | null =>
+  kotlin.announcementRefusal(by, text, shown) ?? null;
+export const announcementAsKept = (text: string): string => kotlin.announcementAsKept(text);
 export const nameRefusal = (name: string): string | null => kotlin.nameRefusal(name) ?? null;
 export const nameAsKept = (name: string): string => kotlin.nameAsKept(name);
 export const pictureRefusal = (picture: number | null): string | null => kotlin.pictureRefusal(picture) ?? null;
@@ -166,6 +233,8 @@ export interface WholeLive {
   asOf: number;
   endedAt: number | null;
   endReason: string | null;
+  /** The question subjects it began with, by their ids. */
+  subjects: string[];
   people: Record<string, { role: Role; phones: Record<string, { way: string; since: number; lostAt: number | null; lost: boolean }> }>;
   stage: { person: string; phone: string; micOpen: boolean }[];
   hands: { person: string }[];
@@ -207,7 +276,9 @@ export const ON_AIR = JSON.parse(kotlin.onAirNumbers()) as { reciterAwayAfter: n
 export const isAsk = (what: object): boolean => kotlin.isAsk(JSON.stringify(what));
 
 /** A live that has not begun, as the schedule keeps it, whole. */
-export const wholeLive = (plan: RuledLive): WholeLive => JSON.parse(kotlin.wholeLive(JSON.stringify(plan)));
+/** [subjects]: the question subjects as an owner has them now, by their ids. The live keeps them once it begins. */
+export const wholeLive = (plan: RuledLive, subjects: string[]): WholeLive =>
+  JSON.parse(kotlin.wholeLive(JSON.stringify(plan), subjects));
 
 /** The schedule's record of a live, which its card is drawn from. */
 export const planOfLive = (live: WholeLive): RuledLive => JSON.parse(kotlin.planOfLive(JSON.stringify(live)));

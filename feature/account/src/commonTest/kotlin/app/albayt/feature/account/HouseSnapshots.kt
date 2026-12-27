@@ -4,6 +4,7 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.Look
 import app.albayt.core.live.HouseRefusal
+import app.albayt.core.live.PartStep
 import app.albayt.core.live.Role
 import app.albayt.core.live.RoleRefusal
 import app.albayt.core.platform.AppVersion
@@ -13,7 +14,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /**
- * «إدارة البيت» (design v10 O1 to O5; docs/specs/screens/account.md), which only an owner and a «مشرف أول» see and no
+ * «إدارة البيت» (design v10 O1 to O8; docs/specs/screens/account.md), which only an owner and a «مشرف أول» see and no
  * published build shows: the row on top of الإعدادات for each of the two, the owner's page, the accounts as each of
  * the two has them, a person's page with the question before a role is taken, an owner's page, and the record of
  * changes, each in each of its states. The people are the board's own examples. Light and dark at 100, 130 and
@@ -26,9 +27,15 @@ internal val houseSnapshots = listOf(
     },
     SnapshotCase("settings_house_roles", fullMatrix = true) { SettingsScreen(settings(HouseWay.Roles), {}) },
 
-    // O2: the two rows whose pages exist, with the count of accounts in each of its states.
-    SnapshotCase("house", fullMatrix = true, screen = SnapshotScreen.Page) {
-        HouseScreen(HouseUiState(accounts = AccountsCount.Known(2140), lastChange = at(today)), {})
+    // O2: every row, with what the owner sets as it is; the count of accounts in each of its states.
+    SnapshotCase("house", fullMatrix = true, screen = SnapshotScreen.Page) { HouseScreen(wholeHouse, {}) },
+    SnapshotCase("house_all_set", fullMatrix = true) {
+        val people = listOf(PartShown(AppPart.Study, OpenFor.People, people = 4))
+        HouseScreen(wholeHouse.copy(parts = people, subjects = 6, announced = true), {})
+    },
+    // What the owner sets could not be asked, and was never heard.
+    SnapshotCase("house_not_known") {
+        HouseScreen(HouseUiState(accounts = unknown(Cause.Offline), unasked = true), {})
     },
     // While the accounts are counted, as the page is before the wait has lasted: the line keeps its room and says
     // nothing yet. The same holds for the lists and the person's page that are being asked for, below; the grey
@@ -117,6 +124,23 @@ internal val houseSnapshots = listOf(
     SnapshotCase("person_no_names") {
         val bare = moderator.copy(name = PersonName.NotChosen, role = Role.Member, fullName = null, picture = null)
         PersonScreen(shown(bare.copy(email = PersonEmail.Hidden)), {})
+    },
+    // «مفتوح له»: a part for people with this person's switch on, one closed for all, and one open for everyone.
+    SnapshotCase("person_parts", fullMatrix = true) {
+        PersonScreen(shown(moderator).copy(parts = part(OpenFor.People, theirs = true)), {})
+    },
+    SnapshotCase("person_parts_closed", fullMatrix = true) {
+        PersonScreen(shown(moderator).copy(parts = part(OpenFor.Nobody, theirs = false)), {})
+    },
+    SnapshotCase("person_parts_everyone") {
+        PersonScreen(shown(moderator).copy(parts = part(OpenFor.Everyone, theirs = true)), {})
+    },
+    SnapshotCase("person_parts_failed", fullMatrix = true) {
+        val said = PartSaid.Failed(AppPart.Study, Problem.of(Cause.Offline))
+        PersonScreen(shown(moderator).copy(parts = part(OpenFor.People, theirs = false), partSaid = said), {})
+    },
+    SnapshotCase("person_parts_owner") {
+        PersonScreen(shown(owner).copy(parts = part(OpenFor.People, theirs = true)), {})
     },
     SnapshotCase("person_long", fullMatrix = true) {
         val longest = moderator.copy(
@@ -236,6 +260,10 @@ internal val houseSnapshots = listOf(
         )
         RecordScreen(RecordUiState(entries = entries), {})
     },
+    // A part of the app opened and closed (O6), among the roles; the last is a part only another version has.
+    SnapshotCase("record_parts", fullMatrix = true) {
+        RecordScreen(RecordUiState(entries = partLines + record.take(2)), {})
+    },
     SnapshotCase("record_empty", fullMatrix = true) { RecordScreen(RecordUiState(), {}) },
     SnapshotCase("record_closed") { RecordScreen(RecordUiState(closed = HouseRefusal.NotForYourRole), {}) },
 )
@@ -248,6 +276,15 @@ private val today = LocalDate(2026, 12, 26)
 private fun LocalDate.minusDays(days: Int) = LocalDate.fromEpochDays(toEpochDays() - days)
 
 private fun at(day: LocalDate, hour: Int = 9, minute: Int = 12) = ChangeTime(day, LocalTime(hour, minute), today)
+
+/** The page as the board draws it (O2), with the one part, the first subjects and the line off. */
+private val wholeHouse = HouseUiState(
+    accounts = AccountsCount.Known(2140),
+    lastChange = at(today),
+    parts = listOf(PartShown(AppPart.Study, OpenFor.Everyone, people = 0)),
+    subjects = 3,
+    announced = false,
+)
 
 private fun unknown(cause: Cause) = AccountsCount.Unknown(Problem.of(cause))
 
@@ -325,6 +362,8 @@ private val owner = PersonShown(
     removesOwnership = true,
 )
 
+private fun part(to: OpenFor, theirs: Boolean) = listOf(PersonPart(AppPart.Study, to, theirs))
+
 private fun shown(person: PersonShown) = PersonUiState(body = PersonBody.Shown(person))
 
 private fun refused(why: RoleRefusal) = shown(moderator).copy(refused = why)
@@ -332,6 +371,20 @@ private fun refused(why: RoleRefusal) = shown(moderator).copy(refused = why)
 /** The question over the page of a person who holds [from] and would hold [to]. */
 private fun asked(from: Role, to: Role) = shown(moderator.copy(role = from)).copy(question = RoleQuestion(from, to))
 
+private val partLines = listOf(
+    RecordPart(
+        PersonName.Chosen("عبد الله"),
+        AppPart.Study,
+        PartStep.OpenedForOne,
+        PersonName.Chosen("أبو يوسف"),
+        at(today),
+    ),
+    RecordPart(PersonName.Chosen("عبد الله"), AppPart.Study, PartStep.ClosedForOne, PersonName.Deleted, at(today, 8)),
+    RecordPart(PersonName.Chosen("ليلى"), AppPart.Study, PartStep.ForPeople, of = null, at(today.minusDays(1))),
+    RecordPart(PersonName.Deleted, AppPart.Study, PartStep.ForEveryone, of = null, at(today.minusDays(1), 8)),
+    RecordPart(PersonName.Chosen("ليلى"), AppPart.Study, PartStep.Closed, of = null, at(LocalDate(2026, 12, 21))),
+    RecordPart(PersonName.Chosen("ليلى"), part = null, PartStep.Closed, of = null, at(LocalDate(2026, 12, 20))),
+)
 private val record = listOf(
     RecordEntry(PersonName.Chosen("عبد الله"), PersonName.Chosen("أبو يوسف"), Role.Member, Role.Moderator, at(today)),
     RecordEntry(PersonName.Chosen("ليلى"), PersonName.Chosen("نور"), Role.Moderator, Role.Reciter, at(today, 8, 40)),

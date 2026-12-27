@@ -2,6 +2,8 @@ package app.albayt.core.realtime.standin
 
 import app.albayt.core.common.Cause
 import app.albayt.core.live.AccountRefusal
+import app.albayt.core.live.Announcement
+import app.albayt.core.live.AnnouncementRefusal
 import app.albayt.core.live.Holder
 import app.albayt.core.live.HouseAsk
 import app.albayt.core.live.HouseRefusal
@@ -9,11 +11,14 @@ import app.albayt.core.live.LiveId
 import app.albayt.core.live.Moment
 import app.albayt.core.live.Opening
 import app.albayt.core.live.PartAccess
+import app.albayt.core.live.PartAsk
 import app.albayt.core.live.PartId
+import app.albayt.core.live.PartOutcome
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Plan
 import app.albayt.core.live.PlanAsk
+import app.albayt.core.live.QuestionSubject
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.RequestAsk
 import app.albayt.core.live.RequestAudience
@@ -23,6 +28,11 @@ import app.albayt.core.live.Role
 import app.albayt.core.live.RoleChange
 import app.albayt.core.live.RoleOutcome
 import app.albayt.core.live.RoleRefusal
+import app.albayt.core.live.SubjectDraft
+import app.albayt.core.live.SubjectsRefusal
+import app.albayt.core.live.announcementAsKept
+import app.albayt.core.live.announcementRefusal
+import app.albayt.core.live.changePart
 import app.albayt.core.live.changeRole
 import app.albayt.core.live.decideRequest
 import app.albayt.core.live.houseRefusal
@@ -30,6 +40,8 @@ import app.albayt.core.live.nameAsKept
 import app.albayt.core.live.nameRefusal
 import app.albayt.core.live.pictureRefusal
 import app.albayt.core.live.reminderRefusal
+import app.albayt.core.live.subjectsMade
+import app.albayt.core.live.subjectsRefusal
 import app.albayt.core.live.voiceRefusal
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
@@ -135,18 +147,54 @@ internal class StandInOwnersPage(
         }
     }
 
-    override suspend fun setPart(part: PartId, access: PartAccess): Answer<Unit, HouseRefusal> = service.asked(phone) {
-        val refusal = houseRefusal(me().role, HouseAsk.SetPart)
-        when {
-            refusal != null -> Answer.Refused(refusal)
-            part !in parts -> Answer.Refused(HouseRefusal.NoSuchPart)
-            access is PartAccess.Chosen && !people.keys.containsAll(access.people) ->
-                Answer.Refused(HouseRefusal.NoSuchPerson)
-            else -> {
-                parts[part] = access
+    override suspend fun setPart(part: PartId, access: PartAccess): Answer<Unit, HouseRefusal> =
+        service.asked(phone) { part(part, PartAsk.To(access)) }
+
+    override suspend fun setPartFor(part: PartId, person: PersonId, open: Boolean): Answer<Unit, HouseRefusal> =
+        service.asked(phone) { part(part, PartAsk.ForOne(person, open)) }
+
+    /** A part is changed as the rules decide; a change is kept, and written in the record. */
+    private fun Ledger.part(part: PartId, ask: PartAsk): Answer<Unit, HouseRefusal> =
+        when (val outcome = changePart(me(), part, parts[part], ask, now) { it in people }) {
+            is PartOutcome.Refused -> Answer.Refused(outcome.why)
+            PartOutcome.AsItWas -> Answer.Done(Unit)
+            is PartOutcome.Changed -> {
+                parts[part] = outcome.access
+                opened += outcome.change
                 Answer.Done(Unit)
             }
         }
+
+    override suspend fun chosen(part: PartId): Answer<List<PersonRow>, HouseRefusal> = service.asked(phone) {
+        val me = me()
+        val access = parts[part]
+        val refusal = houseRefusal(me.role, HouseAsk.ReadParts) ?: HouseRefusal.NoSuchPart.takeIf { access == null }
+        refusal?.let { Answer.Refused(it) } ?: Answer.Done(
+            (access as? PartAccess.Chosen)?.people.orEmpty().mapNotNull { people[it] }.map { row(me, it) },
+        )
+    }
+
+    override suspend fun setSubjects(
+        read: List<QuestionSubject>,
+        to: List<SubjectDraft>,
+    ): Answer<List<QuestionSubject>, SubjectsRefusal> = service.asked(phone) {
+        subjectsRefusal(me().role, asked, read, to)?.let { Answer.Refused(it) } ?: run {
+            asked = subjectsMade(to, ::newSubject)
+            Answer.Done(asked)
+        }
+    }
+
+    override suspend fun setAnnouncement(text: String, shown: Boolean): Answer<Announcement, AnnouncementRefusal> =
+        service.asked(phone) {
+            announcementRefusal(me().role, text, shown)?.let { Answer.Refused(it) } ?: run {
+                announcement = Announcement(announcementAsKept(text), shown)
+                Answer.Done(announcement)
+            }
+        }
+
+    /** The stand-in's state follows the house by itself: there is nothing to ask again. */
+    override suspend fun refresh(): Answer<Unit, HouseRefusal> = service.asked(phone) {
+        if (me().role.signedIn) Answer.Done(Unit) else Answer.Refused(HouseRefusal.NeedsAccount)
     }
 }
 

@@ -34,6 +34,7 @@ import { type Answer, type House, Failed, accountOf, done, refused } from "./hou
 import { type KeptLive, type Told, after, remindedOf } from "./lives.js";
 import { type Order, carryOut, mustCarryOut, say, voiceIsThere } from "./orders.js";
 import * as rules from "./rules.js";
+import { subjectsKept } from "./subjects.js";
 
 /** The service's own numbers of a live, in milliseconds (docs/specs/realtime.md, "What it costs, and how late"). */
 export const WAITS = {
@@ -77,6 +78,8 @@ export interface OnAir extends rules.WholeLive {
   holders: string[];
   faces: Record<string, Face>;
   told: ToldInside[];
+  /** The names its question subjects had when it began, by their ids (O7): a live that runs keeps its subjects. */
+  subjectNames: Record<string, string>;
 }
 
 /** What stays of a live that is over. The last three are what the pass into the voice reads of any live. */
@@ -155,7 +158,7 @@ const linkOf = (live: rules.WholeLive, person: string, phone: string) => live.pe
 type Judge = (live: rules.WholeLive, holders: string[], silent: rules.Silent[]) => rules.MovedLive;
 
 /** A live before a change, from whichever of its two places holds it. */
-type Before = { live: rules.WholeLive; kept: OnAir | null; zone: string };
+type Before = { live: rules.WholeLive; kept: OnAir | null; zone: string; subjectNames: Record<string, string> };
 
 interface Happened {
   before: Before;
@@ -164,6 +167,7 @@ interface Happened {
   now: rules.WholeLive;
   faces: Record<string, Face>;
   told: ToldInside[];
+  subjectNames: Record<string, string>;
   changed: boolean;
 }
 
@@ -251,11 +255,19 @@ async function judged(
 async function beforeOf(tx: Transaction, db: Firestore, id: string): Promise<Before | Over | null> {
   const kept = (await tx.get(onAir(db, id))).data() as OnAir | Over | undefined;
   if (isOver(kept)) return kept;
-  if (kept !== undefined) return { live: kept, kept, zone: kept.zone };
+  // One that began before the subjects were an owner's to set has none.
+  if (kept !== undefined) return { live: kept, kept, zone: kept.zone, subjectNames: kept.subjectNames ?? {} };
   const plan = (await tx.get(planned(db, id))).data() as KeptLive | undefined;
   // A line of the schedule that says its live runs, with no such live: nothing is known of it any more.
   if (plan === undefined || running(plan.phase)) return null;
-  return { live: rules.wholeLive(plan), kept: null, zone: plan.zone };
+  // Until it begins a live follows the subjects as an owner has them; then it is kept with those (O7).
+  const subjects = subjectsKept(await tx.get(db.doc("house/subjects")));
+  return {
+    live: rules.wholeLive(plan, subjects.map((each) => each.id)),
+    kept: null,
+    zone: plan.zone,
+    subjectNames: Object.fromEntries(subjects.map((each) => [each.id, each.name])),
+  };
 }
 
 /** Everyone a live still speaks of: the faces of nobody else are kept with it. */
@@ -293,7 +305,8 @@ function keep(
   const inside = moved.tell.filter((each) => INSIDE.includes(each.to)).map((each) => ({ ...each, n: now.number, at }));
   const lately = (before.kept?.told ?? []).filter((each) => each.at > at - WAITS.toldKeptFor && stillThere(each, people));
   const told = [...lately, ...inside].slice(-MOST_TOLD);
-  const happened: Happened = { before, moved, now, faces, told, changed };
+  const { subjectNames } = before;
+  const happened: Happened = { before, moved, now, faces, told, subjectNames, changed };
   if (!changed) return happened;
   if (now.phase === "Ended") {
     tx.delete(planned(db, id));
@@ -304,7 +317,7 @@ function keep(
   if (running(now.phase) || now.phase === "AfterChat") {
     // Who time alone took the leave from holds it still, until the voice server says otherwise (`followed`).
     const holders = [...new Set([...(moved.holders ?? moved.held), ...taken(moved.owed)])];
-    tx.set(onAir(db, id), { ...now, zone: before.zone, holders, faces, told } satisfies OnAir);
+    tx.set(onAir(db, id), { ...now, zone: before.zone, holders, faces, told, subjectNames } satisfies OnAir);
   }
   const [card, was] = [rules.planOfLive(now), rules.planOfLive(before.live)];
   if (!running(now.phase) || card.phase !== was.phase || card.listeners !== was.listeners) {
@@ -409,11 +422,14 @@ const every = (live: rules.WholeLive, by: string) =>
     ? { every: WAITS.reciterEvery, apartEvery: WAITS.reciterEvery }
     : { every: WAITS.every, apartEvery: WAITS.apartEvery };
 
+/** What of a live a phone's answer is made of. One that began before the subjects were an owner's to set has no names. */
+type Sent = { now: rules.WholeLive; faces: Record<string, Face>; told: ToldInside[]; subjectNames?: Record<string, string> };
+
 /** The live as [by] is sent it on this phone, with what they were told since the state numbered [newer]. */
 async function cut(
   house: House,
   by: Asker,
-  live: { now: rules.WholeLive; faces: Record<string, Face>; told: ToldInside[] },
+  live: Sent,
   newer: number | null,
   at: number,
 ): Promise<Answer> {
@@ -424,8 +440,8 @@ async function cut(
     number: live.now.number,
     view: seen.view,
     faces: Object.fromEntries(seen.named.filter((id) => id in live.faces).map((id) => [id, live.faces[id]])),
-    // The subjects of a question are the owner's to set («مواضيع الأسئلة», O7), which is not built: a live has none.
-    subjects: [],
+    // The subjects a question is asked under, by the names they had when the live began («مواضيع الأسئلة», O7).
+    subjects: (live.now.subjects ?? []).map((id) => ({ id, name: live.subjectNames?.[id] ?? "" })).filter((each) => each.name !== ""),
     told: seen.told,
     ...every(live.now, by.id),
   });
@@ -492,7 +508,7 @@ export async function seeLive(house: House, by: string, asked: Record<string, un
     const plan = (await planned(db, id).get()).get("phase") as string | undefined;
     return refused(plan !== undefined && !running(plan) ? "NotBegun" : "LiveEnded");
   }
-  let now: { now: rules.WholeLive; faces: Record<string, Face>; told: ToldInside[] } = { now: kept, faces: kept.faces, told: kept.told };
+  let now: Sent = { now: kept, faces: kept.faces, told: kept.told, subjectNames: kept.subjectNames };
   const due = silent.length > 0 || rules.onAirAt(kept, kept.holders, [], at).live.number !== kept.number;
   if (due) {
     const step = await move(house, id, at, (live, holders, gone) => rules.onAirAt(live, holders, gone, at));

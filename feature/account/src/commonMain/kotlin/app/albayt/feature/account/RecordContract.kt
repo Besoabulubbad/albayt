@@ -1,6 +1,7 @@
 package app.albayt.feature.account
 
 import app.albayt.core.live.HouseRefusal
+import app.albayt.core.live.PartStep
 import app.albayt.core.live.Role
 import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
@@ -40,27 +41,46 @@ enum class RecordKind {
     }
 }
 
+/** One line of the record of changes (O5): who made it, and when. */
+sealed interface RecordItem {
+    val by: PersonName
+    val at: ChangeTime
+}
+
 /**
- * One line of the record of changes: who did what to whom, and when. [by] and [of] are the names the two chose, as
- * they wrote them; the roles are [from] and [to].
+ * A role given or taken: who did what to whom, and when. [by] and [of] are the names the two chose, as they wrote
+ * them; the roles are [from] and [to].
  */
 data class RecordEntry(
-    val by: PersonName,
+    override val by: PersonName,
     val of: PersonName,
     val from: Role,
     val to: Role,
-    val at: ChangeTime,
-) {
+    override val at: ChangeTime,
+) : RecordItem {
     val kind: RecordKind get() = RecordKind.of(from, to)
 }
 
 /**
- * «سجل التغييرات» (design v10 O5): every role given or taken, newest first. [closed]: the page is not this person's
- * to see, in the rules' own reason, and nothing else of it is drawn. An empty list is a record with no line yet.
+ * A part of the app opened or closed (O6): [step] of [part], for [of] where it was one person's switch. [part] is
+ * null for one this app has no name for, which an owner with another version of the app changed.
+ */
+data class RecordPart(
+    override val by: PersonName,
+    val part: AppPart?,
+    val step: PartStep,
+    val of: PersonName?,
+    override val at: ChangeTime,
+) : RecordItem
+
+/**
+ * «سجل التغييرات» (design v10 O5): every role given or taken and every part opened or closed, newest first.
+ * [closed]: the page is not this person's to see, in the rules' own reason, and nothing else of it is drawn. An
+ * empty list is a record with no line yet.
  */
 data class RecordUiState(
     val closed: HouseRefusal? = null,
-    val entries: List<RecordEntry> = emptyList(),
+    val entries: List<RecordItem> = emptyList(),
 ) : UiState
 
 sealed interface RecordIntent : UiIntent {

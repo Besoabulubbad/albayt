@@ -2,6 +2,7 @@ package app.albayt.feature.dhikr
 
 import app.albayt.core.analytics.RadioFrom
 import app.albayt.core.domain.Radio
+import app.albayt.core.realtime.House
 import app.albayt.core.ui.ScreenViewModel
 
 /**
@@ -14,15 +15,21 @@ import app.albayt.core.ui.ScreenViewModel
  * nothing over another sound, and nothing when the radio cannot be had; then the card stays as it was and says
  * nothing ([Radio.openedDhikr]).
  *
+ * **The announcement line** (O8) is the seam's own state ([House]): it comes and goes by itself, as the phone last
+ * heard it from the service, and is kept with no connection. The page asks for nothing of it.
+ *
  * A start from here, by the dial or by the page's opening, is counted as `radio_play` from `dhikr`, by the radio's
  * own side and only when a listening begins; its stop is counted there too. Nothing else is sent from this page.
  */
-class DhikrViewModel(private val radio: Radio) :
-    ScreenViewModel<DhikrUiState, DhikrIntent, DhikrEffect>(DhikrUiState()) {
+class DhikrViewModel(private val radio: Radio, house: House) :
+    ScreenViewModel<DhikrUiState, DhikrIntent, DhikrEffect>(
+        DhikrUiState(announcement = house.state.value.line),
+    ) {
 
     init {
         launch { radio.air().collect { air -> setState { copy(radio = air) } } }
         launch { radio.openedDhikr() }
+        launch { house.state.collect { state -> setState { copy(announcement = state.line) } } }
     }
 
     override fun handle(intent: DhikrIntent) = when (intent) {

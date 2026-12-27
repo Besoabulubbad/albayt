@@ -362,7 +362,7 @@ private fun DeleteSheet(sheet: DeleteSheet?, onIntent: (AccountIntent) -> Unit, 
 
 /** A sheet's head where it has no line under it (the board's `t-title` in a sheet), a heading for a screen reader. */
 @Composable
-private fun SheetTitle(text: String) {
+internal fun SheetTitle(text: String) {
     BasicText(
         text,
         style = AppTheme.text.title.copy(color = AppTheme.colors.text),

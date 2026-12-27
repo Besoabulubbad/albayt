@@ -36,8 +36,13 @@ import kotlinx.datetime.LocalDate
  * - **A page that is no longer this person's to see** (their own role was taken, they signed out) is closed with
  *   the rules' reason and holds nothing of anyone.
  *
+ * - **«مفتوح له» is an owner's alone** (O4): the seam gives the parts to nobody else. A switch asks the service and
+ *   nothing before it, also when it takes the part away: the same switch gives it back. What it shows is the state
+ *   the service last said.
+ *
  * Nothing is counted here (tracking plan, rule 6).
  */
+@Suppress("TooManyFunctions") // the page's two changes, a role and a part, each with its question, answer and failure
 class PersonViewModel(
     private val number: String,
     private val session: Session,
@@ -63,6 +68,9 @@ class PersonViewModel(
     private var loadFailures = 0
     private var changeFailures = 0
 
+    /** What «أعد المحاولة» under the switches asks again. */
+    private var againPart: (() -> Unit)? = null
+
     init {
         launch {
             combine(session.state, house.state, ::Pair).collect { now ->
@@ -83,6 +91,7 @@ class PersonViewModel(
                     // Someone else gave or took this person's role while the page is open.
                     grew && line != null && line.of == person && line.by != me(who) -> changedElsewhere()
                 }
+                if (closed == null) setState { copy(parts = partsOf(state, person)) }
             }
         }
         load()
@@ -98,13 +107,21 @@ class PersonViewModel(
             PersonIntent.RetryChange -> if (currentState.failed != null && !busy()) again?.invoke()
             PersonIntent.Undo -> undo()
             PersonIntent.GivenShown -> setState { copy(given = null) }
+            is PersonIntent.OfAPart -> ofAPart(intent)
         }
+    }
+
+    private fun ofAPart(intent: PersonIntent.OfAPart) = when (intent) {
+        is PersonIntent.SwitchPart -> switchPart(intent.part, intent.open)
+        PersonIntent.RetryPart ->
+            if (currentState.partSaid is PartSaid.Failed && !busy()) againPart?.invoke() ?: Unit else Unit
     }
 
     private fun shownPerson(): PersonShown? = (currentState.body as? PersonBody.Shown)?.person
 
     /** A change is on its way, or a question is open: nothing else is asked meanwhile. */
-    private fun busy(): Boolean = currentState.saving || currentState.question != null
+    private fun busy(): Boolean =
+        currentState.saving || currentState.question != null || currentState.partSaid is PartSaid.Saving
 
     /** A closed page holds nothing of anyone. */
     private fun close(why: HouseRefusal) {
@@ -112,6 +129,7 @@ class PersonViewModel(
         person = null
         believed = null
         again = null
+        againPart = null
         setState { PersonUiState(closed = why, body = PersonBody.Asking) }
     }
 
@@ -154,8 +172,10 @@ class PersonViewModel(
     private fun show(row: PersonRow) {
         person = row.face.id
         believed = row.role
-        val browses = house.state.value.browses
-        setState { copy(body = PersonBody.Shown(shownOf(row, browses))) }
+        val state = house.state.value
+        setState { copy(body = PersonBody.Shown(shownOf(row, state.browses)), parts = partsOf(state, row.face.id)) }
+        // An owner's phone that has not heard yet what is open asks, quietly: the switches come with the answer.
+        if (state.parts?.isEmpty() == true) launch { house.refresh() }
     }
 
     /**
@@ -266,6 +286,44 @@ class PersonViewModel(
         }
     }
 
+    // The parts of the app, opened and closed for this person (O4, «مفتوح له»).
+
+    private fun switchPart(part: AppPart, open: Boolean) {
+        val shown = currentState.parts.firstOrNull { it.part == part } ?: return
+        if (busy() || shown.to == OpenFor.Everyone || shown.theirs == open) return
+        val id = person ?: return
+        againPart = { switchPart(part, open) }
+        setState { copy(partSaid = PartSaid.Saving(part)) }
+        write {
+            when (val answer = house.setPartFor(part.id, id, open)) {
+                is Answer.Done -> {
+                    changeFailures = 0
+                    setState { copy(partSaid = null) }
+                }
+                is Answer.Refused -> partRefused(part, answer.why)
+                is Answer.Failed -> partFailed(answer.cause)
+            }
+        }
+    }
+
+    /** The service would not: a role that is gone closes the page; else the reason is said, and who this is asked. */
+    private suspend fun partRefused(part: AppPart, why: HouseRefusal) {
+        if (why.closesThePage) {
+            refusedBy = why
+            close(why)
+        } else {
+            setState { copy(partSaid = PartSaid.Refused(part, why)) }
+            refresh()
+        }
+    }
+
+    private fun partFailed(cause: Cause) {
+        val repeated = changeFailures > 0
+        changeFailures++
+        val problem = Problem.of(cause, repeated)
+        setState { copy(partSaid = partSaid?.let { PartSaid.Failed(it.part, problem) }) }
+    }
+
     /** The change was made: the person is asked for again, so that the page shows what the service has. */
     private suspend fun settle(change: RoleChange) {
         if (refresh()) return
@@ -306,6 +364,7 @@ class PersonViewModel(
         val state = currentState
         when {
             state.saving || state.question?.busy == true -> changeFailed(cause)
+            state.partSaid is PartSaid.Saving -> partFailed(cause)
             state.closed == null && state.body is PersonBody.Asking -> couldNotLoad(cause)
             else -> super.failed(cause)
         }
@@ -322,6 +381,12 @@ class PersonViewModel(
         fun newestChange(state: HouseState): RoleChange? = state.record?.firstOrNull()?.change
 
         fun me(who: SessionState): PersonId? = (who as? SessionState.SignedIn)?.account?.id
+
+        /** The parts on [person]'s page, as the seam has them for an owner; none for anyone else. */
+        fun partsOf(state: HouseState, person: PersonId?): List<PersonPart> = AppPart.entries.mapNotNull { part ->
+            val access = state.parts?.firstOrNull { it.id == part.id }?.access
+            access?.takeIf { person != null }?.let { PersonPart(part, OpenFor.of(it), it.opensFor(person)) }
+        }
     }
 }
 

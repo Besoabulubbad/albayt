@@ -28,6 +28,9 @@ import app.albayt.core.testing.SnapshotCase
 internal val noteSnapshots = listOf(
     SnapshotCase("noteField", fullMatrix = true) { NoteFieldSheet() },
     SnapshotCase("noteRows", fullMatrix = true) { NoteRowsSheet() },
+    // The owner's page (O7, O8): a row with a button at each end, and the lower field of one line.
+    SnapshotCase("rowsWithTwoButtons", fullMatrix = true) { TwoButtonRowsSheet() },
+    SnapshotCase("lineField", fullMatrix = true) { LineFieldSheet() },
 )
 
 private val noop: () -> Unit = {}
@@ -49,6 +52,26 @@ private fun NoteFieldSheet() = Column(
         count = "٢٠٠٠ / ٢٠٠٠",
     )
     NoteField("قاربت الحد.", {}, placeholder = "اكتب ملاحظة على هذه الآية", count = "١٨٥٠ / ٢٠٠٠")
+}
+
+@Composable
+private fun TwoButtonRowsSheet() = RowList(Modifier.padding(vertical = Space.s16)) {
+    val order = RowTrailing.Action(AppIcon.Order, "غيّر المكان", noop)
+    val edit = RowTrailing.Action(AppIcon.Edit, "عدّل", noop)
+    ListRow("شرح كلمات", subtitle = "معنى كلمة في الآية", start = order, trailing = edit)
+    Divider()
+    ListRow("آيات متصلة", start = order, trailing = edit)
+    Divider()
+    ListRow(LONG, subtitle = LONG, start = order, trailing = edit)
+}
+
+@Composable
+private fun LineFieldSheet() = Column(
+    Modifier.padding(Space.screenGutter),
+    verticalArrangement = Arrangement.spacedBy(Space.s16),
+) {
+    NoteField("", {}, placeholder = "سطر واحد يراه الجميع", note = "حتى ٨٠ حرفًا.", count = "٠ / ٨٠", oneLine = true)
+    NoteField(LONG, {}, placeholder = "سطر واحد يراه الجميع", note = "حتى ٨٠ حرفًا.", count = "٨٠ / ٨٠", oneLine = true)
 }
 
 @Composable

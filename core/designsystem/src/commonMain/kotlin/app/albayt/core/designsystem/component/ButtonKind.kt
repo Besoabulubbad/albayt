@@ -96,7 +96,8 @@ fun Button(
     val click = when {
         enabled -> Modifier.tappable(shape, Role.Button, onClick, ink = look.ink)
         // Still a button to a screen reader, which says in its own words that it cannot be used now.
-        else -> Modifier.semantics {
+        // Its words are its own, as a button's that can be used are: without them it would say only that it cannot.
+        else -> Modifier.semantics(mergeDescendants = true) {
             role = Role.Button
             disabled()
         }

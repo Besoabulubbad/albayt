@@ -54,7 +54,7 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
         listOf(ID, NUMBER, NAME, PICTURE, ROLE, SINCE).forEach(edit::remove)
         // What an owner was given of the house is the account's: it goes when the account does, and so does the
         // note of the address the service was given for it.
-        if (account == null) (GIVEN + RECORD).forEach(edit::remove)
+        if (account == null) (GIVEN + RECORD + HOUSE).forEach(edit::remove)
         if (account != null) {
             edit.putString(ID, account.id.value)
             edit.putString(NUMBER, account.number.digits)
@@ -116,6 +116,14 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
         }
         set(value) = file.edit().apply { if (value == null) remove(RECORD) else putString(RECORD, value) }.apply()
 
+    override var house: String?
+        get() = try {
+            file.getString(HOUSE, null)
+        } catch (@Suppress("SwallowedException") e: ClassCastException) {
+            null
+        }
+        set(value) = file.edit().apply { if (value == null) remove(HOUSE) else putString(HOUSE, value) }.apply()
+
     override var noticesOff: Boolean
         get() = try {
             file.getBoolean(NOTICES_OFF, false)
@@ -172,6 +180,7 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
          */
         private const val STRUCK = "draft.riwayah"
         private const val RECORD = "record"
+        private const val HOUSE = "house"
         private const val NOTICES_OFF = "notices.off"
         private const val ADDRESS = "notices.address"
         private const val GIVEN_TO = "notices.given.to"

@@ -84,6 +84,9 @@ internal object BoardMeasure {
     /** A5: a field of several lines is at least this tall. */
     val tallField: Dp = 132.dp
 
+    /** O8: the field of the announcement line, one line that may wrap, is at least this tall. */
+    val lineField: Dp = 84.dp
+
     /** `.sk`: how tall a grey block of a loading state is. */
     val block: Dp = 14.dp
 

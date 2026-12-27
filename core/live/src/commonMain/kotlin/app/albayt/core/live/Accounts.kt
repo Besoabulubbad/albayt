@@ -86,7 +86,7 @@ fun deleteRefusal(role: Role): AccountRefusal? = when {
     else -> null
 }
 
-/** What the owner's page («إدارة البيت», O1 to O6) is asked for. Giving and taking a role is [changeRole]'s. */
+/** What the owner's page («إدارة البيت», O1 to O8) is asked for. Giving and taking a role is [changeRole]'s. */
 enum class HouseAsk {
     /** The list of everyone (O2). */
     Browse,
@@ -102,6 +102,18 @@ enum class HouseAsk {
 
     /** Open or close a part, for chosen people or for everyone (O4, O6). */
     SetPart,
+
+    /** The question subjects as the owner sets them (O7). What a live offers its listeners is the live's own. */
+    ReadSubjects,
+
+    /** Add, rename, reorder and remove the question subjects (O7). */
+    SetSubjects,
+
+    /** The announcement line as it is kept, shown or not (O8). The line everyone sees is not asked for here. */
+    ReadAnnouncement,
+
+    /** Write the announcement line, and show or hide it (O8). */
+    SetAnnouncement,
 }
 
 enum class HouseRefusal {
@@ -115,6 +127,9 @@ enum class HouseRefusal {
 
     /** A part is opened for accounts: one of the people named is not one. */
     NoSuchPerson,
+
+    /** A part that is open for everyone is not opened or closed for one person: there is nothing to choose. */
+    OpenForEveryone,
 }
 
 /**
@@ -126,12 +141,15 @@ enum class HouseRefusal {
  * | Finding one person | owners and a «مشرف أول», who "has no list" |
  * | The record of changes | owners ("a list the owners can read") |
  * | What is open, and opening it | owners ("only owners see «مفتوح له»", O4) |
+ * | The question subjects, the announcement line | owners ("What the owner sets", the brief, 8b) |
  */
 fun houseRefusal(by: Role, ask: HouseAsk): HouseRefusal? {
     val allowed = when (ask) {
         HouseAsk.Browse -> by.browsesAccounts
         HouseAsk.Find -> by.findsAPerson
-        HouseAsk.ReadRecord, HouseAsk.ReadParts, HouseAsk.SetPart -> by.isOwner
+        HouseAsk.ReadRecord, HouseAsk.ReadParts, HouseAsk.SetPart,
+        HouseAsk.ReadSubjects, HouseAsk.SetSubjects, HouseAsk.ReadAnnouncement, HouseAsk.SetAnnouncement,
+        -> by.isOwner
     }
     return when {
         allowed -> null

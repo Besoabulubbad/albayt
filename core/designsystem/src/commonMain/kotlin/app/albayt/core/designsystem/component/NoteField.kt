@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +31,7 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.tokens.BoardMeasure
@@ -48,6 +51,9 @@ import app.albayt.core.designsystem.tokens.Space
  * A screen reader is told a refusing field is wrong, in the note's words, and hears a new note when it comes; the
  * count is not announced as it changes.
  *
+ * [oneLine], it is the lower field of one line of words that may wrap (O8's announcement line): at least 84 high,
+ * and the keyboard's own key is "done", which calls [onDone].
+ *
  * The caller keeps the words to their length: a key the caller does not take changes nothing.
  */
 @Composable
@@ -60,6 +66,8 @@ fun NoteField(
     refusing: Boolean = false,
     count: String? = null,
     focusRequester: FocusRequester? = null,
+    oneLine: Boolean = false,
+    onDone: () -> Unit = {},
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.bar)
@@ -84,9 +92,11 @@ fun NoteField(
             textStyle = AppTheme.text.field.copy(color = colors.text),
             cursorBrush = SolidColor(colors.accentInk),
             interactionSource = interaction,
+            keyboardOptions = if (oneLine) KeyboardOptions(imeAction = ImeAction.Done) else KeyboardOptions.Default,
+            keyboardActions = if (oneLine) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = BoardMeasure.tallField)
+                .heightIn(min = if (oneLine) BoardMeasure.lineField else BoardMeasure.tallField)
                 .border(
                     width = if (focused) Border.strong else Border.hairline,
                     color = if (focused) colors.accentInk else colors.line,
@@ -99,26 +109,35 @@ fun NoteField(
                 },
             decorationBox = { words ->
                 Box(Modifier.padding(horizontal = Measure.fieldPadding, vertical = Space.s12)) {
-                    if (value.isEmpty()) {
-                        BasicText(placeholder, style = AppTheme.text.field.copy(color = colors.textMuted))
-                    }
+                    Placeholder(placeholder.takeIf { value.isEmpty() })
                     words()
                 }
             },
         )
-        if (note != null || count != null) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = Space.s4),
-                horizontalArrangement = Arrangement.spacedBy(Space.s8),
-            ) {
-                BasicText(
-                    note.orEmpty(),
-                    style = AppTheme.text.caption.copy(color = colors.textMuted),
-                    // A new reason is said when it comes, without moving the reader off the field.
-                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                if (count != null) BasicText(count, style = AppTheme.text.caption.copy(color = colors.textMuted))
-            }
-        }
+        if (note != null || count != null) UnderTheField(note, count)
+    }
+}
+
+/** The words that stand in the field while nothing is typed in it. */
+@Composable
+private fun Placeholder(words: String?) {
+    if (words != null) BasicText(words, style = AppTheme.text.field.copy(color = AppTheme.colors.textMuted))
+}
+
+/** What the field may hold, or why it takes no more, and how much of it is written. */
+@Composable
+private fun UnderTheField(note: String?, count: String?) {
+    val colors = AppTheme.colors
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Space.s4),
+        horizontalArrangement = Arrangement.spacedBy(Space.s8),
+    ) {
+        BasicText(
+            note.orEmpty(),
+            style = AppTheme.text.caption.copy(color = colors.textMuted),
+            // A new reason is said when it comes, without moving the reader off the field.
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        if (count != null) BasicText(count, style = AppTheme.text.caption.copy(color = colors.textMuted))
     }
 }

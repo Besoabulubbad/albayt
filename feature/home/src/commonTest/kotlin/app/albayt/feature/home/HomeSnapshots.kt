@@ -50,6 +50,22 @@ internal val homeSnapshots = listOf(
             )
         }
     },
+    // The line that says a role was given or taken (H1e); the app's shell gives the real one.
+    SnapshotCase("home_roleGiven", fullMatrix = true, screen = SnapshotScreen.Page) {
+        HomeScreen(HomeUiState(moon, HomeAccount.Person("سلمى", picture = 14)), {}) {
+            HeadLine(
+                title = "لك الآن دور المشرف في البيت",
+                icon = AppIcon.Rules,
+                text = "أدوات المشرف في البث تأتي في إصدار قادم.",
+                action = LineAction("تمّ") {},
+            )
+        }
+    },
+    SnapshotCase("home_roleTaken") {
+        HomeScreen(HomeUiState(moon, HomeAccount.Person("سلمى", picture = 14)), {}) {
+            HeadLine("لم يعد لك دور المشرف في البيت", AppIcon.Rules, action = LineAction("تمّ") {})
+        }
+    },
     SnapshotCase("home_beforeTheMoon") { HomeScreen(HomeUiState(), {}) },
     // The head's way to the account once a build has a service (no published build has one yet): the board's
     // «دخول» for a visitor (H1c), and a signed-in person's circle (H1), with the letter of their name, with a

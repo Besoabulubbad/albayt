@@ -132,7 +132,7 @@
 
     <h3>Who is not counted</h3>
     <ul>
-      <li>A person who holds a role: an owner, a moderator and a reciter, whatever their switch says, from the moment they sign in. The phone keeps that its person holds a role, not which role, so that their use is not counted while it has no connection.</li>
+      <li>A person who holds a role: an owner, a moderator and a reciter, whatever their switch says, from the moment they sign in. The phone keeps which role its person holds, so that their use is not counted while it has no connection, and so that the app tells them once when it changes. It stays on the phone, no backup takes it along, and it goes at a sign-out.</li>
       <li>The iPhone app: it is not handed out today, and nothing is counted in it.</li>
     </ul>
   </section>
@@ -161,8 +161,8 @@
       <li>The sign-in email <span class="more">Seen by the owners alone</span></li>
       <li>The full name <span class="more">Seen by the owners and a senior moderator</span></li>
       <li>What Google tells us it is you by <span class="more">A number from Google and a number from us for your account; nobody sees them</span></li>
-      <li>Your role, and when you joined</li>
-      <li>The lines of the record of roles that mention you <span class="more">Who gave you a role or took it and when, and whom you gave one to. The owners see them</span></li>
+      <li>Your role, and when you joined <span class="more">And the parts of the app opened for you by name, if any were. The owners see it</span></li>
+      <li>The lines of the record of roles that mention you <span class="more">Who gave you a role or took it, or opened a part of the app for you by name or closed it, and when; and what of that you did. The owners see them</span></li>
       <li>Your request to recite, and its conversation <span class="more">Both are deleted thirty days after the answer</span></li>
       <li>This phone's address for notices <span class="more">So that a notice of your account's news reaches it. It is the number Google knows this install by</span></li>
       <li>Your reminders of lives <span class="more">Which live you asked to be reminded of, and when you asked. Deleted when the live ends or is cancelled, or when you take the reminder back</span></li>
@@ -203,7 +203,7 @@
     <ul>
       <li><strong>The full name</strong> as your Google account has it. Google's sign-in record keeps it by itself, and a copy is kept with your account so that those who may search can find you by it.</li>
       <li><strong>What Google tells us it is you by:</strong> the sign-in's id that Firebase gives your account, and Google's own id for it. They are how the service knows that the person signing in is you.</li>
-      <li><strong>The lines of the record of roles:</strong> a line for each role given to you or taken from you, or given or taken by you: by whom, to whom, from which role to which, and when. A person the service named an owner from the owners' list has a line that says so.</li>
+      <li><strong>The lines of the record of roles:</strong> a line for each role given to you or taken from you, or given or taken by you: by whom, to whom, from which role to which, and when. A person the service named an owner from the owners' list has a line that says so. The record also has a line for each part of the app opened for you by name or closed for you, or opened or closed by you: by whom, for whom, which part, and when.</li>
     </ul>
 
     <h3>The request to recite</h3>
@@ -227,16 +227,14 @@
       <li><strong>For a person named an owner:</strong> their sign-in email is also written in the owners' list, in the database. Whoever administers the project writes it, and no phone reads it.</li>
       <li><strong>The connection's address:</strong> Google keeps the address a sign-in came from for a few weeks. The address of your phone's requests to the accounts' service is not kept in Google's log. Our service writes in its own log a fixed word for what was asked and what was answered, with no id, no email, no name and no number.</li>
     </ul>
-    <div class="later">
-      <p>The service is also able to keep, with your account, a part of the app opened for you by name. The page that opens a part for someone is not built yet.</p>
-    </div>
+    <p>An owner can open a part of the app for accounts they choose. If a part is opened for you by name, that it is open for you is kept with your account, and the owners see it. It is deleted when the part is closed for you, closed or opened for everyone, and with your account. Your phone keeps what it last knew of the parts open for you, and that goes from it at a sign-out.</p>
 
     <h3>Who sees what</h3>
     <ul>
       <li><strong>You:</strong> in <span lang="ar" dir="rtl">حسابي</span> you see your name, your picture, your role, when you joined and your account number, and you see your request and its conversation on its page.</li>
       <li><strong>People:</strong> the name you chose, your picture and your role. Your full name and your email are not seen by people. Today no page of the app shows your account to a person who holds no role, or to a moderator or a reciter: that comes with the live room.</li>
       <li><strong>A senior moderator</strong> (<span lang="ar" dir="rtl">مشرف أول</span>), if they look you up: also your account number, when you joined and your full name. A person is looked up by the whole name people see, by the whole full name, by the account number, or by the whole sign-in email by someone who already knows it. The email itself is not sent to them. They read the requests to recite.</li>
-      <li><strong>The owners:</strong> also the sign-in email, the list of accounts, and the record of role changes.</li>
+      <li><strong>The owners:</strong> also the sign-in email, the list of accounts, the record of role changes, and the parts of the app opened for you by name.</li>
       <li><strong>Whoever administers the project at Google:</strong> can read everything kept in it.</li>
       <li><strong>Google:</strong> holds and processes it for the project.</li>
     </ul>

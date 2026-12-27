@@ -15,17 +15,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowListPart
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.TopBar
+import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.live.HouseRefusal
+import app.albayt.core.live.PartStep
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.pluralString
@@ -33,6 +36,11 @@ import app.albayt.core.ui.words
 import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.account_back
 import app.albayt.feature.account.resources.account_failed_because
+import app.albayt.feature.account.resources.air_line
+import app.albayt.feature.account.resources.air_line_off
+import app.albayt.feature.account.resources.air_line_on
+import app.albayt.feature.account.resources.air_one_station
+import app.albayt.feature.account.resources.air_stations
 import app.albayt.feature.account.resources.house_accounts
 import app.albayt.feature.account.resources.house_accounts_asking
 import app.albayt.feature.account.resources.house_accounts_failed
@@ -42,10 +50,16 @@ import app.albayt.feature.account.resources.house_accounts_one
 import app.albayt.feature.account.resources.house_accounts_other
 import app.albayt.feature.account.resources.house_accounts_two
 import app.albayt.feature.account.resources.house_accounts_zero
+import app.albayt.feature.account.resources.house_not_known
 import app.albayt.feature.account.resources.house_record
 import app.albayt.feature.account.resources.house_record_last
 import app.albayt.feature.account.resources.house_record_none
 import app.albayt.feature.account.resources.house_title
+import app.albayt.feature.account.resources.part_study_everyone
+import app.albayt.feature.account.resources.part_study_nobody
+import app.albayt.feature.account.resources.part_study_people
+import app.albayt.feature.account.resources.part_unknown
+import app.albayt.feature.account.resources.parts_title
 import app.albayt.feature.account.resources.record_by
 import app.albayt.feature.account.resources.record_empty
 import app.albayt.feature.account.resources.record_empty_text
@@ -53,6 +67,11 @@ import app.albayt.feature.account.resources.record_given
 import app.albayt.feature.account.resources.record_given_instead
 import app.albayt.feature.account.resources.record_ownership_given
 import app.albayt.feature.account.resources.record_ownership_taken
+import app.albayt.feature.account.resources.record_part_closed
+import app.albayt.feature.account.resources.record_part_closed_for
+import app.albayt.feature.account.resources.record_part_everyone
+import app.albayt.feature.account.resources.record_part_opened_for
+import app.albayt.feature.account.resources.record_part_people
 import app.albayt.feature.account.resources.record_taken
 import app.albayt.feature.account.resources.record_top_owner
 import app.albayt.feature.account.resources.requests_title
@@ -62,12 +81,20 @@ import app.albayt.feature.account.resources.requests_waiting_one
 import app.albayt.feature.account.resources.requests_waiting_other
 import app.albayt.feature.account.resources.requests_waiting_two
 import app.albayt.feature.account.resources.requests_waiting_zero
+import app.albayt.feature.account.resources.subjects_few
+import app.albayt.feature.account.resources.subjects_many
+import app.albayt.feature.account.resources.subjects_one
+import app.albayt.feature.account.resources.subjects_other
+import app.albayt.feature.account.resources.subjects_title
+import app.albayt.feature.account.resources.subjects_two
+import app.albayt.feature.account.resources.subjects_zero
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * A page of «إدارة البيت»: its bar with the way back, and under it what the page holds. Where the page is not this
  * person's to see ([closed]) it holds one thing: the rules' reason, and the way back. Nothing of anyone else is
- * drawn for a person who may not see it.
+ * drawn for a person who may not see it, and its bar has none of the page's [actions].
  */
 @Composable
 internal fun HousePage(
@@ -75,11 +102,12 @@ internal fun HousePage(
     closed: HouseRefusal?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    actions: List<TopBarAction> = emptyList(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val back = stringResource(Res.string.account_back)
     Column(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
-        TopBar(title = title, back = TopBarBack(back, onBack))
+        TopBar(title = title, back = TopBarBack(back, onBack), actions = actions.takeIf { closed == null }.orEmpty())
         if (closed != null) {
             EmptyState(
                 title = stringResource(closed.words()),
@@ -96,13 +124,15 @@ internal fun HousePage(
 }
 
 /**
- * «إدارة البيت», stateless (design v10 O2), with the rows whose pages exist: «الحسابات والأدوار» in its own list, and
- * «سجل التغييرات» in its own, as the board groups them. Each row's second line is what the service says: how many
- * accounts there are, and when the record's newest line was written.
+ * «إدارة البيت», stateless (design v10 O2), in the board's groups: the accounts and what is open; the question
+ * subjects, the radio's stations and the announcement line; the record of changes. Between them, «طلبات التلاوة».
+ * Each row's second line is what the service says of it.
  *
  * - **While the accounts are counted** the row keeps its second line's room, and says «جارٍ العدّ» only once the
  *   wait has lasted (design answers, point 24), so a count that comes at once is never seen arriving.
  * - **A count that could not be asked** says so in the row, with its cause; the page behind the row says it in full.
+ * - **What the owner sets** is said as last known; a row with nothing known keeps its line's room while it is asked,
+ *   and says «لم يُعرف بعد» once it could not be.
  */
 @Composable
 fun HouseScreen(state: HouseUiState, onIntent: (HouseIntent) -> Unit, modifier: Modifier = Modifier) {
@@ -117,12 +147,22 @@ fun HouseScreen(state: HouseUiState, onIntent: (HouseIntent) -> Unit, modifier: 
                     trailing = RowTrailing.Chevron,
                     onClick = { onIntent(HouseIntent.OpenAccounts) },
                 )
+                Divider()
+                ListRow(
+                    title = stringResource(Res.string.parts_title),
+                    subtitle = state.parts.map { stringResource(it.words()) }.takeIf { it.isNotEmpty() }
+                        ?.let(format::parts) ?: notKnown(state.unasked),
+                    icon = AppIcon.Locked,
+                    trailing = RowTrailing.Chevron,
+                    onClick = { onIntent(HouseIntent.OpenParts) },
+                )
             }
             if (state.requests != null) {
                 RowList(Modifier.padding(bottom = Space.s8)) {
                     RequestsRow(state.requests, format) { onIntent(HouseIntent.OpenRequests) }
                 }
             }
+            WhatTheOwnerSets(state, format, onIntent)
             RowList {
                 ListRow(
                     title = stringResource(Res.string.house_record),
@@ -137,6 +177,65 @@ fun HouseScreen(state: HouseUiState, onIntent: (HouseIntent) -> Unit, modifier: 
         }
     }
 }
+
+/** «مواضيع الأسئلة», «محطات الإذاعة» and «سطر الإعلان» (O2): the last two open one page, which holds both (O8). */
+@Composable
+private fun WhatTheOwnerSets(state: HouseUiState, format: AppFormatter, onIntent: (HouseIntent) -> Unit) {
+    RowList(Modifier.padding(bottom = Space.s8)) {
+        ListRow(
+            title = stringResource(Res.string.subjects_title),
+            subtitle = state.subjects?.let { pluralString(Subjects, it, format.number(it)) }
+                ?: notKnown(state.unasked),
+            icon = AppIcon.Ask,
+            trailing = RowTrailing.Chevron,
+            onClick = { onIntent(HouseIntent.OpenSubjects) },
+        )
+        Divider()
+        ListRow(
+            title = stringResource(Res.string.air_stations),
+            subtitle = stringResource(Res.string.air_one_station),
+            icon = AppIcon.OnAir,
+            trailing = RowTrailing.Chevron,
+            onClick = { onIntent(HouseIntent.OpenAir) },
+        )
+        Divider()
+        ListRow(
+            title = stringResource(Res.string.air_line),
+            subtitle = when (state.announced) {
+                true -> stringResource(Res.string.air_line_on)
+                false -> stringResource(Res.string.air_line_off)
+                null -> notKnown(state.unasked)
+            },
+            icon = AppIcon.Info,
+            trailing = RowTrailing.Chevron,
+            onClick = { onIntent(HouseIntent.OpenAir) },
+        )
+    }
+}
+
+/** The second line of a row with nothing known: its room while it is asked, and why it is empty once it was not. */
+@Composable
+private fun notKnown(unasked: Boolean): String =
+    if (unasked) stringResource(Res.string.house_not_known) else NO_WORDS_YET
+
+/** «دراسة للجميع»، «دراسة لأشخاص»، «دراسة مغلقة»: a part in one line, as O2 says it. */
+private fun PartShown.words(): StringResource = when (part) {
+    AppPart.Study -> when (to) {
+        OpenFor.Nobody -> Res.string.part_study_nobody
+        OpenFor.People -> Res.string.part_study_people
+        OpenFor.Everyone -> Res.string.part_study_everyone
+    }
+}
+
+/** «موضوعان»، «٤ مواضيع». */
+private val Subjects = Plural(
+    Res.string.subjects_zero,
+    Res.string.subjects_one,
+    Res.string.subjects_two,
+    Res.string.subjects_few,
+    Res.string.subjects_many,
+    Res.string.subjects_other,
+)
 
 /**
  * «طلبات التلاوة» (ADR 0054): the requests to become a reciter, with how many wait for an answer: «لا طلب ينتظر
@@ -192,7 +291,8 @@ private val Accounts = Plural(
 private const val NO_WORDS_YET = " "
 
 /**
- * «سجل التغييرات», stateless (design v10 O5): one row for each role given or taken, newest first. The first line says
+ * «سجل التغييرات», stateless (design v10 O5): one row for each role given or taken and each part of the app opened or
+ * closed, newest first. The first line says
  * what was done and to whom; the second, who did it and when. Both hold for anyone: no verb follows a person's
  * gender, and each name stands after a colon as its person wrote it. A line whose person deleted their account
  * stays, with «حساب محذوف» where the name was.
@@ -232,6 +332,29 @@ fun RecordScreen(state: RecordUiState, onIntent: (RecordIntent) -> Unit, modifie
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RecordItem.sentence(format: AppFormatter): String = when (this) {
+    is RecordEntry -> sentence(format)
+    is RecordPart -> sentence(format)
+}
+
+/**
+ * What was done to a part of the app: «فُتح قسم «دراسة» للجميع», «أُغلق قسم «دراسة» عن حساب: أبو يوسف». The verb agrees
+ * with «قسم», and never with a person or with the part's own name.
+ */
+@Composable
+private fun RecordPart.sentence(format: AppFormatter): String {
+    val name = stringResource(part?.title() ?: Res.string.part_unknown)
+    val whom = of?.inSentence(format).orEmpty()
+    return when (step) {
+        PartStep.Closed -> stringResource(Res.string.record_part_closed, name)
+        PartStep.ForPeople -> stringResource(Res.string.record_part_people, name)
+        PartStep.ForEveryone -> stringResource(Res.string.record_part_everyone, name)
+        PartStep.OpenedForOne -> stringResource(Res.string.record_part_opened_for, name, whom)
+        PartStep.ClosedForOne -> stringResource(Res.string.record_part_closed_for, name, whom)
     }
 }
 

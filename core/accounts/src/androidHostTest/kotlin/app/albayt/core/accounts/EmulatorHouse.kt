@@ -11,10 +11,12 @@ import app.albayt.core.live.PartAccess
 import app.albayt.core.live.PartId
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Plan
+import app.albayt.core.live.QuestionSubject
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Role
 import app.albayt.core.live.RoleChange
 import app.albayt.core.live.RoleRefusal
+import app.albayt.core.live.SubjectDraft
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.House
@@ -380,6 +382,15 @@ internal class EmulatorHouse(parent: CoroutineScope) : ContractWorld {
 
             override suspend fun setPart(part: PartId, access: PartAccess): Answer<Unit, HouseRefusal> =
                 real.house.setPart(part, access).told()
+
+            override suspend fun setPartFor(part: PartId, person: PersonId, open: Boolean) =
+                real.house.setPartFor(part, person, open).told()
+
+            override suspend fun setSubjects(read: List<QuestionSubject>, to: List<SubjectDraft>) =
+                real.house.setSubjects(read, to).told()
+
+            override suspend fun setAnnouncement(text: String, shown: Boolean) =
+                real.house.setAnnouncement(text, shown).told()
         }
 
         /** A step of a request to recite changes what its other side reads, at that side's next asking. */

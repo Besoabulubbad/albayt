@@ -171,6 +171,8 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     House(Res.drawable.ic_shield), // «إدارة البيت», the row on top of الإعدادات (O1)
     People(Res.drawable.ic_users), // «الحسابات والأدوار» (O2)
     Record(Res.drawable.ic_clock), // «سجل التغييرات» (O2): what was changed, and when
+    Order(Res.drawable.ic_list), // a row's place in its list (O7)
+    Edit(Res.drawable.ic_pen_line), // change what a row says (O7)
 }
 
 /**
