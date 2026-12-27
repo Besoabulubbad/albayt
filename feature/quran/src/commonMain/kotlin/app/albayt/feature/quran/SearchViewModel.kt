@@ -15,7 +15,9 @@ import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.common.Problems
 import app.albayt.core.common.causeOf
+import app.albayt.core.common.underNet
 import app.albayt.core.domain.AdvancedSearch
 import app.albayt.core.domain.AyahHit
 import app.albayt.core.domain.FoundAyah
@@ -190,7 +192,7 @@ class SearchViewModel(
         watch()
         running?.cancel()
         // The search ends with its page, or with the next one typed; what was searched for is remembered all the same.
-        write { search.remember(text) }
+        keep(text)
         running = launch {
             search(text, typing = false)
             count()
@@ -204,7 +206,7 @@ class SearchViewModel(
         if (text.isEmpty()) return
         setState { copy(searching = true) }
         running?.cancel()
-        if (remember) write { search.remember(text) }
+        if (remember) keep(text)
         running = launch {
             search(text, typing)
             if (typing && currentState.foundNothing) {
@@ -213,6 +215,13 @@ class SearchViewModel(
             }
         }
     }
+
+    /**
+     * Keeps [text] among the recent searches, beside the search itself. When that alone fails, what was found stands,
+     * and the app's shell says its one line over it: «تعذّر البحث.» would not be true, and which of the two ends
+     * first would decide what the page says.
+     */
+    private fun keep(text: String) = write { underNet { search.remember(text) }?.let(Problems::unanswered) }
 
     private val SearchUiState.foundNothing get() = hits.isEmpty() && !failed && answer?.place == null
 

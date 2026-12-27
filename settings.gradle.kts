@@ -80,6 +80,7 @@ include(":firebase:rules")
 include(":tooling:konsist")
 include(":tooling:detekt-rules")
 include(":tooling:benchmark")
+include(":tooling:tracking-check")
 // The second trial's phone: LiveKit's Android library in an app of its own, kept as the trial's tool beside
 // `:core:voice` (docs/research/voice-server.md)
 include(":tooling:voice-client")

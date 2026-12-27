@@ -23,6 +23,11 @@
 | **A reciter** | A gathering, without a studio | A live begun from their own phone, on their own Mushaf page |
 | **Those who listen** | To be around one recitation, wherever they are | The voice, and the ayah being recited, on every phone at the same moment |
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/face/places-dark.webp">
+  <img src="docs/face/places.webp" alt="Four screens of the app. The Mushaf: the index of surahs, with a search field over it. Listening: a page of the Mushaf with the ayah being recited lit, and the player under it. The radio: on the air, with the surah being recited now and the one after it. The moon: tonight's moon, and when it rises and sets over the chosen city.">
+</picture>
+
 ## The Quran engine
 
 <picture>
@@ -31,6 +36,13 @@
 </picture>
 
 The engine is the core of the work. It is one library in shared code that holds the text, the printed page and the forms of every word, and answers questions about them.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/face/find-dark.webp">
+  <img src="docs/face/find.webp" alt="A word looked for, in three screens. As it is typed: the ayahs that hold it, whole, with the word lit. The advanced search: as written, every form or the root; the phrase, all the words or any of them; the whole Quran, a surah, a juz or a hizb; words to leave out; vowel marks to match. Then the page of the Mushaf, open at that ayah.">
+</picture>
+
+How it is made:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/face/engine-dark.webp">
@@ -68,8 +80,14 @@ One recites, and only the reciter is heard. The others follow on their own phone
   <img src="docs/face/ayah-054-017.webp" alt="سورة القمر ، الآية ١٧">
 </picture>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/face/sizes-dark.webp">
+  <img src="docs/face/sizes.webp" alt="One page of the Mushaf, سورة النور, whole on four screens: a small phone, a phone, an unfolded phone and a tablet.">
+</picture>
+
 - **Light on the phone:** a small file that opens at once on an ordinary phone, and works offline once the pages are on it.
-- **For every hand and eye:** from the smallest phone to a tablet, with text up to twice its size, and a clear name on everything for a screen reader.
+- **Nothing is waited for:** the pages before and after are laid out beside the open one, so a page turns with the finger, and a search answers as the word is typed.
+- **For every hand and eye:** one design from a small phone to an unfolded one and a tablet, with text up to twice its size, and a clear name on everything for a screen reader.
 - **Nothing in the way:** no advertising, no feed, no points, and no reproach for a day away.
 
 ## How it is run

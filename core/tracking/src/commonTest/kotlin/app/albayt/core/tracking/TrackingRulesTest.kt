@@ -118,6 +118,31 @@ class TrackingRulesTest {
     }
 
     @Test
+    fun `where a new ayah needs two locks its first word alone never moves the wheel and says nothing of it`() {
+        val drive = Drive(opened(automatic = testNumbers().copy(newAyahLocks = 2, newAyahConfidence = NEAR_ENOUGH)))
+        repeat(2) { drive.hear(locked(2, 1, it + 1)) }
+        drive.hear(locked(2, 2, 1))
+        assertEquals(ListenerSees(Place(Ayah(2, 1), 2), Head.Following), drive.listener, "it may be a guess")
+        drive.hear(locked(2, 2, 2, FAINT))
+        assertEquals(ListenerSees(Place(Ayah(2, 1), 2), Head.Unsure), drive.listener, "it was: he stopped to talk")
+        drive.hear(locked(2, 2, 1))
+        drive.hear(locked(2, 2, 2))
+        assertEquals(ListenerSees(Place(Ayah(2, 2), 2), Head.Following), drive.listener, "and then he went on")
+    }
+
+    @Test
+    fun `a first lock on a new ayah is no half of a jump`() {
+        val drive = Drive(
+            opened(automatic = testNumbers(jumpLocks = 2).copy(newAyahLocks = 2, newAyahConfidence = NEAR_ENOUGH)),
+        )
+        repeat(2) { drive.hear(locked(2, 1, 1)) }
+        drive.hear(locked(2, 1, 2))
+        drive.hear(locked(2, 2, 1, NEAR_ENOUGH))
+        drive.hear(locked(2, 2, 3, SURE))
+        assertEquals(Ayah(2, 1), drive.place?.ayah, "one lock sure enough for a jump, and one that is not")
+    }
+
+    @Test
     fun `a lock too faint to follow on holds the place and the head says so`() {
         val drive = Drive(opened())
         drive.hear(locked(2, 1, 1))
@@ -142,7 +167,7 @@ class TrackingRulesTest {
         drive.hear(locked(2, 1, 1))
         drive.hear(locked(2, 1, 2))
         assertNull(drive.place, "two of three")
-        assertEquals(Pending(Ayah(2, 1), 2, 2), drive.state.followed.pending)
+        assertEquals(Pending(Ayah(2, 1), 2, 2, SURE), drive.state.followed.pending)
         drive.hear(locked(2, 2, 1))
         assertEquals(Place(Ayah(2, 2), 1), drive.place, "the third follows on from the second")
 
@@ -153,7 +178,8 @@ class TrackingRulesTest {
         drive.hear(locked(2, 3, 1))
         assertEquals(Place(Ayah(2, 2), 1), drive.place, "the row was broken: two of three again")
         drive.hear(locked(2, 1, 1))
-        assertEquals(Pending(Ayah(2, 1), 1, 1), drive.state.followed.pending, "a lock elsewhere starts another row")
+        val another = Pending(Ayah(2, 1), 1, 1, SURE)
+        assertEquals(another, drive.state.followed.pending, "a lock elsewhere starts another row")
         drive.hear(locked(2, 1, 1, NEAR_ENOUGH))
         assertNull(drive.state.followed.pending, "a lock below the jump's bar breaks the row")
         assertEquals(Place(Ayah(2, 2), 1), drive.place)

@@ -102,11 +102,13 @@ The engine gives the same events for the same audio, so accuracy can be measured
 
 | Set | What | Truth | Why |
 |---|---|---|---|
-| A | The whole Quran by the radio's reciter (علي جابر), 114 surahs | Ayah times we already checked against the audio (ADR 0025) | Every ayah is heard at least once, including every repeated and similar ayah |
-| B | Reciters the engine was not trained on (its authors list 32), a fixed sample of surahs each | Published ayah times, spot-checked by ear | Other voices, without flattering the engine |
+| A | The whole Quran by علي جابر, 114 surahs, **from mp3quran.net and not from the files the app plays** (see below) | The times of its ayahs and its words that mp3quran.net gives for those same files, compared with our own checked times (ADR 0025) | Every ayah is heard at least once, including every repeated and similar ayah |
+| B | Reciters the engine's authors do not name, a fixed sample of surahs each, from a source whose terms allow it. Not quran.com's reciters | Published ayah times, spot-checked by ear | Other voices, without flattering the engine |
 | C | Our own reciters, a hizb each, recorded on their own phones | Marked by tool, corrected by ear | The voices and microphones the live will really have |
 | D | Hard cases built by cutting and joining sets A to C | Known by construction | The mistakes that matter: see below |
 
+- **No recording is touched before its terms, and where the recording itself came from, are read and written down.** Quran Foundation's are out. Its [developer terms](https://api-docs.quran.foundation/legal/developer-terms/) (last updated 20 November 2026; read 27 December 2026), section 3.1, forbid a developer to "use Quran Foundation Content or User Data to build advertising profiles or biometric identifiers, or to train, fine-tune, evaluate, or otherwise develop machine-learning or artificial-intelligence models. Quran Foundation does not grant consent or exceptions for these uses." A recording taken straight from its hosts is its content "whether or not they are obtained through the APIs": `download.quranicaudio.com`, which is where our `recitation` function sends the app, `quranicaudio.com`, `verses.quran.com`, `verses.quran.foundation` and `audio.qurancdn.com`. So set A as this page first had it cannot be done, and set B is not quran.com's reciters.
+- **mp3quran.net allows it** ([its policy](https://www.mp3quran.net/eng/privacy), read the same day): "All rights are available to everyone, and we allow any visitor or developer to copy any material or use any link on the websites." It does not say where its recording of علي جابر came from.
 - Set C needs each reciter's consent. The recordings stay on the owner's machine, outside the repository, and are never uploaded.
 - Set A may be in the engine's training data. It tests our rules and the whole Quran's coverage, not the engine's fairness; set B does that.
 
@@ -115,6 +117,7 @@ The engine gives the same events for the same audio, so accuracy can be measured
 - An ayah repeated; going back three ayahs; an ayah skipped.
 - A jump to another surah, inside and outside the range.
 - An ayah quoted from elsewhere during an explanation, then a return.
+- **A reciter who stops to explain for minutes, quoting pieces of ayahs inside ordinary speech, and then goes on** (the owner, 27 December 2026). While he talks and quotes, the wheel holds the ayah he stopped at: any other ayah on it is a wrong ayah, however short, and counts as a false jump. It is scored by itself, not only as part of a recording: the talk is part of the ayah before it, and the first ayah after it is timed as a return.
 - Similar ayahs (المتشابهات) taken from our related-verses data; refrains (الرحمن, المرسلات); الكافرون; the opening letters.
 - The basmala, الاستعاذة, التكبير, the closing words said after a recitation, a long silence, ordinary speech in Arabic, a cough, two voices at once.
 - The start of a live in the middle of a page.
@@ -137,6 +140,16 @@ Reported per surah, per reciter and per condition, and saved as a scoreboard fil
 | Following time | Share of the recitation in which the wheel was following, not holding |
 | Ayah delay | From an ayah's true start to the wheel moving to it |
 | Word delay | From a word's true time to its mark (where word times exist) |
+
+**How a moment is marked** (27 December 2026, with the scorer, `:tooling:tracking-check`). What is on the wheel is one of five things, each tenth of a second:
+
+- **right:** the ayah being recited, or the next one in the second before it begins;
+- **late:** the ayah that was just over, while the wheel still says it follows, for five seconds at most;
+- **held:** an ayah that was right when the wheel came to it, while the wheel says it is not sure;
+- **nothing:** no place yet;
+- **wrong:** anything else. An ayah that was wrong when the wheel came to it stays wrong whatever the head says, and an ayah that is over is wrong after five seconds of being said to be followed.
+
+A pause, a talk or a silence belongs to the ayah before it. A false jump is the wheel coming to a wrong ayah. "Following" is right and late together.
 
 **The bars**
 

@@ -12,9 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -92,6 +94,16 @@ fun PageBar(page: String, of: String, modifier: Modifier = Modifier, margin: Dp?
         end = of,
         modifier = modifier.padding(horizontal = margin ?: 0.dp).padding(top = Space.s6, bottom = Space.s10),
     )
+}
+
+/**
+ * What [PageHeadLine] and [PageBar] take of the screen's height together, each on one line, at the text size in use.
+ */
+@Composable
+fun pageLinesHeight(): Dp {
+    // One line of text is as tall as its font, not as its line height, which is what lies between two lines.
+    val line = rememberTextMeasurer().measure(" ", AppTheme.text.caption).size.height
+    return with(LocalDensity.current) { line.toDp() } * 2 + Space.s4 + Space.s2 + Space.s6 + Space.s10
 }
 
 /**

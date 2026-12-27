@@ -478,6 +478,12 @@ internal fun printedSize(
 private const val PRINTED_PITCH = 1.55f
 
 /**
+ * How wide the printed page is when its lines take [height]: the shape it was printed in. A page given more width than
+ * this and no more height keeps the size of its letters, and draws its words apart to reach both edges.
+ */
+fun printedPageWidth(height: Dp): Dp = height * (PRINTED_LINE / PageType.Plain.leastHeight)
+
+/**
  * How a page is printed: the basmala's share of the lines' width (page 1's own basmala, in the size of the page's other
  * letters), and the least height its lines take, in ems.
  */

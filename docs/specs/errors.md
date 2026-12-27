@@ -161,7 +161,7 @@ In the reader a page whose font is not here is drawn in Digital Khatt, and the l
 | G4 | `core/domain/AdvancedSearch.kt` `way`: `(search.manual(…) as? AppResult.Success)?.value?.ayahs.orEmpty()` | A wider way of searching cannot be counted: it reads as a way that finds nothing | That way is not offered | None | Nothing | S |
 | ~~G5~~ | ~~`feature/quran/DownloadsViewModel.kt` `load`; `DownloadsScreen.kt`~~ | ~~The list of surahs cannot be read~~ | ~~«تعذّر عرض السور.» (`downloads_error`) with «أعد المحاولة»~~ | ~~The button~~ | ~~`screen_state` `downloads` `error`~~ | Mended in version 1: the page's first line, the cause's line, «أعد المحاولة» |
 | G6 | `SearchViewModel.pageOf`: `(getIndex() as? AppResult.Success)?.…`, then `?: return@launch` | A typed juz or hizb whose page cannot be found | The tap on its row does nothing | None | Nothing | S N |
-| G7 | `SearchViewModel` (`search.remember`, `search.forget`); `LocalSearchHistoryRepository.record`, `remove`, `clear` | Keeping or forgetting a recent search fails (point 4) | The app closes in the middle of a search | Opening the app again | A crash report | C |
+| G7 | `SearchViewModel` (`search.remember`, `search.forget`); `LocalSearchHistoryRepository.record`, `remove`, `clear` | Keeping or forgetting a recent search fails (point 4) *(27 December 2026: when only keeping it fails, what was found stands, and the shell says «حدث خلل لم نتوقعه.» over it. After version 1 the page said «تعذّر البحث.» or showed the results, whichever ended last.)* | The app closes in the middle of a search | Opening the app again | A crash report | C |
 
 ### H. The shelf
 

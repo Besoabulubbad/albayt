@@ -45,6 +45,18 @@ body { font-family: Plex; font-weight: 400; -webkit-font-smoothing: antialiased;
 #engine .twin span { margin: 0; color: var(--ink); }
 #engine .twin svg { position: absolute; right: 116px; top: -58px; width: 20px; height: 56px; }
 
+/* The app's own screens: photographed, whole, with nothing over them. No phone is drawn around them. */
+.screens { display: flex; justify-content: center; align-items: flex-end; padding: 34px 26px 26px; }
+.screens figure { text-align: center; }
+.screens .screen { position: relative; border-radius: 26px; overflow: hidden; }
+.screens .screen::after { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--rule); border-radius: inherit; }
+.screens .screen img { display: block; width: 100%; }
+.screens .screen img.night, .screens.dark .screen img.day { display: none; }
+.screens.dark .screen img.night { display: block; }
+.screens figcaption { font-size: 21px; line-height: 1.4; margin-top: 18px; }
+.screens figcaption span { display: block; color: var(--quiet); font-size: 18.5px; }
+.screens > svg { width: 46px; height: 20px; align-self: center; margin: 0 9px 80px; flex: none; }
+
 #room { height: 668px; }
 #room .box { position: absolute; }
 </style>
@@ -57,6 +69,28 @@ body { font-family: Plex; font-weight: 400; -webkit-font-smoothing: antialiased;
 <section class="panel verse" id="ayah-009-105"><ayah ref="9:105"/><div class="of">التوبة ، ١٠٥</div></section>
 <section class="panel verse" id="ayah-018-023"><ayah ref="18:23-24"/><div class="of">الكهف ، ٢٣ إلى ٢٤</div></section>
 <section class="panel verse" id="ayah-015-009"><ayah ref="15:9"/><div class="of">الحجر ، ٩</div></section>
+
+<section class="panel map screens" id="places" style="gap:26px">
+  <figure><div class="screen" style="width:286px"><img class="day" src="@@FACE@@/app/index.webp"><img class="night" src="@@FACE@@/app/index-dark.webp"></div><figcaption>The Mushaf<span>by surah, by juz, or by your marks</span></figcaption></figure>
+  <figure><div class="screen" style="width:286px"><img class="day" src="@@FACE@@/app/listen.webp"><img class="night" src="@@FACE@@/app/listen-dark.webp"></div><figcaption>Listening<span>the ayah lit as it is recited</span></figcaption></figure>
+  <figure><div class="screen" style="width:286px"><img class="day" src="@@FACE@@/app/radio.webp"><img class="night" src="@@FACE@@/app/radio-dark.webp"></div><figcaption>The radio<span>one recitation, one moment, for all</span></figcaption></figure>
+  <figure><div class="screen" style="width:286px"><img class="day" src="@@FACE@@/app/moon.webp"><img class="night" src="@@FACE@@/app/moon-dark.webp"></div><figcaption>The moon<span>worked out on the phone</span></figcaption></figure>
+</section>
+
+<section class="panel map screens" id="find">
+  <figure><div class="screen" style="width:340px"><img class="day" src="@@FACE@@/app/typed.webp"><img class="night" src="@@FACE@@/app/typed-dark.webp"></div><figcaption>As it is typed<span>whole ayahs, with the word lit</span></figcaption></figure>
+  <svg viewBox="0 0 46 20"><line x1="8" y1="10" x2="32" y2="10"/><path class="head" d="M31 4 L42 10 L31 16 Z"/></svg>
+  <figure><div class="screen" style="width:340px"><img class="day" src="@@FACE@@/app/advanced.webp"><img class="night" src="@@FACE@@/app/advanced-dark.webp"></div><figcaption>As closely as it is needed<span>by form or root, by place, with words left out</span></figcaption></figure>
+  <svg viewBox="0 0 46 20"><line x1="8" y1="10" x2="32" y2="10"/><path class="head" d="M31 4 L42 10 L31 16 Z"/></svg>
+  <figure><div class="screen" style="width:340px"><img class="day" src="@@FACE@@/app/opened.webp"><img class="night" src="@@FACE@@/app/opened-dark.webp"></div><figcaption>On its page<span>open at that ayah</span></figcaption></figure>
+</section>
+
+<section class="panel map screens" id="sizes" style="gap:30px">
+  <figure><div class="screen" style="width:164px"><img class="day" src="@@FACE@@/app/size-small.webp"><img class="night" src="@@FACE@@/app/size-small-dark.webp"></div><figcaption>A small phone</figcaption></figure>
+  <figure><div class="screen" style="width:211px"><img class="day" src="@@FACE@@/app/size-phone.webp"><img class="night" src="@@FACE@@/app/size-phone-dark.webp"></div><figcaption>A phone</figcaption></figure>
+  <figure><div class="screen" style="width:353px"><img class="day" src="@@FACE@@/app/size-unfolded.webp"><img class="night" src="@@FACE@@/app/size-unfolded-dark.webp"></div><figcaption>A phone, unfolded</figcaption></figure>
+  <figure><div class="screen" style="width:410px"><img class="day" src="@@FACE@@/app/size-tablet.webp"><img class="night" src="@@FACE@@/app/size-tablet-dark.webp"></div><figcaption>A tablet</figcaption></figure>
+</section>
 
 <section class="panel map" id="engine">
   <div class="row">

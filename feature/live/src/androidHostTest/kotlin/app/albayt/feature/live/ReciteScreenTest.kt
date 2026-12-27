@@ -23,10 +23,12 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,7 @@ import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
+import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
@@ -426,6 +429,38 @@ class ReciteScreenTest {
         see("لا آية معروضة للمستمعين. اضغط آية لتعرضها.")
     }
 
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    fun a_break_and_the_play_after_it_leave_the_page_at_the_line_he_reads() {
+        val here = place(143)
+        val reciting = reciting(Heard.Yes).copy(place = here)
+        show(live(reciting))
+        // The ayah he is at is a long one, and he has read past its first lines.
+        repeat(2) {
+            compose.onRoot().performTouchInput {
+                swipe(Offset(centerX, height * HIGHER), Offset(centerX, height * LOWER))
+            }
+            compose.waitForIdle()
+        }
+        fun top(ayah: String) = compose.onAllNodes(hasContentDescription("البقرة ، الآية $ayah", substring = true))
+            .fetchSemanticsNodes().minOf { it.positionInRoot.y }
+        val read = top("١٤٥")
+        assertTrue(top("١٤٣") < 0f, "its beginning is still in sight")
+        val stopped = reciting.copy(phase = Phase.Break, heard = Heard.InBreak, place = null, shown = here)
+        state = live(stopped)
+        compose.waitForIdle()
+        assertEquals(read, top("١٤٥"), "in the break")
+        state = live(reciting)
+        compose.waitForIdle()
+        assertEquals(read, top("١٤٥"), "at the play")
+        // And at a play in the room.
+        state = live(stopped).copy(place = BreakPlace.Room)
+        compose.waitForIdle()
+        state = live(reciting)
+        compose.waitForIdle()
+        assertEquals(read, top("١٤٥"), "from the room")
+    }
+
     // ---- S7
 
     @Test
@@ -539,6 +574,32 @@ class ReciteScreenTest {
     }
 
     @Test
+    fun the_page_he_was_at_is_there_when_he_comes_back_from_the_room() {
+        val page = ScreenState.Content(LiveSamples.page22)
+        val on = live(inTheRoom())
+        show(on.copy(mushaf = on.mushaf.copy(pages = (21..24).associateWith { page })))
+        see("الصفحة ٢٢")
+        // He turned a page since the live opened at 22.
+        state = state.copy(mushaf = state.mushaf.copy(turnTo = 23))
+        compose.waitForIdle()
+        state = state.copy(mushaf = state.mushaf.copy(turnTo = null))
+        compose.waitForIdle()
+        assertTrue(ReciteIntent.Shown(23) in asked, "$asked")
+        // The pages beside the one on screen are there too, a screen's width away.
+        val width = compose.onNode(isRoot()).fetchSemanticsNode().size.width
+        fun isAt(page: String) = compose.onAllNodes(hasText(page)).fetchSemanticsNodes()
+            .any { it.positionInRoot.x >= 0f && it.positionInRoot.x < width }
+        assertTrue(isAt("الصفحة ٢٣") && !isAt("الصفحة ٢٢"), "the page turned")
+        state = state.copy(place = BreakPlace.Room)
+        compose.waitForIdle()
+        asked.clear()
+        state = state.copy(place = BreakPlace.Page)
+        compose.waitForIdle()
+        assertTrue(isAt("الصفحة ٢٣") && !isAt("الصفحة ٢٢"), "he is where he was")
+        assertEquals(emptyList(), asked.filterIsInstance<ReciteIntent.Shown>(), "and nothing turned")
+    }
+
+    @Test
     fun the_room_has_everyone_on_the_stage_and_each_request_with_its_two_answers() {
         show(room(inTheRoom()))
         see("على المنصة", "٤ من ٩", "طلبات الانضمام", "٣", "منذ ٤ دقائق", "منذ دقيقة", "الآن")
@@ -649,6 +710,10 @@ class ReciteScreenTest {
 
     private companion object {
         const val TITLE = "تلاوة المساء"
+
+        /** From where to where on the screen a finger draws the page up. */
+        const val HIGHER = 0.4f
+        const val LOWER = 0.15f
         const val BEGIN = "ابدأ البث"
         const val RETRY = "أعد المحاولة"
         const val UNHEARD = "لا يسمعك أحد"
