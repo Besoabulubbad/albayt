@@ -26,7 +26,9 @@ adb="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb"
 app=app.albayt
 notice=4100     # the update's one notification (UpdateNotifications.ID)
 settle=20       # how long after the update the phone is watched
-phone() { "$adb" -s "$serial" shell "$@" < /dev/null 2> /dev/null | tr -d '\r'; }
+# A phone in Arabic writes some of its numbers in Arabic digits, «id=٤١٠٠ importance=٤»: they are read as 4100 and 4.
+digits() { perl -CSD -Mutf8 -pe 'BEGIN { $| = 1 } tr/٠-٩/0-9/'; }
+phone() { "$adb" -s "$serial" shell "$@" < /dev/null 2> /dev/null | tr -d '\r' | digits; }
 
 [[ "$("$adb" -s "$serial" get-state 2> /dev/null)" == device ]] || { echo "No phone answers as '$serial'" >&2; exit 2; }
 installed() { phone dumpsys package $app | sed -n 's/^ *versionName=//p' | head -1; }
