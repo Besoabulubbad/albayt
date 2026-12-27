@@ -1,6 +1,8 @@
 package app.albayt.feature.live
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +29,7 @@ import app.albayt.core.designsystem.component.SheetAnswers
 import app.albayt.core.designsystem.component.SheetSend
 import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.ui.words
 import app.albayt.feature.live.LiveSaid.Pressed
@@ -99,6 +102,7 @@ internal val Standing.isOpen: Boolean
  *
  * [ask] is what «اسأل عن الآية ١٥٢» says of the ayah in the band (L3a, L3d) or of a break's (L4d): beside the hand,
  * alone where no hand is offered, and over the row of a person on the stage.
+ * [chat] is the chat's button, which joins the hand while the live is recited and its chat is on (L3i).
  */
 @Composable
 internal fun LiveFoot(
@@ -107,13 +111,15 @@ internal fun LiveFoot(
     enabled: Boolean,
     level: () -> Float,
     onIntent: (LiveIntent) -> Unit,
+    chat: (@Composable () -> Unit)? = null,
 ) {
     val asks: (@Composable () -> Unit)? = ask?.let { says -> { AskButton(says, enabled, onIntent) } }
     when (standing) {
-        Standing.None -> if (asks != null) LiveBottomRow(round = asks)
-        is Standing.Listens -> LiveBottomRow({ Hand(standing.hand, enabled) { onIntent(LiveIntent.Hand) } }, asks)
+        Standing.None -> FootRow(null, chat, asks)
+        is Standing.Listens ->
+            FootRow({ HandRound(standing.hand, enabled) { onIntent(LiveIntent.Hand) } }, chat, asks)
         is Standing.Seated -> Column {
-            if (asks != null) LiveBottomRow(round = asks)
+            FootRow(null, chat, asks)
             if (enabled) Refused(standing.microphone, onIntent)
             SeatRow(
                 microphone = ownMicrophone(standing.microphone, enabled, level) { onIntent(LiveIntent.Microphone) },
@@ -121,6 +127,21 @@ internal fun LiveFoot(
                 enabled = enabled && !standing.leaving,
             )
         }
+    }
+}
+
+/** The round buttons there are, and beside them the wide one: any of the three may be missing, and all of them. */
+@Composable
+private fun FootRow(hand: (@Composable () -> Unit)?, chat: (@Composable () -> Unit)?, wide: (@Composable () -> Unit)?) {
+    val rounds: @Composable () -> Unit = {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
+            hand?.invoke()
+            chat?.invoke()
+        }
+    }
+    when {
+        hand != null || chat != null -> LiveBottomRow(rounds, wide)
+        wide != null -> LiveBottomRow(round = wide)
     }
 }
 
@@ -152,7 +173,7 @@ private fun Refused(microphone: OwnMicrophoneIs, onIntent: (LiveIntent) -> Unit)
  * on it is on its way, when it takes no other. What it is, a screen reader hears as its state.
  */
 @Composable
-private fun Hand(hand: HandIs, enabled: Boolean, onPress: () -> Unit) = RoundAct(
+internal fun HandRound(hand: HandIs, enabled: Boolean, onPress: () -> Unit) = RoundAct(
     icon = AppIcon.Hand,
     label = stringResource(if (hand == HandIs.Up) Res.string.live_hand_up else Res.string.live_hand),
     onClick = onPress,
@@ -203,6 +224,7 @@ private fun ownMicrophone(
 @Suppress("CyclomaticComplexMethod") // one line for each thing that is said: the list is the point
 @Composable
 internal fun LiveSaid.words(format: AppFormatter): String = when (this) {
+    is LiveSaid.InChat -> what.words()
     is LiveSaid.QuestionSent ->
         stringResource(Res.string.live_ask_sent, format.digits(about.ayah.ayah), format.isolate(subject))
     LiveSaid.QuestionAskedBefore -> stringResource(Res.string.live_ask_before)
@@ -246,6 +268,7 @@ internal val LiveSaid.icon: AppIcon?
     get() = when {
         this is LiveSaid.HandSent -> AppIcon.Hand
         this is LiveSaid.QuestionSent -> AppIcon.Done
+        this is LiveSaid.InChat -> if (what is ChatSaid.NotDone) AppIcon.Warning else AppIcon.Done
         this is LiveSaid.NotDone -> AppIcon.Warning
         saysItIsClosed -> AppIcon.MicClosed
         saysItIsOpen -> AppIcon.MicOpen

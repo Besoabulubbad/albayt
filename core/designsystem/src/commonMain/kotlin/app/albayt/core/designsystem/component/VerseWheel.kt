@@ -682,8 +682,9 @@ private fun BandGoesOn(wheel: VerseWheelState) = Layout(
     }
 }
 
+/** The arrow of an edge that something goes on past: the wheel's band, and a page whose chat is out of sight. */
 @Composable
-private fun GoesOnMark(modifier: Modifier) = Box(
+internal fun GoesOnMark(modifier: Modifier = Modifier) = Box(
     modifier.size(GOES_ON).background(AppTheme.colors.accentTint, CircleShape),
     contentAlignment = Alignment.Center,
 ) {

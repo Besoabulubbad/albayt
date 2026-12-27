@@ -8,6 +8,7 @@ import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.DeviceRadioChoices
 import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.domain.MoonReminderSettings
+import app.albayt.core.navigation.BlockedKey
 import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.HouseRequestsKey
@@ -22,8 +23,11 @@ import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.Reminders
 import app.albayt.core.realtime.House
 import app.albayt.core.realtime.HouseState
+import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.Notices
 import app.albayt.core.realtime.NoticesState
+import app.albayt.core.realtime.OwnAccount
+import app.albayt.core.realtime.OwnAccountState
 import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.RequestsState
 import app.albayt.core.realtime.Session
@@ -66,6 +70,7 @@ class SettingsViewModel(
     house: House,
     private val requests: RecitingRequests,
     notices: Notices,
+    own: OwnAccount = NoService.account,
 ) : ScreenViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(
     SettingsUiState(
         update = UpdateRow(updates.running, updates.supported),
@@ -73,6 +78,7 @@ class SettingsViewModel(
         house = wayOf(house.state.value),
         requests = requestsOf(house.state.value, requests.state.value),
         news = newsOf(notices.state.value),
+        blocked = blockedOf(own.state.value),
     ),
 ) {
 
@@ -102,6 +108,7 @@ class SettingsViewModel(
                 read
             }.collect { setState(it) }
         }
+        launch { own.state.collect { state -> setState { copy(blocked = blockedOf(state)) } } }
         // The privacy row's line follows who is there; while a sign-in is under way it stays as it was.
         launch {
             session.state.collect { state ->
@@ -154,6 +161,7 @@ class SettingsViewModel(
             SettingsIntent.OpenRadio -> sendEffect(SettingsEffect.Open(RadioSettingsKey))
             SettingsIntent.OpenNews -> openNews()
             SettingsIntent.OpenWhatWeKeep -> sendEffect(SettingsEffect.Open(WhatWeKeepKey))
+            SettingsIntent.OpenBlocked -> sendEffect(SettingsEffect.Open(BlockedKey))
             SettingsIntent.CheckNow -> launch { updates.check() }
             is SettingsIntent.ChooseEarlyVersions -> {
                 val value = if (intent.on) SettingValue.On else SettingValue.Off
@@ -223,3 +231,6 @@ class SettingsViewModel(
         }
     }
 }
+
+/** How many people the signed-in person blocked; null while nobody is signed in. */
+private fun blockedOf(own: OwnAccountState): Int? = own.blocked.size.takeIf { own.account != null }

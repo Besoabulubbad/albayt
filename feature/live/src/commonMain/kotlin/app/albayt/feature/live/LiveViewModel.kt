@@ -1,5 +1,6 @@
 package app.albayt.feature.live
 
+import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
@@ -14,6 +15,7 @@ import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.Refusal
+import app.albayt.core.live.Reported
 import app.albayt.core.live.Way
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveLink
@@ -77,6 +79,8 @@ class LiveViewModel(
     private val leaving: LiveLeaving,
     private val sound: LiveSound,
     taken: WhatTakesAMicrophone,
+    memory: ChatMemory,
+    clock: AppClock,
     /** A beat each time a live that has not begun should be asked about again: each minute, unless a test holds it. */
     beats: Flow<Unit> = everyMinute(),
     /** What a question's five seconds are counted by. */
@@ -160,6 +164,12 @@ class LiveViewModel(
         time,
     )
 
+    /** The live's chat as this person has it. */
+    private val chat: LiveChat = LiveChat(live, lives, memory, InThisPage(), clock)
+
+    /** What a visitor pressed about somebody else's words, done once they have signed in (L4e, A4). */
+    private var awaitsAccount: (() -> Unit)? = null
+
     /** What the phone was last told of whose a voice is, with what the rules say of who is heard. */
     private val room = MutableStateFlow(VoicesOfRoom())
 
@@ -207,6 +217,8 @@ class LiveViewModel(
             LiveIntent.SaidRead -> setState { copy(said = null) }
             LiveIntent.Shown -> {
                 if (currentState.sound is SoundState.Failed) hear()
+                // Back from the way in with no account: what waited for one is let go.
+                if (!currentState.signedIn) awaitsAccount = null
                 front(true)
             }
             LiveIntent.Hidden -> front(false)
@@ -214,6 +226,14 @@ class LiveViewModel(
             is LiveIntent.AllowNetwork -> allowNetwork(intent.orSettings)
             LiveIntent.NotNow -> setState { copy(askingNetwork = false) }
             is LiveIntent.NetworkAnswered -> if (intent.allowed) hear()
+            is LiveIntent.InChat -> inChat(intent.does)
+            LiveIntent.OpenChat -> if (currentState.hasChat) setState { copy(chatSheet = true, said = null) }
+            LiveIntent.CloseChat -> setState { copy(chatSheet = false) }
+            is LiveIntent.OpenPerson -> openPerson(intent.person)
+            LiveIntent.ClosePerson -> setState { copy(person = null) }
+            LiveIntent.Report -> about { chat.report(Reported.APerson(it.id)) }
+            LiveIntent.Block -> about { chat.block(Writer(it.id, it.name, it.picture)) }
+            LiveIntent.TakeBackReport -> takeBackReport()
             LiveIntent.Ask -> ask()
             is LiveIntent.ChooseSubject -> question.choose(intent.subject)
             LiveIntent.SendQuestion -> question.send()
@@ -359,6 +379,7 @@ class LiveViewModel(
         val page = if (cause == Cause.Gone) LivePage.Ended(null) else LivePage.ConnectionLost(cause)
         setState { copy(page = page, people = false, said = null) }
         seat.gone(lost = cause != Cause.Gone)
+        chat.gone(over = cause == Cause.Gone)
         soundFollows(was)
     }
 
@@ -382,12 +403,10 @@ class LiveViewModel(
                 seat.seen(view, returning)
                 if (!returning) seat.returned()?.let(::say)
                 question.seen(seen, returning)
+                inTheChat(seen, returning)
             }
         }
-        if (currentState.page !is LivePage.OnAir) {
-            seat.gone()
-            question.gone()
-        }
+        if (currentState.page !is LivePage.OnAir) left(over = currentState.page !is LivePage.ConnectionLost)
         soundFollows(was)
     }
 
@@ -418,7 +437,8 @@ class LiveViewModel(
                 val reciter = seat.person == view.reciter
                 // What a person holds in the house is not sent with a seat: the stage says who recites, and no more.
                 val isMe = seat.person == view.me.person && !reciter
-                OnStage(seat.person, face?.name, face?.picture, seat.micOpen, reciter, isMe)
+                val runs = seat.person in view.moderators
+                OnStage(seat.person, face?.name, face?.picture, seat.micOpen, reciter, isMe, runs)
             }
             .sortedByDescending { it.isReciter }
     }
@@ -537,6 +557,80 @@ class LiveViewModel(
         held = null
         (read as? Read.Got)?.let { ahead.keep(reciter = it.place, wheel = it.place) }
         redraw()
+    }
+
+    // The chat.
+
+    /** This page, as its chat needs it. */
+    private inner class InThisPage : LiveChat.Page {
+        override fun launch(work: suspend () -> Unit): Job = this@LiveViewModel.launch(work = work)
+        override fun changed() = setState {
+            val now = this@LiveViewModel.chat.chat
+            // Closed with nothing left in the field, its sheet has nothing to show.
+            val holds = now.isOpen || now.writing == Writing.ClosedOnWords
+            copy(chat = now, chatSheet = chatSheet && holds)
+        }
+        override fun say(said: ChatSaid) = this@LiveViewModel.say(LiveSaid.InChat(said))
+        override fun signIn() = sendEffect(LiveEffect.SignIn)
+    }
+
+    private fun inTheChat(seen: SeenLive, returning: Boolean) {
+        chat.seen(seen, returning)
+        // In a break it stands on the page itself.
+        if (seen.view.phase != Phase.Reciting) setState { copy(chatSheet = false) }
+        val waited = awaitsAccount.takeIf { seen.view.me.role.signedIn && !returning } ?: return
+        awaitsAccount = null
+        waited()
+    }
+
+    private fun inChat(does: ChatIntent) {
+        val message = currentState.chat.menu?.message
+        if (does is ChatIntent.Do && message != null && !currentState.signedIn) {
+            chat.does(ChatIntent.CloseMenu)
+            when (does.act) {
+                ChatAct.Report -> withAnAccount { chat.report(Reported.AMessage(message.id)) }
+                ChatAct.Block -> withAnAccount { chat.block(message.by) }
+                // A visitor is offered nothing else.
+                else -> Unit
+            }
+        } else {
+            chat.does(does)
+        }
+    }
+
+    /** Does [act] now, or once a visitor has signed in. */
+    private fun withAnAccount(act: () -> Unit) {
+        if (currentState.signedIn) return act()
+        awaitsAccount = act
+        sendEffect(LiveEffect.SignIn)
+    }
+
+    /** «بلّغ» and «احجب» of a person: of nobody who runs the live is the second, and neither of oneself. */
+    private fun openPerson(id: PersonId) {
+        val stage = (currentState.page as? LivePage.OnAir)?.live?.stage.orEmpty()
+        val person = stage.firstOrNull { it.id == id && !it.isMe } ?: return
+        val acts = listOfNotNull(ChatAct.Report, ChatAct.Block.takeIf { !person.isReciter && !person.runs })
+        setState { copy(people = false, person = PersonMenu(person, acts)) }
+    }
+
+    private fun about(act: (OnStage) -> Unit) {
+        val person = currentState.person?.person ?: return
+        setState { copy(person = null) }
+        withAnAccount { act(person) }
+    }
+
+    private fun takeBackReport() {
+        val sent = (currentState.said as? LiveSaid.InChat)?.what as? ChatSaid.ReportSent ?: return
+        setState { copy(said = null) }
+        chat.takeBack(sent.about)
+    }
+
+    /** This phone is in the live no more; [over], and is not on its way back: what was typed there goes with it. */
+    private fun left(over: Boolean) {
+        seat.gone()
+        question.gone()
+        chat.gone(over)
+        setState { copy(chatSheet = false, person = null) }
     }
 
     // A question about the ayah in the band.

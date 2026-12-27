@@ -38,6 +38,7 @@ import app.albayt.core.model.SurahRecitation
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
+import app.albayt.core.navigation.BlockedKey
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
@@ -533,6 +534,21 @@ class DockJourneyTest {
     private fun signedIn(landmark: String, vararg presses: String) =
         Place(Walk.SignedIn, listOf(Step(ACCOUNT)) + presses.map(::Step), landmark, dock = false)
 
+    private val whatWeKeep = account(
+        "ساعدنا بتحسين البيت",
+        Step(ACCOUNT),
+        Step(SETTINGS),
+        Step("ما نحفظه عنك", scrolledTo = true),
+    )
+
+    /** Whom the account blocked (A3): the row under «ما نحفظه عنك», for a signed-in person alone. */
+    private val blocked = Place(
+        walk = Walk.SignedIn,
+        way = listOf(Step(ACCOUNT), Step(SETTINGS), Step("المحجوبون", scrolledTo = true)),
+        landmark = "من تحجبه في محادثة بث تجده هنا ، وتلغي الحجب منه.",
+        dock = false,
+    )
+
     /** A page of «إدارة البيت», reached from the row on top of الإعدادات by the presses of [way]. */
     private fun owner(landmark: String, vararg way: String) = Place(
         walk = Walk.Owner,
@@ -616,12 +632,8 @@ class DockJourneyTest {
             Step("عن البيت"),
             Step("مصادر النص والصوت"),
         )
-        WhatWeKeepKey -> account(
-            "ساعدنا بتحسين البيت",
-            Step(ACCOUNT),
-            Step(SETTINGS),
-            Step("ما نحفظه عنك", scrolledTo = true),
-        )
+        WhatWeKeepKey -> whatWeKeep
+        BlockedKey -> blocked
     }
 
     /**

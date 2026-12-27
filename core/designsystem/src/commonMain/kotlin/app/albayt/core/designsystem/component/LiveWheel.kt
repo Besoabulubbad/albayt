@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -151,6 +152,46 @@ fun FixedAyah(
         )
     }
 }
+
+/**
+ * The fixed ayah of a break while a person writes under it (the board's `.vs.cpt`; L4b, Z4): its [place] in a chip and
+ * two lines of it beside, at 16. The board cuts it after the two; a verse is never cut here, so the whole of it is
+ * there and a finger scrolls it, with the small arrow of the wheel's band while there is more below. A screen reader
+ * hears it whole.
+ */
+@Composable
+fun FixedAyahInTwoLines(verse: WheelVerse, place: String, fonts: PageFontFamilies, modifier: Modifier = Modifier) {
+    // As the verse itself is set: the letter's size first, and then its lines. The phone enlarges a large text less.
+    val line = with(LocalDensity.current) { AppTheme.verse(TWO_LINES).fontSize.toDp() * VerseSizes.lineHeight }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8)
+            .background(AppTheme.colors.surface, RoundedCornerShape(Radius.option))
+            .padding(horizontal = Space.s12, vertical = Space.s8)
+            .clearAndSetSemantics { contentDescription = verse.spoken },
+        horizontalArrangement = Arrangement.spacedBy(Space.s8),
+    ) {
+        VerseChip(place)
+        val scroll = rememberScrollState()
+        Box(Modifier.weight(1f)) {
+            Box(Modifier.heightIn(max = line * 2).verticalScroll(scroll)) {
+                PrintedVerse(
+                    words = verse.words,
+                    lit = emptySet(),
+                    page = verse.page,
+                    family = (verse.font as? PageFont.Exact)?.let(fonts::family),
+                    share = TWO_LINES,
+                )
+            }
+            // Half of it is out of the lines, as on the wheel's band.
+            if (scroll.canScrollForward) GoesOnMark(Modifier.align(Alignment.BottomCenter).offset(y = Space.s12))
+        }
+    }
+}
+
+/** `.vs.cpt .q`: 16 where the fixed ayah is 20. */
+private const val TWO_LINES = VerseSizes.breakAyah * 0.8f
 
 /**
  * Words where a part of a live is not there now (the board's L4d: «المحادثة مغلقة الآن», «يفتحها القارئ حين يشاء.»):

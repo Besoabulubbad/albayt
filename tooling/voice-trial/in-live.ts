@@ -61,7 +61,7 @@ export interface Seen {
     phase: string;
     listeners: number;
     stage: { person: string; micOpen: boolean }[];
-    running?: { hands: { person: string }[] } | null;
+    running?: { hands: { person: string }[]; reportedMessages?: { reports: number }[] } | null;
     place?: { surah: number; ayah: number } | null;
     shown: { surah: number; ayah: number }[];
     chatOpen: boolean;

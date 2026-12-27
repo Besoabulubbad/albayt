@@ -84,7 +84,7 @@ Built 27 December 2026 (stage 5, the screens of version 11 of [its map](../stage
   - **Verses the phone could not read:** the head says «متوقف» and the band says the cause's own line. The live goes on.
   - **Moved by the person (L3d):** the wheel rolls under the finger and is thrown as any list is ([below](#how-the-wheel-rolls)); a press on an ayah beside the band rolls it in; a screen reader is offered «الآية التالية» and «الآية السابقة» on the band. The head then says «تتصفّح», the band has its outline, the reciter's ayah keeps «القارئ هنا» while it is one of the ayahs the wheel draws, and «عُد مع القارئ ، الآية ١٥٢» returns. It returns by itself after twenty seconds without a touch (the rules' number; a wheel that still moves in the person's hand is being touched), when a break begins, and when the phone loses its connection. It crosses from one surah to the next, and stops at the Quran's two ends.
 - **A break** has no wheel: one ayah, the service's (the one the reciter chose, or the last place). Beside its chip: «آخر آية تُليت» when it is the last place this phone was shown while he recited, «اختارها القارئ» when it is another, and nothing when the phone entered during the break and cannot tell. A break that shows none says «لا آية معروضة في هذه الاستراحة.»
-  - **The chat's place.** Off: «المحادثة مغلقة الآن», «يفتحها القارئ حين يشاء.» (L4d). On: «فتح القارئ المحادثة», then «قراءة المحادثة والكتابة فيها تأتيان في إصدار قادم.», until the chat is built (version 13).
+  - **The chat's place.** Off: «المحادثة مغلقة الآن», «يفتحها القارئ حين يشاء.» (L4d). On: [the chat](#the-listeners-chat).
 - **Lines are said for a moment over the foot:** «عدت إلى البث» when the connection returns and «عاد القارئ» when he does, three seconds each, and what becomes of the person's hand, their seat and their microphone, five ([below](#what-is-said-of-it)). One that comes while the page is not in front waits for its person.
 - **The foot** is the person's own: [the hand, or their seat](#the-hand-and-speaking), in a build that has a sound for a live.
 - **The sound** has one line at the page's foot: [The sound of a live](#the-sound-of-a-live), below.
@@ -134,7 +134,7 @@ Built 27 December 2026, after the first real live, whose listener found that "wh
 
 ### The sound of a live
 
-Built 27 December 2026 (stage 5, version 11 of [its map](../stage-5-map.md)): a live is heard on its own page, by the voice server ([realtime.md](../realtime.md), "The voice"), in a build that has a voice behind the seam and on a phone that can run it. **No published build has one**; in a build without it nothing changed: the page says «الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة.», as before. What was decided where the documents are silent is in [design-requests.md](../../design-requests.md).
+Built 27 December 2026 (stage 5, version 11 of [its map](../stage-5-map.md)): a live is heard on its own page, by the voice server ([realtime.md](../realtime.md), "The voice"), in a build that has a voice behind the seam and on a phone that can run it. **No published build has one**; in a build without it nothing changed: the page says «الاستماع يأتي في إصدار قادم ، وهذه الصفحة تتابع موضع التلاوة.», as before. What was decided where the documents are silent is in [design-requests.md](../../design-requests.md).
 
 - **It is heard while the live's page is open.** The sound is joined when the phone is in the live, and left when the page is closed, by its arrow or by Back; when the live ends; when a moderator removes the person; and when the phone stops trying to return to the live. **Back still leaves the live and its sound:** the dock (W2e) and «استمع» from the card (W2d), with which a person listens while they do something else in the app, are the next piece.
 - **It goes on with the screen off and with another app in front,** for as long as nobody leaves the page. On Android a service holds it, with a quiet notice («تستمع الآن»); a press on the notice opens the app.
@@ -142,7 +142,7 @@ Built 27 December 2026 (stage 5, version 11 of [its map](../stage-5-map.md)): a 
 
   | The sound | The line | Its button |
   |---|---|---|
-  | none in this build | «الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة.» | |
+  | none in this build | «الاستماع يأتي في إصدار قادم ، وهذه الصفحة تتابع موضع التلاوة.» | |
   | being joined; or its connection dropped and it returns by itself | «جارٍ وصل الصوت» | |
   | heard | nothing | |
   | failed | «تعذّر وصل الصوت ، » and the cause's own line | «أعد المحاولة» |
@@ -325,6 +325,25 @@ Built 27 December 2026 (version 13 of [the map](../stage-5-map.md), its first pa
 *Waits for the service:* the live says who runs it besides the reciter (`LiveView.moderators`), and with it «مشرف» stands beside their name and nobody is offered to block them. Until the service that says so is deployed, only «قارئ» is known. *Not in it:* a guard against flooding.
 
 **Tests.** `ChatPiecesTest`: the list under a finger, a screen reader and the keyboard, with messages that come and go; the field and its three ways of sending. `LiveChatTest`, over the stand-in with several people: all of the presenter's points above. `ChatOfTheLiveTest`: the words of every state. `ChatFrameTest`: where each part stands in three sizes of room, to the dp, and by a finger and by focus. Pictures: `chatMessages`, `chatFields`, `chatMenu`.
+
+### The listener's chat
+
+Built 27 December 2026 (L3i, L3j, L4a, L4b, L4e, L6c), on [the pieces and the presenter](#the-chat-its-pieces-and-its-presenter). `LiveViewModel` holds the `LiveChat`; the page is `BreakWithChat` and `ListenChat.kt`.
+
+- **In a break with the chat on** (L4a) the stage's strip and the fixed ayah stand over the messages, and the hand beside the field. A person of the stage has their microphone's row under it. The question about an ayah gives up its place: a question can be written here.
+- **While they write** (L4b) the strip and the ayah are a line and two lines, the rest of the ayah under a finger with the small arrow of the wheel's band, and the foot waits. On a phone on its side, or at the largest text on a small one, the bar and both lines wait too, and what is written and the newest message have the room.
+- **While he recites with the chat on** (L3i) its button joins the hand, with how many messages came since it was last in sight. It opens a sheet over the lower half of the page (L3j): the ayah stays in sight and the wheel goes on. When he presses play after a break the chat closes for everyone, by the rules, and he may open it again.
+- **Closed by him over words that were not sent,** it stays where it was with them, in the break or in the sheet, and says «أغلق القارئ المحادثة». Once the field is empty, or the sheet is closed, it is gone.
+- **«بلّغ» and «احجب»** (L4e) are in a message's ⋮, and in a sheet opened by a press on a person in «في البث». A report is one press, and its line has «تراجع» for five seconds. After a block a line says where the list is. Neither is offered about oneself, and «احجب» not about anyone who runs the live.
+- **A visitor** reads. A press on the field, on «بلّغ» or on «احجب» opens the way in, and what they pressed is done once they are signed in. Back without an account, it is let go.
+- **Stopped from writing** (L6c), a person reads on and keeps their hand, which stands in the page's foot.
+- **What did not come through** is said with its cause. The report or the block can be pressed again.
+
+*Not built:* the chat kept for two hours after a live (L5's «ادخل», S7). *Not shown:* the wheel's smoothness on a real phone with the chat open. On an emulator, with 400 messages and one more a second, three times in turn with the same page without the chat: nine frames in ten within 81 to 101 ms with it and 61 to 85 ms without, on a Mac so busy (load 19) that the two cannot be told apart for certain.
+
+**Driven on two sides** on 28 December 2026 (Pixel 10, Android 17): `tooling/flows/live-chat-listen.yaml` passed whole, 82 steps, over the real functions and a voice server, each act held by what another listener and the reciter are sent. The phone's own keyboard was looked at by hand, in the sheet, in the break and on its side: the flow's emulator shows none.
+
+**Checked by** `ListenerChatTest` (over the stand-in's real rules, with the reciter and another listener on phones of their own), `ListenerChatScreenTest` (the page laid out and pressed: the keyboard up, on its side, and at 200% on 320 dp), and the pictures of `ListenerChatSnapshots`.
 
 ### The reciter's page (S2, S3, S3b, S4, S7)
 

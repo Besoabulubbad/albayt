@@ -56,7 +56,7 @@ tags:
 - assertVisible: "تلاوة المساء"
 - assertVisible: "نتأكد من الموضع"
 - assertVisible: "يظهر الموضع هنا حين يُحدَّد."
-- assertVisible: "الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة."
+- assertVisible: "الاستماع يأتي في إصدار قادم ، وهذه الصفحة تتابع موضع التلاوة."
 - takeScreenshot: shots/live-listen-no-place
 
 # The reciter says where he is: the wheel follows, on the ayah the service named, drawn from the verse data.

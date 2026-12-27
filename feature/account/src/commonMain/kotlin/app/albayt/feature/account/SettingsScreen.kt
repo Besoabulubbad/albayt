@@ -29,9 +29,18 @@ import app.albayt.core.model.SleepTimer
 import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
+import app.albayt.core.ui.Plural
 import app.albayt.core.ui.lines
+import app.albayt.core.ui.pluralString
 import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.account_back
+import app.albayt.feature.account.resources.blocked_few
+import app.albayt.feature.account.resources.blocked_many
+import app.albayt.feature.account.resources.blocked_one
+import app.albayt.feature.account.resources.blocked_other
+import app.albayt.feature.account.resources.blocked_title
+import app.albayt.feature.account.resources.blocked_two
+import app.albayt.feature.account.resources.blocked_zero
 import app.albayt.feature.account.resources.early_versions
 import app.albayt.feature.account.resources.early_versions_text
 import app.albayt.feature.account.resources.house_about
@@ -166,6 +175,7 @@ fun SettingsScreen(
                     trailing = RowTrailing.Chevron,
                     onClick = { onIntent(SettingsIntent.OpenWhatWeKeep) },
                 )
+                state.blocked?.let { BlockedRow(it, onIntent) }
             }
             SectionHeader(stringResource(Res.string.settings_update), Modifier.sectionSpace())
             RowList {
@@ -179,6 +189,27 @@ fun SettingsScreen(
         }
     }
 }
+
+/** «المحجوبون» under «ما نحفظه عنك» (A3), for a signed-in person: «لا أحد», or how many. */
+@Composable
+private fun BlockedRow(people: Int, onIntent: (SettingsIntent) -> Unit) {
+    Divider()
+    ListRow(
+        title = stringResource(Res.string.blocked_title),
+        subtitle = pluralString(Blocked, people, formatter().number(people)),
+        trailing = RowTrailing.Chevron,
+        onClick = { onIntent(SettingsIntent.OpenBlocked) },
+    )
+}
+
+private val Blocked = Plural(
+    Res.string.blocked_zero,
+    Res.string.blocked_one,
+    Res.string.blocked_two,
+    Res.string.blocked_few,
+    Res.string.blocked_many,
+    Res.string.blocked_other,
+)
 
 /**
  * The row on top (design v10 O1), in a list of its own as the board draws it, for the two who have one. An owner's

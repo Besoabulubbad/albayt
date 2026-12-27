@@ -157,7 +157,7 @@ class LiveScreenTest {
         gone("القارئ هنا")
         gone("تتصفّح")
         // A build with no voice of a live says so in one line, and not by itself.
-        see("الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة.")
+        see("الاستماع يأتي في إصدار قادم ، وهذه الصفحة تتابع موضع التلاوة.")
         compose.onAllNodes(saidByItself).assertCountEquals(0)
     }
 
@@ -354,15 +354,6 @@ class LiveScreenTest {
     }
 
     @Test
-    fun a_break_with_the_chat_open_says_that_the_chat_is_not_in_this_version() {
-        live(fixed(FixedWhy.LastRecited), Phase.Break, chatOpen = true)
-        compose.onNodeWithContentDescription("آخر آية تُليت ، ${said(verses[1])}").assertExists()
-        see("فتح القارئ المحادثة")
-        see("قراءة المحادثة والكتابة فيها تأتيان في إصدار قادم.")
-        gone("المحادثة مغلقة الآن")
-    }
-
-    @Test
     fun a_break_that_shows_no_ayah_and_one_whose_reason_is_not_known_say_no_more_than_they_know() {
         live(fixed(null), Phase.Break)
         // Neither reason is said: the ayah is heard by where it is and its words alone.
@@ -404,8 +395,9 @@ class LiveScreenTest {
                 "الميكروفون مغلق",
                 node.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription),
             )
-            // A listener only looks: nobody on the stage is pressed.
-            node.assert(!pressed)
+            // A press opens what may be done about them («بلّغ», «احجب»).
+            node.performClick()
+            assertEquals<LiveIntent>(LiveIntent.OpenPerson(person.id), asked.last())
         }
     }
 
@@ -712,7 +704,7 @@ class LiveScreenTest {
         compose.onAllNodesWithText("جارٍ الدخول").assertCountEquals(2)
         see("مباشر ، تلاوة")
         gone("يتبع القارئ")
-        gone("الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة.")
+        gone("الاستماع يأتي في إصدار قادم ، وهذه الصفحة تتابع موضع التلاوة.")
     }
 
     @Test
@@ -827,7 +819,7 @@ class LiveScreenTest {
         val band = compose.onNodeWithContentDescription(said(verses[1])).performScrollTo().getBoundsInRoot().rect()
         inside(band, "the band")
         assertTrue(band.height > 0f)
-        listOf("يتبع القارئ", "الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة.").forEach { words ->
+        listOf("يتبع القارئ", "الاستماع يأتي في إصدار قادم ، وهذه الصفحة تتابع موضع التلاوة.").forEach { words ->
             inside(compose.onNodeWithText(words).performScrollTo().getBoundsInRoot().rect(), words)
         }
         // A sound that failed twice has the longest words, and its button is reached and pressed.
@@ -922,7 +914,7 @@ class LiveScreenTest {
         const val HELP = "اسحب لتقرأ ما قبلها وما بعدها ، واضغط آية لتختارها"
         const val LISTEN = "استمع"
         const val JOINING = "جارٍ وصل الصوت"
-        const val NOT_BUILT = "الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة."
+        const val NOT_BUILT = "الاستماع يأتي في إصدار قادم ، وهذه الصفحة تتابع موضع التلاوة."
         const val REFUSED = "لا يصل صوت البث إلا بإذن «الأجهزة المجاورة» في هاتفك."
         const val LISTENERS = 1420
         const val SEATS = 9

@@ -1,0 +1,177 @@
+# A listener reads the chat of a live and writes in it, reports a message and blocks its writer (design v10 L3i, L3j, L4a,
+# L4b, L4e, L6c, and «المحجوبون» of A3): the app's side of a drive with two sides (docs/testing/live.md, layer 5). The
+# reciter turns the chat on while he recites, and its button is there; it is read and written in under the ayah; his play
+# closes it, and what was typed and not sent is kept; in his break a message is reported, that is taken back, and its
+# writer is blocked; the person is stopped from writing and keeps their hand; and once the live is over the service holds
+# nothing of what was written.
+#
+# IT NEEDS THE OTHER SIDE ON THIS MAC, AND A DEVELOPER'S BUILD OVER THE REAL FUNCTIONS (docs/specs/realtime.md, "The
+# real functions in a developer's build"):
+#   VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/reciter.ts 18556"
+#   ./gradlew :app:android:installDirectDebug -Palbayt.emulators=layla -Palbayt.voiceServer=ws://10.0.2.2:17880
+# and is run by its name, with the emulator named (ANDROID_SERIAL=emulator-5556). It is tagged `developer`, and `run.sh`
+# with no name leaves such flows out. What he and another listener, «عمر», do is asked of that program from here
+# (scripts/reciter.js), and what THEY are sent is asserted here too: a page that says "sent" over a message nobody reads
+# fails this flow.
+#
+# NO NAME OF A DAY, and no hour: the live is set for now.
+appId: app.albayt
+tags:
+  - developer
+env:
+  RECITER: http://127.0.0.1:17891
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# A made-up person signs in, and chooses a name the first time.
+- extendedWaitUntil:
+    visible: "دخول"
+    timeout: 120000
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Google"
+- extendedWaitUntil:
+    visible: "اختر اسمًا يراه الناس|حسابي"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "اختر اسمًا يراه الناس"
+    commands:
+      - tapOn: "تابع"
+      - extendedWaitUntil:
+          visible: "حسابي"
+          timeout: 30000
+- back
+- tapOn: "ذِكر"
+- extendedWaitUntil:
+    visible: "انضم للبث"
+    timeout: 60000
+- tapOn: "انضم للبث"
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 30000
+
+# Off, there is nothing of it on the page; on, its button joins the hand and says what is new.
+- assertNotVisible: "المحادثة"
+- runScript: { file: scripts/reciter.js, env: { DOES: "chat?open=1" } }
+- extendedWaitUntil:
+    visible: "المحادثة"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: "write?text=الصوت واضح من هنا" } }
+- takeScreenshot: shots/live-chat-listen-new
+
+# L3j: read and written in, under the ayah he is at.
+- tapOn: "المحادثة"
+- extendedWaitUntil:
+    visible: "عمر ، .* ، الصوت واضح من هنا"
+    timeout: 15000
+# The ayah is in sight over it, for the eye: a sheet takes what is under it from a screen reader, and so from here.
+- takeScreenshot: shots/live-chat-listen-sheet
+- tapOn: "اكتب للجميع"
+- inputText: "وأنا أسمعه"
+- takeScreenshot: shots/live-chat-listen-writing
+- tapOn: "أرسل الرسالة"
+- runScript: { file: scripts/reciter.js, env: { DOES: "reads:وأنا أسمعه" } }
+# Back puts the keyboard away, and then closes the sheet.
+- pressKey: Back
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "اسأل عن الآية ١٤٢"
+    timeout: 15000
+
+# L4a: his break, with the chat on the page.
+- runScript: { file: scripts/reciter.js, env: { DOES: "break" } }
+- extendedWaitUntil:
+    visible: "مباشر ، استراحة"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "عمر ، .* ، الصوت واضح من هنا"
+    timeout: 15000
+- takeScreenshot: shots/live-chat-listen-break
+- tapOn: "اكتب للجميع"
+- inputText: "سؤال لم يُرسل"
+- takeScreenshot: shots/live-chat-listen-keyboard
+- pressKey: Back
+
+# His play closes it for everyone; what was typed is there still, and waits for him to open it.
+- runScript: { file: scripts/reciter.js, env: { DOES: "play" } }
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: "closed" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "break" } }
+- extendedWaitUntil:
+    visible: "أغلق القارئ المحادثة"
+    timeout: 15000
+- assertVisible: "سؤال لم يُرسل"
+- takeScreenshot: shots/live-chat-listen-kept
+- runScript: { file: scripts/reciter.js, env: { DOES: "chat?open=1" } }
+- extendedWaitUntil:
+    notVisible: "أغلق القارئ المحادثة"
+    timeout: 15000
+- assertVisible: "سؤال لم يُرسل"
+
+# L4e: a report is one press, and can be taken back; a block takes his messages from this phone alone.
+- tapOn: "عمر ، خيارات الرسالة"
+- takeScreenshot: shots/live-chat-listen-menu
+- tapOn: "بلّغ.*"
+- extendedWaitUntil:
+    visible: "وصل بلاغك للمشرفين."
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: "reported:1" } }
+- tapOn: "عمر ، خيارات الرسالة"
+- assertNotVisible: "بلّغ.*"
+- tapOn: "احجب.*"
+- extendedWaitUntil:
+    visible: "تم الحجب. تجد القائمة في الإعدادات ، «المحجوبون»."
+    timeout: 15000
+- assertNotVisible: "عمر ، .* ، الصوت واضح من هنا"
+- runScript: { file: scripts/reciter.js, env: { DOES: "reads:الصوت واضح من هنا" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "write?text=كلام بعد الحجب" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "reads:كلام بعد الحجب" } }
+- assertNotVisible: ".*كلام بعد الحجب"
+
+# L6c: stopped from writing until the end; what was typed goes with the field, and the hand stays.
+- runScript: { file: scripts/reciter.js, env: { DOES: "stop" } }
+- extendedWaitUntil:
+    visible: "أوقف المشرف الكتابة لك حتى نهاية البث"
+    timeout: 15000
+- assertVisible: "اطلب الانضمام"
+- takeScreenshot: shots/live-chat-listen-stopped
+- tapOn: "اطلب الانضمام"
+- extendedWaitUntil:
+    visible: "ألغِ طلب الانضمام"
+    timeout: 15000
+
+# The end: nothing of it is left at the service.
+- runScript: { file: scripts/reciter.js, env: { DOES: "end" } }
+- extendedWaitUntil:
+    visible: "انتهى البث"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: "gone:الصوت واضح من هنا" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "gone:وأنا أسمعه" } }
+
+# «المحجوبون»: he is let go.
+- back
+- back
+- tapOn: "حسابي"
+- tapOn: "الإعدادات"
+- scrollUntilVisible:
+    element: "المحجوبون"
+- assertVisible: "شخص واحد"
+- tapOn: "المحجوبون"
+- extendedWaitUntil:
+    visible: "عمر"
+    timeout: 15000
+- takeScreenshot: shots/live-chat-listen-blocked
+- tapOn: "ألغِ الحجب"
+- extendedWaitUntil:
+    visible: "لا أحد"
+    timeout: 15000

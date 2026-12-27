@@ -17,7 +17,7 @@ import app.albayt.core.ui.UiState
  * A person on the stage, as the service sent them: the name they chose ([name], null for an account with none),
  * the number of their picture, whether their microphone is open, and whether they are this live's reciter. What
  * else a person holds in the house is not sent with a seat, so the page says of nobody but the reciter what they
- * are.
+ * are. [runs]: they are among those who run this live, whom nobody blocks.
  */
 data class OnStage(
     val id: PersonId,
@@ -27,7 +27,11 @@ data class OnStage(
     val isReciter: Boolean,
     /** The person holding this phone, on the stage of somebody else's live: the strip calls them «أنت» (L4c). */
     val isMe: Boolean = false,
+    val runs: Boolean = false,
 )
+
+/** The sheet of a person of the stage (L4e): what a listener may do about them. */
+data class PersonMenu(val person: OnStage, val acts: List<ChatAct>)
 
 /** Why the fixed ayah of a break is the one it is, where this phone can tell. */
 enum class FixedWhy {
@@ -156,6 +160,9 @@ sealed interface LivePage {
 /**
  * The listener's page of a live (design v10 L3a with L3c, L3d, L3e, L3f, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2).
  *
+ * - [chat]: the live's chat as this person has it; it is on the page in a break, and while the live is recited behind
+ *   its button, in [chatSheet] (L3i, L3j).
+ * - [person]: somebody of the stage whose sheet is open.
  * - [asks]: whether a question about an ayah can be asked here at all, and [askSheet] the one being asked (L3e).
  * - [title]: the live's title, from the live itself once the phone is in it, from the schedule before that, and
  *   null where neither says it.
@@ -186,8 +193,17 @@ data class LiveUiState(
     val seatSheet: SeatSheet? = null,
     val asks: Boolean = false,
     val askSheet: AskSheet? = null,
+    val chat: ChatIs = ChatIs(),
+    val chatSheet: Boolean = false,
+    val person: PersonMenu? = null,
     val said: LiveSaid? = null,
 ) : UiState {
+    /**
+     * Whether this person has a chat before them: it is on, or it was closed over words they had not sent, which stay
+     * in the field for them (L3j).
+     */
+    val hasChat: Boolean get() = chat.isOpen || chat.writing == Writing.ClosedOnWords
+
     /**
      * Whether there is a recitation to follow with the eye: the phone's screen is held lit for it, as it is for a
      * page that is read. Not in a break, whose one ayah does not move; nor once the live has ended or the phone has
@@ -253,6 +269,22 @@ sealed interface LiveIntent : UiIntent {
 
     /** The hand: a request to join the stage, or, raised, that request taken back. «ألغِ» of its line is the same. */
     data object Hand : LiveIntent
+
+    /** What is done in the chat, by its own words for it. */
+    data class InChat(val does: ChatIntent) : LiveIntent
+
+    /** The chat's button while the live is recited (L3i), and its sheet closed again. */
+    data object OpenChat : LiveIntent
+    data object CloseChat : LiveIntent
+
+    /** A press on somebody of the stage in «في البث»; [Report] and [Block] are of whoever's sheet is open (L4e). */
+    data class OpenPerson(val person: PersonId) : LiveIntent
+    data object ClosePerson : LiveIntent
+    data object Report : LiveIntent
+    data object Block : LiveIntent
+
+    /** «تراجع», for as long as the line of a report stands. */
+    data object TakeBackReport : LiveIntent
 
     /** «اسأل عن الآية ١٥٢»: the sheet of a question about the ayah in the band (L3e). */
     data object Ask : LiveIntent

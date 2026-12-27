@@ -74,6 +74,7 @@ val appNavSerializersModule: SerializersModule = SerializersModule {
         subclass(AboutKey::class, AboutKey.serializer())
         subclass(SourcesKey::class, SourcesKey.serializer())
         subclass(WhatWeKeepKey::class, WhatWeKeepKey.serializer())
+        subclass(BlockedKey::class, BlockedKey.serializer())
         subclass(QuranHubKey::class, QuranHubKey.serializer())
         subclass(MushafKey::class, MushafKey.serializer())
         subclass(MushafSearchKey::class, MushafSearchKey.serializer())

@@ -100,9 +100,19 @@
     <string name="live_chat_delete_mine">احذف</string>
     <string name="live_chat_stop">أوقف الكتابة حتى نهاية البث</string>
     <string name="live_chat_stop_note">سطر في مكان الكتابة يقول ذلك.</string>
+    <!-- L4e, for whoever listens. The board's «احجب عمر» and «لا ترى رسائله بعد الآن» put a name in a case and follow a gender: the name stands over the menu instead -->
+    <string name="live_chat_report">بلّغ</string>
+    <string name="live_chat_report_note">يصل بلاغك للمشرفين.</string>
+    <string name="live_chat_block">احجب</string>
+    <string name="live_chat_block_note">لا تظهر لك هذه الرسائل بعد الآن ، في هذا البث وما بعده.</string>
+    <string name="live_chat_reported">وصل بلاغك للمشرفين.</string>
+    <string name="live_chat_undo">تراجع</string>
+    <!-- Ours: the block was done; what was asked did not come through -->
+    <string name="live_chat_blocked">تم الحجب. تجد القائمة في الإعدادات ، «المحجوبون».</string>
+    <string name="live_chat_not_done">تعذّر ذلك ، %1$s</string>
+    <string name="live_chat_not_done_so">لم يتم ذلك.</string>
     <string name="live_chat_menu_note">تُحذف كل الرسائل عند نهاية البث.</string>
     <!-- Ours: the chat is not built yet, and the page says so -->
-    <string name="live_chat_later">قراءة المحادثة والكتابة فيها تأتيان في إصدار قادم.</string>
 
     <!-- The reciter away, and back (L6b; the answers' point 13) -->
     <string name="live_reciter_away">انقطع اتصال القارئ ، ننتظر عودته</string>
@@ -115,7 +125,7 @@
     <string name="live_leave">اخرج</string>
 
     <!-- Ours: a build with no voice of a live says so in one line -->
-    <string name="live_sound_later">الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة.</string>
+    <string name="live_sound_later">الاستماع يأتي في إصدار قادم ، وهذه الصفحة تتابع موضع التلاوة.</string>
     <!-- Ours: a build that has it. Being joined, or joined again after its connection dropped; failed, with the cause's own line -->
     <string name="live_sound_joining">جارٍ وصل الصوت</string>
     <string name="live_sound_failed">تعذّر وصل الصوت ، %1$s</string>

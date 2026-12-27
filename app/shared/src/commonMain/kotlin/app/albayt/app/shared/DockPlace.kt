@@ -4,6 +4,7 @@ import app.albayt.core.model.Sound
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
+import app.albayt.core.navigation.BlockedKey
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
@@ -135,6 +136,7 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     AboutKey -> false
     SourcesKey -> false
     WhatWeKeepKey -> false
+    BlockedKey -> false
 }
 
 @Suppress("CyclomaticComplexMethod") // one line for each page: the list is the point
@@ -201,4 +203,5 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     AboutKey -> false
     SourcesKey -> false
     WhatWeKeepKey -> false
+    BlockedKey -> false
 }

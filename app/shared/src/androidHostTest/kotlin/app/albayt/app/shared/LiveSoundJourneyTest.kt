@@ -352,7 +352,7 @@ class LiveSoundJourneyTest {
         const val JOINING = "جارٍ وصل الصوت"
         const val FAILED = "تعذّر وصل الصوت ، الخدمة لا تستجيب الآن ، حاول بعد قليل."
         const val OTHER_SOUND = "توقّف صوت البث لأن صوتًا آخر بدأ."
-        const val NO_SOUND = "الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة."
+        const val NO_SOUND = "الاستماع يأتي في إصدار قادم ، وهذه الصفحة تتابع موضع التلاوة."
         const val LISTEN_LATER = "الاستماع من هنا يأتي في إصدار قادم."
         const val TEN_MINUTES = 600_000L
         const val AYAHS = 40

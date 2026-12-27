@@ -3,8 +3,10 @@ package app.albayt.feature.account
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.Look
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Role
 import app.albayt.core.platform.AppVersion
+import app.albayt.core.realtime.Face
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
@@ -144,6 +146,9 @@ internal val signedInSnapshots = listOf(
         WhatWeKeepScreen(told, {})
     },
     // The lives' reminders, and for whoever set a live its plan with their time zone: a row each, while it is kept.
+    SnapshotCase("what_we_keep_blocked") {
+        WhatWeKeepScreen(WhatWeKeepUiState(counts = true, counting = true, signedIn = true, blockedKept = true), {})
+    },
     SnapshotCase("what_we_keep_reminders", fullMatrix = true) {
         val reminded = WhatWeKeepUiState(
             counts = true,
@@ -177,9 +182,24 @@ internal val signedInSnapshots = listOf(
     // الإعدادات for a signed-in person: the privacy row's line is the board's.
     SnapshotCase("settings_signed_in") {
         val update = UpdateRow(AppVersion(1000, "1.0"), selfUpdating = true)
-        SettingsScreen(SettingsUiState(Look(), update, moonReminders = false, signedIn = true), {})
+        SettingsScreen(SettingsUiState(Look(), update, moonReminders = false, signedIn = true, blocked = 0), {})
+    },
+    // «المحجوبون» (A3's row, and its page, which no frame draws): two people, one with no name; nobody; and one who
+    // could not be let go.
+    SnapshotCase("settings_blocked") {
+        val update = UpdateRow(AppVersion(1000, "1.0"), selfUpdating = true)
+        SettingsScreen(SettingsUiState(Look(), update, moonReminders = false, signedIn = true, blocked = 2), {})
+    },
+    SnapshotCase("blocked", fullMatrix = true, screen = SnapshotScreen.Page) {
+        BlockedScreen(BlockedUiState(blockedPeople), {})
+    },
+    SnapshotCase("blocked_nobody", fullMatrix = true) { BlockedScreen(BlockedUiState(), {}) },
+    SnapshotCase("blocked_failed", fullMatrix = true) {
+        BlockedScreen(BlockedUiState(blockedPeople, failed = Problem.of(Cause.Offline)), {})
     },
 )
+
+private val blockedPeople = listOf(Face(PersonId("omar"), "عمر", 9), Face(PersonId("nameless"), null, null))
 
 private val both = listOf(SignInProvider.Google, SignInProvider.Apple)
 private val visitor = AccountWho.Visitor(both)

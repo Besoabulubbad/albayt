@@ -75,6 +75,7 @@ class OwnQuestionScreenTest {
             asks = true,
             askSheet = sheet,
             said = said,
+            chat = ChatIs(isOpen = chatOpen, writing = if (chatOpen) Writing.Open else Writing.Closed),
         )
         if (first) {
             compose.setContent {

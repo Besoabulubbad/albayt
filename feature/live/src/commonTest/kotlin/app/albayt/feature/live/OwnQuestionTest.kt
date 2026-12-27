@@ -81,6 +81,8 @@ class OwnQuestionTest {
             LiveLeaving(phone.lives, dispatchers),
             FakeLiveSound(),
             WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo()),
+            ChatMemory(),
+            HouseClock(house),
             MutableSharedFlow(),
             testTimeSource,
         ).also { pages.put("live", it) }

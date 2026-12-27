@@ -68,13 +68,14 @@ internal fun ChatOfTheLive(
     his: Boolean = false,
     over: (@Composable () -> Unit)? = null,
     start: (@Composable () -> Unit)? = null,
+    line: (@Composable () -> Unit)? = null,
 ) {
     val tells by rememberUpdatedState(onChat)
     DisposableEffect(Unit) {
         tells(ChatIntent.InSight(true))
         onDispose { tells(ChatIntent.InSight(false)) }
     }
-    ChatFrame(over, modifier, field = { if (writes) Field(chat, format, onChat, his, start) }) {
+    ChatFrame(over, modifier, field = { if (writes) Field(chat, format, onChat, his, start) }, line = line) {
         Read(chat, format, onChat, his)
     }
 }

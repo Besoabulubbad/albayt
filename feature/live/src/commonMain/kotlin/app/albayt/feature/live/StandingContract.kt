@@ -122,6 +122,9 @@ sealed class LiveSaid(val lasts: Duration = SEAT_LASTS) {
     data object QuestionAskedBefore : LiveSaid()
     data object QuestionStays : LiveSaid()
 
+    /** What the chat says once: a report that arrived, with «تراجع»; somebody blocked; or what did not come through. */
+    data class InChat(val what: ChatSaid) : LiveSaid()
+
     /** What they pressed did not come through, and why. */
     data class NotDone(val what: Pressed, val problem: Problem) : LiveSaid()
 
@@ -131,7 +134,7 @@ sealed class LiveSaid(val lasts: Duration = SEAT_LASTS) {
             Accepted, MayOpen, Muted, ClosedForRecitation, ClosedAway, ClosedByCall, ClosedByCut, ReturnedClosed -> true
             is NotDone -> what == Pressed.OpenMicrophone
             Returned, ReciterIsBack, is HandSent, HandGone, SeatGone, CameDown, TakenDown -> false
-            AcceptedOpen, NowOpen, is QuestionSent, QuestionAskedBefore, QuestionStays -> false
+            AcceptedOpen, NowOpen, is QuestionSent, QuestionAskedBefore, QuestionStays, is InChat -> false
         }
 
     /** It says that the microphone is open, which is no longer so once anything closes it. */

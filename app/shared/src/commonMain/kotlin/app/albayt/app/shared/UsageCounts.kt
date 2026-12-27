@@ -34,6 +34,7 @@ import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
+import app.albayt.core.navigation.BlockedKey
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
@@ -118,8 +119,8 @@ internal fun screenName(key: AppNavKey): ScreenName? = when (key) {
     SettingsAppearanceKey -> ScreenName.AppearanceSettings
     SettingsTextFormKey -> ScreenName.TextFormSettings
     SettingsMoonKey -> ScreenName.MoonSettings
-    // Nothing of an account is counted: the page of its notices has no name (tracking plan, rule 6).
-    SettingsAccountNewsKey -> null
+    // Nothing of an account is counted: the pages of its notices and of whom it blocked have no name (rule 6).
+    SettingsAccountNewsKey, BlockedKey -> null
     AboutKey -> ScreenName.About
     SourcesKey -> ScreenName.Sources
     WhatWeKeepKey -> ScreenName.WhatWeKeep

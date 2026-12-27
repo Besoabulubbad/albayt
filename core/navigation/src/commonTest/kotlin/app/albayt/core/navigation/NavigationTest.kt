@@ -17,7 +17,7 @@ class NavigationTest {
         HomeKey, MoonKey, MoonMonthKey, MoonCrescentKey, MoonMomentsKey, MoonSunKey, MoonWhyKey, MoonNowKey,
         MoonRemindersKey, AccountKey, SettingsKey, SettingsAppearanceKey, SettingsTextFormKey, SettingsMoonKey,
         SettingsAccountNewsKey,
-        AboutKey, SourcesKey, WhatWeKeepKey, SignInKey, PictureKey, RulesKey,
+        AboutKey, SourcesKey, WhatWeKeepKey, BlockedKey, SignInKey, PictureKey, RulesKey,
         HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey,
         HousePartsKey, HouseChosenKey("study"), HouseSubjectsKey, HouseAirKey,
         RecitingRequestKey, HouseRequestsKey, HouseRequestKey("sara"),

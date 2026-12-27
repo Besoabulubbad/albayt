@@ -21,7 +21,8 @@ import app.albayt.core.ui.UiState
  *
  * [remindersKept]: the person asked to be reminded of a live, or to be told of every live, and the service keeps
  * that with their account (ADR 0054, amended). [livesKept]: they set a live that has not begun, and the service keeps
- * its plan with their time zone. Each has its row while it is so.
+ * its plan with their time zone. [blockedKept]: they blocked somebody in a live, and the account keeps whom. Each has
+ * its row while it is so.
  */
 data class WhatWeKeepUiState(
     val counts: Boolean,
@@ -32,6 +33,7 @@ data class WhatWeKeepUiState(
     val addressKept: Boolean = false,
     val remindersKept: Boolean = false,
     val livesKept: Boolean = false,
+    val blockedKept: Boolean = false,
 ) : UiState
 
 sealed interface WhatWeKeepIntent : UiIntent {
