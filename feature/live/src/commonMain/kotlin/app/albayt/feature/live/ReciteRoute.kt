@@ -78,7 +78,7 @@ fun ReciteRoute(
 
 /** Holds the phone's screen on while this page is the one in front, and lets it go the moment it is not. */
 @Composable
-private fun KeepScreenLit(awake: ScreenAwake) {
+internal fun KeepScreenLit(awake: ScreenAwake) {
     LifecycleResumeEffect(awake) {
         awake.keep(true)
         onPauseOrDispose { awake.keep(false) }

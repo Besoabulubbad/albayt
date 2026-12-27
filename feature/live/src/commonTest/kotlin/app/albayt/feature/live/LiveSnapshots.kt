@@ -22,11 +22,11 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_reciting", fullMatrix = true, screen = SnapshotScreen.Page) { Live(onAir(wheel(1))) },
     // L3d: the person moved the wheel one ayah back; the reciter's ayah keeps its mark, and the pill returns.
     SnapshotCase("live_browsing", fullMatrix = true, screen = SnapshotScreen.Page) {
-        Live(onAir(PlaceShown.At(LiveSamples.around(0), LiveSamples.verses[1])))
+        Live(onAir(LiveSamples.wheel(0, reciter = 1)))
     },
     // The same, further: the reciter's ayah is the faded one; and out of the wheel's sight.
-    SnapshotCase("live_browsingFar") { Live(onAir(PlaceShown.At(LiveSamples.around(1), LiveSamples.verses[3]))) },
-    SnapshotCase("live_browsingAhead") { Live(onAir(PlaceShown.At(LiveSamples.around(3), LiveSamples.verses[0]))) },
+    SnapshotCase("live_browsingFar") { Live(onAir(LiveSamples.wheel(1, reciter = 3))) },
+    SnapshotCase("live_browsingAhead") { Live(onAir(LiveSamples.wheel(3, reciter = 0))) },
     // L3h: no place that a person set, so no verse; and a place whose verses the phone could not read.
     SnapshotCase("live_noPlace", fullMatrix = true, screen = SnapshotScreen.Page) { Live(onAir(PlaceShown.None)) },
     SnapshotCase("live_unreadable") { Live(onAir(PlaceShown.Unreadable(Problem.of(Cause.File)))) },
@@ -144,10 +144,10 @@ private val nine = listOf(reciter) + listOf(
 }
 
 /** The wheel following the reciter on the [index]th of the sample ayahs. */
-private fun wheel(index: Int) = PlaceShown.At(LiveSamples.around(index), LiveSamples.verses[index])
+private fun wheel(index: Int) = LiveSamples.wheel(index)
 
 /** The fixed ayah of a break: the second of the sample ayahs. */
-private fun fixed(why: FixedWhy?) = PlaceShown.At(LiveSamples.around(1), LiveSamples.verses[1], why)
+private fun fixed(why: FixedWhy?) = LiveSamples.wheel(1, fixed = why)
 
 private fun onAir(
     place: PlaceShown,

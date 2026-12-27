@@ -34,7 +34,8 @@ import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -63,6 +64,7 @@ class LiveViewModelTest {
     private val house = StandInHouse()
     private val phone = house.phone("this-phone")
     private val quran = SmallQuran()
+    private val fonts = HashMap<Int, MutableStateFlow<PageFont>>()
     private val sound = FakeLiveSound(SoundState.NotBuilt)
     private val pages = ViewModelStore()
 
@@ -77,7 +79,7 @@ class LiveViewModelTest {
         of: LiveId = live,
         on: StandInPhone = phone,
     ): LiveViewModel {
-        val verses = LiveVerses(quran) { flowOf(PageFont.Fallback) }
+        val verses = LiveVerses(quran, { page -> fonts.getOrPut(page) { MutableStateFlow(PageFont.Fallback) } }, dispatchers)
         return LiveViewModel(of, lives, on.schedule, on.session, verses, LiveLeaving(lives, dispatchers), sound, beats)
             .also {
                 pages.put("live-${opened++}", it)
@@ -87,6 +89,12 @@ class LiveViewModelTest {
 
     private val LiveViewModel.onAir: LivePage.OnAir get() = assertIs<LivePage.OnAir>(state.value.page)
     private val LiveViewModel.at: PlaceShown.At get() = assertIs<PlaceShown.At>(onAir.live.place)
+
+    /** The person leaves the wheel [by] ayahs from البقرة 142. */
+    private fun TestScope.rolls(page: LiveViewModel, by: Int) {
+        page.onIntent(LiveIntent.Browse(PLACE_142 + by, moving = false))
+        runCurrent()
+    }
 
     private fun TestScope.pass(time: Duration) {
         advanceTimeBy(time)
@@ -254,19 +262,74 @@ class LiveViewModelTest {
         val page = page(dispatchers)
         var at = page.at
         assertEquals(AyahKey(2, 142), at.reciter.key)
-        assertEquals(AyahKey(2, 141), at.band.before?.key)
-        assertEquals(AyahKey(2, 142), at.band.at.key)
-        assertEquals(listOf(AyahKey(2, 143), AyahKey(2, 144)), at.band.after.map { it.key })
+        assertEquals(AyahKey(2, 142), at.band.key)
         assertFalse(at.browsing)
+        assertFalse(at.held)
         assertNull(at.fixed, "the wheel is the recitation's: nothing is fixed")
-        assertEquals("البقرة", at.band.at.surahName)
-        // Each page a shown verse is printed on has its font followed (this small Quran prints ayah n on page n).
-        assertEquals((141..144).associateWith { PageFont.Fallback }, page.state.value.fonts)
+        assertEquals("البقرة", at.band.surahName)
+        assertEquals(PLACE_142, at.band.place, "the fatiha's seven are before it")
 
         to(LiveScript.PLACE_MOVES)
         at = page.at
-        assertEquals(AyahKey(2, 143), at.reciter.key, "a moderator moved the place, and the wheel rolled")
-        assertEquals(AyahKey(2, 143), at.band.at.key)
+        assertEquals(AyahKey(2, 143), at.reciter.key, "a moderator moved the place, and the wheel follows")
+        assertEquals(AyahKey(2, 143), at.band.key)
+    }
+
+    @Test
+    fun ten_pages_are_on_hand_on_both_sides_of_the_wheel_each_with_its_font_and_follow_it() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+        // This small Quran prints ayah n on page n.
+        fun ahead(around: Int) {
+            val on = page.at.onHand.verses
+            assertTrue((around - 10..around + 10).all { it in on }, "ten pages around $around: ${on.keys.sorted()}")
+            assertTrue(on.values.all { it.ayah.page in page.state.value.fonts }, "each with its page's font")
+        }
+        ahead(PLACE_142)
+        assertEquals(292, page.at.onHand.last, "the Quran's last ayah, where the wheel ends")
+        assertTrue(quran.ayahsRead < 100, "and not the whole of it: ${quran.ayahsRead}")
+
+        // The person rolls far on: what is ahead of them is read while they roll, and the reciter's stays.
+        listOf(PLACE_142 + 9, PLACE_142 + 18, PLACE_142 + 27).forEach { place ->
+            page.onIntent(LiveIntent.Browse(place, moving = true))
+            runCurrent()
+            assertEquals(place, page.at.band.place)
+            ahead(place)
+        }
+        assertTrue((PLACE_142 - 1..PLACE_142 + 2).all { it in page.at.onHand.verses }, "the way back is on hand")
+    }
+
+    @Test
+    fun a_font_that_arrives_reaches_the_page_and_the_ayahs_stay() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+        assertEquals<PageFont?>(PageFont.Fallback, page.state.value.fonts[142])
+        val before = page.at.onHand.verses
+        val own = PageFont.Exact(142, file = "p142.ttf")
+        fonts.getValue(142).value = own
+        runCurrent()
+        assertEquals<PageFont?>(own, page.state.value.fonts[142])
+        assertEquals(before, page.at.onHand.verses)
+    }
+
+    @Test
+    fun a_place_that_moves_on_never_empties_the_wheel() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+        val moderator = house.phone("moderator").also { it.signInAs(Cast.otherModerator) }
+        moderator.lives.ask(live, PresenceAsk.Enter())
+        val shown = mutableListOf<PlaceShown>()
+        backgroundScope.launch { page.state.collect { state -> (state.page as? LivePage.OnAir)?.let { shown += it.live.place } } }
+        runCurrent()
+
+        // To the next ayah, and to one far away that is not on hand: the wheel stays until it can stand there.
+        listOf(Ayah(2, 143), Ayah(2, 5), Ayah(1, 1), Ayah(2, 286)).forEach { to ->
+            moderator.lives.ask(live, PlaceAsk.MovePlace(to))
+            runCurrent()
+            assertEquals(AyahKey(to.surah, to.ayah), page.at.reciter.key)
+            assertEquals(AyahKey(to.surah, to.ayah), page.at.band.key)
+        }
+        assertTrue(shown.all { it is PlaceShown.At }, "never a wheel with no verse: $shown")
     }
 
     @Test
@@ -310,29 +373,38 @@ class LiveViewModelTest {
         to(LiveScript.PLACE_SET)
         val page = page(dispatchers)
 
-        page.onIntent(LiveIntent.Move(1))
-        runCurrent()
+        rolls(page, 1)
         var at = page.at
-        assertTrue(at.browsing)
-        assertEquals(AyahKey(2, 143), at.band.at.key)
+        assertTrue(at.browsing && at.held)
+        assertEquals(AyahKey(2, 143), at.band.key)
         assertEquals(AyahKey(2, 142), at.reciter.key)
-        assertEquals(-1, at.reciterOffset, "the reciter's ayah is the one before the band")
 
-        page.onIntent(LiveIntent.Move(2))
-        runCurrent()
-        at = page.at
-        assertEquals(AyahKey(2, 145), at.band.at.key)
-        assertNull(at.reciterOffset, "the reciter's ayah is out of the wheel's sight")
+        rolls(page, 3)
+        assertEquals(AyahKey(2, 145), page.at.band.key)
 
         // The recitation moves on while the person reads elsewhere: the band stays, and the reciter's ayah is known.
         to(LiveScript.PLACE_MOVES)
         at = page.at
-        assertEquals(AyahKey(2, 145), at.band.at.key)
+        assertEquals(AyahKey(2, 145), at.band.key)
         assertEquals(AyahKey(2, 143), at.reciter.key)
 
-        page.onIntent(LiveIntent.Move(-2))
+        rolls(page, 1)
+        assertFalse(page.at.browsing, "back on the reciter's ayah")
+        assertFalse(page.at.held, "is following again")
+    }
+
+    @Test
+    fun a_finger_that_holds_the_reciters_own_ayah_holds_it_when_he_goes_on() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+        page.onIntent(LiveIntent.Browse(PLACE_142, moving = true))
         runCurrent()
-        assertFalse(page.at.browsing, "back on the reciter's ayah is following again")
+        assertFalse(page.at.browsing, "it is his ayah still")
+        assertTrue(page.at.held)
+
+        to(LiveScript.PLACE_MOVES)
+        assertEquals(AyahKey(2, 142), page.at.band.key, "the wheel is not pulled from under the finger")
+        assertTrue(page.at.browsing)
     }
 
     @Test
@@ -340,36 +412,50 @@ class LiveViewModelTest {
         to(LiveScript.PLACE_SET)
         val page = page(dispatchers)
 
-        page.onIntent(LiveIntent.Move(-1))
-        runCurrent()
-        assertEquals(AyahKey(2, 141), page.at.band.at.key)
-        assertEquals(1, page.at.reciterOffset)
+        rolls(page, -1)
+        assertEquals(AyahKey(2, 141), page.at.band.key)
         page.onIntent(LiveIntent.ReturnToReciter)
         runCurrent()
         assertFalse(page.at.browsing)
 
-        page.onIntent(LiveIntent.Move(1))
+        rolls(page, 1)
         pass(15.seconds)
         assertTrue(page.at.browsing)
         // A touch starts the twenty seconds again.
-        page.onIntent(LiveIntent.Move(1))
+        rolls(page, 2)
         pass(15.seconds)
         assertTrue(page.at.browsing, "fifteen seconds after the last touch")
-        pass(5.seconds)
+        // While the wheel moves in the person's hand, however long, it does not go.
+        page.onIntent(LiveIntent.Browse(PLACE_142 + 3, moving = true))
+        pass(60.seconds)
+        assertTrue(page.at.browsing, "a minute under a finger")
+        rolls(page, 3)
+        pass(20.seconds - 1.milliseconds)
+        assertTrue(page.at.browsing)
+        pass(1.milliseconds)
         assertFalse(page.at.browsing, "twenty seconds after it")
-        assertEquals(AyahKey(2, 142), page.at.band.at.key)
+        assertFalse(page.at.held)
+        assertEquals(AyahKey(2, 142), page.at.band.key)
     }
 
     @Test
     fun the_wheel_stops_at_the_ends_of_the_quran() = runAppTest { dispatchers ->
         to(LiveScript.PLACE_SET)
         val page = page(dispatchers)
-        page.onIntent(LiveIntent.Move(-500))
-        runCurrent()
-        assertFalse(page.at.browsing, "there is no ayah that far back: the wheel stays")
-        page.onIntent(LiveIntent.Move(0))
-        runCurrent()
-        assertFalse(page.at.browsing)
+        listOf(-1, 293, 500).forEach { nowhere ->
+            page.onIntent(LiveIntent.Browse(nowhere, moving = false))
+            runCurrent()
+            assertFalse(page.at.browsing, "there is no ayah at $nowhere: the wheel stays")
+        }
+        // At the first ayah and at the last it stands, with nothing before the one and nothing after the other.
+        val moderator = house.phone("moderator").also { it.signInAs(Cast.otherModerator) }
+        moderator.lives.ask(live, PresenceAsk.Enter())
+        listOf(Ayah(1, 1) to 0, Ayah(2, 286) to 292).forEach { (end, place) ->
+            moderator.lives.ask(live, PlaceAsk.MovePlace(end))
+            runCurrent()
+            assertEquals(place, page.at.band.place)
+            assertTrue(page.at.onHand.verses.keys.all { it in 0..292 })
+        }
     }
 
     // ---- A break
@@ -378,8 +464,7 @@ class LiveViewModelTest {
     fun a_break_has_one_fixed_ayah_and_says_why_where_the_phone_can_tell() = runAppTest { dispatchers ->
         to(LiveScript.PLACE_MOVES)
         val page = page(dispatchers)
-        page.onIntent(LiveIntent.Move(1))
-        runCurrent()
+        rolls(page, 2)
         assertTrue(page.at.browsing)
 
         to(LiveScript.BREAK)
@@ -391,9 +476,8 @@ class LiveViewModelTest {
         assertFalse(at.browsing, "a break has no wheel: what the person browsed is let go")
         assertEquals(FixedWhy.LastRecited, at.fixed, "it is the last place this phone was shown")
 
-        page.onIntent(LiveIntent.Move(1))
-        runCurrent()
-        assertEquals(AyahKey(2, 143), page.at.band.at.key, "nothing moves the fixed ayah")
+        rolls(page, 2)
+        assertEquals(AyahKey(2, 143), page.at.band.key, "nothing moves the fixed ayah")
 
         // The reciter shows another ayah in the break: it is his choice.
         val reciter = house.phone("reciter").also { it.signInAs(Cast.reciter) }
@@ -442,15 +526,13 @@ class LiveViewModelTest {
     fun a_lost_connection_holds_the_live_as_it_was_and_the_return_is_said() = runAppTest { dispatchers ->
         to(LiveScript.PLACE_SET)
         val page = page(dispatchers)
-        page.onIntent(LiveIntent.Move(1))
-        runCurrent()
+        rolls(page, 1)
 
         phone.dropConnection()
         runCurrent()
         assertTrue(page.onAir.returning)
-        assertEquals(AyahKey(2, 142), page.at.band.at.key, "the wheel holds where the reciter was")
-        page.onIntent(LiveIntent.Move(1))
-        runCurrent()
+        assertEquals(AyahKey(2, 142), page.at.band.key, "the wheel holds where the reciter was")
+        rolls(page, 1)
         assertFalse(page.at.browsing, "and cannot be moved")
         // What happens meanwhile is not shown: the live is as it was last seen.
         val moderator = house.phone("moderator").also { it.signInAs(Cast.otherModerator) }
@@ -690,6 +772,9 @@ class LiveViewModelTest {
         assertEquals(AyahKey(2, 142), page.at.reciter.key, "the same live, for the person the phone now is")
     }
 }
+
+/** البقرة 142 in the Mushaf's order, from 0: after the seven of الفاتحة and the 141 before it. */
+private const val PLACE_142 = 7 + 141
 
 /**
  * A small Quran: الفاتحة and البقرة by their counts, each ayah a few made-up words that are no verse's, on the page

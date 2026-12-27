@@ -4,6 +4,8 @@ import android.graphics.Typeface
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import app.albayt.core.model.PageFont
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import java.io.File
 
 internal actual fun fontFamilyOf(identity: String, file: String?, bytes: ByteArray?): FontFamily =
@@ -19,6 +21,8 @@ internal actual fun loadedPageFontFamily(font: PageFont.Exact): FontFamily? {
     val typeface: Typeface? = runCatching { Typeface.Builder(file).build() }.getOrNull()
     return typeface?.let { FontFamily(it) }
 }
+
+internal actual val verseLayoutAhead: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
 
 /**
  * The families already made from a font's file, so that a file is opened and read as a font once, not each time a

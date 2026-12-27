@@ -59,8 +59,9 @@ import app.albayt.core.designsystem.tokens.VerseSizes
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.QuranWord
 
-// A live as a listener sees it (design v10 L3a, L3d, L3h, L4a, L6, L6a, L6b): the bar over it, the verse wheel, the
-// fixed ayah of a break, and the shapes that stand while the phone is entering. Each shows what it is given and
+// A live as a listener sees it (design v10 L3a, L3d, L3h, L4a, L6, L6a, L6b): the bar over it, the fixed ayah of a
+// break, and the shapes that stand while the phone is entering; its verse wheel is VerseWheel. Each shows what it is
+// given and
 // decides nothing: where the recitation is, whether a place is shown at all and what a press does are the screen's
 // to pass on, and the service's behind it. Every verse here is drawn from the verse data in its page's own font.
 
@@ -118,347 +119,6 @@ fun LiveTopBar(
             if (pill != null && !under) Box(Modifier.padding(end = Space.s8)) { pill() }
         }
         if (pill != null && under) Box(Modifier.padding(start = PILL_UNDER, bottom = Space.s8)) { pill() }
-    }
-}
-
-/**
- * A verse as the wheel and the fixed ayah draw it: the ayah's Mushaf [words], the last being its end mark, with the
- * [page] it is printed on and that page's [font]; and [spoken], what a screen reader hears of it: where it is, then
- * the verse's own words with their marks, never a font's codes.
- */
-@Immutable
-class WheelVerse(val words: List<QuranWord>, val page: Int, val font: PageFont, val spoken: String)
-
-/** How the wheel stands to the recitation, as its head draws it. */
-enum class WheelLook {
-    /** The wheel rolls with the recitation: the four bars of a sound stand before the words (L3a). */
-    Following,
-
-    /** The person moved it to another ayah: the eye stands before the words (L3d). */
-    Browsing,
-
-    /** It holds where it was, or shows no place: a still grey dot stands before the words (L3h, L6a). */
-    Held,
-}
-
-/**
- * The wheel's head (the board's `.lvh`): the ayah in the band as a chip ([place], «البقرة ١٥٢»), its [part] («الجزء
- * ٢»), and at the end the [state] in the wheel's own words («يتبع القارئ», «تتصفّح», «نتأكد من الموضع», «متوقف») with
- * the mark of its [look]. With no ayah in the band the chip and the part are not drawn.
- */
-@Immutable
-class WheelHead(val state: String, val look: WheelLook, val place: String? = null, val part: String? = null)
-
-/** Where the reciter's ayah is while the person browses another: the ayah before the band, the one after, the far. */
-enum class WheelSpot { Before, After, Far }
-
-/**
- * What a screen reader is offered on the band, in the screen's words: to move it to the ayah after ([next]) and to
- * the one before ([previous]); and what a press on an ayah beside the band does ([pick]: «اختر هذه الآية»).
- */
-@Immutable
-class WheelWords(val next: String, val previous: String, val pick: String)
-
-/**
- * The verse wheel (the board's `.lv`; L3a, L3d, L3h, L6a): one `surface` card of radius `card`.
- *
- * - **Its head** ([head]) says which ayah the band holds and how the wheel stands to the recitation.
- * - **The band** holds [current] at the wheel's large size (`verseSize.wheelCurrent`), on `bg` at radius `inner`.
- *   It is never cut: a verse taller than the room scrolls inside the band. While the person [browses] it has an
- *   `accentInk` outline (`.ia.c.usr`).
- * - **Around it,** at the smaller size (`verseSize.wheelNeighbour`) in `textMuted`: the last two lines of [before]
- *   over it, the first two of [after] under it, and under that [far], faded. They take the room the band leaves,
- *   and from large text (150%) the far one is not drawn.
- * - **[hereAt]:** the reciter's ayah keeps its mark, [here] («القارئ هنا») with the four bars, on `bg`.
- * - **[back]:** the dark pill over the wheel's foot («عُد مع القارئ ، الآية ١٥٢»).
- * - **[hint]:** the line of help at its foot, in `meta`.
- * - **With no [current],** [empty] stands in the band's place in `textMuted`: the wheel shows no verse it was not
- *   given.
- *
- * A press on an ayah beside the band chooses it ([onPick], with how many ayahs on it is: -1, 1 or 2), and a drag up
- * or down moves the band one ayah for each 48 it travels. Without [onPick] the wheel holds still.
- *
- * A screen reader hears each ayah as one thing, by [WheelVerse.spoken]; the band is offered the two moves by name
- * ([words]), and an ayah beside it is a button.
- */
-// The four ayahs, their marks, and what a press does: each is one thing the board draws.
-@Suppress("LongParameterList")
-@Composable
-fun VerseWheel(
-    head: WheelHead,
-    fonts: PageFontFamilies,
-    modifier: Modifier = Modifier,
-    before: WheelVerse? = null,
-    current: WheelVerse? = null,
-    after: WheelVerse? = null,
-    far: WheelVerse? = null,
-    empty: String? = null,
-    hint: String? = null,
-    here: String? = null,
-    hereAt: WheelSpot? = null,
-    back: LiveAct? = null,
-    browses: Boolean = false,
-    onPick: ((Int) -> Unit)? = null,
-    words: WheelWords? = null,
-) {
-    val colors = AppTheme.colors
-    val large = LocalDensity.current.fontScale >= TextScales.large
-    val step = with(LocalDensity.current) { Size.tapTarget.toPx() }
-    val pick = rememberUpdatedState(onPick)
-    val travelled = remember { FloatArray(1) }
-    val drag = rememberDraggableState { delta ->
-        travelled[0] += delta
-        // A drag up brings the next ayah into the band, as a list's does.
-        while (travelled[0] <= -step) {
-            travelled[0] += step
-            pick.value?.invoke(1)
-        }
-        while (travelled[0] >= step) {
-            travelled[0] -= step
-            pick.value?.invoke(-1)
-        }
-    }
-    Column(
-        modifier
-            .fillMaxWidth()
-            .padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8)
-            .background(colors.surface, RoundedCornerShape(Radius.card))
-            .draggable(drag, Orientation.Vertical, enabled = onPick != null, onDragStopped = { travelled[0] = 0f }),
-    ) {
-        WheelHeadRow(head)
-        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = Space.s10)) {
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-                val press = WheelPress(onPick, words)
-                if (before != null) {
-                    Neighbour(before, -1, fonts, fromEnd = true, here.takeIf { hereAt == WheelSpot.Before }, press)
-                }
-                Band(current, fonts, empty, browses, press)
-                if (after != null) {
-                    Neighbour(after, 1, fonts, fromEnd = false, here.takeIf { hereAt == WheelSpot.After }, press)
-                }
-                if (far != null && !large) {
-                    val mark = here.takeIf { hereAt == WheelSpot.Far }
-                    Neighbour(far, 2, fonts, fromEnd = false, mark, press, Modifier.alpha(Shares.faded))
-                }
-            }
-            if (back != null) BackPill(back, Modifier.align(Alignment.BottomCenter).padding(bottom = Space.s4))
-        }
-        if (hint != null) {
-            BasicText(
-                hint,
-                style = AppTheme.text.meta.copy(color = colors.textMuted, textAlign = TextAlign.Center),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = Space.s12, end = Space.s12, top = Space.s6, bottom = Space.s10),
-            )
-        } else {
-            Spacer(Modifier.height(Space.s10))
-        }
-    }
-}
-
-@Composable
-private fun WheelHeadRow(head: WheelHead) {
-    val colors = AppTheme.colors
-    val meta = AppTheme.text.meta.copy(color = colors.textMuted)
-    // From large text the head takes two lines: where the band is, then how the wheel stands (Z7).
-    val wraps = LocalDensity.current.fontScale >= TextScales.large
-    val state: @Composable () -> Unit = {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Space.s6),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            when (head.look) {
-                WheelLook.Following -> OnAirBars()
-                WheelLook.Browsing ->
-                    Icon(AppIcon.Watch, contentDescription = null, tint = colors.textMuted, size = Size.iconMini)
-                WheelLook.Held -> Box(Modifier.size(Measure.dot).background(colors.line, CircleShape))
-            }
-            BasicText(head.state, style = meta)
-        }
-    }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = Space.s14, end = Space.s14, top = Space.s10, bottom = Space.s6)
-            .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(Space.s4),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.s8), verticalAlignment = Alignment.CenterVertically) {
-            if (head.place != null) VerseChip(head.place)
-            if (head.part != null) BasicText(head.part, style = meta)
-            Spacer(Modifier.weight(1f))
-            if (!wraps) state()
-        }
-        if (wraps) state()
-    }
-}
-
-/** The chip that names an ayah (the board's `.vchip`): `accentTint` at radius `pill`, its words in `meta`. */
-@Composable
-private fun VerseChip(text: String) {
-    val colors = AppTheme.colors
-    BasicText(
-        text,
-        style = AppTheme.text.meta.copy(color = colors.onAccentTint),
-        maxLines = 1,
-        modifier = Modifier
-            .background(colors.accentTint, RoundedCornerShape(Radius.pill))
-            .padding(horizontal = Space.s8, vertical = Space.s2),
-    )
-}
-
-/** What a press on the wheel does, and how a screen reader is told of it. */
-private class WheelPress(val onPick: ((Int) -> Unit)?, val words: WheelWords?)
-
-/** The band: the ayah the wheel holds, whole, scrolling inside itself where it is taller than the room. */
-@Composable
-private fun Band(verse: WheelVerse?, fonts: PageFontFamilies, empty: String?, browses: Boolean, press: WheelPress) {
-    val onPick = press.onPick
-    val words = press.words
-    val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Radius.inner)
-    val outline = if (browses) Modifier.border(Border.strong, colors.accentInk, shape) else Modifier
-    val said = if (verse != null) {
-        Modifier.clearAndSetSemantics {
-            contentDescription = verse.spoken
-            if (onPick != null && words != null) {
-                customActions = listOf(
-                    CustomAccessibilityAction(words.next) {
-                        onPick(1)
-                        true
-                    },
-                    CustomAccessibilityAction(words.previous) {
-                        onPick(-1)
-                        true
-                    },
-                )
-            }
-        }
-    } else {
-        Modifier
-    }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = Space.s6)
-            .background(colors.bg, shape)
-            .then(outline)
-            .then(said)
-            .padding(horizontal = Space.s10, vertical = Space.s8),
-    ) {
-        if (verse != null) {
-            Box(Modifier.verticalScroll(rememberScrollState())) {
-                PrintedVerse(
-                    words = verse.words,
-                    lit = emptySet(),
-                    page = verse.page,
-                    family = (verse.font as? PageFont.Exact)?.let(fonts::family),
-                    share = VerseSizes.wheelCurrent,
-                )
-            }
-        } else if (empty != null) {
-            BasicText(
-                empty,
-                style = AppTheme.text.meta.copy(color = colors.textMuted, textAlign = TextAlign.Center),
-                modifier = Modifier.fillMaxWidth().padding(vertical = Space.s16),
-            )
-        }
-    }
-}
-
-/** An ayah beside the band: two of its lines, muted, with the reciter's mark over it where he is there. */
-@Suppress("LongParameterList") // what it draws, which end it keeps, its mark and its press
-@Composable
-private fun ColumnScope.Neighbour(
-    verse: WheelVerse,
-    offset: Int,
-    fonts: PageFontFamilies,
-    fromEnd: Boolean,
-    here: String?,
-    does: WheelPress,
-    modifier: Modifier = Modifier,
-) {
-    val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Radius.inner)
-    val onPick = does.onPick
-    val press = if (onPick != null) {
-        Modifier.tappable(shape, Role.Button, { onPick(offset) }, ringInside = true, does = does.words?.pick)
-    } else {
-        Modifier
-    }
-    val said = listOfNotNull(here, verse.spoken).joinToString(META_SEPARATOR)
-    Layout(
-        content = {
-            PrintedVerse(
-                words = verse.words,
-                lit = emptySet(),
-                page = verse.page,
-                family = (verse.font as? PageFont.Exact)?.let(fonts::family),
-                share = VerseSizes.wheelNeighbour,
-                ink = colors.textMuted,
-                lines = VerseLines(NEIGHBOUR_LINES, fromEnd),
-            )
-            if (here != null) HereMark(here)
-        },
-        modifier = modifier
-            // It gives way to the band: it shows as many of its two lines as the room left to it holds, whole.
-            .weight(1f, fill = false)
-            .fillMaxWidth()
-            .clipToBounds()
-            .then(press)
-            .clearAndSetSemantics { contentDescription = said }
-            .padding(horizontal = Space.s8, vertical = Space.s4),
-    ) { measurables, limits ->
-        val loose = limits.copy(minWidth = 0, minHeight = 0)
-        val mark = measurables.getOrNull(1)?.measure(loose)
-        val room = if (limits.hasBoundedHeight) (limits.maxHeight - (mark?.height ?: 0)).coerceAtLeast(0) else null
-        val lines = measurables.first().measure(loose.copy(maxHeight = room ?: Constraints.Infinity))
-        // With no room for a line of the verse, nothing of it is drawn: its mark never stands alone.
-        val shown = lines.height > 0
-        layout(limits.maxWidth, if (shown) (mark?.height ?: 0) + lines.height else 0) {
-            if (shown) {
-                mark?.placeRelative(0, 0)
-                lines.placeRelative(0, mark?.height ?: 0)
-            }
-        }
-    }
-}
-
-/** «القارئ هنا» (the board's `.here`): the four bars and the words in `captionStrong`, in a pill of `bg`. */
-@Composable
-private fun HereMark(text: String) {
-    val colors = AppTheme.colors
-    Row(
-        Modifier
-            .padding(bottom = Space.s2)
-            .background(colors.bg, RoundedCornerShape(Radius.pill))
-            .padding(horizontal = Space.s8, vertical = Space.s2),
-        horizontalArrangement = Arrangement.spacedBy(Space.s6),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OnAirBars()
-        BasicText(text, style = AppTheme.text.captionStrong.copy(color = colors.text), maxLines = 1)
-    }
-}
-
-/**
- * The pill that returns the wheel to the reciter (the board's `.backpill`): `text` behind words in `label` in `bg`,
- * the arrow before them. Its body is as the board draws it, inside a whole target to touch.
- */
-@Composable
-private fun BackPill(act: LiveAct, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Radius.pill)
-    TouchTarget(modifier.tappable(shape, Role.Button, act.onClick, ink = colors.bg)) {
-        Row(
-            Modifier.background(colors.text, shape).padding(horizontal = Space.s14, vertical = Space.s8),
-            horizontalArrangement = Arrangement.spacedBy(Space.s6),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(AppIcon.Expand, contentDescription = null, tint = colors.bg, size = Size.iconSmall)
-            BasicText(act.label, style = AppTheme.text.label.copy(color = colors.bg))
-        }
     }
 }
 
@@ -568,6 +228,34 @@ fun LiveMiddle(
                     placed.placeRelative(0, y)
                     y += placed.height
                 }
+            }
+        }
+    }
+}
+
+/**
+ * A room whose height does not follow what stands in it: as tall as the tallest of [tallest], which is measured and
+ * neither drawn nor heard, with [content] in its middle. For a line that comes and goes beside a verse that is read:
+ * the verse keeps its place.
+ */
+@Composable
+fun SteadyRoom(tallest: @Composable () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val unseen: @Composable () -> Unit = {
+        Layout(tallest, Modifier.clearAndSetSemantics { }) { all, limits ->
+            val each = all.map { it.measure(limits.copy(minWidth = 0, minHeight = 0)) }
+            layout(limits.maxWidth, each.maxOfOrNull { it.height } ?: 0) {}
+        }
+    }
+    Layout(listOf(unseen, content), modifier.fillMaxWidth()) { (sizes, lines), limits ->
+        val loose = limits.copy(minHeight = 0)
+        val room = sizes.maxOfOrNull { it.measure(loose).height } ?: 0
+        val shown = lines.map { it.measure(loose) }
+        val height = maxOf(room, shown.sumOf { it.height })
+        layout(limits.maxWidth, height) {
+            var y = (height - shown.sumOf { it.height }) / 2
+            shown.forEach { line ->
+                line.placeRelative(0, y)
+                y += line.height
             }
         }
     }

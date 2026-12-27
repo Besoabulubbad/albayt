@@ -110,6 +110,9 @@ class LiveScreenTest {
         ),
     )
 
+    private fun onAir(place: PlaceShown) =
+        LivePage.OnAir(OnAirLive(Phase.Reciting, LISTENERS, stage, SEATS, chatOpen = false, place = place))
+
     /** What a screen reader hears of a verse on this page: where it is, then its own words with their marks. */
     private fun said(verse: LiveVerse) = "البقرة ${digits(verse.key.ayah)} ، ${verse.spoken}"
 
@@ -174,20 +177,40 @@ class LiveScreenTest {
     @Test
     fun an_ayah_beside_the_band_is_pressed_to_choose_it_and_the_band_is_moved_by_name() {
         live(wheel(1))
-        // The ayah before the band, the one after it and the far one are buttons.
-        compose.onNode(hasContentDescription(said(verses[0])) and button).performClick()
-        compose.onNode(hasContentDescription(said(verses[2])) and button).performClick()
-        compose.onNode(hasContentDescription(said(verses[3])) and button).performClick()
-        assertEquals(listOf<LiveIntent>(LiveIntent.Move(-1), LiveIntent.Move(1), LiveIntent.Move(2)), asked)
-        asked.clear()
+        fun press(verse: LiveVerse) {
+            asked.clear()
+            compose.onNode(hasContentDescription(said(verse)) and button).performClick()
+            compose.waitForIdle()
+        }
+        // The far ayah, the one after the band and the one before it are buttons: each is rolled into the band, which
+        // is then no button, and the page is told where the wheel rests.
+        listOf(3, 2).forEach { place ->
+            shown = shown.copy(page = onAir(wheel(1)))
+            press(verses[place])
+            assertEquals(listOf<LiveIntent>(LiveIntent.Browse(place, moving = false)), asked)
+            compose.onNodeWithContentDescription(said(verses[place])).assert(!pressed)
+        }
+        press(verses[1])
+        assertEquals(listOf<LiveIntent>(LiveIntent.Browse(1, moving = false)), asked, "back with the reciter")
+        see("يتبع القارئ")
 
         // The band is no button: a screen reader moves it by the two actions it is offered, by name.
-        val band = compose.onNodeWithContentDescription(said(verses[1]))
-        band.assert(!pressed)
-        val actions = band.fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
-        assertEquals(listOf("الآية التالية", "الآية السابقة"), actions.map { it.label })
-        actions.forEach { it.action() }
-        assertEquals(listOf<LiveIntent>(LiveIntent.Move(1), LiveIntent.Move(-1)), asked)
+        fun act(name: String, on: LiveVerse) {
+            asked.clear()
+            val band = compose.onNodeWithContentDescription(said(on))
+            val actions = band.fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+            assertEquals(listOf("الآية التالية", "الآية السابقة"), actions.map { it.label })
+            compose.runOnIdle { actions.first { it.label == name }.action() }
+            compose.waitForIdle()
+        }
+        act("الآية التالية", on = verses[1])
+        assertEquals(listOf<LiveIntent>(LiveIntent.Browse(2, moving = false)), asked)
+        act("الآية السابقة", on = verses[2])
+        act("الآية السابقة", on = verses[1])
+        assertEquals(listOf<LiveIntent>(LiveIntent.Browse(0, moving = false)), asked)
+        // Before the first there is none: the wheel stays, and says where it is.
+        act("الآية السابقة", on = verses[0])
+        compose.onNodeWithContentDescription(said(verses[0])).assert(!pressed)
     }
 
     @Test
@@ -211,7 +234,7 @@ class LiveScreenTest {
 
     @Test
     fun a_wheel_the_person_moved_says_so_marks_the_reciters_ayah_and_offers_the_way_back() {
-        live(PlaceShown.At(LiveSamples.around(0), verses[1]))
+        live(LiveSamples.wheel(0, reciter = 1))
         see("البقرة ١٤٢")
         see("تتصفّح")
         gone("يتبع القارئ")
@@ -641,9 +664,9 @@ class LiveScreenTest {
                 OnStage(PersonId(name), name, null, micOpen = false, isReciter = false)
             }
 
-        fun wheel(index: Int) = PlaceShown.At(LiveSamples.around(index), verses[index])
+        fun wheel(index: Int) = LiveSamples.wheel(index)
 
-        fun fixed(why: FixedWhy?) = PlaceShown.At(LiveSamples.around(1), verses[1], why)
+        fun fixed(why: FixedWhy?) = LiveSamples.wheel(1, fixed = why)
 
         fun digits(number: Int): String = number.toString().map { ARABIC_INDIC_ZERO + (it - '0') }.joinToString("")
     }

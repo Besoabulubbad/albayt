@@ -11,9 +11,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.Navigator
+import app.albayt.core.platform.ScreenAwake
 import app.albayt.core.platform.rememberLocalNetworkPermission
 import app.albayt.core.platform.rememberNotificationPermission
 import app.albayt.core.ui.CollectEffects
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -24,6 +26,10 @@ import org.koin.core.parameter.parametersOf
  * Two of the phone's questions are asked from here: devices on its network, after the sheet that says why; and
  * notifications, once, when the live is first heard, for the notice that stands while it is heard with the screen
  * off. The live is heard whatever is answered to the second.
+ *
+ * **The screen stays lit while there is a recitation to follow** ([LiveUiState.isFollowed]) and this page is in
+ * front, as the reader's and the reciter's do. The phone's own button turns it off all the same, and the sound goes
+ * on.
  */
 @Composable
 fun LiveRoute(
@@ -46,6 +52,8 @@ fun LiveRoute(
         onPauseOrDispose { }
     }
     AskToNotify(heard = state.sound is SoundState.On)
+    // The verses are followed with the eye: the screen does not dim under a person who touches nothing.
+    if (state.isFollowed) KeepScreenLit(koinInject<ScreenAwake>())
     LiveScreen(state = state, onIntent = viewModel::onIntent)
 }
 

@@ -13,6 +13,7 @@ import app.albayt.core.model.PageFont
 import app.albayt.core.model.QuranWord
 import app.albayt.core.model.SurahNameFont
 import app.albayt.core.model.drawnWith
+import kotlinx.coroutines.CoroutineDispatcher
 import org.jetbrains.compose.resources.Font
 
 /**
@@ -73,3 +74,10 @@ internal expect fun exactPageFontFamily(font: PageFont.Exact): FontFamily
  * file, so it is called off the main thread where that can be ([rememberPageFontFamilies]).
  */
 internal expect fun loadedPageFontFamily(font: PageFont.Exact): FontFamily?
+
+/**
+ * Where verses are laid out before they are needed (the live's wheel): a thread of their own, one after another, on
+ * Android, whose text can be laid out away from the screen's thread. On the iPhone, whose text cannot, the screen's
+ * own, a verse at a time between its frames.
+ */
+internal expect val verseLayoutAhead: CoroutineDispatcher

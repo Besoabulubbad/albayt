@@ -2,7 +2,6 @@ package app.albayt.feature.live
 
 import app.albayt.core.domain.LiveVerse
 import app.albayt.core.domain.ReaderPage
-import app.albayt.core.domain.VersesAround
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
@@ -216,12 +215,17 @@ internal object LiveSamples {
         ),
     )
 
-    /** The four as a live's page holds them, in the Mushaf's order. */
-    val verses: List<LiveVerse> = listOf(ayah142, ayah143, ayah144, ayah145).map(::verse)
+    /** The four as a live's page holds them, in the Mushaf's order, as if they were the whole of it. */
+    val verses: List<LiveVerse> = listOf(ayah142, ayah143, ayah144, ayah145).mapIndexed { i, ayah -> verse(ayah, i) }
 
-    /** The wheel on the [index]th of the four, with the one before it and the two after it where there are any. */
-    fun around(index: Int): VersesAround =
-        VersesAround(verses.getOrNull(index - 1), verses[index], verses.drop(index + 1).take(2))
+    /** The wheel on the [band]th of the four with the reciter on the [reciter]th: moved by the person, if not his. */
+    fun wheel(band: Int, reciter: Int = band, fixed: FixedWhy? = null) = PlaceShown.At(
+        band = verses[band],
+        reciter = verses[reciter],
+        onHand = VersesOnHand(verses.lastIndex, verses.associateBy { it.place }),
+        held = band != reciter,
+        fixed = fixed,
+    )
 
     /**
      * The Mushaf page these four are the whole of, line by line as it is printed (page 22), for the pictures of the
@@ -250,8 +254,8 @@ internal object LiveSamples {
         return Ayah(key, page, mushaf, simple)
     }
 
-    private fun verse(ayah: Ayah): LiveVerse {
+    private fun verse(ayah: Ayah, place: Int): LiveVerse {
         val marked = PlainVerse.of(ayah.key, ayah.tanzilText, emptyList(), ranges = emptyList())
-        return LiveVerse(ayah, "البقرة", juz = 2, spoken = marked.words.joinToString(" "))
+        return LiveVerse(ayah, "البقرة", juz = 2, spoken = marked.words.joinToString(" "), place = place)
     }
 }
