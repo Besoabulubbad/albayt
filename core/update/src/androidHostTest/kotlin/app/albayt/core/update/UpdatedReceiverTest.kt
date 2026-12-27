@@ -2,11 +2,13 @@ package app.albayt.core.update
 
 import android.app.Application
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Intent
 import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.common.SystemAppClock
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.testing.TestDispatcherProvider
@@ -25,12 +27,15 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.nio.file.Files
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * After the app replaced itself, the new version says that the update is done: on some phones the app stays closed
- * (found on the owner's phone, 23 December 2026).
+ * After the app replaced itself (docs/specs/screens/shell.md, "After the install"): on some phones it is open again
+ * by itself, and where it stays closed the new version says that the update is done (found on the owner's phones, 23
+ * and 27 December 2026).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -51,6 +56,102 @@ class UpdatedReceiverTest {
 
     private fun anAppThatUpdatesItself() {
         UpdateParts.current = UpdateParts(HandUpdater(), notifications, TestDispatcherProvider())
+    }
+
+    /** «ثبّت» was pressed and the app installed its own update: Android keeps that it was this app that installed it. */
+    private fun installedByItself() {
+        shadowOf(context.packageManager)
+            .setInstallSourceInfo(context.packageName, context.packageName, context.packageName)
+    }
+
+    private fun channels() = shown.allNotifications.map { it.channelId }
+
+    // After an update the person asked for with «ثبّت», on each Android the app runs on.
+
+    @Test
+    fun where_the_app_stays_closed_the_notice_comes_up_over_the_screen_at_once() {
+        installedByItself()
+        anAppThatUpdatesItself()
+        listOf(29, 33, 36).forEach { android ->
+            notifications.appInFront()
+            notifications.appLeft()
+            UpdatedReceiver(android).onReceive(context, replaced)
+            assertEquals("اكتمل تحديث البيت", shown.allNotifications.single().title(), "Android $android")
+            assertEquals(listOf("updates-done"), channels(), "Android $android")
+            assertNull(shadowOf(context).nextStartedActivity, "no screen is opened: Android would stop it")
+        }
+    }
+
+    @Test
+    fun where_android_opens_the_app_again_nothing_is_said_while_it_comes() = runAppTest { dispatchers ->
+        installedByItself()
+        UpdateParts.current = UpdateParts(HandUpdater(), notifications, dispatchers)
+        UpdatedReceiver(android = 37).onReceive(context, replaced)
+        testScheduler.runCurrent()
+        assertEquals(0, shown.size(), "no notice flashes over the app as it comes")
+        assertNull(shadowOf(context).nextStartedActivity, "Android opens it, not the app")
+        testScheduler.advanceTimeBy(2.seconds)
+        notifications.appInFront()
+        // The person reads on, and leaves long after.
+        testScheduler.advanceTimeBy(20.seconds)
+        notifications.appLeft()
+        testScheduler.advanceTimeBy(20.seconds)
+        assertEquals(0, shown.size())
+    }
+
+    @Test
+    fun where_android_did_not_open_it_after_all_the_notice_is_the_way_back() = runAppTest { dispatchers ->
+        installedByItself()
+        UpdateParts.current = UpdateParts(HandUpdater(), notifications, dispatchers)
+        // They had gone back to the home screen while it installed: Android 17 leaves the app closed then.
+        UpdatedReceiver(android = 37).onReceive(context, replaced)
+        testScheduler.advanceTimeBy(5.seconds)
+        assertEquals("اكتمل تحديث البيت", shown.allNotifications.single().title())
+        assertEquals(listOf("updates-done"), channels())
+    }
+
+    @Test
+    fun up_to_android_9_the_new_version_opens_itself() = runAppTest { dispatchers ->
+        installedByItself()
+        UpdateParts.current = UpdateParts(HandUpdater(), notifications, dispatchers)
+        listOf(26, 28).forEach { android ->
+            UpdatedReceiver(android).onReceive(context, replaced)
+            testScheduler.runCurrent()
+            val opened = assertNotNull(shadowOf(context).nextStartedActivity, "Android $android")
+            assertEquals(ComponentName(context, Screen::class.java), opened.component)
+            assertTrue(opened.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+            assertEquals(0, shown.size())
+        }
+        // A phone that stops it all the same: the notice is the way back.
+        testScheduler.advanceTimeBy(5.seconds)
+        assertEquals(listOf("updates-done"), channels())
+    }
+
+    // After an update that came any other way: a developer's install over the app, or another installer's.
+
+    @Test
+    fun an_update_the_person_did_not_ask_for_is_said_in_the_shade_alone_on_every_android() {
+        anAppThatUpdatesItself()
+        listOf(null, "com.android.shell", "org.example.store").forEach { installer ->
+            shadowOf(context.packageManager).setInstallSourceInfo(context.packageName, installer, installer)
+            listOf(28, 33, 36, 37).forEach { android ->
+                notifications.appInFront()
+                notifications.appLeft()
+                UpdatedReceiver(android).onReceive(context, replaced)
+                assertEquals(listOf("updates"), channels(), "by $installer on Android $android")
+                assertNull(shadowOf(context).nextStartedActivity, "and nothing opens in front of them")
+            }
+        }
+    }
+
+    @Test
+    fun the_notice_that_came_up_is_put_back_as_it_was_when_android_takes_it() = runAppTest { dispatchers ->
+        installedByItself()
+        UpdateParts.current = UpdateParts(HandUpdater(), notifications, dispatchers)
+        UpdatedReceiver(android = 36).onReceive(context, replaced)
+        context.getSystemService(NotificationManager::class.java).cancelAll()
+        testScheduler.advanceTimeBy(4.seconds)
+        assertEquals(listOf("updates-done"), channels())
     }
 
     @Test
@@ -146,6 +247,7 @@ class UpdatedReceiverTest {
     private object NoInstaller : Installer {
         override fun allowed() = true
         override fun openPermission() = Unit
+        override fun after() = AfterInstall.NoticeOpens
         override suspend fun install(release: AppRelease) = InstallEnd.Declined
     }
 

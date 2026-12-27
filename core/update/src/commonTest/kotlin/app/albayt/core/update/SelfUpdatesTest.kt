@@ -2,6 +2,7 @@ package app.albayt.core.update
 
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.net
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.CheckOutcome
@@ -23,6 +24,8 @@ import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -390,16 +393,33 @@ class SelfUpdatesTest {
     @Test
     fun from_the_press_until_androids_installer_is_done_the_app_says_it_is_installing() = runAppTest {
         val updates = ready(next)
-        assertFalse(updates.installing.value)
+        assertNull(updates.installing.value)
         updates.install()
-        assertTrue(updates.installing.value, "said at once, before Android has done anything")
+        assertNotNull(updates.installing.value, "said at once, before Android has done anything")
         testScheduler.runCurrent()
-        assertTrue(updates.installing.value, "and for as long as Android's installer has it")
+        assertNotNull(updates.installing.value, "and for as long as Android's installer has it")
         // The person closes Android's question.
         installer.end(InstallEnd.Declined)
         testScheduler.runCurrent()
-        assertFalse(updates.installing.value)
+        assertNull(updates.installing.value)
         assertEquals(UpdateState.Ready(next, required = false), updates.state.value, "«ثبّت» is back")
+    }
+
+    @Test
+    fun while_it_installs_it_holds_what_becomes_of_the_app_as_the_phone_stands_at_the_press() = runAppTest {
+        val updates = ready(next)
+        AfterInstall.entries.forEach { after ->
+            installer.after = after
+            updates.install()
+            assertEquals(after, updates.installing.value, "said before Android closes the app")
+            // The person turns the app's notifications off while Android asks: what was said is not changed under
+            // their eyes, and the next press says it anew.
+            installer.after = AfterInstall.entries.first { it != after }
+            testScheduler.runCurrent()
+            assertEquals(after, updates.installing.value)
+            installer.end(InstallEnd.Declined)
+            testScheduler.runCurrent()
+        }
     }
 
     @Test
@@ -409,18 +429,18 @@ class SelfUpdatesTest {
         testScheduler.runCurrent()
         installer.end(InstallEnd.NoSpace)
         testScheduler.runCurrent()
-        assertFalse(updates.installing.value)
+        assertNull(updates.installing.value)
     }
 
     @Test
     fun a_press_that_cannot_start_is_not_installing() = runAppTest {
         val waiting = found(next)
         assertEquals(InstallStart.NotReady, waiting.install())
-        assertFalse(waiting.installing.value, "no checked file is here")
+        assertNull(waiting.installing.value, "no checked file is here")
         val updates = ready(next)
         installer.allowed = false
         assertEquals(InstallStart.NeedsPermission, updates.install())
-        assertFalse(updates.installing.value, "Android's leave comes first")
+        assertNull(updates.installing.value, "Android's leave comes first")
     }
 
     @Test
@@ -432,10 +452,10 @@ class SelfUpdatesTest {
         updates.install()
         testScheduler.runCurrent()
         assertEquals(1, installer.takenBack)
-        assertTrue(updates.installing.value, "the first one ending does not end the second")
+        assertNotNull(updates.installing.value, "the first one ending does not end the second")
         installer.end(InstallEnd.Declined)
         testScheduler.runCurrent()
-        assertFalse(updates.installing.value)
+        assertNull(updates.installing.value)
     }
 
     @Test
@@ -729,6 +749,7 @@ class SelfUpdatesTest {
     /** Android's installer: each hand-over waits for its end, as the real one waits for the person's answer. */
     private class FakeInstaller : Installer {
         var allowed = true
+        var after = AfterInstall.OpensAgain
         var permissionOpened = 0
         var takenBack = 0
         val installed = mutableListOf<AppRelease>()
@@ -737,6 +758,7 @@ class SelfUpdatesTest {
         fun end(end: InstallEnd) = waiting.complete(end)
 
         override fun allowed() = allowed
+        override fun after() = after
         override fun openPermission() {
             permissionOpened++
         }

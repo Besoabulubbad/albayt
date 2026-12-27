@@ -11,6 +11,7 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.core.content.IntentCompat
 import app.albayt.core.common.DispatcherProvider
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withContext
@@ -26,11 +27,14 @@ internal class AndroidInstaller(
     private val context: Context,
     private val file: PhoneAppFile,
     private val dispatchers: DispatcherProvider,
+    private val wayBack: WayBack,
 ) : Installer {
 
     private val installer get() = context.packageManager.packageInstaller
 
     override fun allowed(): Boolean = context.packageManager.canRequestPackageInstalls()
+
+    override fun after(): AfterInstall = wayBack.after()
 
     override fun openPermission() {
         val settings = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))

@@ -46,7 +46,7 @@ class UpdateNotificationsTest {
     @Test
     fun an_update_that_is_done_is_said_in_the_same_place_and_a_tap_opens_the_app() {
         show(UpdateState.Ready(release, required = false))
-        notifications.done(AppVersion(1001, "0.1.1"))
+        notifications.done(AppVersion(1001, "0.1.1"), over = false)
         val notification = shown.allNotifications.single()
         assertEquals("اكتمل تحديث البيت", notification.title())
         assertEquals("الإصدار ٠٫١٫١ ، اضغط لتفتح البيت.", notification.text())
@@ -65,17 +65,17 @@ class UpdateNotificationsTest {
 
         // Not while the person is in the app, and not when they do not allow notifications.
         notifications.appInFront()
-        notifications.done(AppVersion(1001, "0.1.1"))
+        notifications.done(AppVersion(1001, "0.1.1"), over = false)
         assertEquals(0, shown.size())
         notifications.appLeft()
         shown.setNotificationsEnabled(false)
-        notifications.done(AppVersion(1001, "0.1.1"))
+        notifications.done(AppVersion(1001, "0.1.1"), over = false)
         assertEquals(0, shown.size())
     }
 
     @Test
     fun the_notice_that_an_update_is_done_stays_when_nothing_is_on_offer_any_more() {
-        notifications.done(AppVersion(1001, "0.1.1"))
+        notifications.done(AppVersion(1001, "0.1.1"), over = false)
         notifications.clear()
         assertEquals("اكتمل تحديث البيت", shown.allNotifications.single().title())
 
@@ -91,7 +91,7 @@ class UpdateNotificationsTest {
 
     @Test
     fun the_notice_that_an_update_is_done_goes_when_the_app_comes_to_the_front() {
-        notifications.done(AppVersion(1001, "0.1.1"))
+        notifications.done(AppVersion(1001, "0.1.1"), over = false)
         notifications.appInFront()
         assertEquals(0, shown.size())
     }
@@ -270,5 +270,62 @@ class UpdateNotificationsTest {
         assertEquals("حين يتوفر إصدار جديد من البيت.", channel.description)
         assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
         assertTrue(notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+    }
+
+    // The notice of an update the person asked for, on a phone where the app stays closed after it.
+
+    @Test
+    fun after_an_update_the_person_asked_for_the_notice_comes_up_over_the_screen_without_a_sound() {
+        notifications.done(AppVersion(1001, "0.1.1"), over = true)
+        val notification = shown.allNotifications.single()
+        assertEquals("اكتمل تحديث البيت", notification.title())
+        assertEquals("الإصدار ٠٫١٫١ ، اضغط لتفتح البيت.", notification.text())
+        val channel = manager.getNotificationChannel(notification.channelId)
+        assertEquals("اكتمال تحديث البيت", channel.name.toString())
+        assertEquals("يظهر فوق الشاشة ، بلا صوت ، حين يكتمل التحديث ، ليُفتح منه البيت.", channel.description)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance, "this is what makes it come up")
+        assertEquals(null, channel.sound)
+        assertFalse(channel.shouldVibrate())
+        // It comes up though something else of the update's was still there: it is not taken for a change of that.
+        assertEquals(0, notification.flags and Notification.FLAG_ONLY_ALERT_ONCE)
+        // It waits for the person all the same: nothing takes it away by itself, and it is not pinned there.
+        assertEquals(0L, notification.timeoutAfter)
+        assertFalse(notification.ongoing())
+    }
+
+    @Test
+    fun after_any_other_update_the_notice_waits_in_the_shade_and_no_channel_is_made_for_it() {
+        notifications.done(AppVersion(1001, "0.1.1"), over = false)
+        assertEquals("updates", shown.allNotifications.single().channelId)
+        assertEquals(listOf("updates"), manager.notificationChannels.map { it.id })
+    }
+
+    @Test
+    fun a_person_who_turned_the_updates_off_is_not_told_through_the_new_channel_either() {
+        show(UpdateState.Available(release, required = false))
+        manager.getNotificationChannel("updates").importance = NotificationManager.IMPORTANCE_NONE
+        assertFalse(notifications.tellsDone())
+        notifications.done(AppVersion(1001, "0.1.1"), over = true)
+        assertTrue(shown.allNotifications.isEmpty())
+    }
+
+    @Test
+    fun a_person_who_turned_that_notice_alone_off_is_still_told_of_new_versions() {
+        notifications.done(AppVersion(1001, "0.1.1"), over = true)
+        manager.getNotificationChannel("updates-done").importance = NotificationManager.IMPORTANCE_NONE
+        assertFalse(notifications.tellsDone())
+        notifications.done(AppVersion(1001, "0.1.1"), over = true)
+        assertTrue(shown.allNotifications.isEmpty(), "and what was there goes")
+        val offered = show(UpdateState.Available(release, required = false))
+        assertEquals("تحديث متوفر للبيت", offered.title())
+        assertEquals("updates", offered.channelId)
+    }
+
+    @Test
+    fun whether_the_notice_would_come_up_is_known_before_it_was_ever_shown() {
+        assertTrue(notifications.tellsDone(), "no channel is made yet, and none is off")
+        assertTrue(manager.notificationChannels.isEmpty(), "asking makes none")
+        shown.setNotificationsEnabled(false)
+        assertFalse(notifications.tellsDone())
     }
 }

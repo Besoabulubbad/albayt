@@ -26,6 +26,7 @@ import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.WhatWeKeepKey
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
@@ -534,14 +535,16 @@ class SettingsViewModelTest {
     fun the_row_says_it_is_installing_for_as_long_as_androids_installer_has_the_update() = runAppTest {
         val viewModel = viewModel()
         testScheduler.runCurrent()
-        assertEquals(false, viewModel.state.value.update.installing)
-        updates.installing.value = true
-        testScheduler.runCurrent()
-        assertEquals(true, viewModel.state.value.update.installing)
+        assertEquals(null, viewModel.state.value.update.installing)
+        AfterInstall.entries.forEach { after ->
+            updates.installing.value = after
+            testScheduler.runCurrent()
+            assertEquals(after, viewModel.state.value.update.installing, "with what becomes of the app then")
+        }
         // The person closes Android's question: «ثبّت» is back.
-        updates.installing.value = false
+        updates.installing.value = null
         testScheduler.runCurrent()
-        assertEquals(false, viewModel.state.value.update.installing)
+        assertEquals(null, viewModel.state.value.update.installing)
     }
 
     @Test
@@ -567,7 +570,7 @@ class SettingsViewModelTest {
         override val supported = true
         override val state = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
         override val checking = MutableStateFlow(false)
-        override val installing = MutableStateFlow(false)
+        override val installing = MutableStateFlow<AfterInstall?>(null)
         override val lastCheck = MutableStateFlow<LastCheck?>(null)
         var checks = 0
         var downloads = 0

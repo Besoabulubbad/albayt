@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
@@ -47,7 +48,7 @@ class UpdateCheckWorkerTest {
             override val running = AppVersion(1000, "0.1.0")
             override val state = MutableStateFlow(state)
             override val checking = MutableStateFlow(false)
-            override val installing = MutableStateFlow(false)
+            override val installing = MutableStateFlow<AfterInstall?>(null)
             override val lastCheck = MutableStateFlow<LastCheck?>(null)
             override suspend fun check() = outcome
             override fun download() = Unit

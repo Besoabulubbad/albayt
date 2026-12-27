@@ -26,6 +26,7 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.SleepTimer
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.ui.lines
@@ -63,6 +64,9 @@ import app.albayt.feature.account.resources.settings_privacy
 import app.albayt.feature.account.resources.settings_radio
 import app.albayt.feature.account.resources.settings_title
 import app.albayt.feature.account.resources.settings_update
+import app.albayt.feature.account.resources.update_after_closed
+import app.albayt.feature.account.resources.update_after_notice
+import app.albayt.feature.account.resources.update_after_opens
 import app.albayt.feature.account.resources.update_available
 import app.albayt.feature.account.resources.update_bad_file
 import app.albayt.feature.account.resources.update_brings
@@ -308,7 +312,7 @@ private fun EarlyVersionsRow(on: Boolean, onIntent: (SettingsIntent) -> Unit) {
 @Composable
 private fun FoundRow(
     found: UpdateState.Found,
-    installing: Boolean,
+    installing: AfterInstall?,
     onIntent: (SettingsIntent) -> Unit,
     reducedMotion: Boolean,
 ) {
@@ -337,12 +341,13 @@ private fun FoundRow(
             icon = AppIcon.Download,
             trailing = RowTrailing.Level(found.fraction),
         )
-        // From «ثبّت» until Android's installer is done, the row says so, and the button is a turning ring.
+        // From «ثبّت» until Android's installer is done, the row says so and what becomes of the app then, and the
+        // button is a turning ring.
         is UpdateState.Ready -> ListRow(
-            title = stringResource(if (installing) Res.string.update_installing else Res.string.update_ready),
-            subtitle = stringResource(Res.string.update_ready_text, version),
+            title = stringResource(if (installing != null) Res.string.update_installing else Res.string.update_ready),
+            subtitle = installing?.line() ?: stringResource(Res.string.update_ready_text, version),
             icon = AppIcon.Download,
-            trailing = if (installing) {
+            trailing = if (installing != null) {
                 RowTrailing.Busy(still = reducedMotion)
             } else {
                 RowTrailing.Button(
@@ -371,6 +376,16 @@ private fun FoundRow(
         )
     }
 }
+
+/** What becomes of the app once Android has installed its update: said before Android closes it. */
+@Composable
+private fun AfterInstall.line(): String = stringResource(
+    when (this) {
+        AfterInstall.OpensAgain -> Res.string.update_after_opens
+        AfterInstall.NoticeOpens -> Res.string.update_after_notice
+        AfterInstall.StaysClosed -> Res.string.update_after_closed
+    },
+)
 
 /** «آخر فحص اليوم ٩:٤١ ص», or that the place could not be reached. An older day than yesterday says the hour only. */
 @Composable

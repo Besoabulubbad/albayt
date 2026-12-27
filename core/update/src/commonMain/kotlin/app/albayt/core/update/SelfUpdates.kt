@@ -1,6 +1,7 @@
 package app.albayt.core.update
 
 import app.albayt.core.common.AppClock
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
@@ -60,8 +61,8 @@ class SelfUpdates(
     private val wanted = MutableStateFlow(false)
     override val installAsked: StateFlow<Boolean> = wanted.asStateFlow()
 
-    private val handing = MutableStateFlow(false)
-    override val installing: StateFlow<Boolean> = handing.asStateFlow()
+    private val handing = MutableStateFlow<AfterInstall?>(null)
+    override val installing: StateFlow<AfterInstall?> = handing.asStateFlow()
 
     private val turn = Mutex()
     private var fetching: Job? = null
@@ -202,8 +203,9 @@ class SelfUpdates(
         val release = ready.release
         // «ثبّت» again starts over: a question the person left unanswered is taken back first.
         handOver?.cancel()
-        // Said at once, before Android has done anything: the screens answer the press without waiting for it.
-        handing.value = true
+        // Said at once, before Android has done anything: the screens answer the press without waiting for it, and
+        // say what becomes of the app while there is still an app to say it.
+        handing.value = installer.after()
         lateinit var mine: Job
         mine = scope.launch(start = CoroutineStart.LAZY) {
             try {
@@ -217,7 +219,7 @@ class SelfUpdates(
                 }
             } finally {
                 // Unless a newer «ثبّت» has taken this one's place, the hand-over is over.
-                if (handOver === mine) handing.value = false
+                if (handOver === mine) handing.value = null
             }
         }
         handOver = mine

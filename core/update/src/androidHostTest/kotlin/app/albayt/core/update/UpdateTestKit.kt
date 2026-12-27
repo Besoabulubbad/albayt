@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.app.OnNewIntentProvider
 import androidx.core.util.Consumer
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
@@ -37,7 +38,7 @@ internal class HandUpdater(start: UpdateState = UpdateState.UpToDate) : AppUpdat
     override val running = AppVersion(1000, "0.1.0")
     override val state = MutableStateFlow(start)
     override val checking = MutableStateFlow(false)
-    override val installing = MutableStateFlow(false)
+    override val installing = MutableStateFlow<AfterInstall?>(null)
     override val lastCheck = MutableStateFlow<LastCheck?>(null)
     override val installAsked = MutableStateFlow(false)
     var checks = 0

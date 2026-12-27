@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.work.testing.WorkManagerTestInitHelper
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
@@ -58,6 +59,13 @@ class UpdateJourneyTest {
         lowestAllowed = 0,
     )
     private val updater = HandUpdater()
+
+    /** What becomes of the app after its update, as the person is told before Android closes it. */
+    private val told = mapOf(
+        AfterInstall.OpensAgain to "يُغلق البيت ويفتح من جديد.",
+        AfterInstall.NoticeOpens to "يُغلق البيت ، ثم يظهر إشعار يفتحه.",
+        AfterInstall.StaysClosed to "يُغلق البيت ويبقى مغلقًا ، ويُفتح من أيقونته.",
+    )
 
     private fun open(state: UpdateState) {
         updater.state.value = state
@@ -264,32 +272,48 @@ class UpdateJourneyTest {
         see("التحديث جاهز")
         see("ثبّت")
         // «ثبّت» was pressed and Android has the file: the line says so, and its button is gone.
-        updater.installing.value = true
+        updater.installing.value = AfterInstall.OpensAgain
         see("يُثبَّت التحديث")
         gone("ثبّت")
         gone("التحديث جاهز")
-        // The row in the settings says the same.
+        // And what becomes of the app, by what this phone does: in the version's place, one sentence of the three.
+        told.forEach { (after, line) ->
+            updater.installing.value = after
+            see(line)
+            told.values.filter { it != line }.forEach(::gone)
+        }
+        gone("الإصدار ٠٫١٫١")
+        // The row in the settings says the same, in the same words.
         tap("حسابي")
         tap("الإعدادات")
         see("يُثبَّت التحديث")
         gone("ثبّت")
+        told.forEach { (after, line) ->
+            updater.installing.value = after
+            see(line)
+        }
         // The person closed Android's question: «ثبّت» is back, here and on the main page.
-        updater.installing.value = false
+        updater.installing.value = null
         see("ثبّت")
         see("التحديث جاهز")
         gone("يُثبَّت التحديث")
+        told.values.forEach(::gone)
     }
 
     @Test
     fun a_required_update_being_installed_says_so_in_place_of_its_button() {
         open(UpdateState.Ready(release, required = true))
         see("ثبّت")
-        updater.installing.value = true
-        see("يُثبَّت التحديث")
-        gone("ثبّت")
+        told.forEach { (after, line) ->
+            updater.installing.value = after
+            see("يُثبَّت التحديث")
+            see(line)
+            gone("ثبّت")
+        }
         see("حدّث البيت لتكمل")
-        updater.installing.value = false
+        updater.installing.value = null
         see("ثبّت")
+        told.values.forEach(::gone)
     }
 
     @Test
@@ -350,7 +374,7 @@ class UpdateJourneyTest {
         override val running = AppVersion(1000, "0.1.0")
         override val state = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
         override val checking = MutableStateFlow(false)
-        override val installing = MutableStateFlow(false)
+        override val installing = MutableStateFlow<AfterInstall?>(null)
         override val lastCheck = MutableStateFlow<LastCheck?>(null)
         var checks = 0
         var downloads = 0

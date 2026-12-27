@@ -104,6 +104,21 @@ enum class InstallStart {
 }
 
 /**
+ * What becomes of the app once Android has put its update in its place, on this phone as it stands now. Android ends
+ * the app for it on every phone; what differs is what brings it back.
+ */
+enum class AfterInstall {
+    /** «يُغلق البيت ويفتح من جديد.»: it is open again without the person doing anything. */
+    OpensAgain,
+
+    /** «يُغلق البيت ، ثم يظهر إشعار يفتحه.»: it stays closed, and its own notice comes up over the screen. */
+    NoticeOpens,
+
+    /** «يُغلق البيت ويبقى مغلقًا ، ويُفتح من أيقونته.»: it stays closed, and may not notify. */
+    StaysClosed,
+}
+
+/**
  * The app's own update (ADR 0010, ADR 0041). Only the Android app that is handed out as a file updates itself
  * ([supported]); the store build and the iPhone app are updated by their stores, and get [NoAppUpdates].
  */
@@ -131,12 +146,13 @@ interface AppUpdates {
     fun install(): InstallStart
 
     /**
-     * Whether «ثبّت» was pressed and Android's installer has not ended with it: from the press, through Android's own
-     * question and its installing, until the app is replaced, the question is closed or the install fails. The app's
-     * screens say that it is under way in place of «ثبّت», so a press is answered at once however long Android takes
-     * to show its own screens.
+     * Set while «ثبّت» was pressed and Android's installer has not ended with it: from the press, through Android's
+     * own question and its installing, until the app is replaced, the question is closed or the install fails. The
+     * app's screens say that it is under way in place of «ثبّت», so a press is answered at once however long Android
+     * takes to show its own screens. It holds what becomes of the app then, so that the person is told before the
+     * app closes.
      */
-    val installing: StateFlow<Boolean>
+    val installing: StateFlow<AfterInstall?>
 
     /** «تابع» on the sheet before Android's question (U3): opens the system's screen for it. */
     fun openInstallPermission()
@@ -169,7 +185,7 @@ class NoAppUpdates(override val running: AppVersion) : AppUpdates {
     override suspend fun check(): CheckOutcome = CheckOutcome.UpToDate
     override fun download() = Unit
     override fun install(): InstallStart = InstallStart.NotReady
-    override val installing: StateFlow<Boolean> = MutableStateFlow(false)
+    override val installing: StateFlow<AfterInstall?> = MutableStateFlow(null)
     override fun openInstallPermission() = Unit
     override val installAsked: StateFlow<Boolean> = MutableStateFlow(false)
     override fun installTaken() = Unit

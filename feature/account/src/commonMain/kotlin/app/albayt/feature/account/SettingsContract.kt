@@ -5,6 +5,7 @@ import app.albayt.core.model.MonthCount
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.AppNavKey
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.ui.UiEffect
@@ -24,8 +25,9 @@ sealed interface CheckedAt {
 
 /**
  * What the update's row shows (design v10 U7, U8). A build that does not update itself ([selfUpdating] false: the
- * store build, the iPhone app) shows its version only. [installing] is true from «ثبّت» until Android's installer
- * is done, closed or stopped: the row says so, with a turning ring where the button was.
+ * store build, the iPhone app) shows its version only. [installing] is set from «ثبّت» until Android's installer is
+ * done, closed or stopped: the row says so, with a turning ring where the button was, and says what becomes of the
+ * app then.
  */
 data class UpdateRow(
     val running: AppVersion,
@@ -33,7 +35,7 @@ data class UpdateRow(
     val update: UpdateState = UpdateState.UpToDate,
     val checking: Boolean = false,
     val checked: CheckedAt? = null,
-    val installing: Boolean = false,
+    val installing: AfterInstall? = null,
 )
 
 /**

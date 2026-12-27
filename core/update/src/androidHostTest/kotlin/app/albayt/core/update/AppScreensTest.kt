@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.common.AppClock
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateState
@@ -211,6 +212,7 @@ class AppScreensTest {
     private object NoInstaller : Installer {
         override fun allowed() = true
         override fun openPermission() = Unit
+        override fun after() = AfterInstall.NoticeOpens
         override suspend fun install(release: AppRelease) = InstallEnd.Declined
     }
 

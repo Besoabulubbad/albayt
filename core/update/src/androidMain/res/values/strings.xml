@@ -18,6 +18,10 @@
     <!-- After the install: the app stays closed on some phones, so the new version says it is here -->
     <string name="update_done_title">اكتمل تحديث البيت</string>
     <string name="update_done_text">الإصدار %1$s ، اضغط لتفتح البيت.</string>
+    <!-- That notice after an update the person asked for with «ثبّت»: it comes up over the screen, on a channel of
+         its own. No frame draws it (docs/design-requests.md, "The app comes back after its update") -->
+    <string name="update_done_channel">اكتمال تحديث البيت</string>
+    <string name="update_done_channel_about">يظهر فوق الشاشة ، بلا صوت ، حين يكتمل التحديث ، ليُفتح منه البيت.</string>
     <string name="update_install">ثبّت</string>
     <string name="update_failed_title">تعذّر تحديث البيت</string>
     <!-- Why it stopped: the three of U5 -->

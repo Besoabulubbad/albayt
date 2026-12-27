@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
 import app.albayt.core.data.SearchHistoryRepository
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.CheckOutcome
@@ -141,7 +142,7 @@ class UnansweredLineJourneyTest {
         override val running = AppVersion(1000, "0.1.0")
         override val state = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
         override val checking = MutableStateFlow(false)
-        override val installing = MutableStateFlow(false)
+        override val installing = MutableStateFlow<AfterInstall?>(null)
         override val lastCheck = MutableStateFlow<LastCheck?>(null)
         override val installAsked = MutableStateFlow(false)
 
