@@ -470,6 +470,7 @@ class ArchitectureTest {
             ACCOUNTS,
             VOICE,
         )
+
         /** A call of any of Compose's fields: `BasicTextField(`, `BasicSecureTextField(`, Material's. */
         val FIELD = Regex("""\b(Basic|BasicSecure|Outlined|Secure|OutlinedSecure)?TextField\(""")
         val TEST_SOURCES = listOf("/commonTest/", "/androidHostTest/", "/androidDeviceTest/", "/iosTest/", "/test/")
