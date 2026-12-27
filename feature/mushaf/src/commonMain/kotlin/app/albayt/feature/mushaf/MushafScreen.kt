@@ -3,6 +3,7 @@ package app.albayt.feature.mushaf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,9 +56,12 @@ import app.albayt.core.designsystem.component.ReaderTopBarHeight
 import app.albayt.core.designsystem.component.ReaderTopBarLabels
 import app.albayt.core.designsystem.component.RepeatMode
 import app.albayt.core.designsystem.component.ScrolledPage
+import app.albayt.core.designsystem.component.pageLinesHeight
+import app.albayt.core.designsystem.component.printedPageWidth
 import app.albayt.core.designsystem.component.turnTo
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Durations
+import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.MushafFonts
 import app.albayt.core.domain.PageMargins
@@ -265,11 +269,21 @@ private fun TopBar(onIntent: (MushafIntent) -> Unit) {
     )
 }
 
-/** The page's side margin: the line over the page and the page bar stand at it too, in line with the verse. */
-private fun pageMargin(wide: Boolean, margins: PageMargins): Dp = when {
-    wide -> Space.s32
-    margins == PageMargins.Narrow -> Space.s8
-    else -> Space.screenGutter
+/**
+ * The page's side margin: the line over the page and the page bar stand at it too, in line with the verse.
+ *
+ * An upright screen wider than the app's column (an unfolded phone, a tablet) is wider than the page is at its height.
+ * There the page keeps the shape it was printed in and stands in the middle, and its words are not drawn apart to
+ * reach the edges. It is the same with a recitation under way: the page does not move sideways for the player bar.
+ */
+@Composable
+private fun BoxWithConstraintsScope.pageMargin(wide: Boolean, margins: PageMargins): Dp {
+    if (wide) return Space.s32
+    val chosen = if (margins == PageMargins.Narrow) Space.s8 else Space.screenGutter
+    if (maxWidth <= Size.columnMaxWidth) return chosen
+    // The page's lines have what the top bar's room, the two lines around the page and its paper leave of the height.
+    val lines = maxHeight - ReaderTopBarHeight - pageLinesHeight() - Space.s6 * 2
+    return maxOf(chosen, (maxWidth - printedPageWidth(lines)) / 2)
 }
 
 /** How a page stands on this screen: its side [margin], and how it is [scrolled] on a wide screen (else it fits). */
