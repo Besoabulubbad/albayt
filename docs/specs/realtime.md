@@ -213,7 +213,8 @@ Built 27 December 2026 ([ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-
 - **Carried out once.** By its number: the program writes on the Mac each number before it carries the order out, and the answer after. One fetched again, or after a restart, is answered from that; one it was stopped in the middle of is answered as not done.
 - **Never late.** One older than its stated age is refused. Its age is told by the service's clock, whatever the Mac's says.
 - **In order.** Those of one room are carried out one after another.
-- **Nothing is kept.** An order is deleted as soon as its answer was read or given up; one left behind goes with a minute's `tick`.
+- **Nothing is kept.** An order is deleted as soon as its answer was read or given up; one left behind goes with a minute's `tick`. An order that could not be deleted fails nothing (27 December 2026): the voice server has done it, and until then such a failure was the reciter's whole press.
+- **An "unknown" from the database is tried once more** (`once-more.ts`; 27 December 2026), since its library tries none again outside a transaction: the writing of the orders and their deletion; whether the program is there; and in a live's asks the asker's account, the live itself, the phones that fell silent, who asked to be told of it, and at its end the deletion of its phones and of its reminders. An order keeps the number it was given and is only ever made, so tried twice it is one order; the rest are readings, and deletions. `test/once-more.test.ts` makes each of them fail once.
 
 **Every number is a field of the rules** (`VoiceNumbers`, `:core:live`; all **proposed**):
 

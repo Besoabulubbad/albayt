@@ -19,14 +19,17 @@
  * a live. A caller names a person by their account's id, and it is turned into the room's name for them here.
  *
  * **What is kept:** nothing. An order is deleted as soon as its answer was read, or given up; one a function left
- * behind goes with the next minute's `tick` ([forgetOrders]).
+ * behind, or could not delete, goes with the next minute's `tick` ([forgetOrders]). That an order's note could not
+ * be deleted never fails what was ordered: the voice server has done it.
  *
  * Which kinds there are, how long is waited, and what is ordered when an answer never came are the rules' own
  * (`voice-rules.ts`). The moments here are this clock's own and never a test's: an order is carried out now or not.
  */
 import { randomInt } from "node:crypto";
 import type { DocumentReference, DocumentSnapshot } from "firebase-admin/firestore";
+import { logger } from "firebase-functions/v2";
 import { type House, Failed } from "./house.js";
+import { madeOnce, onceMore } from "./once-more.js";
 import { identity } from "./token.js";
 import { type OrderAnswer, type OrderKind, ORDER_ANSWERS, ORDER_KINDS, VOICE, isThere } from "./voice-rules.js";
 
@@ -77,15 +80,18 @@ function written(room: string, order: Order, at: number): WrittenOrder {
   };
 }
 
-/** Writes [orders] about [room], all or none, in the order they are given. */
+/**
+ * Writes [orders] about [room], all or none, in the order they are given. Tried twice, they are the same orders and
+ * not two: each keeps the number it was given, and is only ever made. It is never written over, since the program may
+ * have answered it already.
+ */
 async function write(house: House, orders: WrittenOrder[], at: number): Promise<DocumentReference[]> {
-  const batch = house.db.batch();
-  const refs = orders.map((order, place) => {
-    const ref = house.db.collection(COLLECTION).doc(numberOf(at, place));
-    batch.create(ref, order);
-    return ref;
+  const refs = orders.map((_, place) => house.db.collection(COLLECTION).doc(numberOf(at, place)));
+  await madeOnce(() => {
+    const batch = house.db.batch();
+    orders.forEach((order, place) => batch.create(refs[place], order));
+    return batch.commit();
   });
-  await batch.commit();
   return refs;
 }
 
@@ -158,9 +164,9 @@ export async function say(house: House, room: string, number: number): Promise<v
   await write(house, [written(room, { kind: "SetWord", number }, at)], at);
 }
 
-/** Whether the program beside the voice server was heard from lately enough for a live to begin. */
+/** Whether the program beside the voice server was heard from lately enough for a live to begin. Read twice, it is read. */
 export async function voiceIsThere(house: House): Promise<boolean> {
-  const heard = (await house.db.doc(HEARD).get()).get("heard") as number | undefined;
+  const heard = (await onceMore(() => house.db.doc(HEARD).get())).get("heard") as number | undefined;
   return isThere(heard ?? null, Date.now());
 }
 
@@ -169,15 +175,28 @@ export async function heardFromTheProgram(house: House, since: number): Promise<
   await house.db.doc(HEARD).set({ heard: Date.now(), since });
 }
 
-async function forget(house: House, refs: DocumentReference[]): Promise<void> {
-  const batch = house.db.batch();
-  for (const ref of refs) batch.delete(ref);
-  await batch.commit();
+/**
+ * Deletes the orders nobody waits for any more; deleted twice, they are gone. It never fails: what they asked for was
+ * answered or given up before this, and an order that stays is deleted by `tick`. Whether they were deleted.
+ */
+async function forget(house: House, refs: DocumentReference[]): Promise<boolean> {
+  try {
+    await onceMore(() => {
+      const batch = house.db.batch();
+      for (const ref of refs) batch.delete(ref);
+      return batch.commit();
+    });
+    return true;
+  } catch {
+    // A fixed word: no room, no order's number, nothing the database said.
+    logger.warn("orders", { ask: "forget", failed: "NotDeleted" });
+    return false;
+  }
 }
 
 /** With each minute's `tick`: the orders nobody waits for any more, answered or not. */
 export async function forgetOrders(house: House): Promise<number> {
   const old = await house.db.collection(COLLECTION).where("at", "<", Date.now() - VOICE.orderKeptFor).get();
-  if (!old.empty) await forget(house, old.docs.map((order) => order.ref));
+  if (old.empty || !(await forget(house, old.docs.map((order) => order.ref)))) return 0;
   return old.size;
 }

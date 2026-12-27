@@ -22,6 +22,7 @@
 import { FieldValue, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { type AccountRecord, type Answer, type House, type PhoneWord, Failed } from "./house.js";
 import { accountOf, done, refused, tellPhones } from "./house.js";
+import { onceMore } from "./once-more.js";
 import * as rules from "./rules.js";
 
 /** A reminder is of no use once the live has begun; "it has begun", and "it is off", are of little use an hour on. */
@@ -163,8 +164,9 @@ export interface Left {
   was: KeptLive;
 }
 
+/** Who asked to be reminded of [live]. Read twice, it is read. */
 export async function remindedOf(db: Firestore, live: string): Promise<string[]> {
-  return (await state(db, live).collection("reminded").get()).docs.map((each) => each.id);
+  return (await onceMore(() => state(db, live).collection("reminded").get())).docs.map((each) => each.id);
 }
 
 async function tellEach(house: House, people: Iterable<string>, word: PhoneWord, ttlMs: number): Promise<number> {
@@ -190,7 +192,8 @@ export async function after(house: House, left: Left, gone: boolean, at: number,
   const live = left.was.id;
   const to = (what: string): boolean => left.tell.some((each) => each.to === "Reminded" && each.what === what);
   if (to("Began")) {
-    const every = await db.collection("accounts").where("everyLive", "==", true).get();
+    // Read twice, it is read; and nobody has been told yet.
+    const every = await onceMore(() => db.collection("accounts").where("everyLive", "==", true).get());
     const people = [...left.reminded, ...every.docs.map((each) => each.id)].filter((id) => id !== left.was.reciter);
     told.began += await tellEach(house, people, { kind: "live-began", live }, BEGAN_LIVES_MS);
   } else if (to("CalledOff")) {
@@ -198,7 +201,8 @@ export async function after(house: House, left: Left, gone: boolean, at: number,
   } else if (to("AboutToBegin")) {
     told.soon += await tellEach(house, left.reminded, { kind: "live-soon", live }, SOON_LIVES_MS);
   }
-  if (gone) await db.recursiveDelete(state(db, live));
+  // Deleted twice, its reminders are gone.
+  if (gone) await onceMore(() => db.recursiveDelete(state(db, live)));
   const next = left.tell.find((each) => each.to === "TheService" && each.what === "NextTimeIs");
   if (next !== undefined && (await again(house, left.was, next, at))) told.again += 1;
 }

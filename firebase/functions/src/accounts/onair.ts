@@ -32,6 +32,7 @@ import { logger } from "firebase-functions/v2";
 import type { DocumentReference, DocumentSnapshot, Firestore, QueryDocumentSnapshot, Transaction } from "firebase-admin/firestore";
 import { type Answer, type House, Failed, accountOf, done, refused } from "./house.js";
 import { type KeptLive, type Told, after, remindedOf } from "./lives.js";
+import { onceMore } from "./once-more.js";
 import { type Order, carryOut, mustCarryOut, say, voiceIsThere } from "./orders.js";
 import * as rules from "./rules.js";
 import { subjectsKept } from "./subjects.js";
@@ -123,13 +124,17 @@ interface Asker extends rules.Holder {
 
 async function askerOf(house: House, by: string, phone: unknown): Promise<Asker> {
   const from = named(phone, "Phone");
-  const account = await accountOf(house, by);
+  // Read twice, it is read.
+  const account = await onceMore(() => accountOf(house, by));
   return { id: by, role: account.role, phone: from, face: { name: account.name, picture: account.picture } };
 }
 
-/** The phones of [live] that were silent for longer than they may be. */
+/**
+ * The phones of [live] that were silent for longer than they may be. Read twice, it is only read; and each phone is
+ * read again with the live held ([stillSilent]).
+ */
 async function silentIn(db: Firestore, live: string, at: number): Promise<DocumentReference[]> {
-  return (await heardOf(db, live).where("until", "<=", at).get()).docs.map((each) => each.ref);
+  return (await onceMore(() => heardOf(db, live).where("until", "<=", at).get())).docs.map((each) => each.ref);
 }
 
 /** Of [phones], those that are silent still, now that the live is held: one that asked meanwhile is not. */
@@ -399,7 +404,8 @@ async function followed(house: House, id: string, step: Happened, at: number): P
     );
   }
   if (step.changed && running(now.phase)) work.push(say(house, id, now.number));
-  if (now.phase === "Ended" && before.kept !== null) work.push(db.recursiveDelete(heardOf(db, id)));
+  // The end is kept by now. Deleted twice, its phones are gone.
+  if (now.phase === "Ended" && before.kept !== null) work.push(onceMore(() => db.recursiveDelete(heardOf(db, id))));
   if (step.changed) work.push(outside(house, step, at));
   await Promise.all(work);
 }
@@ -520,7 +526,7 @@ export async function seeLive(house: House, by: string, asked: Record<string, un
   const id = named(asked.live, "Live");
   const phone = named(asked.phone, "Phone");
   const newer = newerOf(asked.newer);
-  const [found, silent] = await Promise.all([onAir(db, id).get(), silentIn(db, id, at)]);
+  const [found, silent] = await Promise.all([onceMore(() => onAir(db, id).get()), silentIn(db, id, at)]);
   const kept = found.data() as OnAir | Over | undefined;
   if (isOver(kept)) return overAnswer(kept);
   if (kept === undefined) {
