@@ -34,6 +34,7 @@ import app.albayt.core.platform.MotionSettings
 import app.albayt.core.platform.rememberNotificationPermission
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
+import app.albayt.core.realtime.VoiceLibrary
 import app.albayt.core.ui.CollectEffects
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -77,7 +78,10 @@ fun EntryProviderScope<NavKey>.accountEntries(navigator: Navigator, update: Upda
         )
     }
     entry<WhatWeKeepKey> { WhatWeKeepRoute(navigator) }
-    entry<SourcesKey> { SourcesScreen(onBack = { navigator.back() }) }
+    // A build that holds the voice library names it; every other build says nothing of it.
+    entry<SourcesKey> {
+        SourcesScreen(onBack = { navigator.back() }, voiceLibrary = koinInject<VoiceLibrary>().held)
+    }
 }
 
 /**

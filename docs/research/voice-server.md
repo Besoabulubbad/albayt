@@ -167,7 +167,7 @@ LiveKit records through a program of its own, Egress, and brings sound in from o
 **What it sends by itself, and to whom:**
 
 - **To the voice server, ours:** the pass, and what the library is (its version, the phone's model, the Android version, the kind of network). Nothing else was found.
-- **To Twilio and Google, unless stopped:** LiveKit's server, left alone, tells each phone to ask `global.stun.twilio.com` and two of `stun.l.google.com` for the phone's own address; and the Android library, when a server names none, asks Google's two by itself. Either shows those companies the phone's address at the moment it joins a live. **Switched off twice:** the settings name the server itself in their place (LiveKit has no setting for "none"), and the trial's client hands the library an empty list of its own. A test reads what a joining phone is told: this server's address and no other. A phone that reaches the server directly needs no such help, and every connection of the trial was made without it.
+- **To Twilio and Google, unless stopped:** LiveKit's server, left alone, tells each phone to ask `global.stun.twilio.com` and two of `stun.l.google.com` for the phone's own address; and the Android library, when a server names none, asks Google's two by itself. Either shows those companies the phone's address at the moment it joins a live. **Switched off twice:** the settings name the server itself in their place (LiveKit has no setting for "none"), and the trial's client hands the library an empty list of its own. *(Read again when the app's module was built: an empty list is not what does it. See ["The module in the app"](#the-module-in-the-app-26-december-2026).)* A test reads what a joining phone is told: this server's address and no other. A phone that reaches the server directly needs no such help, and every connection of the trial was made without it.
 - **To LiveKit's cloud:** only by a part of the library made for their test accounts (`DevelopmentTokenSource`, which names `cloud-api.livekit.io`). The app never calls it. LiveKit's command-line tool can also sign in to their cloud; the trial's scripts tell it to use the trial's key and this Mac only.
 - **How this was read:** the library's source for 2.32.0, the merged manifest, and the server's own answer to a join. **It was not confirmed by watching the network:** the emulator's capture holds only its mobile interface, and the app's traffic went over its Wi-Fi. A capture on a real phone's Wi-Fi is owed before the ADR is accepted.
 
@@ -287,6 +287,7 @@ The owner's own phone (a Samsung, Android 16) on the house's Wi-Fi, the server o
 - **A long held note** under each level of cleaning: asked three times, not answered.
 - **Leave taken in the middle of his own sentence,** the screen off for two minutes, another app's music, the far room: not done.
 - **The delay of a voice, clap to clap:** not measured.
+- **Which path his voice took.** *Read on 27 December 2026 from the app's own module tried on the emulator, not measured on his phone:* the trial app hands the library an empty list of address servers, and in those runs a connection made that way never brought its sound up over UDP (four runs; over TCP in three, and not yet up when it was read in the fourth). So his voice in this hour may have travelled over TCP, which is not the path the app's module takes: the module's sound went over UDP in every run ([the module in the app](#the-module-in-the-app-26-december-2026)). What he said of his voice's quality was said of that path. The server's settings are as they were.
 
 **What stronger cleaning would cost** (read on 26 December 2026; he asked "Is there otpoin for us how much they cost?"). He chose none of them for now: "let's ship it ass it is and let's test it on different phoen and we will improve later" ([ADR 0058](../adr/0058-the-voice-server-and-its-library.md)).
 
@@ -301,6 +302,52 @@ For scale: one hour with a reciter and 50 listeners is about 3,060 of those minu
 
 **After the hour:** the server and the emulator are stopped. The trial app, "Voice trial", is still on his phone for the next try; `adb uninstall app.albayt.tooling.voiceclient` removes it.
 
+## The module in the app, 26 December 2026
+
+After the owner accepted [ADR 0058](../adr/0058-the-voice-server-and-its-library.md), the library moved from the trial app into the app's own module, `:core:voice`, behind the seam's `Voice` ([realtime.md](../specs/realtime.md), "The voice"). No screen calls it yet. This part is what building it found and measured.
+
+**The module on the emulator.** `tooling/voice-trial/module.ts` with the module's own test on a device (`VoiceOnADeviceTest`): everything asked through `Voice`, as the app will ask it, against the server on this Mac started with `server.sh --alone`. One emulator (Android 17, arm64), the Mac busy with other builds throughout. Five whole runs of the first four parts, all passed, the last two with the module as it is committed; the listener's part ten times in all. Twice the emulator, started without a window, stopped by itself at the first open microphone after a cold start (its own log: its threads did not answer for fifteen seconds); started again it ran.
+
+| What | Result |
+|---|---|
+| Joining | 828 to 1,381 ms in ten runs. Twice more, straight after the address servers' part below, it took 7.9 s once and failed once; see there |
+| The reciter's pitch in the sound the phone decoded, after joining | 105 to 165 ms; 303 to 306 blocks of 10 ms at 400 Hz in three seconds, from one person, and no other pitch |
+| The reciter named as speaking, by the room's own name | At once (0 to 1 ms after it was looked for) |
+| The state's number | 7 read on joining; 8 read after the service wrote it |
+| Held as a listener | A foreground service of the kind "media playback" (`0x02`), by Android's own list; let go at once on leaving |
+| The microphone without leave | Refused by the module (`NoLeave`); no microphone of the phone open, by the phone's own word; nothing from the phone on the Mac's listener |
+| Leave given by the service | Heard by the Mac's listener 264 to 779 ms after the ask (six runs; under 400 ms in five), at the phone's pitch |
+| Held as a speaker | "Media playback" and "microphone" (`0x82`), by Android's own list |
+| Leave taken by the service | Last heard on the Mac 1 to 4 ms after the ask; the phone's own microphone let go 35 to 133 ms after the phone was told; the hold back to "media playback"; opening again refused |
+| Removed by the service, with revocation | Said as "out, removed"; the old pass refused and said as "the pass was not taken"; a fresh pass brought the phone back in, as a listener |
+| A pass signed with another secret; a pass past its time; a room nobody made | "The pass was not taken", twice; the cause "gone" |
+| The room | Says it is not recorded |
+
+**The address servers, read again.** This page says above that the phone is kept from Google's servers twice, the second time because "the trial's client hands the library an empty list of its own". Read in the library's source for 2.32.0 (`RTCEngine.makeRTCConfig`), an empty list does not do that: the library takes the server's list, or Google's two when the server names none, exactly when the app's own list is empty. With this server's settings nothing reached Google either way, because the server names itself. The module hands the library a list of one, the voice server's own host, and the library then reads no other ([realtime.md](../specs/realtime.md), "The Android side").
+
+- *Seen on the emulator, four runs:* the module's connection learned a way out from no address server, and its sound went over UDP.
+- *Seen beside it, four runs:* the library handed an empty list, as the trial app hands it, never brought its sound up over UDP; three times it was on TCP, once on nothing yet when it was read. And the two joinings of the module that followed such a run were the slow one and the failed one in the table.
+- *Not explained.* The server's settings name the server itself as the address server, at the port its sound uses (`stun_servers: THIS_MAC:7882`), and a phone that obeys asks a plain question of that port. Whether that is what keeps its sound off UDP was not looked into. It is a question for whoever next changes the server's settings; a phone that reaches the server directly needs no address server at all.
+- *Not measured:* the library asking Google's servers when a server names none. It needs such a server and a network watched.
+
+**The size, and which builds carry the library** (the `direct` release, shrunk, unsigned; measured 27 December 2026 on the branch with `main` at #357):
+
+| The `direct` release | Its file | Native code | Other code (`classes.dex`) |
+|---|---|---|---|
+| `main`, before the module | 10,825,472 bytes | 0.07 MB, 8 files | 9,310,120 bytes |
+| With the module in the tree and **no voice server given**: every build published today | 10,825,556 bytes, 84 more | the same 8 files | 9,311,744 bytes: the seam's own few lines, and no class of the library |
+| **Given a voice server** (`-Palbayt.voiceServer=…`) | 33,592,243 bytes, **22.8 MB more** | 22.3 MB: 14.1 MB for `arm64-v8a` and 8.2 MB for `armeabi-v7a` | 10,321,880 bytes |
+
+The store's build (`play`) is 10,052,369 bytes and holds nothing of the voice, whatever it is given.
+
+- **A build carries the library only when it is given the voice server's address.** The only address there is, is the owner's Mac on his own Wi-Fi, which is in no build other people get. So no published build carries the library: no module, no library, no native code, no microphone's permission, no service, nothing fetched from JitPack. `check…VoiceRules` reads every `direct` build for that against its setting, on every `check`.
+- **A build that carries it is larger than the owner was told.** ADR 0058 gives "about 14 MB of native code and under 2 MB of other code, for one kind of processor", and he accepted "about 16 MB more". The app is one file for every phone, and carries the code of each kind of processor it runs on: the two kinds phones have add 22.8 MB. Left alone it would have been about 55 MB more, with the two Intel kinds; those are left out, and such a device has no voice.
+- **To give each phone only its own kind** the release would be published as a file for each kind of processor, and the app's own update would choose among them. Not built; it is the release tooling's. With it a phone of today would take about 16 MB more, and an older 32-bit one about 9.
+- **Or 32-bit phones go without a live:** carrying `arm64-v8a` alone keeps the app at about 16 MB more, and a phone that runs only 32-bit code, which Android 8 and later still allow, would be told the voice is not there.
+- **Which of the two is the owner's to choose, before any published version carries the library.** He has not been asked. What is built carries both kinds, in a build given a voice server.
+
+**Not done here:** the sound going on with the screen off through the module's own service (it has no screen to leave; the trial app's showed it, and the owner's ear has not yet confirmed the mended kinds); any real phone; the iPhone.
+
 ## What is on the Mac now
 
 **Installed, with Homebrew, on 26 December 2026:**
@@ -312,7 +359,7 @@ For scale: one hour with a reciter and 50 listeners is about 3,060 of those minu
 | `portaudio`, which the tool needs | 19.7.0 | `/opt/homebrew/Cellar/portaudio`, under 1 MB |
 
 - **To remove them:** `brew uninstall livekit livekit-cli portaudio`. Then, in System Settings, Network, Firewall, Options, take `livekit-server` and `lk` off the list.
-- **Nothing is running.** The server and the emulator were stopped at the end. After the owner's hour the trial app is on the emulator and on his phone.
+- **Nothing is running.** The server and the emulator were stopped at the end, and again after the module's own trial. After the owner's hour the trial app is on the emulator and on his phone; the module's test was taken off the emulator.
 - **Nothing was written outside** the working copy and Homebrew's folders. The trial's key and its logs are in the working copy's `build/voice-trial/`, which git ignores; deleting the folder removes them, and the next start makes a new key.
 
 ## What was not tried

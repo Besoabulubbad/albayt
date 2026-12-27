@@ -41,6 +41,10 @@ abstract class StoreBuildCheckTask : DefaultTask() {
     @get:Input
     abstract val forbiddenPermissions: SetProperty<String>
 
+    /** What the store build's manifest must not hold anywhere, as written (an attribute, say). */
+    @get:Input
+    abstract val forbiddenWords: SetProperty<String>
+
     @get:OutputFile
     abstract val report: RegularFileProperty
 
@@ -49,11 +53,15 @@ abstract class StoreBuildCheckTask : DefaultTask() {
         val modules = modules(classpath.get())
         val merged = manifest.get().asFile.readText()
         val problems = forbiddenModules.get().filter { it in modules }.map { "contains the module $it" } +
-            forbiddenPermissions.get().filter { "\"$it\"" in merged }.map { "its manifest asks for $it" }
+            forbiddenPermissions.get().filter { "\"$it\"" in merged }.map { "its manifest asks for $it" } +
+            forbiddenWords.get().filter { it in merged }.map { "its manifest holds $it" }
         val summary = if (problems.isEmpty()) "ok: ${modules.size} modules looked at" else problems.joinToString("\n")
         report.get().asFile.writeText(summary + "\n")
         if (problems.isNotEmpty()) {
-            throw GradleException("The store build must not update itself (ADR 0010):\n  " + problems.joinToString("\n  "))
+            throw GradleException(
+                "The store build must not update itself (ADR 0010) or hold the voice library (ADR 0058):\n  " +
+                    problems.joinToString("\n  "),
+            )
         }
     }
 

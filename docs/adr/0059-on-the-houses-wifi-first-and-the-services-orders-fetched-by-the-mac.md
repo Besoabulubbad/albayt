@@ -69,7 +69,7 @@ For the orders:
 
 - Against the emulator suite and a voice server on the same machine: an order written is carried out and answered; one fetched twice is carried out once; an old one is refused; the program's sign-in can read no account and write no order (the rules' own tests, denied for every other collection).
 - `voice.test.ts`'s promises hold when every act goes by an order: nobody is heard without leave, leave taken closes a saved token, a removed person stays out.
-- A test reads the manifests: plain traffic is allowed to the one host of the build setting in `direct` and nowhere in `play`.
+- A test reads the manifests: plain traffic is allowed to the one host of the build setting in `direct` and nowhere in `play`. *Written with `:core:voice`, 26 December 2026:* `check…VoiceRules` reads every `direct` build's merged manifest and its network configuration against the setting it was given, `check…StoreRules` every `play` build's, and `VoiceBuildCheckTest` holds both readings ([realtime.md](../specs/realtime.md), "The address, and the house's Wi-Fi").
 - Measured on the real project, written in [the research page](../research/voice-server.md): from a moderator's press to silence on a listener's phone.
 
 ## Links

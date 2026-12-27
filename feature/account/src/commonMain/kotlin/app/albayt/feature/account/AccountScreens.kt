@@ -120,6 +120,11 @@ import app.albayt.feature.account.resources.sources_title
 import app.albayt.feature.account.resources.sources_verse_font
 import app.albayt.feature.account.resources.sources_verse_font_by
 import app.albayt.feature.account.resources.sources_verse_font_from
+import app.albayt.feature.account.resources.sources_voice
+import app.albayt.feature.account.resources.sources_voice_apache
+import app.albayt.feature.account.resources.sources_voice_bsd
+import app.albayt.feature.account.resources.sources_voice_livekit
+import app.albayt.feature.account.resources.sources_voice_webrtc
 import app.albayt.feature.account.resources.sources_words
 import app.albayt.feature.account.resources.sources_words_from
 import app.albayt.feature.account.resources.sources_words_link
@@ -441,15 +446,31 @@ private val sources = listOf(
 )
 
 /**
+ * The voice of a live: LiveKit's library and the WebRTC it brings (ADR 0058). Only a build that holds the library
+ * names it; the store's build and the iPhone app do not hold it, and say nothing of it.
+ */
+private val voiceSource = Source(
+    Res.string.sources_voice,
+    listOf(
+        Res.string.sources_voice_livekit,
+        Res.string.sources_voice_apache,
+        Res.string.sources_voice_webrtc,
+        Res.string.sources_voice_bsd,
+    ),
+)
+
+/**
  * «مصادر النص والصوت»: where the Mushaf's text, its pages and fonts, the recitation and the rest come from, and on
  * what terms. Each name stands apart from the «،» around it, so a name in Latin letters keeps its place in the line.
+ * With [voiceLibrary], which is a build that holds the voice library, the page names it too, last.
  */
 @Composable
-fun SourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun SourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier, voiceLibrary: Boolean = false) {
     val format = formatter()
+    val held = if (voiceLibrary) sources + voiceSource else sources
     Page(stringResource(Res.string.sources_title), onBack, modifier) {
         RowList(Modifier.padding(top = Space.s4)) {
-            sources.forEachIndexed { index, source ->
+            held.forEachIndexed { index, source ->
                 if (index > 0) Divider()
                 ListRow(
                     title = stringResource(source.what),

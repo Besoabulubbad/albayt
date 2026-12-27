@@ -65,6 +65,17 @@ It is **proposed** and not accepted: no real phone and no iPhone has been in a r
 
 **Where the library lives.** In one module behind the seam's `VoiceDoor` ([realtime.md](../specs/realtime.md)), which no screen names; `:tooling:voice-client` is its seed and leaves when that module is built. Until that module is built the library is in that developer's app alone.
 
+**As built, 26 December 2026** (`:core:voice`; [realtime.md](../specs/realtime.md), "The voice"). Four things the building found, none of which changes what is decided above:
+
+- **The empty list does not keep a phone from Google's servers.** Read in the library's source for 2.32.0, the library takes the server's list of address servers, or Google's when the server names none, exactly when the app's own list is empty. The module hands it a list of one, the voice server itself, and with a list of the app's the library reads no other. "To nobody else" stands, by that and by the server's own setting.
+- **The size is for each kind of processor, and no published build carries the library yet.** The app is one file for every phone. A build that carries the library, with its code for the two kinds of ARM processor phones have, is **22.8 MB larger** (10.8 MB to 33.6 MB, the handed-out app's release, shrunk); the code for the two Intel kinds is left out. **The owner accepted "about 16 MB", which is the size for one kind.** There are two ways to it: the release published as one file for each kind of processor, with the app's own update choosing among them (about 16 MB more on a phone of today, about 9 on an older 32-bit one); or `arm64-v8a` alone, with which a phone that runs only 32-bit code has no live. **Which way is his to choose, before any published version carries the library.** He has not been asked. ([The measurement](../research/voice-server.md#the-module-in-the-app-26-december-2026).)
+- **A build carries the library only when it is given the voice server's address** (`albayt.voiceServer`; [ADR 0059](0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md)). The only address there is, is the owner's Mac on his own Wi-Fi, which is in no build other people get; so every published build is as it was, with nothing of LiveKit in it: no module, no library, no native code, no microphone's permission, no service, nothing fetched from JitPack. Its check fails if it ever holds any of them (`check…VoiceRules`).
+- **Only the handed-out app can carry it.** The store's build has no service behind the seam and so no way to a pass; it holds nothing of the library whatever setting it is given, and its check fails if it ever does (`check…StoreRules`).
+- **«مصادر النص والصوت» names LiveKit and WebRTC, with their terms, in a build that holds the library,** and in no other.
+- **`:tooling:voice-client` stays for now** as the trial's tool, with its own copy of the client: the owner's phone holds it for the hearing with a second phone. It leaves when that is done.
+
+The check of the app's merged manifest that "Confirmation" calls not written is written: `check…VoiceRules` on every `direct` build, and `check…StoreRules` on every `play` build.
+
 ### Consequences
 
 - Good: the promise "only the reciter is heard" is kept by the server and was tried from outside with a changed client.
@@ -82,7 +93,7 @@ It is **proposed** and not accepted: no real phone and no iPhone has been in a r
 - `tooling/voice-trial/settings.test.ts`: every key of the settings, the server's refusal to record, what a joining phone is told.
 - `tooling/voice-trial/voice.test.ts`: who is heard, leave given and taken within a second, the saved token, passes.
 - `tooling/voice-trial/pass.test.ts`: the function's pass shown to the real server.
-- A check of the published app's merged manifest for the camera's permission and the screen-sharing service, when the library joins the app. Not written yet.
+- A check of the app's merged manifest for the camera's permission and the screen-sharing service: `check…VoiceRules` (`VoiceBuildCheckTask`, with `VoiceBuildCheckTest`), on every `check` of a `direct` build; it also holds the service that keeps the sound to both of its kinds.
 - [testing/live.md](../testing/live.md), layers 3, 4 and 6.
 
 ## Pros and cons of the options
