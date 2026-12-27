@@ -1,5 +1,6 @@
 package app.albayt.core.designsystem.component
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -157,7 +159,11 @@ fun ReciterFoot(
                     horizontalArrangement = Arrangement.spacedBy(Space.s12),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    button()
+                    // The play is smaller than the pause and stands in the pause's own room, so that the foot is as
+                    // tall in a break as it is while reciting, and the page over it does not move.
+                    Box(Modifier.heightIn(min = if (short) BIG_BUTTON_SMALL else BIG_BUTTON), Alignment.Center) {
+                        button()
+                    }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
                         Said(label, words)
                         MicLine(mic, TextAlign.Start)
@@ -212,15 +218,14 @@ private fun BigButton(act: ReciterAct, label: String, onAct: () -> Unit, enabled
         }
     }
     Box(
-        Modifier.size(if (small) BIG_BUTTON_SMALL else BIG_BUTTON).background(fill, CircleShape).then(press),
-        contentAlignment = Alignment.Center,
+        Modifier
+            .size(if (small) BIG_BUTTON_SMALL else BIG_BUTTON)
+            .background(fill, CircleShape)
+            .semantics { contentDescription = label }
+            .then(press),
     ) {
-        Icon(
-            if (act == ReciterAct.Pause) AppIcon.Pause else AppIcon.Play,
-            contentDescription = label,
-            tint = ink,
-            size = Size.iconLarge,
-        )
+        // Filled, as the board draws both here and in the radio's dial.
+        Canvas(Modifier.fillMaxSize()) { glyph(bars = act == ReciterAct.Pause, ink, GLYPH.toPx()) }
     }
 }
 
@@ -256,3 +261,6 @@ private val RECITER_BAR: Dp = 50.dp
 /** `.bigb` and `.bigb.sm`: the pause of a recitation, and the play of a break. */
 private val BIG_BUTTON: Dp = 64.dp
 private val BIG_BUTTON_SMALL: Dp = 52.dp
+
+/** The box of 24 the board draws its two marks in, as large as it draws it in both circles. */
+private val GLYPH: Dp = 28.dp

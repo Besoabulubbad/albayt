@@ -84,7 +84,7 @@ internal data class LitAyah(val recited: AyahKey?, val shown: AyahKey?)
  * - The recited ayah stands on its tinted band; in a break the ayah the listeners are shown stands in an outline.
  * - A pressed ayah has its two acts beside it (S3b): «اعرضها» and «أنا هنا». The bar shows only once a turn is over
  *   and never under a sheet.
- * - Where the room is wider than it is tall (a phone on its side, the largest text on a small phone), the page fills
+ * - Where the room is too low for the page (a phone on its side, the largest text on a small phone), the page fills
  *   the width and is scrolled, as the reader's is, instead of shrinking to letters nobody can recite from.
  *
  * The page is the design system's own ([PrintedPage]), so it is drawn as the reader draws it. What the reader adds
@@ -102,7 +102,7 @@ internal fun ReciteMushaf(
 ) {
     BoxWithConstraints(modifier.fillMaxSize().background(AppTheme.page.paper)) {
         val opening = mushaf.opening ?: return@BoxWithConstraints
-        val wide = maxWidth > maxHeight
+        val scrolls = maxHeight < maxWidth * LOWEST
         val pager = rememberPagerState(initialPage = opening - 1) { MushafPage.COUNT }
         LaunchedEffect(pager) {
             snapshotFlow { pager.settledPage }.distinctUntilChanged().drop(1).collect { index ->
@@ -133,15 +133,21 @@ internal fun ReciteMushaf(
             ) { index ->
                 val number = index + 1
                 DisposableEffect(number) { onDispose { bounds.remove(number) } }
-                val under: (@Composable () -> Unit)? = if (wide) ({ foot(number) }) else null
+                val under: (@Composable () -> Unit)? = if (scrolls) ({ foot(number) }) else null
                 Page(number, mushaf, lit, format, onIntent, foot = under) { at -> if (at == null) bounds.remove(number) else bounds[number] = at }
             }
-            if (!wide) foot(pager.currentPage + 1)
+            if (!scrolls) foot(pager.currentPage + 1)
         }
         bounds[pager.currentPage + 1]?.takeIf { mushaf.pressed != null && settled && !barHidden && it.overlaps(area) }
             ?.let { OnPaper { PressedBar(it.intersect(area), area, onIntent) } }
     }
 }
+
+/**
+ * How tall the room must be for its width to hold a page whole, with its line, its caption and its bar: under it the
+ * page's letters would be well under the size the width gives them.
+ */
+private const val LOWEST = 1.2f
 
 /** S3b: the two acts of the pressed ayah, beside it. */
 @Composable

@@ -116,6 +116,7 @@ import app.albayt.feature.live.resources.recite_place
 import app.albayt.feature.live.resources.recite_place_none
 import app.albayt.feature.live.resources.recite_refused
 import app.albayt.feature.live.resources.recite_resume
+import app.albayt.feature.live.resources.recite_resume_note
 import app.albayt.feature.live.resources.recite_retry
 import app.albayt.feature.live.resources.recite_returned_break
 import app.albayt.feature.live.resources.recite_role_gone
@@ -333,7 +334,7 @@ private fun ColumnScope.OnAir(
         label = stringResource(if (live.reciting) Res.string.recite_break else Res.string.recite_resume),
         onAct = { onIntent(if (live.reciting) ReciteIntent.StartBreak else ReciteIntent.Resume) },
         mic = micLine(live.heard),
-        caption = stringResource(Res.string.recite_mics_closed).takeIf { live.reciting },
+        caption = stringResource(if (live.reciting) Res.string.recite_mics_closed else Res.string.recite_resume_note),
         enabled = !state.busy && !live.returning,
         short = short,
         notice = notice(live, microphone, phone, onIntent),

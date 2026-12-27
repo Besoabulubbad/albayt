@@ -180,7 +180,7 @@ private fun DrawScope.mark(drawing: DialDrawing, accent: Color) {
 }
 
 /** The play, or the two bars, filled, in the board's own box of 24 drawn [box] wide in the middle of the button. */
-private fun DrawScope.glyph(bars: Boolean, color: Color, box: Float) {
+internal fun DrawScope.glyph(bars: Boolean, color: Color, box: Float) {
     val unit = box / GLYPH_BOX
     val corner = Offset((size.width - box) / 2, (size.height - box) / 2)
     fun at(x: Float, y: Float) = Offset(corner.x + x * unit, corner.y + y * unit)

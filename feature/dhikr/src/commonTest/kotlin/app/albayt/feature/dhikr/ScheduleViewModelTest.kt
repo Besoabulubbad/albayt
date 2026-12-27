@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -60,6 +61,7 @@ class ScheduleViewModelTest {
         screen: ScreenName = ScreenName.Dhikr,
         clock: AppClock = HouseClock(house),
         visitor: Boolean = false,
+        heard: Boolean = false,
     ): ScheduleViewModel {
         if (!visitor && phone.session.state.value is SessionState.SignedOut) phone.signInAs(Cast.sara)
         val counts = Analytics(sent, AnalyticsConsent.Unknown)
@@ -72,6 +74,7 @@ class ScheduleViewModelTest {
             counts,
             screen,
             beats,
+            heard,
         )
             .also { runCurrent() }
     }
@@ -582,6 +585,29 @@ class ScheduleViewModelTest {
         runCurrent()
         assertEquals(Viewer(signedIn = true), page.state.value.viewer)
         assertTrue(page.known.coming.none { it.mine })
+    }
+
+    @Test
+    fun his_own_live_leads_to_his_page_only_where_a_live_is_heard() = runAppTest {
+        phone.signInAs(Cast.reciter)
+        val page = page(heard = true)
+        house.script.stepTo(LiveScript.BEGINS)
+        runCurrent()
+        assertTrue(page.known.onAir.single().mine, "the live on air is his")
+        page.effects.test {
+            page.onIntent(ScheduleIntent.Recite(house.scriptedLive))
+            assertEquals(ScheduleEffect.OpenRecite(house.scriptedLive), awaitItem())
+        }
+        val silent = page()
+        silent.effects.test {
+            silent.onIntent(ScheduleIntent.Recite(house.scriptedLive))
+            expectNoEvents()
+        }
+        // To anyone else it is a live like any other.
+        phone.session.signOut()
+        phone.signInAs(Cast.sara)
+        runCurrent()
+        assertFalse(page.known.onAir.single().mine)
     }
 
     @Test

@@ -189,6 +189,8 @@
     <string name="recite_shown_none">لا آية معروضة للمستمعين. اضغط آية لتعرضها.</string>
     <!-- Ours: S4 draws the play with no words, beside the three places that are not built -->
     <string name="recite_resume">أكمل التلاوة</string>
+    <!-- Ours, in the place of «التشغيل يكمل التلاوة ، ويغلق المحادثة والميكروفونات»: neither the chat nor another microphone can be opened yet -->
+    <string name="recite_resume_note">التشغيل يكمل التلاوة ، ويفتح ميكروفونك من جديد</string>
 
     <!-- Ours: that he is not heard, and why; each with the one thing that can be done -->
     <string name="recite_unheard_joining">جارٍ وصل الصوت ، ولا يُسمع صوتك بعد.</string>
