@@ -22,8 +22,8 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -196,8 +197,8 @@ fun VerseWheel(
             wheel.book = book
             if (still || rememberStands(wheel, book)) {
                 val press = onHeld?.let { rememberChoosing(wheel, words, stands) }
-                WheelBeside(wheel, book, here, press)
-                WheelBand(wheel, book, press) { theirs && wheel.at != reciter }
+                WheelBeside(wheel, book.sizes, here, press)
+                WheelBand(wheel, press) { theirs && wheel.at != reciter }
             }
         }
         if (back != null && theirs) {
@@ -443,97 +444,111 @@ private fun rememberStands(wheel: VerseWheelState, book: WheelBook): Boolean {
     return stood[0]
 }
 
-/** An ayah's place on the wheel, and whether it is one that has gone past the band or one that is to come. */
-private data class Side(val place: Int, val over: Boolean)
+/**
+ * One of the places beside the band where a verse is drawn: the ayah [away] from the one the wheel stands on, gone past
+ * the band ([over]) or still to come. The places stay as the wheel rolls, and each draws whichever ayah is there: an
+ * ayah that passes composes nothing.
+ */
+private enum class Side(val away: Int, val over: Boolean, val atRest: Boolean) {
+    Before(-1, over = true, atRest = true),
+
+    /** The band's own ayah on its way out of it, and the one that follows the far one in: on the way alone. */
+    Leaving(0, over = true, atRest = false),
+    After(1, over = false, atRest = true),
+    Far(2, over = false, atRest = true),
+    Coming(AFTER_THE_FAR, over = false, atRest = false),
+}
+
+/** The ayah [away] from the one the wheel stands on, laid out; read anew wherever the wheel has moved on. */
+private fun VerseWheelState.verse(away: Int): ReadyVerse? = book?.run {
+    shelf.near
+    shelf.ready(place + away, run)
+}
 
 /** The ayahs beside the band: they go behind it, and come from behind it. */
 @Composable
-private fun WheelBeside(wheel: VerseWheelState, book: WheelBook, here: String?, press: Choosing?) {
-    val place = wheel.place
-    val sides = (place - 1..place + AFTER_THE_FAR).map { Side(it, over = it <= place) }
-        .filter { (at, over) -> (!over || book.sizes.showsBefore) && book.shelf.ready(at, book.run) != null }
+private fun WheelBeside(wheel: VerseWheelState, sizes: WheelSizes, here: String?, press: Choosing?) {
+    val sides = remember(sizes.showsBefore) { Side.entries.filter { !it.over || sizes.showsBefore } }
     Layout(
-        content = {
-            sides.forEach { side ->
-                key(side) {
-                    val ready = checkNotNull(book.shelf.ready(side.place, book.run))
-                    val mark = here.takeIf { book.marked && side.place == book.reciter }
-                    Beside(ready, side, wheel, book.sizes.showsFar, mark, press)
-                }
-            }
-        },
+        content = { sides.forEach { side -> Beside(side, wheel, sizes.showsFar, here, press) } },
         modifier = Modifier.fillMaxSize(),
     ) { measurables, room ->
         val blocks = measurables.map { it.measure(Constraints.fixedWidth(room.maxWidth)) }
         layout(room.maxWidth, room.maxHeight) {
             val now = wheel.now()
             blocks.forEachIndexed { index, block ->
-                val at = now?.beside(sides[index].place, sides[index].over) ?: return@forEachIndexed
-                block.placeWithLayer(0, at.top.roundToInt()) { alpha = at.alpha }
+                val side = sides[index]
+                val at = now?.beside(wheel.place + side.away, side.over) ?: return@forEachIndexed
+                block.placeWithLayer(0, at.top.roundToInt()) {
+                    alpha = at.alpha
+                    // Its words do not lie over each other, so each is drawn fainter: no picture of it is made first.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                }
             }
         }
     }
 }
 
 /** An ayah beside the band: some of its lines, muted, with the reciter's mark over it where he is there. */
-@Suppress("LongParameterList") // what it draws, where it is, its mark and its press
 @Composable
-private fun Beside(
-    ready: ReadyVerse,
-    side: Side,
-    wheel: VerseWheelState,
-    showsFar: Boolean,
-    here: String?,
-    press: Choosing?,
-) {
+private fun Beside(side: Side, wheel: VerseWheelState, showsFar: Boolean, here: String?, press: Choosing?) {
     val colors = AppTheme.colors
     val look = remember(colors.textMuted) { VerseLook(colors.textMuted) }
-    val lines = { wheel.now()?.beside(side.place, side.over)?.lines ?: 0 }
-    // It is there to be heard and pressed while it is one of the ayahs drawn around the one in the band.
-    val away = side.place - wheel.at
-    val seen = if (side.over) away == -1 else away == 1 || (away == 2 && showsFar)
+    val beside = { wheel.now()?.beside(wheel.place + side.away, side.over) }
+    val there by remember(side, wheel) { derivedStateOf { wheel.verse(side.away) != null } }
+    val hisAyah by remember(side, wheel) {
+        derivedStateOf { wheel.book?.run { marked && reciter == wheel.place + side.away } == true }
+    }
+    val mark = here.takeIf { hisAyah }
+    // It is there to be heard and pressed where a wheel at rest draws an ayah.
+    val seen = there && side.atRest && (side != Side.Far || showsFar)
     val does = if (press != null && seen) {
         val shape = RoundedCornerShape(Radius.inner)
-        Modifier.tappable(shape, Role.Button, { press.choose(side.place) }, ringInside = true, does = press.words?.pick)
+        val choose = { press.choose(wheel.place + side.away) }
+        Modifier.tappable(shape, Role.Button, choose, ringInside = true, does = press.words?.pick)
     } else {
         Modifier
     }
-    val said = listOfNotNull(here, ready.of.spoken).joinToString(META_SEPARATOR)
     Layout(
         content = {
-            VerseLinesOf(ready, look, side.over, lines, seen) { wheel.now()?.beside(side.place, side.over)?.cut }
-            if (here != null) HereMark(here)
+            val shown = { beside()?.lines?.takeIf { it > 0 }?.let { wheel.verse(side.away)?.cut(it, side.over) } }
+            VerseLinesOf(look, seen, shown) { beside()?.cut }
+            if (mark != null) HereMark(mark)
         },
         modifier = does
-            .clearAndSetSemantics { if (seen) contentDescription = said }
+            .clearAndSetSemantics {
+                if (seen) contentDescription = listOfNotNull(mark, wheel.spoken(side.away)).joinToString(META_SEPARATOR)
+            }
             .padding(horizontal = Space.s8, vertical = Space.s4),
     ) { measurables, limits ->
         val words = measurables.first().measure(Constraints.fixedWidth(limits.maxWidth))
-        val mark = measurables.getOrNull(1)?.measure(Constraints())
+        val over = measurables.getOrNull(1)?.measure(Constraints())
         // With no room for a line of the verse, nothing of it is drawn: its mark never stands alone.
-        val shown = words.height > 0
-        val over = mark?.height ?: 0
-        layout(limits.maxWidth, if (shown) over + words.height else 0) {
-            if (shown) {
-                mark?.placeRelative(0, 0)
-                words.place(0, over)
+        val isShown = words.height > 0
+        val height = over?.height ?: 0
+        layout(limits.maxWidth, if (isShown) height + words.height else 0) {
+            if (isShown) {
+                over?.placeRelative(0, 0)
+                words.place(0, height)
             }
         }
     }
 }
 
-/** The first [lines] of a verse, or its last, drawn as they were laid out; [cut] of them while the wheel rolls. */
+/** What a screen reader hears of the ayah [away] from the one the wheel stands on. */
+private fun VerseWheelState.spoken(away: Int): String? = book?.run { run.at(place + away) }?.spoken
+
+/**
+ * The lines of a verse that are [shown], drawn as they were laid out, and [cut] of them while the wheel rolls between
+ * two rests that do not show as many.
+ */
 @Composable
 private fun VerseLinesOf(
-    ready: ReadyVerse,
     look: VerseLook,
-    fromEnd: Boolean,
-    lines: () -> Int,
     seen: Boolean,
+    shown: () -> PlacedVerse?,
     cut: () -> Float?,
 ) {
-    val shown = { lines().let { count -> if (count > 0) ready.cut(count, fromEnd) else null } }
-    val told = if (seen) toldToProbe(ready.of.words, ready.family, shown) else Modifier
     Layout(
         modifier = Modifier
             .drawBehind {
@@ -541,7 +556,7 @@ private fun VerseLinesOf(
                 val part = cut() ?: return@drawBehind draw(verse, look)
                 clipRect(bottom = size.height * part) { draw(verse, look) }
             }
-            .then(told),
+            .then(if (seen) toldToProbe(shown) else Modifier),
         measurePolicy = MeasurePolicy { _, limits -> layout(limits.maxWidth, shown()?.height ?: 0) {} },
     )
 }
@@ -551,18 +566,14 @@ private fun VerseLinesOf(
  * size to the other's as they pass.
  */
 @Composable
-private fun WheelBand(wheel: VerseWheelState, book: WheelBook, press: Choosing?, browses: () -> Boolean) {
+private fun WheelBand(wheel: VerseWheelState, press: Choosing?, browses: () -> Boolean) {
     val colors = AppTheme.colors
     val look = remember(colors.text) { VerseLook(colors.text) }
-    val place = wheel.place
-    val verses = listOfNotNull(
-        book.shelf.ready(place, book.run)?.let { place to it },
-        book.shelf.ready(place + 1, book.run)?.let { place + 1 to it },
-    )
     Layout(
         content = {
-            verses.forEach { (at, ready) -> key(at) { BandVerse(ready, look, seen = at == wheel.at) } }
-            BandSaid(wheel, book, press)
+            BandVerse(wheel, 0, look)
+            BandVerse(wheel, 1, look)
+            BandSaid(wheel, press)
         },
         modifier = Modifier.fillMaxSize().drawWithContent {
             val now = wheel.now() ?: return@drawWithContent
@@ -574,18 +585,18 @@ private fun WheelBand(wheel: VerseWheelState, book: WheelBook, press: Choosing?,
             }
             if (browses()) bandOutline(now, colors.accentInk)
         },
-    ) { measurables, room ->
+    ) { (stands, comes, said), room ->
         val pad = Space.s10.roundToPx()
-        val words = verses.indices.map { measurables[it].measure(Constraints.fixedWidth(room.maxWidth - 2 * pad)) }
-        val rest = book.rest(wheel.at)
-        val said = measurables.last().measure(Constraints.fixed(room.maxWidth, rest?.bandHeight ?: 0))
+        val words = listOf(stands, comes).map { it.measure(Constraints.fixedWidth(room.maxWidth - 2 * pad)) }
+        val rest = wheel.book?.rest(wheel.at)
+        val heard = said.measure(Constraints.fixed(room.maxWidth, rest?.bandHeight ?: 0))
         layout(room.maxWidth, room.maxHeight) {
             val now = wheel.now() ?: return@layout
-            verses.forEachIndexed { index, (at, _) ->
-                val top = now.inBand(at, wheel.scrolled) ?: return@forEachIndexed
-                words[index].placeWithLayer(pad, top.roundToInt())
+            words.forEachIndexed { away, verse ->
+                val top = now.inBand(wheel.place + away, wheel.scrolled) ?: return@forEachIndexed
+                verse.placeWithLayer(pad, top.roundToInt())
             }
-            said.place(0, rest?.bandTop ?: 0)
+            heard.place(0, rest?.bandTop ?: 0)
         }
     }
 }
@@ -602,33 +613,33 @@ private fun DrawScope.bandOutline(now: WheelNow, color: Color) {
     )
 }
 
-/** A verse whole, at the band's size, drawn as it was laid out. */
+/** The ayah [away] from the one the wheel stands on, whole, at the band's size, drawn as it was laid out. */
 @Composable
-private fun BandVerse(ready: ReadyVerse, look: VerseLook, seen: Boolean) {
-    val told = if (seen) toldToProbe(ready.of.words, ready.family) { ready.band } else Modifier
+private fun BandVerse(wheel: VerseWheelState, away: Int, look: VerseLook) {
+    val verse = { wheel.verse(away)?.band }
     Layout(
-        modifier = Modifier.drawBehind { draw(ready.band, look) }.then(told),
-        measurePolicy = MeasurePolicy { _, _ -> layout(ready.band.width, ready.band.height) {} },
+        modifier = Modifier
+            .drawBehind { verse()?.let { draw(it, look) } }
+            .then(toldToProbe(verse)),
+        measurePolicy = MeasurePolicy { _, limits -> layout(limits.maxWidth, verse()?.height ?: 0) {} },
     )
 }
 
 /** What a screen reader hears of the band, in its place: the ayah in it, and the two moves by name. */
 @Composable
-private fun BandSaid(wheel: VerseWheelState, book: WheelBook, press: Choosing?) {
-    val at = wheel.at
-    val spoken = book.run.at(at)?.spoken.orEmpty()
+private fun BandSaid(wheel: VerseWheelState, press: Choosing?) {
     val words = press?.words
     Box(
         Modifier.semantics {
-            contentDescription = spoken
+            contentDescription = wheel.spoken(wheel.at - wheel.place).orEmpty()
             if (press != null && words != null) {
                 customActions = listOf(
                     CustomAccessibilityAction(words.next) {
-                        press.choose(at + 1)
+                        press.choose(wheel.at + 1)
                         true
                     },
                     CustomAccessibilityAction(words.previous) {
-                        press.choose(at - 1)
+                        press.choose(wheel.at - 1)
                         true
                     },
                 )

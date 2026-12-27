@@ -716,6 +716,16 @@ class LiveScreenTest {
     }
 
     @Test
+    fun in_a_break_with_a_long_ayah_what_there_is_to_do_about_the_sound_is_on_the_screen() {
+        textScale = 1.3f
+        live(fixed(FixedWhy.Chosen), Phase.Break, state = LiveUiState(sound = SoundState.Stopped(SoundStop.OtherPhone)))
+        val screen = compose.onNode(isRoot()).getBoundsInRoot().rect()
+        val listen = compose.onNode(hasText(LISTEN) and button).getUnclippedBoundsInRoot().rect()
+        assertTrue(listen.bottom <= screen.bottom, "$listen in $screen")
+        see("المحادثة مغلقة الآن")
+    }
+
+    @Test
     @Config(sdk = [36], qualifiers = "w740dp-h360dp-land-xxhdpi")
     fun on_a_short_screen_at_the_largest_text_a_verse_is_there_and_a_finger_reaches_the_foot() {
         textScale = LARGEST

@@ -183,7 +183,8 @@ fun LiveEnteringBlocks(modifier: Modifier = Modifier) {
  * [below] it. The wheel takes all the room the other two leave ("the wheel grows with the height", Z6). Where that
  * is less than the least a wheel needs (a short screen at the largest text), the wheel keeps that least and the
  * whole middle scrolls, so nothing is ever out of reach. That least is the board's, or the wheel's own where its head
- * and its foot are so tall that the board's would leave no room for a verse.
+ * and its foot are so tall that the board's would leave no room for a verse. In a break, which has no wheel
+ * ([holdsWheel] is false), what stands in its place keeps only the height it needs itself.
  */
 @Composable
 fun LiveMiddle(
@@ -191,6 +192,7 @@ fun LiveMiddle(
     wheel: @Composable () -> Unit,
     below: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    holdsWheel: Boolean = true,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val room = constraints.maxHeight
@@ -203,7 +205,8 @@ fun LiveMiddle(
             val under = belows.map { it.measure(loose) }
             val taken = over.sumOf { it.height } + under.sumOf { it.height }
             val own = wheels.maxOfOrNull { it.minIntrinsicHeight(limits.maxWidth) } ?: 0
-            val tall = (room - taken).coerceAtLeast(maxOf(WHEEL_LEAST.roundToPx(), own))
+            val least = if (holdsWheel) maxOf(WHEEL_LEAST.roundToPx(), own) else own
+            val tall = (room - taken).coerceAtLeast(least)
             val middle = wheels.map { it.measure(Constraints.fixed(limits.maxWidth, tall)) }
             layout(limits.maxWidth, taken + tall) {
                 var y = 0

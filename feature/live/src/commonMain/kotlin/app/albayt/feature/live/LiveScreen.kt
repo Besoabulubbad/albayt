@@ -336,6 +336,7 @@ private fun ColumnScope.OnAir(
     val reciting = live.phase == Phase.Reciting
     LiveMiddle(
         modifier = Modifier.weight(1f),
+        holdsWheel = reciting,
         above = {
             if (live.phase == Phase.ReciterAway) {
                 WarningLine(
