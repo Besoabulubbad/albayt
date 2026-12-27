@@ -9,6 +9,7 @@ import app.albayt.core.model.PageFont
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.standin.LiveScript
 import app.albayt.core.realtime.standin.StandInHouse
+import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -19,74 +20,76 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * The verses a live's page draws, over a small Quran (docs/specs/screens/live.md, "The listener's page"): the ayah
- * at an address with those around it in the Mushaf's order, nothing for an address the Quran does not have, and a
- * live left after its page has gone.
+ * The verses a live's page draws, over a small Quran (docs/specs/screens/live.md, "The listener's page"): the place
+ * of an address in the Mushaf's order, none for an address the Quran does not have, the ayahs of a run of places
+ * across the surahs, and a live left after its page has gone.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LivePlaceTest {
 
     private val quran = ShelfQuran()
-    private val verses = LiveVerses(quran) { flowOf(PageFont.Fallback) }
 
-    private suspend fun around(surah: Int, ayah: Int): VersesAround? =
-        assertIs<AppResult.Success<VersesAround?>>(verses.around(surah, ayah)).value
+    private fun verses(dispatchers: TestDispatcherProvider) =
+        LiveVerses(quran, { flowOf(PageFont.Fallback) }, dispatchers)
+
+    private suspend fun LiveVerses.place(surah: Int, ayah: Int): Int? =
+        assertIs<AppResult.Success<Int?>>(placeOf(surah, ayah)).value
+
+    private suspend fun LiveVerses.read(places: IntRange): List<LiveVerse> =
+        assertIs<AppResult.Success<List<LiveVerse>>>(at(places)).value
 
     @Test
-    fun an_ayah_comes_with_the_one_before_it_and_the_two_after_it_each_whole() = runAppTest {
-        val found = checkNotNull(around(2, 152))
-        assertEquals(AyahKey(2, 151), found.before?.key)
-        assertEquals(AyahKey(2, 152), found.at.key)
-        assertEquals(listOf(AyahKey(2, 153), AyahKey(2, 154)), found.after.map { it.key })
-        assertEquals("البقرة", found.at.surahName)
-        assertEquals(1, found.at.juz)
-        assertEquals("كلمة من الآية", found.at.spoken, "the verse's own words, for a screen reader")
-        assertEquals(4, found.at.ayah.words.size, "every word of the ayah and its end mark")
+    fun the_ayahs_at_a_run_of_places_come_in_the_mushafs_order_each_whole() = runAppTest { dispatchers ->
+        val verses = verses(dispatchers)
+        // This small Quran begins at البقرة, so its first ayah is at place 0.
+        val at = checkNotNull(verses.place(2, 152))
+        assertEquals(151, at)
+        val found = verses.read(at - 1..at + 2)
+        assertEquals((151..154).map { AyahKey(2, it) }, found.map { it.key })
+        assertEquals((150..153).toList(), found.map { it.place })
+        val one = found[1]
+        assertEquals("البقرة", one.surahName)
+        assertEquals(1, one.juz)
+        assertEquals("كلمة من الآية", one.spoken, "the verse's own words, for a screen reader")
+        assertEquals(4, one.ayah.words.size, "every word of the ayah and its end mark")
     }
 
     @Test
-    fun the_ayahs_around_cross_from_one_surah_to_the_next_and_stop_at_the_ends() = runAppTest {
-        val last = checkNotNull(around(113, 5))
-        assertEquals(AyahKey(113, 4), last.before?.key)
-        assertEquals(listOf(AyahKey(114, 1), AyahKey(114, 2)), last.after.map { it.key })
-        assertEquals("الناس", last.after.first().surahName)
+    fun a_run_crosses_from_one_surah_to_the_next_and_stops_at_the_ends() = runAppTest { dispatchers ->
+        val verses = verses(dispatchers)
+        val end = checkNotNull(verses.place(113, 5))
+        val across = verses.read(end - 1..end + 2)
+        assertEquals(
+            listOf(AyahKey(113, 4), AyahKey(113, 5), AyahKey(114, 1), AyahKey(114, 2)),
+            across.map { it.key },
+        )
+        assertEquals("الناس", across.last().surahName)
+        assertEquals(end + 1, verses.place(114, 1), "the next surah's first ayah is the next place")
 
-        val first = checkNotNull(around(114, 1))
-        assertEquals(AyahKey(113, 5), first.before?.key)
-
-        val end = checkNotNull(around(114, 6))
-        assertEquals(emptyList(), end.after, "nothing after the last ayah of the Quran")
-        val start = checkNotNull(around(2, 1))
-        assertNull(start.before, "this small Quran has nothing before البقرة")
+        val last = assertIs<AppResult.Success<Int>>(verses.last()).value
+        assertEquals(verses.place(114, 6), last)
+        assertEquals(listOf(AyahKey(114, 6)), verses.read(last..last + 9).map { it.key }, "nothing after the last")
+        assertEquals(listOf(AyahKey(2, 1)), verses.read(-9..0).map { it.key }, "and nothing before the first")
+        assertEquals(emptyList(), verses.read(last + 1..last + 9))
     }
 
     @Test
-    fun an_address_the_quran_does_not_have_gives_no_verse_and_never_a_guess() = runAppTest {
-        assertNull(around(2, 287), "البقرة has 286 ayahs")
-        assertNull(around(2, 0))
-        assertNull(around(3, 1), "this small Quran has no third surah")
-        assertNull(around(115, 1))
-        assertNull(around(0, 1))
+    fun an_address_the_quran_does_not_have_has_no_place_and_never_a_guess() = runAppTest { dispatchers ->
+        val verses = verses(dispatchers)
+        assertNull(verses.place(2, 287), "البقرة has 286 ayahs")
+        assertNull(verses.place(2, 0))
+        assertNull(verses.place(3, 1), "this small Quran has no third surah")
+        assertNull(verses.place(115, 1))
+        assertNull(verses.place(0, 1))
     }
 
     @Test
-    fun a_step_from_an_address_is_the_next_address_in_the_mushafs_order() = runAppTest {
-        suspend fun step(surah: Int, ayah: Int, by: Int) =
-            assertIs<AppResult.Success<AyahKey?>>(verses.step(surah, ayah, by)).value
-        assertEquals(AyahKey(2, 153), step(2, 152, 1))
-        assertEquals(AyahKey(2, 151), step(2, 152, -1))
-        assertEquals(AyahKey(114, 1), step(113, 5, 1))
-        assertEquals(AyahKey(113, 5), step(114, 1, -1))
-        assertNull(step(114, 6, 1))
-        assertNull(step(2, 1, -1))
-        assertNull(step(2, 300, 1), "no step from an address that is no ayah")
-    }
-
-    @Test
-    fun a_quran_that_cannot_be_read_is_a_failure_not_an_empty_wheel() = runAppTest {
+    fun a_quran_that_cannot_be_read_is_a_failure_not_an_empty_wheel() = runAppTest { dispatchers ->
         quran.broken = true
-        assertIs<AppResult.Failure>(verses.around(2, 152))
-        assertIs<AppResult.Failure>(verses.step(2, 152, 1))
+        val verses = verses(dispatchers)
+        assertIs<AppResult.Failure>(verses.placeOf(2, 152))
+        assertIs<AppResult.Failure>(verses.last())
+        assertIs<AppResult.Failure>(verses.at(150..153))
     }
 
     @Test

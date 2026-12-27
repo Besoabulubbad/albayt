@@ -118,7 +118,7 @@ private const val PULSE_LOW = 0.3f
 
 /** R2: the room the four bars take. */
 private val BARS_WIDTH: Dp = 22.dp
-private val BARS_HEIGHT: Dp = 12.dp
+internal val BARS_HEIGHT: Dp = 12.dp
 
 /** R2's drawing, in its own box of 22 by 12: each bar is 3 wide, the first 1 from the side, one every 5. */
 private const val BARS_BOX = 12f

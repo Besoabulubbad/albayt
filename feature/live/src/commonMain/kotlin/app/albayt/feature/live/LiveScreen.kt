@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Button
@@ -34,7 +37,6 @@ import app.albayt.core.designsystem.component.LiveWords
 import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.OnAirPill
-import app.albayt.core.designsystem.component.PageFontFamilies
 import app.albayt.core.designsystem.component.PersonMic
 import app.albayt.core.designsystem.component.PersonRole
 import app.albayt.core.designsystem.component.SheetAnswers
@@ -43,14 +45,16 @@ import app.albayt.core.designsystem.component.StageGrid
 import app.albayt.core.designsystem.component.StagePerson
 import app.albayt.core.designsystem.component.StageSeat
 import app.albayt.core.designsystem.component.StageStrip
+import app.albayt.core.designsystem.component.SteadyRoom
 import app.albayt.core.designsystem.component.SystemLine
 import app.albayt.core.designsystem.component.Toast
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.component.VerseWheel
 import app.albayt.core.designsystem.component.WarningLine
 import app.albayt.core.designsystem.component.WheelHead
+import app.albayt.core.designsystem.component.WheelHelp
 import app.albayt.core.designsystem.component.WheelLook
-import app.albayt.core.designsystem.component.WheelSpot
+import app.albayt.core.designsystem.component.WheelRun
 import app.albayt.core.designsystem.component.WheelVerse
 import app.albayt.core.designsystem.component.WheelWords
 import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
@@ -172,7 +176,6 @@ fun LiveScreen(
 ) {
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
-    val fonts = rememberPageFontFamilies(state.fonts.values)
     BoxWithConstraints(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
         val short = maxHeight < Size.shortHeightBelow
         Column(Modifier.fillMaxSize()) {
@@ -188,7 +191,7 @@ fun LiveScreen(
                     act = LiveAct(stringResource(Res.string.live_schedule), { onIntent(LiveIntent.OpenSchedule) }),
                     icon = AppIcon.Pending,
                 )
-                is LivePage.OnAir -> OnAir(page, state, fonts, format, short, onIntent)
+                is LivePage.OnAir -> OnAir(page, state, format, short, onIntent, still)
                 is LivePage.ConnectionLost -> Stopped(
                     title = stringResource(Res.string.live_lost),
                     text = Problem.of(page.cause).words()?.body,
@@ -324,15 +327,16 @@ internal fun ColumnScope.Stopped(
 private fun ColumnScope.OnAir(
     page: LivePage.OnAir,
     state: LiveUiState,
-    fonts: PageFontFamilies,
     format: AppFormatter,
     short: Boolean,
     onIntent: (LiveIntent) -> Unit,
+    still: Boolean,
 ) {
     val live = page.live
     val reciting = live.phase == Phase.Reciting
     LiveMiddle(
         modifier = Modifier.weight(1f),
+        holdsWheel = reciting,
         above = {
             if (live.phase == Phase.ReciterAway) {
                 WarningLine(
@@ -341,12 +345,12 @@ private fun ColumnScope.OnAir(
                 )
             }
             if (!short) Strip(page, format, onIntent)
-            if (!reciting) Fixed(live.place, state.fonts, fonts, format)
+            if (!reciting) Fixed(live.place, state.fonts, format)
             if (!reciting && live.chatOpen) SystemLine(stringResource(Res.string.live_chat_open))
         },
         wheel = {
             if (reciting) {
-                Wheel(page, state.fonts, fonts, format, short, onIntent)
+                Wheel(page, state, format, short, onIntent, still)
             } else if (live.chatOpen) {
                 LiveWords(stringResource(Res.string.live_chat_later))
             } else {
@@ -356,7 +360,10 @@ private fun ColumnScope.OnAir(
                 )
             }
         },
-        below = { SoundLine(state, page.returning, onIntent) },
+        below = {
+            // While the live is recited what is said of its sound stands at the wheel's own foot (WheelFoot).
+            if (state.sound == SoundState.NotBuilt || !reciting) SoundFoot(state, page.returning, onIntent)
+        },
     )
 }
 
@@ -403,7 +410,6 @@ private fun Strip(page: LivePage.OnAir, format: AppFormatter, onIntent: (LiveInt
 }
 
 /** A verse as the design system draws it: its words, its page and that page's font, and what is said of it. */
-@Composable
 private fun LiveVerse.drawn(pageFonts: Map<Int, PageFont>, format: AppFormatter): WheelVerse =
     WheelVerse(ayah.words, ayah.page, pageFonts[ayah.page] ?: PageFont.Fallback, verseSaid(this, format))
 
@@ -414,78 +420,95 @@ private fun LiveVerse.drawn(pageFonts: Map<Int, PageFont>, format: AppFormatter)
 @Composable
 private fun Wheel(
     page: LivePage.OnAir,
-    pageFonts: Map<Int, PageFont>,
-    fonts: PageFontFamilies,
+    state: LiveUiState,
     format: AppFormatter,
     short: Boolean,
     onIntent: (LiveIntent) -> Unit,
+    still: Boolean,
 ) {
-    val held = stringResource(Res.string.live_wheel_held)
+    val pageFonts = state.fonts
+    val foot = @Composable { WheelFoot(state, page, short, onIntent) }
     when (val place = page.live.place) {
         PlaceShown.None -> VerseWheel(
             head = headOf(page, placed = false, at = null, format),
-            fonts = fonts,
             modifier = Modifier.fillMaxSize(),
             empty = stringResource(Res.string.live_wheel_no_place),
+            foot = foot,
         )
         PlaceShown.Reading -> VerseWheel(
             head = headOf(page, placed = true, at = null, format),
-            fonts = fonts,
             modifier = Modifier.fillMaxSize(),
+            foot = foot,
         )
         is PlaceShown.Unreadable -> VerseWheel(
-            head = WheelHead(held, WheelLook.Held),
-            fonts = fonts,
+            head = WheelHead(stringResource(Res.string.live_wheel_held), WheelLook.Held),
             modifier = Modifier.fillMaxSize(),
             empty = place.problem.words()?.body,
+            foot = foot,
         )
-        is PlaceShown.At -> {
-            val band = place.band
-            val head = if (place.browsing && !page.returning) {
-                WheelHead(
-                    stringResource(Res.string.live_wheel_browsing),
-                    WheelLook.Browsing,
-                    placeOf(band.at, format),
-                    juzOf(band.at, format),
-                )
-            } else {
-                headOf(page, placed = true, at = band.at, format)
-            }
-            VerseWheel(
-                head = head,
-                fonts = fonts,
-                modifier = Modifier.fillMaxSize(),
-                // On a short screen the wheel holds the recited ayah and the next (Z3).
-                before = band.before?.takeIf { !short }?.drawn(pageFonts, format),
-                current = band.at.drawn(pageFonts, format),
-                after = band.after.getOrNull(0)?.drawn(pageFonts, format),
-                far = band.after.getOrNull(1)?.takeIf { !short }?.drawn(pageFonts, format),
-                hint = stringResource(Res.string.live_wheel_hint).takeIf { !short },
-                here = stringResource(Res.string.live_wheel_here).takeIf { place.browsing },
-                hereAt = when (place.reciterOffset) {
-                    -1 -> WheelSpot.Before
-                    1 -> WheelSpot.After
-                    2 -> WheelSpot.Far
-                    else -> null
-                },
-                back = if (place.browsing) {
-                    LiveAct(
-                        stringResource(Res.string.live_wheel_return, format.digits(place.reciter.key.ayah)),
-                        { onIntent(LiveIntent.ReturnToReciter) },
+        is PlaceShown.At -> VerseWheel(
+            run = remember(place.onHand, pageFonts, format) {
+                WheelRun(place.onHand.last) { at -> place.onHand.verses[at]?.drawn(pageFonts, format) }
+            },
+            reciter = place.reciter.place,
+            head = { at, browses ->
+                val verse = place.onHand.verses[at]
+                if (browses && !page.returning) {
+                    WheelHead(
+                        stringResource(Res.string.live_wheel_browsing),
+                        WheelLook.Browsing,
+                        verse?.let { placeOf(it, format) },
+                        verse?.let { juzOf(it, format) },
                     )
                 } else {
-                    null
-                },
-                browses = place.browsing,
-                // A phone that lost its connection holds the wheel still (L6a).
-                onPick = if (page.returning) null else ({ by -> onIntent(LiveIntent.Move(by)) }),
-                words = WheelWords(
-                    next = stringResource(Res.string.live_wheel_next),
-                    previous = stringResource(Res.string.live_wheel_previous),
-                    pick = stringResource(Res.string.live_wheel_pick),
-                ),
-            )
-        }
+                    headOf(page, placed = true, at = verse, format)
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+            browsed = place.band.place.takeIf { place.held },
+            // A phone that lost its connection holds the wheel still (L6a).
+            onHeld = if (page.returning) null else ({ at, moving -> onIntent(LiveIntent.Browse(at, moving)) }),
+            words = WheelWords(
+                next = stringResource(Res.string.live_wheel_next),
+                previous = stringResource(Res.string.live_wheel_previous),
+                pick = stringResource(Res.string.live_wheel_pick),
+            ),
+            here = stringResource(Res.string.live_wheel_here),
+            back = LiveAct(
+                stringResource(Res.string.live_wheel_return, format.digits(place.reciter.key.ayah)),
+                { onIntent(LiveIntent.ReturnToReciter) },
+            ),
+            // On a short screen the wheel holds the recited ayah and the next (Z3).
+            short = short,
+            still = still,
+            foot = foot,
+        )
+    }
+}
+
+/**
+ * The wheel's foot: the line of help over an ayah that can be moved, and in its place whatever there is to say of the
+ * live's sound. The two share one room, as tall as the tallest of them at this text size, whether anything is said or
+ * not: a sound that comes, fails and returns never moves the verse over it, and the room is taken from the verse once.
+ *
+ * A build that has no sound for a live says so for good, under the card, and the help has the foot to itself.
+ */
+@Composable
+private fun WheelFoot(state: LiveUiState, page: LivePage.OnAir, short: Boolean, onIntent: (LiveIntent) -> Unit) {
+    val words = stringResource(Res.string.live_wheel_hint).takeIf { !short }
+    val placed = page.live.place is PlaceShown.At
+    if (state.sound == SoundState.NotBuilt) {
+        if (placed && words != null) WheelHelp(words) else Spacer(Modifier.height(Space.s10))
+        return
+    }
+    val said = soundSaid(state, page.returning, onIntent)
+    SteadyRoom(
+        tallest = {
+            if (words != null) WheelHelp(words)
+            SoundsTallest()
+        },
+    ) {
+        if (said != null) SoundWords(said) else if (placed && words != null) WheelHelp(words)
     }
 }
 
@@ -518,83 +541,119 @@ private fun juzOf(verse: LiveVerse, format: AppFormatter): String =
 
 /** The fixed ayah of a break (L4a, L6b), or one plain line where the break shows none. */
 @Composable
-private fun Fixed(place: PlaceShown, pageFonts: Map<Int, PageFont>, fonts: PageFontFamilies, format: AppFormatter) {
+private fun Fixed(place: PlaceShown, pageFonts: Map<Int, PageFont>, format: AppFormatter) {
     when (place) {
         PlaceShown.Reading -> Unit
         PlaceShown.None -> SystemLine(stringResource(Res.string.live_fixed_none))
         is PlaceShown.Unreadable -> SystemLine(place.problem.words()?.body.orEmpty())
-        is PlaceShown.At -> FixedAyah(
-            verse = place.reciter.drawn(pageFonts, format),
-            place = placeOf(place.reciter, format),
-            fonts = fonts,
-            note = when (place.fixed) {
-                FixedWhy.Chosen -> stringResource(Res.string.live_fixed_chosen)
-                FixedWhy.LastRecited -> stringResource(Res.string.live_fixed_last)
-                null -> null
-            },
-        )
+        is PlaceShown.At -> {
+            // The font it is first drawn in is the one it keeps: a verse never changes its font while it is read.
+            val verse = remember(place.reciter, format) { place.reciter.drawn(pageFonts, format) }
+            FixedAyah(
+                verse = verse,
+                place = placeOf(place.reciter, format),
+                fonts = rememberPageFontFamilies(remember(verse) { listOf(verse.font) }),
+                note = when (place.fixed) {
+                    FixedWhy.Chosen -> stringResource(Res.string.live_fixed_chosen)
+                    FixedWhy.LastRecited -> stringResource(Res.string.live_fixed_last)
+                    null -> null
+                },
+            )
+        }
     }
 }
 
+/** What is said of the live's sound: the [words], and the one thing the person can do about it, where there is one. */
+private class SoundSaid(val words: String, val act: LiveAct? = null)
+
 /**
- * The sound's one line at the page's foot (docs/specs/screens/live.md, "The sound of a live"): that this build has
- * none, that it is being joined, or why it is not heard, each of the last with the one thing the person can do.
- * While the live is heard nothing is said, and nothing while the page itself says that the phone is trying to
- * return ([returning]): one lost connection is said once.
+ * What there is to say of the sound (docs/specs/screens/live.md, "The sound of a live"): that this build has none,
+ * that it is being joined, or why it is not heard, each of the last with the one thing the person can do. While the
+ * live is heard there is nothing, and nothing while the page itself says that the phone is trying to return
+ * ([returning]): one lost connection is said once.
  */
 @Composable
-private fun SoundLine(state: LiveUiState, returning: Boolean, onIntent: (LiveIntent) -> Unit) {
+private fun soundSaid(state: LiveUiState, returning: Boolean, onIntent: (LiveIntent) -> Unit): SoundSaid? {
     val sound = state.sound
     val hearAgain = { onIntent(LiveIntent.HearAgain) }
     val retry = LiveAct(stringResource(Res.string.live_retry), hearAgain)
     val listen = LiveAct(stringResource(Res.string.live_listen), hearAgain)
-    if (returning && sound != SoundState.NotBuilt) return
-    when (sound) {
-        SoundState.NotBuilt -> SoundWords(stringResource(Res.string.live_sound_later))
-        SoundState.Joining -> SoundWords(stringResource(Res.string.live_sound_joining))
-        is SoundState.On -> if (sound.returning) SoundWords(stringResource(Res.string.live_sound_joining))
+    val joining = SoundSaid(stringResource(Res.string.live_sound_joining))
+    if (returning && sound != SoundState.NotBuilt) return null
+    return when (sound) {
+        SoundState.NotBuilt -> SoundSaid(stringResource(Res.string.live_sound_later))
+        SoundState.Joining -> joining
+        is SoundState.On -> joining.takeIf { sound.returning }
         is SoundState.Failed -> {
             val why = Problem.of(sound.cause, again = state.soundAgain).words()?.body.orEmpty()
-            SoundWords(stringResource(Res.string.live_sound_failed, why), retry)
+            SoundSaid(stringResource(Res.string.live_sound_failed, why), retry)
         }
         is SoundState.Stopped -> when (sound.why) {
-            SoundStop.OtherSound -> SoundWords(stringResource(Res.string.live_sound_other), listen)
-            SoundStop.OtherPhone -> SoundWords(stringResource(Res.string.live_sound_elsewhere), listen)
-            SoundStop.RoomClosed -> SoundWords(stringResource(Res.string.live_sound_closed), retry)
+            SoundStop.OtherSound -> SoundSaid(stringResource(Res.string.live_sound_other), listen)
+            SoundStop.OtherPhone -> SoundSaid(stringResource(Res.string.live_sound_elsewhere), listen)
+            SoundStop.RoomClosed -> SoundSaid(stringResource(Res.string.live_sound_closed), retry)
         }
-        SoundState.NeedsLocalNetwork -> SoundWords(
+        SoundState.NeedsLocalNetwork -> SoundSaid(
             stringResource(Res.string.live_network_refused),
             LiveAct(
                 stringResource(Res.string.live_network_allow),
                 { onIntent(LiveIntent.AllowNetwork(orSettings = true)) },
             ),
         )
-        SoundState.Off -> Unit
+        SoundState.Off -> null
     }
 }
 
 /**
- * [words] at the page's foot. With an [act], its button is beside them, so that the wheel keeps its room, and under
- * them from large text (150%); the words are then said by themselves to a screen reader.
+ * What is said of the sound at the page's foot, where no wheel stands to say it: in a break, in a room that is always
+ * there; and in a build with no sound for a live, whose one line never changes.
  */
 @Composable
-private fun SoundWords(words: String, act: LiveAct? = null) {
+private fun SoundFoot(state: LiveUiState, returning: Boolean, onIntent: (LiveIntent) -> Unit) {
+    val said = soundSaid(state, returning, onIntent)
+    if (state.sound == SoundState.NotBuilt) {
+        if (said != null) SoundWords(said)
+    } else {
+        SteadyRoom(tallest = { SoundsTallest() }) { if (said != null) SoundWords(said) }
+    }
+}
+
+/** The longest things that can be said of a sound, with each button they have: what its room is measured by. */
+@Composable
+private fun SoundsTallest() {
+    val causes = Cause.entries.flatMap { listOf(Problem.of(it, again = false), Problem.of(it, again = true)) }
+    val why = causes.mapNotNull { it.words()?.body }.maxBy { it.length }
+    val stopped = listOf(Res.string.live_sound_other, Res.string.live_sound_elsewhere).map { stringResource(it) }
+    listOf(
+        stringResource(Res.string.live_sound_failed, why) to Res.string.live_retry,
+        stringResource(Res.string.live_network_refused) to Res.string.live_network_allow,
+        stopped.maxBy { it.length } to Res.string.live_listen,
+    ).forEach { (words, act) -> SoundWords(SoundSaid(words, LiveAct(stringResource(act), {}))) }
+}
+
+/**
+ * [said] in one line. With something to do, its button is beside the words, and under them from large text (150%);
+ * the words are then said by themselves to a screen reader.
+ */
+@Composable
+private fun SoundWords(said: SoundSaid) {
+    val act = said.act
     if (act == null) {
-        SystemLine(words, Modifier.padding(top = Space.s4, bottom = Space.s8))
+        SystemLine(said.words, Modifier.padding(top = Space.s4, bottom = Space.s8))
         return
     }
-    val said = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    val byItself = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     if (LocalDensity.current.fontScale >= TextScales.large) {
         Column(
             Modifier.fillMaxWidth().padding(bottom = Space.s4),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SystemLine(words, said.padding(top = Space.s4))
+            SystemLine(said.words, byItself.padding(top = Space.s4))
             Button(act.label, act.onClick, kind = ButtonKind.Text)
         }
     } else {
         Row(Modifier.fillMaxWidth().padding(end = Space.s8), verticalAlignment = Alignment.CenterVertically) {
-            SystemLine(words, said.weight(1f))
+            SystemLine(said.words, byItself.weight(1f))
             Button(act.label, act.onClick, kind = ButtonKind.Text)
         }
     }

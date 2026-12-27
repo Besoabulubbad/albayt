@@ -3,7 +3,6 @@ package app.albayt.feature.live
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.LiveVerse
-import app.albayt.core.domain.VersesAround
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
@@ -78,23 +77,22 @@ sealed interface PlaceShown {
     data class Unreadable(val problem: Problem) : PlaceShown
 
     /**
-     * The verses on the page. [band] is the ayah the wheel holds, with those around it; [reciter] is where the
-     * recitation is, as the service last said. While the person browses, the two differ ([browsing]).
+     * The verses on the page. [reciter] is where the recitation is, as the service last said, and [band] the ayah
+     * the wheel holds: the reciter's, or the one the person rolled it to ([browsing]). [held] says whose the wheel
+     * is: also while the person holds it on the reciter's own ayah it does not roll with him. [onHand] is what the
+     * wheel can roll through.
      *
      * In a break [band] is the fixed ayah, [reciter] is the same, and [fixed] says why it is that ayah where the
      * phone can tell.
      */
-    data class At(val band: VersesAround, val reciter: LiveVerse, val fixed: FixedWhy? = null) : PlaceShown {
-        val browsing: Boolean get() = band.at.key != reciter.key
-
-        /** How many ayahs on from the band the reciter is, where that is one of the ayahs the wheel draws. */
-        val reciterOffset: Int?
-            get() = when (reciter.key) {
-                band.before?.key -> -1
-                band.after.getOrNull(0)?.key -> 1
-                band.after.getOrNull(1)?.key -> 2
-                else -> null
-            }
+    data class At(
+        val band: LiveVerse,
+        val reciter: LiveVerse,
+        val onHand: VersesOnHand,
+        val held: Boolean = false,
+        val fixed: FixedWhy? = null,
+    ) : PlaceShown {
+        val browsing: Boolean get() = band.key != reciter.key
     }
 }
 
@@ -166,7 +164,8 @@ enum class LiveSaid {
  * - [soundAgain]: the sound failed again after it was tried again, which changes what is worth saying.
  * - [askingNetwork]: the sheet before the phone's own question about devices on its network is open: the voice
  *   server is on the house's Wi-Fi, and the phone needs its person's leave to reach it (ADR 0059).
- * - [fonts]: the font of each page a shown verse is printed on, as it arrives.
+ * - [fonts]: the font of each page an ayah on hand is printed on, from the moment that ayah is on hand; one that is
+ *   not on the phone yet is the fallback, and changes when it arrives.
  * - [people]: «في البث» is open over the page (L3c).
  * - [said]: the one line over the page.
  */
@@ -180,7 +179,14 @@ data class LiveUiState(
     val fonts: Map<Int, PageFont> = emptyMap(),
     val people: Boolean = false,
     val said: LiveSaid? = null,
-) : UiState
+) : UiState {
+    /**
+     * Whether there is a recitation to follow with the eye: the phone's screen is held lit for it, as it is for a
+     * page that is read. Not in a break, whose one ayah does not move; nor once the live has ended or the phone has
+     * stopped trying to return to it.
+     */
+    val isFollowed: Boolean get() = (page as? LivePage.OnAir)?.live?.phase == Phase.Reciting
+}
 
 sealed interface LiveIntent : UiIntent {
     /** The way back: the page closes, and the live is left. */
@@ -195,8 +201,12 @@ sealed interface LiveIntent : UiIntent {
     /** The sheet is closed. */
     data object ClosePeople : LiveIntent
 
-    /** The wheel is moved [by] ayahs from the one in its band: a drag, or a press on an ayah beside it. */
-    data class Move(val by: Int) : LiveIntent
+    /**
+     * The person has the wheel, and it holds the ayah at [place] in the Mushaf's order: rolled by a finger, a press
+     * on an ayah beside the band, or by name. With [moving] it is still on its way: the wait after which it returns
+     * begins once it rests.
+     */
+    data class Browse(val place: Int, val moving: Boolean) : LiveIntent
 
     /** «عُد مع القارئ». */
     data object ReturnToReciter : LiveIntent

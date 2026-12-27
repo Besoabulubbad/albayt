@@ -2,9 +2,12 @@ package app.albayt.app.shared
 
 import android.content.Context
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
 import app.albayt.core.common.AppClock
@@ -85,6 +89,7 @@ class LiveListenerJourneyTest {
     private val phone = house.phone(PHONE)
     private val sent = RecordingSink()
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+    private val offersMoves = SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)
 
     /** The phone's clock keeps the service's time. */
     private val clock = object : AppClock {
@@ -115,8 +120,10 @@ class LiveListenerJourneyTest {
         // The place is the one the reciter set, and its verse is the bundled data's own, heard by where it is.
         see("البقرة ١٤٢")
         see("الجزء ٢")
-        assertTrue(verse(142), "the band holds the ayah the service named, from the verse data")
-        assertTrue(verse(141) && verse(143) && verse(144), "with the ayah before it and the two after it")
+        until { verse(142) }
+        until { verse(141) && verse(143) && verse(144) }
+        // It is followed with the eye, and nobody touches the phone: the screen is held lit.
+        until { lit() }
         // The sound is not in this version, and the page says so.
         see(NO_SOUND)
 
@@ -138,12 +145,20 @@ class LiveListenerJourneyTest {
         until { said("آخر آية تُليت ، البقرة ١٤٣ ، ") }
         see("فتح القارئ المحادثة")
         gone(FOLLOWING)
+        until { !lit() }
 
         // The recitation again; then the reciter's connection drops (L6b), and he returns.
         step(LiveScript.RECITING_AGAIN)
         see(FOLLOWING)
+        until { lit() }
+        // Another app in front, or the screen turned off by its button: nothing is held, until the page is back.
+        checkNotNull(screen).pause()
+        until { !lit() }
+        checkNotNull(screen).resume()
+        until { lit() }
         step(LiveScript.RECITER_DROPS)
         see("انقطع اتصال القارئ ، ننتظر عودته")
+        until { !lit() }
         step(LiveScript.RECITER_RETURNS)
         see("عاد القارئ")
         gone("انقطع اتصال القارئ ، ننتظر عودته")
@@ -176,6 +191,57 @@ class LiveListenerJourneyTest {
     }
 
     @Test
+    fun a_member_throws_the_wheel_across_the_app_s_own_quran_and_every_verse_is_there() {
+        start(signedIn = Cast.layla)
+        step(LiveScript.PLACE_SET)
+        tap(DHIKR)
+        tap(JOIN)
+        see(FOLLOWING)
+        until { verse(142) }
+
+        // Thrown on, and on again before it rests, from the band itself.
+        repeat(4) { throwOn(up = true) }
+        see("تتصفّح")
+        until { band() > 150 }
+        val far = band()
+        assertTrue(verse(far - 1) && verse(far + 1), "ayah $far has the ones beside it")
+        see("البقرة ${digits(far)}")
+
+        // The other way, past the reciter.
+        repeat(8) { throwOn(up = false) }
+        until { band() in 1 until 142 }
+
+        // Twenty seconds without a touch: it is with the reciter again, by itself.
+        compose.waitUntil(WAIT) {
+            compose.mainClock.advanceTimeBy(1_000)
+            shows(FOLLOWING)
+        }
+        until { band() == 142 }
+        gone("تتصفّح")
+    }
+
+    /** The ayah of البقرة in the wheel's band: the one that a screen reader is offered to move. 0 while it rolls. */
+    private fun band(): Int {
+        val nodes = compose.onAllNodes(offersMoves).fetchSemanticsNodes()
+        val said = nodes.singleOrNull()?.config?.get(SemanticsProperties.ContentDescription)?.first().orEmpty()
+        return Regex("^البقرة ([٠-٩]+) ، ").find(said)?.groupValues?.get(1)
+            ?.map { it - ARABIC_INDIC_ZERO }?.fold(0) { number, digit -> number * 10 + digit } ?: 0
+    }
+
+    private fun throwOn(up: Boolean) {
+        compose.onNode(offersMoves).performTouchInput {
+            down(center)
+            repeat(6) { moveBy(Offset(0f, if (up) -80f else 80f), delayMillis = 10) }
+            up()
+        }
+        compose.waitForIdle()
+    }
+
+    /** Whether the phone's screen is held lit by the window in front. */
+    private fun lit(): Boolean =
+        checkNotNull(screen).get().window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
+
+    @Test
     fun the_phones_connection_drops_and_returns_and_each_is_said() {
         start()
         step(LiveScript.PLACE_SET)
@@ -183,9 +249,11 @@ class LiveListenerJourneyTest {
         tap(JOIN)
         see(FOLLOWING)
 
-        // L6a: the pill turns grey, the wheel holds, and the phone says that it is trying.
+        // L6a: the pill turns grey, the wheel holds, and the phone says that it is trying. The recitation is still
+        // what is on the page: the screen does not go dark under it.
         runBlocking { phone.dropConnection() }
         see("انقطع الاتصال ، نعيد المحاولة.")
+        until { lit() }
         see("متوقف")
         gone("مباشر ، تلاوة")
 

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -26,6 +27,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import app.albayt.core.common.Cause
@@ -110,6 +113,9 @@ class LiveScreenTest {
         ),
     )
 
+    private fun onAir(place: PlaceShown) =
+        LivePage.OnAir(OnAirLive(Phase.Reciting, LISTENERS, stage, SEATS, chatOpen = false, place = place))
+
     /** What a screen reader hears of a verse on this page: where it is, then its own words with their marks. */
     private fun said(verse: LiveVerse) = "البقرة ${digits(verse.key.ayah)} ، ${verse.spoken}"
 
@@ -174,20 +180,41 @@ class LiveScreenTest {
     @Test
     fun an_ayah_beside_the_band_is_pressed_to_choose_it_and_the_band_is_moved_by_name() {
         live(wheel(1))
-        // The ayah before the band, the one after it and the far one are buttons.
-        compose.onNode(hasContentDescription(said(verses[0])) and button).performClick()
-        compose.onNode(hasContentDescription(said(verses[2])) and button).performClick()
-        compose.onNode(hasContentDescription(said(verses[3])) and button).performClick()
-        assertEquals(listOf<LiveIntent>(LiveIntent.Move(-1), LiveIntent.Move(1), LiveIntent.Move(2)), asked)
-        asked.clear()
+        fun press(verse: LiveVerse) {
+            asked.clear()
+            // The reciter's own ayah is heard with its mark before it while the person is elsewhere.
+            compose.onNode(hasContentDescription(said(verse), substring = true) and button).performClick()
+            compose.waitForIdle()
+        }
+        // The far ayah, the one after the band and the one before it are buttons: each is rolled into the band, which
+        // is then no button, and the page is told where the wheel rests.
+        listOf(3, 2).forEach { place ->
+            shown = shown.copy(page = onAir(wheel(1)))
+            press(verses[place])
+            assertEquals(listOf<LiveIntent>(LiveIntent.Browse(place, moving = false)), asked)
+            compose.onNodeWithContentDescription(said(verses[place])).assert(!pressed)
+        }
+        press(verses[1])
+        assertEquals(listOf<LiveIntent>(LiveIntent.Browse(1, moving = false)), asked, "back with the reciter")
+        see("يتبع القارئ")
 
         // The band is no button: a screen reader moves it by the two actions it is offered, by name.
-        val band = compose.onNodeWithContentDescription(said(verses[1]))
-        band.assert(!pressed)
-        val actions = band.fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
-        assertEquals(listOf("الآية التالية", "الآية السابقة"), actions.map { it.label })
-        actions.forEach { it.action() }
-        assertEquals(listOf<LiveIntent>(LiveIntent.Move(1), LiveIntent.Move(-1)), asked)
+        fun act(name: String, on: LiveVerse) {
+            asked.clear()
+            val band = compose.onNodeWithContentDescription(said(on))
+            val actions = band.fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+            assertEquals(listOf("الآية التالية", "الآية السابقة"), actions.map { it.label })
+            compose.runOnIdle { actions.first { it.label == name }.action() }
+            compose.waitForIdle()
+        }
+        act("الآية التالية", on = verses[1])
+        assertEquals(listOf<LiveIntent>(LiveIntent.Browse(2, moving = false)), asked)
+        act("الآية السابقة", on = verses[2])
+        act("الآية السابقة", on = verses[1])
+        assertEquals(listOf<LiveIntent>(LiveIntent.Browse(0, moving = false)), asked)
+        // Before the first there is none: the wheel stays, and says where it is.
+        act("الآية السابقة", on = verses[0])
+        compose.onNodeWithContentDescription(said(verses[0])).assert(!pressed)
     }
 
     @Test
@@ -211,7 +238,7 @@ class LiveScreenTest {
 
     @Test
     fun a_wheel_the_person_moved_says_so_marks_the_reciters_ayah_and_offers_the_way_back() {
-        live(PlaceShown.At(LiveSamples.around(0), verses[1]))
+        live(LiveSamples.wheel(0, reciter = 1))
         see("البقرة ١٤٢")
         see("تتصفّح")
         gone("يتبع القارئ")
@@ -401,6 +428,24 @@ class LiveScreenTest {
     }
 
     @Test
+    fun what_is_said_of_the_sound_stands_in_the_place_of_the_line_of_help_and_gives_it_back() {
+        live(wheel(1), state = LiveUiState(sound = SoundState.On()))
+        see(HELP)
+        sounds(SoundState.Joining)
+        see(JOINING)
+        gone(HELP)
+        sounds(SoundState.Failed(Cause.Service))
+        compose.onNode(hasText(RETRY) and button).assertExists()
+        gone(HELP)
+        sounds(SoundState.On())
+        see(HELP)
+        // A build with no sound says so under the wheel for good, and the help keeps its place.
+        sounds(SoundState.NotBuilt)
+        see(HELP)
+        see(NOT_BUILT)
+    }
+
+    @Test
     fun a_sound_on_its_way_or_on_its_way_back_says_that_it_is_being_joined() {
         live(wheel(1), state = LiveUiState(sound = SoundState.Joining))
         see(JOINING)
@@ -463,6 +508,55 @@ class LiveScreenTest {
         compose.onNode(hasText(REFUSED) and saidByItself).assertExists()
         compose.onNode(hasText("اسمح") and button).performClick()
         assertEquals(LiveIntent.AllowNetwork(orSettings = true), asked.last())
+    }
+
+    // ---- What is read keeps its place
+
+    /** The band as a screen reader finds it, and every word of the ayah in it as it was drawn. */
+    private fun bandAndItsWords(): Pair<Rect, List<Rect>> {
+        val at = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) or isTheBandHeld())
+        val words = verses[1].ayah.words.map { it.text }
+        return at.fetchSemanticsNode().boundsInRoot to
+            drawn.last { verse -> verse.words.map { it.drawn } == words }.words.map { it.box }
+    }
+
+    /** A phone that lost its connection offers nothing on the band: it is found by its ayah. */
+    private fun isTheBandHeld() = hasContentDescription(said(verses[1]))
+
+    @Test
+    fun the_band_and_its_words_never_move_with_the_sound_the_connection_or_a_notice_at_any_text_size() {
+        live(wheel(1), state = LiveUiState(sound = SoundState.On()))
+        val heard = shown
+        val sounds = listOf(
+            SoundState.On(),
+            SoundState.On(maySpeak = true, microphoneOpen = true),
+            SoundState.On(returning = true),
+            SoundState.Off,
+            SoundState.Joining,
+            SoundState.NeedsLocalNetwork,
+        ) + SoundStop.entries.map(SoundState::Stopped) + Cause.entries.map(SoundState::Failed)
+        listOf(1f, 1.3f, 1.5f, LARGEST).forEach { size ->
+            textScale = size
+            shown = heard
+            compose.waitForIdle()
+            val (band, words) = bandAndItsWords()
+            fun holds(state: LiveUiState, what: String) {
+                shown = state
+                compose.waitForIdle()
+                val (bandNow, wordsNow) = bandAndItsWords()
+                assertEquals(band, bandNow, "the band, at $size, with $what")
+                assertEquals(words, wordsNow, "its words, at $size, with $what")
+            }
+            // Every state of a build that has a sound; one that has none says so for good.
+            sounds.forEach { sound ->
+                holds(heard.copy(sound = sound), "$sound")
+                holds(heard.copy(sound = sound, soundAgain = true), "$sound again")
+            }
+            // The phone's own connection, and each line that stands over the page for a moment.
+            val live = (heard.page as LivePage.OnAir).live
+            holds(heard.copy(page = LivePage.OnAir(live, returning = true)), "the connection dropped")
+            LiveSaid.entries.forEach { said -> holds(heard.copy(said = said), "$said") }
+        }
     }
 
     // ---- Entering (L6), and not entered
@@ -621,9 +715,41 @@ class LiveScreenTest {
         gone("اسحب لتقرأ ما قبلها وما بعدها ، واضغط آية لتختارها")
     }
 
+    @Test
+    fun in_a_break_with_a_long_ayah_what_there_is_to_do_about_the_sound_is_on_the_screen() {
+        textScale = 1.3f
+        live(fixed(FixedWhy.Chosen), Phase.Break, state = LiveUiState(sound = SoundState.Stopped(SoundStop.OtherPhone)))
+        val screen = compose.onNode(isRoot()).getBoundsInRoot().rect()
+        val listen = compose.onNode(hasText(LISTEN) and button).getUnclippedBoundsInRoot().rect()
+        assertTrue(listen.bottom <= screen.bottom, "$listen in $screen")
+        see("المحادثة مغلقة الآن")
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w740dp-h360dp-land-xxhdpi")
+    fun on_a_short_screen_at_the_largest_text_a_verse_is_there_and_a_finger_reaches_the_foot() {
+        textScale = LARGEST
+        live(wheel(1), state = LiveUiState(sound = SoundState.Failed(Cause.Unexpected), soundAgain = true))
+        val band = compose.onNodeWithContentDescription(said(verses[1])).getBoundsInRoot().rect()
+        assertTrue(band.height >= 100f, "more than a line of the verse, with everything there is to say: $band")
+
+        // The button is under the screen's edge. A drag on the wheel's head moves the page, not the wheel.
+        val retry = compose.onNode(hasText(RETRY) and button)
+        val screen = compose.onNode(isRoot()).getBoundsInRoot().rect()
+        fun under() = retry.getUnclippedBoundsInRoot().rect().bottom
+        assertTrue(under() > screen.bottom, "or this tests nothing: ${under()} in $screen")
+        repeat(3) { compose.onNodeWithText("يتبع القارئ").performTouchInput { swipeUp(startY = bottom, endY = -500f) } }
+        compose.waitForIdle()
+        assertTrue(under() <= screen.bottom, "${under()} in $screen")
+        retry.performClick()
+        assertEquals(LiveIntent.HearAgain, asked.last())
+        assertTrue(asked.none { it is LiveIntent.Browse }, "the wheel was not moved")
+    }
+
     private companion object {
         const val TITLE = "تلاوة المساء"
         const val RETRY = "أعد المحاولة"
+        const val HELP = "اسحب لتقرأ ما قبلها وما بعدها ، واضغط آية لتختارها"
         const val LISTEN = "استمع"
         const val JOINING = "جارٍ وصل الصوت"
         const val NOT_BUILT = "الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة."
@@ -641,9 +767,9 @@ class LiveScreenTest {
                 OnStage(PersonId(name), name, null, micOpen = false, isReciter = false)
             }
 
-        fun wheel(index: Int) = PlaceShown.At(LiveSamples.around(index), verses[index])
+        fun wheel(index: Int) = LiveSamples.wheel(index)
 
-        fun fixed(why: FixedWhy?) = PlaceShown.At(LiveSamples.around(1), verses[1], why)
+        fun fixed(why: FixedWhy?) = LiveSamples.wheel(1, fixed = why)
 
         fun digits(number: Int): String = number.toString().map { ARABIC_INDIC_ZERO + (it - '0') }.joinToString("")
     }

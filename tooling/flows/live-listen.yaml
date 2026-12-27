@@ -70,6 +70,21 @@ tags:
 - assertNotVisible: "نتأكد من الموضع"
 - takeScreenshot: shots/live-listen-reciting
 
+# The person throws the wheel from the band itself (L3d): the head says that they browse, and the pill returns.
+- swipe:
+    start: "50%, 60%"
+    end: "50%, 25%"
+    duration: 200
+- extendedWaitUntil:
+    visible: "تتصفّح"
+    timeout: 420000
+- assertNotVisible: "يتبع القارئ"
+- takeScreenshot: shots/live-listen-browsing
+- tapOn: "عُد مع القارئ.*"
+- extendedWaitUntil:
+    visible: "يتبع القارئ"
+    timeout: 420000
+
 # A moderator moves the place, and the wheel rolls.
 - extendedWaitUntil:
     visible: "البقرة ١٤٣"

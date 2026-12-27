@@ -3,13 +3,10 @@ package app.albayt.core.designsystem.component
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -20,7 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -30,7 +26,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.AppTheme
@@ -85,25 +80,20 @@ internal fun PrintedVerse(
         band = colors.searchHighlight.takeIf { banded },
     )
     val base = AppTheme.verse(share)
-    val scale = if (family != null && page <= MushafPage.FRAMED) VerseSizes.page1Scale else 1f
-    val style = if (family != null) base.copy(fontFamily = family, fontSize = base.fontSize * scale) else base
-    val drawn = remember(words, family != null) { words.map { if (family != null) it.glyph else it.text } }
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val density = LocalDensity.current
     var placed by remember { mutableStateOf<PlacedVerse?>(null) }
-    val keepsMark = words.size > 1 && words.last().isAyahEnd
-    val gaps = if (family != null) 1 else FALLBACK_GAPS
-    val policy = remember(drawn, lit, style, base, density, keepsMark, lines) {
+    val policy = remember(words, lit, page, family, base, density, lines) {
+        val setting = VerseSetting(base, measurer, density)
         MeasurePolicy { _, constraints ->
-            val toPlace = VerseToPlace(drawn, lit, keepsMark, gaps)
             val room = constraints.maxHeight.takeIf { lines != null && constraints.hasBoundedHeight }
-            val line = with(density) { base.fontSize.toPx() } * VerseSizes.lineHeight
-            val verse = placeVerse(toPlace, measurer, style, base, constraints, density).shown(lines, room, line)
+            val width = constraints.maxWidth.takeIf { constraints.hasBoundedWidth }
+            val verse = setting.place(words, page, family, width, lit).shown(lines, room)
             placed = verse
             layout(verse.width, verse.height) {}
         }
     }
-    val told = toldToProbe(drawn, style.fontFamily) { placed }
+    val told = toldToProbe { placed }
     Layout(
         modifier = modifier.fillMaxWidth().drawBehind { placed?.let { draw(it, look) } }.then(told),
         measurePolicy = policy,
@@ -111,26 +101,23 @@ internal fun PrintedVerse(
 }
 
 /**
- * Tells the test's probe, when there is one, of the verse as it is laid out: each time it is laid out anew, and each
- * time it is placed. Nothing in the app.
+ * Tells the test's probe, when there is one, of the verse as it is laid out: each time it is put in its place, with
+ * the place it has then. Nothing in the app.
  */
 @Composable
-private fun toldToProbe(drawn: List<String>, font: FontFamily?, placed: () -> PlacedVerse?): Modifier {
+internal fun toldToProbe(placed: () -> PlacedVerse?): Modifier {
     val probe = LocalVerseProbe.current ?: return Modifier
-    var at by remember { mutableStateOf<LayoutCoordinates?>(null, neverEqualPolicy()) }
-    LaunchedEffect(probe, drawn, font) {
-        snapshotFlow { placed() to at }.collect { (verse, where) ->
-            if (verse == null || where == null || !where.isAttached) return@collect
-            val room = where.roomInRoot()
-            val up = Offset(0f, verse.lifted ?: 0f)
-            val seen = verse.drawn.map { i ->
-                DrawnWord(drawn[i], font, lit = i in verse.lit, box = verse.words[i].box.translate(room.topLeft - up))
-            }
-            // Its room is as tall as its lines, so a word is cut only if it is wider than the room.
-            probe.drawn(DrawnVerse(seen, room, cut = verse.words.any { it.box.width > room.width }))
+    return Modifier.onGloballyPositioned { where ->
+        val verse = placed() ?: return@onGloballyPositioned
+        val room = where.roomInRoot()
+        val up = Offset(0f, verse.lifted ?: 0f)
+        val seen = verse.drawn.map { i ->
+            val word = verse.words[i]
+            DrawnWord(word.drawn, word.font, lit = i in verse.lit, box = word.box.translate(room.topLeft - up))
         }
+        // Its room is as tall as its lines, so a word is cut only if it is wider than the room.
+        probe.drawn(DrawnVerse(seen, room, cut = verse.words.any { it.box.width > room.width }))
     }
-    return Modifier.onGloballyPositioned { at = it }
 }
 
 /**
@@ -145,7 +132,40 @@ internal class VerseLines(val count: Int, val fromEnd: Boolean = false) {
 }
 
 /** The colours of a verse: its words, its matched words, and the band behind them where there is one. */
-private class VerseLook(val ink: Color, val litInk: Color, val band: Color?)
+internal class VerseLook(val ink: Color, val litInk: Color = ink, val band: Color? = null)
+
+/** What a page's own font draws this word with, its code; and without that font its letters. */
+private fun QuranWord.drawnIn(family: FontFamily?): String = if (family != null) glyph else text
+
+/**
+ * How a verse is set outside its page: the letter it has at its size ([base], in the font that stands in for the
+ * pages' own), what lays its words out, and the screen's density. [place] is the one place such a verse is laid
+ * out, for a verse that is laid out as it is drawn and for one that is laid out ahead ([VerseWheel]).
+ */
+internal class VerseSetting(val base: TextStyle, private val measurer: TextMeasurer, private val density: Density) {
+
+    /** The [words] of a verse of [page], in that page's own font ([family]) or without it, in [width]. */
+    fun place(
+        words: List<QuranWord>,
+        page: Int,
+        family: FontFamily?,
+        width: Int?,
+        lit: Set<Int> = emptySet(),
+    ): PlacedVerse {
+        val scale = if (family != null && page <= MushafPage.FRAMED) VerseSizes.page1Scale else 1f
+        val style = if (family != null) base.copy(fontFamily = family, fontSize = base.fontSize * scale) else base
+        val toPlace = VerseToPlace(
+            drawn = words.map { it.drawnIn(family) },
+            lit = lit,
+            keepsMark = words.size > 1 && words.last().isAyahEnd,
+            gaps = if (family != null) 1 else FALLBACK_GAPS,
+        )
+        return placeVerse(toPlace, measurer, style, base, width, density)
+    }
+
+    /** The height of one line, in px. */
+    val line: Float = with(density) { base.fontSize.toPx() } * VerseSizes.lineHeight
+}
 
 /**
  * What is to be placed: each word as its font is given it, which are matches, whether the last is the mark, and how
@@ -154,15 +174,22 @@ private class VerseLook(val ink: Color, val litInk: Color, val band: Color?)
 private class VerseToPlace(val drawn: List<String>, val lit: Set<Int>, val keepsMark: Boolean, val gaps: Int)
 
 /** A word laid out, and where it is in the verse's own room. */
-private class PlacedWord(val layout: TextLayoutResult, val box: Rect, val topLeft: Offset)
+internal class PlacedWord(val layout: TextLayoutResult, val box: Rect, val topLeft: Offset) {
+    /** What its font was given to draw, and that font. */
+    val drawn: String get() = layout.layoutInput.text.text
+    val font: FontFamily? get() = layout.layoutInput.style.fontFamily
+}
 
 /** A verse laid out: its words, the matched ones, the bands behind them, and the room it takes. */
-private class PlacedVerse(
+@Suppress("LongParameterList") // the parts of one drawing
+internal class PlacedVerse(
     val words: List<PlacedWord>,
     val lit: Set<Int>,
     val bands: List<Rect>,
     val width: Int,
     val height: Int,
+    /** The height of one line. */
+    private val line: Float,
     /**
      * Where only some of its lines are in its room: how far up the verse is moved so that those lines are the ones
      * in it. Null for a verse that is drawn whole.
@@ -176,26 +203,28 @@ private class PlacedVerse(
      */
     val drawn: List<Int> = words.indices.filter { lifted == null || inRoom(words[it].box) }
 
+    /** How many lines it has. */
+    val lines: Int get() = (height / line).roundToInt()
+
     /** Whether the line that [box] stands in is one that is shown. */
     fun inRoom(box: Rect): Boolean = lifted == null || (box.center.y - lifted) in 0f..height.toFloat()
 
     /**
      * The verse with only [lines] of it in its room, where it has more: the words are placed as they were. Where the
      * [room] it is given is less than those lines need, it shows as many whole lines as fit, and never a part of one.
-     * [line] is the height of one line.
      */
-    fun shown(lines: VerseLines?, room: Int?, line: Float): PlacedVerse {
+    fun shown(lines: VerseLines?, room: Int? = null): PlacedVerse {
         if (lines == null) return this
-        val all = (height / line).roundToInt()
+        val all = this.lines
         val fit = if (room == null) lines.count else minOf(lines.count, (room / line).toInt())
         if (all <= fit) return this
         val lifted = if (lines.fromEnd) (all - fit) * line else 0f
-        return PlacedVerse(words, lit, bands, width, ceil(fit * line).toInt(), lifted)
+        return PlacedVerse(words, lit, bands, width, ceil(fit * line).toInt(), line, lifted)
     }
 }
 
 /**
- * Lays the verse out in the width [constraints] give: words from the right, a new line where the next word (or the
+ * Lays the verse out in [bounded] width: words from the right, a new line where the next word (or the
  * last word with the end mark) does not fit. A word wider than the room has a line to itself, whole.
  */
 private fun placeVerse(
@@ -203,7 +232,7 @@ private fun placeVerse(
     measurer: TextMeasurer,
     style: TextStyle,
     base: TextStyle,
-    constraints: Constraints,
+    bounded: Int?,
     density: Density,
 ): PlacedVerse {
     val letter = with(density) { base.fontSize.toPx() }
@@ -214,7 +243,7 @@ private fun placeVerse(
     }
     // Where nothing bounds the width, the verse is one line.
     val oneLine = layouts.sumOf { it.size.width } + gap * (layouts.size - 1).coerceAtLeast(0)
-    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else ceil(oneLine).toInt()
+    val width = bounded ?: ceil(oneLine).toInt()
     // What stays on one line: a word, or the last word and the end mark after it.
     val last = layouts.lastIndex
     val units = layouts.indices.filter { !(verse.keepsMark && it == last) }
@@ -247,6 +276,7 @@ private fun placeVerse(
         bands = bands(words, row, verse.lit, line),
         width = width,
         height = ceil((rows + 1) * line).toInt(),
+        line = line,
     )
 }
 
@@ -269,7 +299,7 @@ private fun bands(words: List<PlacedWord>, row: IntArray, lit: Set<Int>, line: F
     return bands
 }
 
-private fun DrawScope.draw(verse: PlacedVerse, look: VerseLook) {
+internal fun DrawScope.draw(verse: PlacedVerse, look: VerseLook) {
     val lifted = verse.lifted ?: return drawWhole(verse, look)
     translate(top = -lifted) { drawWhole(verse, look) }
 }

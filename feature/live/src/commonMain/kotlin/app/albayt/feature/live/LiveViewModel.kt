@@ -4,8 +4,8 @@ import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.LiveLeaving
+import app.albayt.core.domain.LiveVerse
 import app.albayt.core.domain.LiveVerses
-import app.albayt.core.domain.VersesAround
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
@@ -43,9 +43,10 @@ import kotlin.time.Duration.Companion.seconds
  *   service's. A verse is shown only at a place the service sent, which a person set (the rules have no other);
  *   with none, or with an address the Quran does not have, the wheel shows no verse and says that the place is not
  *   known. The verses themselves are read from the verse data on the phone.
- * - **The wheel follows the recitation** until the person moves it ([LiveIntent.Move]). It then holds the ayah they
- *   stopped on, and returns by a press or by itself after the rules' twenty seconds without a touch. A break has no
- *   wheel: the fixed ayah is the service's.
+ * - **The wheel follows the recitation** until the person moves it ([LiveIntent.Browse]). It then holds the ayah
+ *   they stopped on, and returns by a press or by itself after the rules' twenty seconds without a touch. A break
+ *   has no wheel: the fixed ayah is the service's. The ayahs a wheel may roll through are read ahead of it, with
+ *   their pages' fonts ([VersesAhead]).
  * - **A lost connection** is the seam's to say: while the phone tries again the live is held as it was last seen,
  *   and nothing on it can be moved; when it stops trying the page offers to enter again or to leave.
  * - **A live that has not begun is entered when it begins,** as the schedule says it: the page asks the schedule
@@ -80,12 +81,14 @@ class LiveViewModel(
     ),
 ) {
 
-    /** What the phone read of the Quran for the address the service sent. */
+    /** What the phone knows of the address the service sent. */
     private sealed interface Read {
         data object NoPlace : Read
         data object Reading : Read
         data class Failed(val problem: Problem) : Read
-        data class Got(val around: VersesAround) : Read
+
+        /** The reciter is at the ayah at [place] in the Mushaf's order, and the wheel can stand there. */
+        data class Got(val place: Int) : Read
     }
 
     private var numbers = LiveNumbers()
@@ -98,15 +101,17 @@ class LiveViewModel(
     private var read: Read = Read.NoPlace
     private var reading: Job? = null
 
+    /** The place of that address, while the ayahs around it are read. */
+    private var reciter: Int? = null
+    private val ahead = VersesAhead(verses, { work -> launch(work = work) }, ::moreOnHand)
+
     /** The last place shown while the reciter recited: what a break's fixed ayah is told apart by. */
     private var lastRecited: Ayah? = null
 
-    /** The ayah the person moved the wheel to, with those around it; null while the wheel follows. */
-    private var browsed: VersesAround? = null
-    private var moving: Job? = null
+    /** The place of the ayah the person holds the wheel on; null while the wheel is the recitation's. */
+    private var held: Int? = null
     private var returning: Job? = null
     private var saying: Job? = null
-    private val fontsFollowed = HashSet<Int>()
 
     init {
         enter()
@@ -126,7 +131,7 @@ class LiveViewModel(
             LiveIntent.Retry -> enter()
             LiveIntent.OpenPeople -> if (currentState.page is LivePage.OnAir) setState { copy(people = true) }
             LiveIntent.ClosePeople -> setState { copy(people = false) }
-            is LiveIntent.Move -> move(intent.by)
+            is LiveIntent.Browse -> browse(intent.place, intent.moving)
             LiveIntent.ReturnToReciter -> follow()
             LiveIntent.OpenSchedule -> sendEffect(LiveEffect.OpenSchedule)
             LiveIntent.SaidRead -> setState { copy(said = null) }
@@ -280,7 +285,7 @@ class LiveViewModel(
                     chatOpen = view.chatOpen,
                     place = shown(view.phase),
                 )
-                setState { copy(title = view.title, page = LivePage.OnAir(live, returning)) }
+                setState { copy(title = view.title, page = LivePage.OnAir(live, returning), fonts = ahead.fonts) }
                 if (was is LivePage.OnAir && was.returning && !returning) say(LiveSaid.Returned)
             }
         }
@@ -302,96 +307,117 @@ class LiveViewModel(
 
     // The place, and its verses.
 
-    /** The service sent [place]: where it is another address than before, its verses are read. */
+    /**
+     * The service sent [place]: where it is another address than before, it is found in the Quran and the ayahs
+     * around it are read. The wheel of the place before stays until they are on hand, which for a place near it
+     * they are already: a recitation that moves on never empties the wheel.
+     */
     private fun placed(place: Ayah?) {
         if (place == address) return
         address = place
         reading?.cancel()
-        if (place == null) {
-            read = Read.NoPlace
-            return
-        }
-        read = Read.Reading
+        reciter = null
+        if (place == null) return noPlace()
+        if (read !is Read.Got) read = Read.Reading
         reading = launch(twiceIsSafe = true) {
-            val got = verses.around(place.surah, place.ayah)
+            val found = verses.placeOf(place.surah, place.ayah)
             if (address != place) return@launch
-            read = when (got) {
+            when (found) {
                 // An address that names no ayah shows no verse: never one that was guessed.
-                is AppResult.Success -> got.value?.let { Read.Got(it) } ?: Read.NoPlace
-                is AppResult.Failure -> Read.Failed(Problem.of(got.error))
+                is AppResult.Success -> found.value?.let(::reciterIsAt) ?: noPlace()
+                is AppResult.Failure -> read = Read.Failed(Problem.of(found.error))
             }
-            (read as? Read.Got)?.let { fontsOf(it.around) }
             redraw()
         }
     }
 
-    /** What the page shows of the Quran now, from what was read and where the person moved the wheel. */
+    private fun noPlace() {
+        read = Read.NoPlace
+        ahead.drop()
+    }
+
+    private fun reciterIsAt(place: Int) {
+        reciter = place
+        // The recitation came to the ayah the person left the wheel on: they are together again.
+        if (held == place && returning?.isActive == true) {
+            returning?.cancel()
+            held = null
+        }
+        ahead.keep(reciter = place, wheel = held ?: place)
+        moreOnHand()
+    }
+
+    /** There is more on hand, or it could not be read: the wheel goes to the reciter once it can stand there. */
+    private fun moreOnHand() {
+        val place = reciter ?: return
+        val failure = ahead.failure
+        when {
+            ahead.stands(place) -> read = Read.Got(place)
+            failure != null -> read = Read.Failed(Problem.of(failure))
+        }
+        redraw()
+    }
+
+    /** What the page shows of the Quran now, from what was read and where the person holds the wheel. */
     private fun shown(phase: Phase): PlaceShown = when (val read = read) {
         Read.NoPlace -> PlaceShown.None
         Read.Reading -> PlaceShown.Reading
         is Read.Failed -> PlaceShown.Unreadable(read.problem)
-        is Read.Got -> if (phase == Phase.Reciting) wheelOn(read.around) else fixedOn(read.around)
-    }
-
-    /** The wheel: on the ayah the person moved it to, or with the reciter. */
-    private fun wheelOn(reciter: VersesAround): PlaceShown.At =
-        PlaceShown.At(browsed?.takeIf { it.at.key != reciter.at.key } ?: reciter, reciter.at)
-
-    /** A break's one ayah, with why it is that ayah where this phone can tell. */
-    private fun fixedOn(shown: VersesAround): PlaceShown.At {
-        val why = lastRecited?.let { if (it == address) FixedWhy.LastRecited else FixedWhy.Chosen }
-        return PlaceShown.At(shown, shown.at, why)
-    }
-
-    private fun redraw() = setState {
-        val page = page as? LivePage.OnAir ?: return@setState this
-        copy(page = page.copy(live = page.live.copy(place = shown(page.live.phase))))
-    }
-
-    /** Each page a shown verse is printed on has its font followed, once: the fallback first, then its own. */
-    private fun fontsOf(around: VersesAround) {
-        (listOfNotNull(around.before, around.at) + around.after).map { it.ayah.page }.distinct().forEach { page ->
-            if (fontsFollowed.add(page)) {
-                launch { verses.font(page).collect { font -> setState { copy(fonts = fonts + (page to font)) } } }
+        is Read.Got -> {
+            val reciter = checkNotNull(ahead[read.place]) { "the reciter's ayah is always on hand" }
+            if (phase == Phase.Reciting) {
+                PlaceShown.At(held?.let { ahead[it] } ?: reciter, reciter, ahead.now, held = held != null)
+            } else {
+                PlaceShown.At(reciter, reciter, ahead.now, fixed = whyFixed(reciter))
             }
         }
     }
 
+    /** Why the one ayah of a break is that ayah, where this phone can tell. */
+    private fun whyFixed(shown: LiveVerse): FixedWhy? = lastRecited?.let {
+        val isLast = it.surah == shown.key.surah && it.ayah == shown.key.ayah
+        if (isLast) FixedWhy.LastRecited else FixedWhy.Chosen
+    }
+
+    private fun redraw() = setState {
+        val page = page as? LivePage.OnAir ?: return@setState this
+        copy(page = page.copy(live = page.live.copy(place = shown(page.live.phase))), fonts = ahead.fonts)
+    }
+
     // The wheel in the person's hand.
 
-    private fun move(by: Int) {
-        val page = currentState.page as? LivePage.OnAir ?: return
-        val at = page.live.place as? PlaceShown.At ?: return
+    /** The person holds the wheel on the ayah at [place], or is still rolling it there. */
+    private fun browse(place: Int, moving: Boolean) {
         // The wheel is the recitation's: a break has none, and a phone that lost its connection holds it still.
-        if (page.returning || page.live.phase != Phase.Reciting || by == 0) return
-        val from = at.band.at.key
-        moving?.cancel()
-        moving = launch(twiceIsSafe = true) {
-            val to = (verses.step(from.surah, from.ayah, by) as? AppResult.Success)?.value ?: return@launch
-            val around = (verses.around(to.surah, to.ayah) as? AppResult.Success)?.value ?: return@launch
-            fontsOf(around)
-            browsed = around
+        val live = (currentState.page as? LivePage.OnAir)?.takeIf { !it.returning }?.live
+        val at = live?.takeIf { it.phase == Phase.Reciting }?.place as? PlaceShown.At
+        if (at == null || ahead[place] == null) return
+        returning?.cancel()
+        if (!moving && place == at.reciter.place) {
+            // Left on the reciter's own ayah, it goes with him again.
+            follow()
+        } else {
+            held = place
+            ahead.keep(reciter = at.reciter.place, wheel = place)
             redraw()
-            returnLater()
+            if (!moving) returnLater()
         }
     }
 
     /** Back with the reciter after the rules' twenty seconds without a touch. */
     private fun returnLater() {
-        returning?.cancel()
         returning = launch {
             delay(numbers.wheelReturnsAfter)
-            browsed = null
-            redraw()
+            follow()
         }
     }
 
     /** The wheel follows the recitation again. */
     private fun follow() {
-        moving?.cancel()
         returning?.cancel()
-        if (browsed == null) return
-        browsed = null
+        if (held == null) return
+        held = null
+        (read as? Read.Got)?.let { ahead.keep(reciter = it.place, wheel = it.place) }
         redraw()
     }
 

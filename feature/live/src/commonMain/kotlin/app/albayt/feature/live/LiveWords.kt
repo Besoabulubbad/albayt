@@ -20,7 +20,6 @@ import app.albayt.feature.live.resources.live_reciter_unnamed
 import app.albayt.feature.live.resources.live_strip_count_many
 import app.albayt.feature.live.resources.live_strip_count_one
 import app.albayt.feature.live.resources.live_strip_count_two
-import app.albayt.feature.live.resources.live_verse_said
 import org.jetbrains.compose.resources.stringResource
 
 // The lines of a live's page. Every number goes through the app's formatter, a name stands apart from the words
@@ -61,9 +60,8 @@ internal fun placeOf(verse: LiveVerse, format: AppFormatter): String =
     format.reference(verse.surahName, verse.key.ayah)
 
 /** Where an ayah is and then its own words with their marks: what a screen reader hears of a verse on this page. */
-@Composable
 internal fun verseSaid(verse: LiveVerse, format: AppFormatter): String =
-    stringResource(Res.string.live_verse_said, placeOf(verse, format), verse.spoken)
+    format.parts(placeOf(verse, format), verse.spoken)
 
 private val LISTENERS = Plural(
     zero = Res.string.live_listeners_zero,

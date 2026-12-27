@@ -59,7 +59,6 @@
     <string name="live_wheel_previous">الآية السابقة</string>
     <string name="live_wheel_pick">اضغط لتختارها</string>
     <!-- Ours: how a screen reader hears where an ayah is before its words -->
-    <string name="live_verse_said">%1$s ، %2$s</string>
 
     <!-- A break (L4a, L4d, L6b) -->
     <string name="live_fixed_chosen">اختارها القارئ</string>
