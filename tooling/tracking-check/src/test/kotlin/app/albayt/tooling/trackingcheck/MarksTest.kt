@@ -71,6 +71,29 @@ class MarksTest {
         assertEquals(listOf(Ayah(1, 3)), marks.neverShown)
     }
 
+    /** The reciter stops at the second ayah for half a minute, talks, and quotes; then he goes on with the third. */
+    private val explained = listOf(
+        Recited(Ayah(1, 1), 0, 10_000),
+        Recited(Ayah(1, 2), 10_000, 20_000),
+        Recited(Ayah(1, 3), 50_000, 60_000),
+    )
+
+    @Test
+    fun while_a_reciter_talks_the_ayah_he_stopped_at_is_right_and_one_he_only_quoted_is_wrong() {
+        val held = listOf(on(0, 1), on(10_500, 2), on(24_000, 2, Head.Unsure), on(50_800, 3))
+        assertEquals(0, marks(explained, held).wrong)
+        val fooled = marks(explained, listOf(on(0, 1), on(10_500, 2), on(30_000, 9), on(31_500, 2), on(50_800, 3)))
+        assertEquals(1_500, fooled.wrong)
+        assertEquals(listOf(30_000L to Ayah(1, 9)), fooled.falseJumps)
+    }
+
+    @Test
+    fun a_real_jump_is_timed_from_its_first_word_to_its_ayah_on_the_wheel_or_to_the_next_that_came() {
+        val jumped = listOf(recited[0], Recited(Ayah(1, 40), 12_000, 14_000), Recited(Ayah(1, 41), 14_000, 40_000))
+        assertEquals(listOf(1_700L), marks(jumped, listOf(on(0, 1), on(13_700, 40))).recoveries)
+        assertEquals(listOf(6_000L), marks(jumped, listOf(on(0, 1), on(18_000, 41))).recoveries)
+    }
+
     /** A hundred ayahs of ten words. */
     private object Small : QuranShape {
         override fun ayahsIn(surah: Int) = if (surah == 1) 100 else 0

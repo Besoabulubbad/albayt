@@ -46,17 +46,20 @@ fun said(file: File, surah: Int): List<Said> = file.takeIf { it.exists() }?.read
 fun rangeOf(file: File, recited: List<Recited>): TrackingRange {
     val named = file.useLines { it.firstOrNull() }?.takeIf { it.startsWith("# range") }
     if (named != null) {
-        val (surah, ayah, toSurah, toAyah) = named.split('\t').drop(1).map(String::toInt)
-        return TrackingRange.Of(Portion.Range(Ayah(surah, ayah), Ayah(toSurah, toAyah)))
+        val part = named.split('\t').drop(1).map(String::toInt).chunked(2).map { Ayah(it[0], it[1]) }
+        return TrackingRange.Of(Portion.Range(part.first(), part.last()))
     }
     val ayahs = recited.map { it.ayah }.sortedWith(compareBy(Ayah::surah, Ayah::ayah))
     return TrackingRange.Of(Portion.Range(ayahs.first(), ayahs.last()))
 }
 
-/** Numbers written as `ahead,back,confidence,jump confidence,jump locks,quiet seconds`. */
+/**
+ * Numbers written as `ahead,back,confidence,jump confidence,jump locks,quiet seconds`, and after them, when a new ayah
+ * is to need more than the next word, `new ayah's confidence,new ayah's locks`.
+ */
 fun numbers(written: String): TrackingNumbers {
     val part = written.split(',').map(String::toDouble).iterator()
-    return TrackingNumbers(
+    val numbers = TrackingNumbers(
         followsAhead = part.next().toInt(),
         followsBack = part.next().toInt(),
         followsConfidence = part.next(),
@@ -65,6 +68,8 @@ fun numbers(written: String): TrackingNumbers {
         quietAfter = part.next().seconds,
         lateWithin = 0,
     )
+    if (!part.hasNext()) return numbers
+    return numbers.copy(newAyahConfidence = part.next(), newAyahLocks = part.next().toInt())
 }
 
 /** One recording: what the engine reported of it, and what was recited in it. */

@@ -24,6 +24,7 @@ enum class Seen {
 }
 
 /** The marks of one recitation (docs/testing/verse-tracking.md, "What is measured"), in milliseconds. */
+@Suppress("LongParameterList") // each is one of the page's measures
 class Marks(
     val recited: Long,
     val time: Map<Seen, Long>,

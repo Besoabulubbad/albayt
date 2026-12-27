@@ -61,21 +61,24 @@ private class Judge(val state: TrackingState, val numbers: TrackingNumbers, val 
             // The ayah a person put the wheel on is not news to anyone, also when it is outside the range.
             !state.holds(lock.ayah) ->
                 if (state.tellOutside && lock.ayah != shown?.ayah) held.copy(outside = lock.ayah) else held
-            shown != null && followsOn(shown, lock) ->
-                if (lock.confidence >= numbers.followsConfidence) taken(heard, lock) else held
-            lock.confidence >= numbers.jumpConfidence -> {
-                val agreed = pending?.takeIf {
-                    quran.ahead(Place(it.ayah, it.word), lock.ayah, lock.word, numbers.followsAhead) != null
-                }
-                val locks = (agreed?.locks ?: 0) + 1
-                if (locks >= numbers.jumpLocks) {
-                    taken(heard, lock)
-                } else {
-                    held.copy(pending = Pending(lock.ayah, lock.word, locks))
-                }
+            shown != null && followsOn(shown, lock) -> when {
+                lock.confidence < numbers.followsConfidence -> held
+                lock.ayah == shown.ayah || lock.confidence >= numbers.newAyahConfidence -> taken(heard, lock)
+                // Not yet sure that the reciter went on: the wheel waits for the next word and says nothing of it.
+                else -> agreed(heard, heard, pending, lock, numbers.newAyahLocks)
             }
+            lock.confidence >= numbers.jumpConfidence -> agreed(heard, held, pending, lock, numbers.jumpLocks)
             else -> held
         }
+    }
+
+    /** [lock] is taken once so many [locks] in a row agree, each following on from the one before; else [waits]. */
+    private fun agreed(heard: Followed, waits: Followed, pending: Pending?, lock: Candidate, locks: Int): Followed {
+        val before = pending?.takeIf {
+            quran.ahead(Place(it.ayah, it.word), lock.ayah, lock.word, numbers.followsAhead) != null
+        }
+        val now = (before?.locks ?: 0) + 1
+        return if (now >= locks) taken(heard, lock) else waits.copy(pending = Pending(lock.ayah, lock.word, now))
     }
 
     private fun followsOn(shown: Place, lock: Candidate): Boolean =
