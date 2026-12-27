@@ -5,7 +5,9 @@
 #
 # They are drawn from face.html, each for a light and a dark page. An ayah comes from the app's own data by its place
 # (draw.py) and is never typed. page-001.png and page-002.png are the first two pages of the Mushaf as the app draws
-# them, photographed whole; they are kept, and are not drawn here.
+# them, photographed whole; they are kept, and are not drawn here. So are the app's own screens in app/: photographed in
+# the running app, each in its light and its dark look, with only the strip of the phone's clock cut off the top. The
+# four sizes are drawn true to each other (320, 411, 690 and 800 dp of width).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 fonts="${QPC_WOFF_DIR:?the folder of the page fonts, which are not kept in the repository}"
