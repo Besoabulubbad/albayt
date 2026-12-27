@@ -10,6 +10,7 @@ import app.albayt.core.domain.LiveVerses
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.LiveId
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceAsk
 import app.albayt.core.live.PresenceAsk
@@ -468,6 +469,53 @@ class LiveViewModelTest {
             assertEquals(place, page.at.band.place)
             assertTrue(page.at.onHand.verses.keys.all { it in 0..292 })
         }
+    }
+
+    // ---- The voice is seen
+
+    @Test
+    fun the_voice_that_is_heard_is_the_reciters_and_in_a_break_whoevers_it_is() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+        var heard = Heard()
+        backgroundScope.launch { page.heard.collect { heard = it } }
+        fun voice(of: PersonId) = StandInHouse.voiceOf(of, live)
+
+        sound.levels.value = SoundLevels(voices = mapOf(voice(Cast.reciter.id) to 0.6f))
+        runCurrent()
+        assertEquals(Heard(levels = mapOf(Cast.reciter.id to 0.6f)), heard)
+        // What arrives of anybody else while he recites is not shown at anybody.
+        sound.levels.value = SoundLevels(voices = mapOf(voice(Cast.sara.id) to 0.6f))
+        runCurrent()
+        assertEquals(Heard(), heard)
+
+        to(LiveScript.HANDS)
+        pass(1.seconds)
+        assertEquals(Cast.sara.id, heard.first, "a member who was let speak speaks")
+        assertEquals(mapOf(Cast.sara.id to 0.6f), heard.levels)
+
+        // The recitation goes on: nobody but him, and the first place is his by the live's own state.
+        to(LiveScript.RECITING_AGAIN)
+        assertEquals(Heard(), heard)
+        // The live is over: nothing is heard of it.
+        sound.levels.value = SoundLevels(voices = mapOf(voice(Cast.reciter.id) to 0.6f))
+        runCurrent()
+        assertEquals(0.6f, heard.levels[Cast.reciter.id])
+        to(LiveScript.ENDS)
+        assertEquals(Heard(), heard)
+    }
+
+    @Test
+    fun nothing_is_measured_while_nobody_looks() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+        assertEquals(0, sound.levels.subscriptionCount.value)
+        val looking = backgroundScope.launch { page.heard.collect { } }
+        runCurrent()
+        assertEquals(1, sound.levels.subscriptionCount.value)
+        looking.cancel()
+        runCurrent()
+        assertEquals(0, sound.levels.subscriptionCount.value)
     }
 
     // ---- A break
