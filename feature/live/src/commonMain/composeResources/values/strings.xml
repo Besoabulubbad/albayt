@@ -240,17 +240,6 @@
     <string name="recite_not_done">تعذّر ذلك ، %1$s</string>
     <string name="recite_not_done_refused">تعذّر ذلك الآن.</string>
 
-    <!-- The Mushaf page under the live, in the reader's own words -->
-    <string name="recite_page">الصفحة %1$s</string>
-    <string name="recite_page_of">من %1$s</string>
+    <!-- The Mushaf page under the live. What it says around its words is core:ui's, for every screen that shows one -->
     <string name="recite_page_error">تعذّر فتح الصفحة.</string>
-    <string name="recite_band_order">ترتيبها</string>
-    <string name="recite_band_ayahs">آياتها</string>
-    <string name="recite_order">ترتيبها في المصحف %1$s</string>
-    <string name="recite_ayahs_zero">لا آيات</string>
-    <string name="recite_ayahs_one">آية واحدة</string>
-    <string name="recite_ayahs_two">آيتان</string>
-    <string name="recite_ayahs_few">%1$s آيات</string>
-    <string name="recite_ayahs_many">%1$s آية</string>
-    <string name="recite_ayah_said">%1$s ، الآية %2$s</string>
 </resources>

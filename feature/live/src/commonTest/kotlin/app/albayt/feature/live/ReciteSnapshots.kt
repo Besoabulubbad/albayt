@@ -5,12 +5,13 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.PlaceInMushaf
 import app.albayt.core.domain.PortionInMushaf
-import app.albayt.core.domain.ReaderPage
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Portion
 import app.albayt.core.live.Refusal
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.PageFont
+import app.albayt.core.model.ReaderPage
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
 import app.albayt.core.ui.ScreenState
@@ -113,7 +114,11 @@ internal fun aBreak() = RecitedLive(
 )
 
 internal fun mushafOf(page: ScreenState<ReaderPage>) =
-    LiveMushaf(opening = 22, pages = mapOf(22 to page))
+    LiveMushaf(
+        opening = 22,
+        pages = mapOf(22 to page),
+        fonts = listOf(1, 22).associateWith { PageFont.Fallback },
+    )
 
 @Composable
 private fun Check(

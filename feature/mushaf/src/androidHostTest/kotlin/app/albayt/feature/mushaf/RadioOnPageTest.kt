@@ -60,6 +60,7 @@ class RadioOnPageTest {
             opening = 50,
             look = ReadingLook(),
             current = 50,
+            fonts = inDigitalKhatt,
             pages = (49..51).associateWith { ScreenState.Content(samplePage(it)) },
             radio = RadioOnPage(heard = true, surah = "آل عمران"),
             onAirAyah = sampleAyah(50),

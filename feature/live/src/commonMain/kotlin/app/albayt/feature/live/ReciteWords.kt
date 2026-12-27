@@ -8,11 +8,6 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.pluralString
 import app.albayt.feature.live.resources.Res
-import app.albayt.feature.live.resources.recite_ayahs_few
-import app.albayt.feature.live.resources.recite_ayahs_many
-import app.albayt.feature.live.resources.recite_ayahs_one
-import app.albayt.feature.live.resources.recite_ayahs_two
-import app.albayt.feature.live.resources.recite_ayahs_zero
 import app.albayt.feature.live.resources.recite_from_to
 import app.albayt.feature.live.resources.recite_hizb
 import app.albayt.feature.live.resources.recite_juz
@@ -76,14 +71,4 @@ private val MINUTES = Plural(
     few = Res.string.recite_minutes_few,
     many = Res.string.recite_minutes_many,
     other = Res.string.recite_minutes_many,
-)
-
-/** «آية واحدة»، «آيتان»، «٧ آيات»، «٣٠ آية», as the reader says how many ayahs a surah has. */
-internal val AYAHS = Plural(
-    zero = Res.string.recite_ayahs_zero,
-    one = Res.string.recite_ayahs_one,
-    two = Res.string.recite_ayahs_two,
-    few = Res.string.recite_ayahs_few,
-    many = Res.string.recite_ayahs_many,
-    other = Res.string.recite_ayahs_many,
 )

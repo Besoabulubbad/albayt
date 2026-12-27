@@ -119,6 +119,7 @@ class ReciterPiecesTest {
                 Scaled {
                     ReciterTopBar(
                         pill = { OnAirPill("مباشر ، استراحة", still = true) },
+                        pills = listOf("مباشر ، تلاوة", "مباشر ، استراحة"),
                         clock = BarFact("٠١:١٢:٤٠", "مدة البث: ٧٢ دقيقة"),
                         listeners = BarFact("١٬٤٢٠", "١٬٤٢٠ يستمعون", AppIcon.Listeners),
                         more = TopBarBack(END) { pressed++ },

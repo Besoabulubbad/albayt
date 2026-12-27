@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Size
@@ -66,15 +67,16 @@ fun ReaderTopBar(
  * («الجزء ٢ ، الحزب ٣») at its end, in `caption` and the page's quiet colour. It belongs to the page, not to the
  * bars. The surah is a heading for a screen reader.
  *
- * [margin] is the page's own side margin, so the line stands in line with the verse. Where the two do not fit on one
+ * [margin] is the page's own side margin, so the line stands in line with the verse; null where the line is inside that
+ * margin already. Where the two do not fit on one
  * line (the narrowest phone at the largest text), the place goes under the surah, at the line's end; nothing is cut.
  */
 @Composable
-fun PageHeadLine(surah: String, place: String, modifier: Modifier = Modifier, margin: Dp = Space.screenGutter) {
+fun PageHeadLine(surah: String, place: String, modifier: Modifier = Modifier, margin: Dp? = Space.screenGutter) {
     TwoEnds(
         start = surah,
         end = place,
-        modifier = modifier.padding(start = margin, end = margin, top = Space.s4, bottom = Space.s2),
+        modifier = modifier.padding(horizontal = margin ?: 0.dp).padding(top = Space.s4, bottom = Space.s2),
         startModifier = Modifier.semantics { heading() },
     )
 }
@@ -84,11 +86,11 @@ fun PageHeadLine(surah: String, place: String, modifier: Modifier = Modifier, ma
  * and the page's quiet colour. [margin] is the page's own side margin, as for [PageHeadLine].
  */
 @Composable
-fun PageBar(page: String, of: String, modifier: Modifier = Modifier, margin: Dp = Space.screenGutter) {
+fun PageBar(page: String, of: String, modifier: Modifier = Modifier, margin: Dp? = Space.screenGutter) {
     TwoEnds(
         start = page,
         end = of,
-        modifier = modifier.padding(start = margin, end = margin, top = Space.s6, bottom = Space.s10),
+        modifier = modifier.padding(horizontal = margin ?: 0.dp).padding(top = Space.s6, bottom = Space.s10),
     )
 }
 

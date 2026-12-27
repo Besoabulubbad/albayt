@@ -53,6 +53,7 @@ class ReaderBarsTest {
             opening = 50,
             look = ReadingLook(),
             current = 50,
+            fonts = inDigitalKhatt,
             pages = mapOf(
                 50 to ScreenState.Content(samplePage(50)),
                 51 to ScreenState.Content(samplePage(51).copy(surah = NISA, juz = 4, hizb = 8)),

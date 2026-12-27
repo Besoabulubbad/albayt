@@ -38,6 +38,7 @@ class PagesBesideTest {
             opening = OPEN,
             look = ReadingLook(),
             current = OPEN,
+            fonts = inDigitalKhatt,
             pages = (OPEN - 2..OPEN + 2).associateWith { ScreenState.Content(named(it)) },
         ),
     )

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.PRINTED_LINE
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Space
@@ -131,7 +133,7 @@ fun PrintedPage(
     lines: List<PrintedLine>,
     modifier: Modifier = Modifier,
     framed: Boolean = false,
-    /** Set on a wide screen: the page fills the width and is scrolled, in place of fitting the height. */
+    /** Set where the page fills the width and is scrolled, in place of fitting the height ([ScrolledPage]). */
     scrolled: ScrolledPage? = null,
     spoken: String? = null,
     pageFont: FontFamily? = null,
@@ -168,7 +170,12 @@ fun PrintedPage(
             val viewport = constraints.maxHeight
             val page = PageArea(
                 width = constraints.maxWidth,
-                height = if (scrolled == null) viewport else scrolledHeight(constraints.maxWidth, lines.size, framed),
+                height = if (scrolled == null) {
+                    viewport
+                } else {
+                    PageShape.of(scrolled, standIn = printedLineWidth == null)
+                        .height(constraints.maxWidth, lines.size, framed)
+                },
             )
             val frame = remember(page, framed) {
                 if (framed) FrameLayout.of(Size(page.width.toFloat(), page.height.toFloat())) else null
@@ -195,6 +202,19 @@ fun PrintedPage(
         }
     }
 }
+
+/**
+ * The place of a scrolled page that is not there yet, as [PrintedPage] will fill it: the page's head and foot where
+ * they will stand, and bare paper between them. So nothing around the page moves when it comes.
+ */
+@Composable
+fun AwaitedPage(scrolled: ScrolledPage, modifier: Modifier = Modifier, framed: Boolean = false) =
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val height = PageShape.of(scrolled, standIn = false).height(constraints.maxWidth, PAGE_LINES, framed)
+        PageScroll(scrolled, constraints.maxHeight, focus = null) {
+            Spacer(Modifier.height(with(LocalDensity.current) { height.toDp() }))
+        }
+    }
 
 /**
  * The page's lines, each in an equal share of its height, as the printed page's are; around them, the [frame]; and
@@ -245,10 +265,6 @@ private fun PrintedLine.words(): List<PrintedWord> = when (this) {
     is PrintedLine.Band -> emptyList()
 }
 
-/** The height of a page that fills [width]: the printed page's shape, or the frame's. */
-private fun scrolledHeight(width: Int, lines: Int, framed: Boolean): Int =
-    (width * if (framed) SCROLLED_FRAME else SCROLLED_LINE * lines).roundToInt()
-
 /** The first line with lit words (the arrival verse, or the ayah being recited). */
 private fun focus(lines: List<PrintedLine>, page: PageArea, frame: FrameLayout?): LineSpan? {
     val index = lines.indexOfFirst { it is PrintedLine.Words && it.highlighted.isNotEmpty() }
@@ -259,9 +275,36 @@ private fun focus(lines: List<PrintedLine>, page: PageArea, frame: FrameLayout?)
     return LineSpan(top = text.top + height * (index - 1), height)
 }
 
-/** A line's height as a share of the page's width: 1.6 ems of a printed line of 14.7. */
-private const val SCROLLED_LINE = 1.6f / 14.7f
-private const val SCROLLED_FRAME = 1.45f
+/** The lines of a printed page: fifteen, but for the two in the frame. */
+private const val PAGE_LINES = 15
+
+/**
+ * The shape of a page that fills its width and is scrolled ([ScrolledPage]): the height of a line, in ems of a printed
+ * line of [PRINTED_LINE] across, and of the frame of pages 1 and 2, as a share of its width.
+ */
+private enum class PageShape(private val line: Float, private val frame: Float) {
+    /** On a wide screen. */
+    Wide(line = 1.6f, frame = 1.45f),
+
+    /** Upright: as close as the printed page's own lines, a hair over where its letters are made smaller for them. */
+    Upright(line = PRINTED_PITCH + 0.01f, frame = 1.45f),
+
+    /** Upright, in Digital Khatt: taller lines for their width, so its letters are no smaller than the reader's. */
+    UprightStandIn(line = 1.86f, frame = 1.47f),
+    ;
+
+    /** The height of a page of so many [lines] that fills [width]. */
+    fun height(width: Int, lines: Int, framed: Boolean): Int =
+        (width * if (framed) frame else line / PRINTED_LINE * lines).roundToInt()
+
+    companion object {
+        fun of(page: ScrolledPage, standIn: Boolean): PageShape = when {
+            !page.upright -> Wide
+            standIn -> UprightStandIn
+            else -> Upright
+        }
+    }
+}
 
 private fun Modifier.describedAs(spoken: String?) =
     if (spoken != null) semantics { contentDescription = spoken } else this
@@ -439,7 +482,7 @@ private const val PRINTED_PITCH = 1.55f
  * letters), and the least height its lines take, in ems.
  */
 internal enum class PageType(val basmalaShare: Float, val leastHeight: Float) {
-    Plain(basmalaShare = 0.44f, leastHeight = 15 * PRINTED_PITCH),
+    Plain(basmalaShare = 0.44f, leastHeight = PAGE_LINES * PRINTED_PITCH),
 
     /** Seven lines in the frame, in fonts cut at three quarters (their em is a third larger than their letters). */
     Framed(basmalaShare = 0.515f, leastHeight = 7 * PRINTED_PITCH * 0.75f),

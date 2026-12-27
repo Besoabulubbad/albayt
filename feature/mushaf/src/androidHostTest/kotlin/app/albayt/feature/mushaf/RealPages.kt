@@ -6,11 +6,11 @@ import app.albayt.core.common.DefaultDispatcherProvider
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.data.ReadingRepository
 import app.albayt.core.domain.ReadMushaf
-import app.albayt.core.domain.ReaderPage
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafPosition
 import app.albayt.core.model.PageFont
+import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.Surah
 import app.albayt.core.quran.QuranReader
 import app.albayt.core.quran.font.AndroidPageFontCache
@@ -64,8 +64,7 @@ internal class RealPages(context: Context) {
         look = ReadingLook(),
         current = number,
         pages = mapOf(number to ScreenState.Content(page(number))),
-        fonts = listOf(number, MushafViewModel.BASMALA_PAGE).mapNotNull { drawn -> font(drawn)?.let { drawn to it } }
-            .toMap(),
+        fonts = listOf(number, MushafViewModel.BASMALA_PAGE).associateWith { font(it) ?: PageFont.Fallback },
     )
 
     /**
