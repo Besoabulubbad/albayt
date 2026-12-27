@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class FakeLiveSound(first: SoundState = SoundState.Off) : LiveSound {
     override val state = MutableStateFlow(first)
 
+    /** How loud the voices are, as the test says it. */
+    override val levels = MutableStateFlow(SoundLevels())
+
     /** Every live a page joined the sound of, in order. */
     val joined = mutableListOf<LiveId>()
 

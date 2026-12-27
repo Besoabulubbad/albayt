@@ -1,8 +1,10 @@
 package app.albayt.core.realtime
 
 import app.albayt.core.common.Cause
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlin.jvm.JvmInline
 
 /**
@@ -103,6 +105,21 @@ interface Voice {
     val state: StateFlow<VoiceState>
 
     /**
+     * How loud each voice in the room is now, by its name there, from 0 (nothing to hear) to 1 (as loud as a voice
+     * comes), about every [LEVELS_EVERY]. A voice that is not in the map is not heard at all.
+     *
+     * - **The others** are measured on the sound this phone plays of them. **This phone's own** ([InVoice.self]) is
+     *   measured on its microphone, and is there only while that is sent: nothing of it while the microphone is
+     *   closed, muted, without leave or not taken by the server.
+     * - **It is measured only while it is collected,** so a room nobody looks at costs nothing. It is no part of
+     *   [state], says nothing of who may speak, and is kept nowhere.
+     * - **Out of a room, and while the connection is dropped,** it is empty. It never fails.
+     *
+     * A page draws it [eased].
+     */
+    val levels: Flow<Map<VoiceName, Float>>
+
+    /**
      * Joins the room [pass] is for, leaving any other first. Done once the phone is in the room; the sound follows
      * by itself. The pass is shown to the voice server and to nothing else, and is never written anywhere.
      */
@@ -128,6 +145,7 @@ interface Voice {
  */
 object NoVoice : Voice {
     override val state: StateFlow<VoiceState> = MutableStateFlow(VoiceState.Left)
+    override val levels: Flow<Map<VoiceName, Float>> = flowOf(emptyMap())
     override suspend fun join(pass: VoicePass) = Answer.Failed(Cause.Unexpected)
     override suspend fun openMicrophone() = Answer.Failed(Cause.Unexpected)
     override suspend fun closeMicrophone() = Unit

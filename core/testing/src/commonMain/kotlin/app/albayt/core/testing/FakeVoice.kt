@@ -12,7 +12,10 @@ import app.albayt.core.realtime.VoicePass
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * The sound of a room as a test says it is (docs/specs/realtime.md, "The voice"): no library and no server, for
@@ -24,6 +27,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 class FakeVoice(private val self: VoiceName = VoiceName("this-phone-in-the-room")) : Voice {
     override val state = MutableStateFlow<VoiceState>(VoiceState.Left)
+
+    private val sounds = MutableStateFlow<Map<VoiceName, Float>>(emptyMap())
+
+    /** What [sounds] was told. As the real one, it is empty out of a room and has nothing of a closed microphone. */
+    override val levels: Flow<Map<VoiceName, Float>> = combine(sounds, state) { levels, now ->
+        val here = (now as? VoiceState.In)?.now ?: return@combine emptyMap()
+        levels.filterKeys { it != here.self || here.microphoneOpen }
+    }.distinctUntilChanged()
+
+    /** Whether anybody looks at the levels now: nothing is measured while nobody does. */
+    val isLookedAt: Boolean get() = sounds.subscriptionCount.value > 0
 
     /** Every pass a joining was asked with, in order. */
     val passes = mutableListOf<VoicePass>()
@@ -72,6 +86,11 @@ class FakeVoice(private val self: VoiceName = VoiceName("this-phone-in-the-room"
 
     override suspend fun leave() {
         state.value = VoiceState.Left
+    }
+
+    /** How loud each voice is from now on, by its name in the room; a voice not named makes no sound. */
+    fun sounds(vararg levels: Pair<VoiceName, Float>) {
+        sounds.value = mapOf(*levels)
     }
 
     /** The voice server says who is speaking now. */

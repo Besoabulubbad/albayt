@@ -85,6 +85,13 @@ interface VoiceEngine {
     /** What happens in the room, in order, from before the joining is asked. */
     val events: Flow<EngineEvent>
 
+    /**
+     * How loud each voice is now ([Voice.levels][app.albayt.core.realtime.Voice.levels]), by the names of the room:
+     * every other one whose sound arrives, and this phone's own while its microphone is sent. Measured while it is
+     * collected and at no other time. It does not throw.
+     */
+    val levels: Flow<Map<String, Float>>
+
     /** Joins the room [word] is the pass into, at the voice server [address]. It does not throw: it answers. */
     suspend fun join(address: VoiceAddress, word: String): JoinResult
 
