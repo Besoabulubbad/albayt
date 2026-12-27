@@ -29,6 +29,8 @@ const RECITER = 400;
 const OWN = 1000;
 
 const adb = (...args: string[]): string => execFileSync(ADB, ["-s", DEVICE, ...args], { encoding: "utf8" });
+// Nothing sounds in the room, and nothing listens to it.
+execFileSync(join(HERE, "../flows/quiet.sh"), [DEVICE], { stdio: "inherit" });
 const shell = (...args: string[]): string => adb("shell", ...args);
 
 function ready(): void {

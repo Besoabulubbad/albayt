@@ -92,6 +92,7 @@ class VoiceSettingsTest {
         assertTrue(entering.autoSubscribe)
         assertFalse(entering.audio, "a listener only plays: the microphone opens when its person opens it")
         assertFalse(entering.video)
+        assertFalse(entering.singlePeerConnection, "hearing hangs on nothing this phone sends or offers")
     }
 
     @Test

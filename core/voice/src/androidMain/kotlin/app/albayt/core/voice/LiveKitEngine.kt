@@ -16,10 +16,12 @@ import io.livekit.android.room.track.AudioTrack
 import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.TrackException
 import io.livekit.android.room.track.TrackPublication
+import io.livekit.android.util.flow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -27,10 +29,17 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * One phone in one room, by LiveKit's Android library (ADR 0058): the only file of the app that drives it. It
@@ -55,9 +64,15 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     @Volatile
     private var closed = false
 
+    /** This phone's microphone as it was last sent; null while it is closed. */
+    @Volatile
+    private var sent: Track? = null
+    private var watching: Job? = null
+
     override suspend fun join(address: VoiceAddress, word: String): JoinResult {
         // Listening begins before the room is asked for, so that nothing it says on the way in is missed.
         scope.launch(start = CoroutineStart.UNDISPATCHED) { room.events.collect { on(it) } }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { followTheLeave() }
         return try {
             room.connect(url = address.url, token = word, options = VoiceSettings.entering(address))
             inRoom = true
@@ -82,6 +97,15 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     }
 
     /**
+     * The phone's leave to send, followed by its value and not by the library's event. The library drops that event
+     * until the room is connected (`Room.emitWhenConnected`, 2.32.0), and answers a joining before it is: a leave given
+     * in between, as to a person let speak the moment they are back in the room, would be lost for good.
+     */
+    private suspend fun followTheLeave() = room.localParticipant::permissions.flow.filterNotNull().collect {
+        said.trySend(EngineEvent.Leave(maySend(it)))
+    }
+
+    /**
      * A joining that did not get in, said in the phone's own log by its kind: the error's class and the server's
      * status. Never the error's own words, which may hold the address, and never the pass.
      */
@@ -91,13 +115,10 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
         return JoinResult.Not(kind)
     }
 
+    @Suppress("CyclomaticComplexMethod") // one line for each of the library's words: the list is the point
     private fun on(event: RoomEvent) {
         when (event) {
             is RoomEvent.ActiveSpeakersChanged -> said.trySend(EngineEvent.Speaking(names(event.speakers)))
-            is RoomEvent.ParticipantPermissionsChanged ->
-                if (event.participant is LocalParticipant) {
-                    said.trySend(EngineEvent.Leave(maySend(event.newPermissions)))
-                }
             is RoomEvent.RoomMetadataChanged -> said.trySend(EngineEvent.Word(event.newMetadata))
             // This phone never mutes its own microphone, it stops sending it; so a mute is always from outside.
             is RoomEvent.TrackMuted -> if (ownMicrophone(event.participant, event.publication)) {
@@ -106,8 +127,15 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
             is RoomEvent.TrackUnpublished -> if (ownMicrophone(event.participant, event.publication)) {
                 said.trySend(EngineEvent.MicrophoneClosed)
             }
+            is RoomEvent.TrackPublished -> if (ownMicrophone(event.participant, event.publication)) {
+                said.trySend(EngineEvent.MicrophoneSent)
+            }
             is RoomEvent.Reconnecting -> said.trySend(EngineEvent.Reconnecting)
-            is RoomEvent.Reconnected -> said.trySend(EngineEvent.Reconnected)
+            is RoomEvent.Reconnected -> {
+                said.trySend(EngineEvent.Reconnected)
+                // What the library published again on the way back it may not have said, for the same reason.
+                if (microphone() != null) said.trySend(EngineEvent.MicrophoneSent)
+            }
             // A joining that failed is answered by the joining itself.
             is RoomEvent.Disconnected -> if (inRoom) {
                 Log.i(TAG, "voice: the room ended: ${event.reason}")
@@ -121,16 +149,84 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
      * The library checks the phone's leave before it asks the server, and the voice's rules check it before the
      * library is asked at all; what the server answers to an app that asks anyway is tried from outside
      * (tooling/voice-trial/voice.test.ts).
+     *
+     * It is open once its sound leaves the phone, and not when the library says so. Once in some hundred returns to a
+     * room the library's connection was half made: an offer of its own was never answered, and what was published
+     * after it waited behind that answer for ever, called published (27 December 2026, 2.32.0).
      */
-    override suspend fun openMicrophone(): Boolean = try {
-        room.localParticipant.setMicrophoneEnabled(true) && microphone() != null
-    } catch (expected: TrackException.PublishException) {
-        false
+    override suspend fun openMicrophone(): MicrophoneSending {
+        val before = packets().orEmpty()
+        val published = try {
+            room.localParticipant.setMicrophoneEnabled(true) && microphone()?.track?.also { sent = it } != null
+        } catch (expected: TrackException.PublishException) {
+            false
+        }
+        if (!published) return MicrophoneSending.NotTaken
+        val leaves = withTimeoutOrNull(LEAVES_WITHIN) {
+            while (packets().orEmpty().none { (way, sent) -> sent > (before[way] ?: 0L) }) delay(LEAVES_LOOK)
+        }
+        if (leaves == null) {
+            Log.i(TAG, "voice: nothing leaves this phone: the connection is dead")
+            return MicrophoneSending.NothingLeaves
+        }
+        watchTheWay()
+        return MicrophoneSending.Sent
     }
 
-    /** Not a mute, which would leave the phone's microphone running: the track is taken back and stopped. */
+    /**
+     * While the microphone is sent, whether anything still comes back from the server ([Reach]): a connection that is
+     * gone is said long before the library gives it up. It is looked at until the server was heard again, also once the
+     * microphone was closed for it, since a connection the library resumes by itself is said by nobody else.
+     */
+    private fun watchTheWay() {
+        if (watching?.isActive == true) return
+        watching = scope.launch {
+            val reach = Reach()
+            val began = TimeSource.Monotonic.markNow()
+            while (sent != null || reach.isLost) {
+                when (received()?.let { reach.heard(it, began.elapsedNow()) }) {
+                    true -> said.trySend(EngineEvent.Reconnecting)
+                    false -> said.trySend(EngineEvent.Reconnected)
+                    null -> Unit
+                }
+                delay(Reach.LOOKS_EVERY)
+            }
+        }
+    }
+
+    /**
+     * How much has come from the server on the way this phone sends by: its data, and its answers to "are you there".
+     * Null when the library did not say in time.
+     */
+    private suspend fun received(): Long? = counted("candidate-pair", COUNTS)?.values?.sum()
+
+    /** How many packets of sound have left this phone, by each of the ways it has sent any. */
+    private suspend fun packets(): Map<String, Long>? = counted("outbound-rtp", listOf("packetsSent"))
+
+    /** WebRTC's own counts of a [type] of thing, by its id, each the sum of [what]; null when not said in time. */
+    private suspend fun counted(type: String, what: List<String>): Map<String, Long>? =
+        withTimeoutOrNull(Reach.LOOKS_EVERY) {
+            suspendCancellableCoroutine { waiting ->
+                room.getPublisherRTCStats { report ->
+                    val of = report.statsMap.values.filter { it.type == type }
+                    waiting.resume(
+                        of.associate { one -> one.id to what.sumOf { (one.members[it] as? Number)?.toLong() ?: 0L } },
+                    )
+                }
+            }
+        }
+
+    /**
+     * Not a mute, which would leave the phone's microphone running: the track is taken back and stopped.
+     *
+     * While the library makes a dropped connection anew it holds the track aside, published nowhere, and publishes it
+     * again when it is done (`LocalParticipant.republishTracks`, 2.32.0). So it is stopped where it is, and what the
+     * library then publishes is silent, until the voice's rules take it back ([EngineEvent.MicrophoneSent]).
+     */
     override suspend fun closeMicrophone() {
-        microphone()?.track?.let { room.localParticipant.unpublishTrack(it) }
+        val published = microphone()?.track
+        if (published != null) room.localParticipant.unpublishTrack(published) else sent?.stop()
+        sent = null
     }
 
     private fun microphone(): TrackPublication? =
@@ -191,6 +287,13 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
 
     internal companion object {
         private const val TAG = "albayt"
+
+        /** Of WebRTC's own statistics of a way: what came on it, and how many checks were answered. */
+        private val COUNTS = listOf("bytesReceived", "responsesReceived")
+
+        /** A connection that is whole sends its first packet some two tenths of a second after it is asked to. */
+        private val LEAVES_WITHIN = 4.seconds
+        private val LEAVES_LOOK = 50.milliseconds
         private const val UNAUTHORIZED = 401
         private const val FORBIDDEN = 403
         private const val NOT_FOUND = 404

@@ -17,8 +17,10 @@ import app.albayt.core.designsystem.component.LiveAct
 import app.albayt.core.designsystem.component.LiveBlocks
 import app.albayt.core.designsystem.component.LiveBottomRow
 import app.albayt.core.designsystem.component.LiveCard
+import app.albayt.core.designsystem.component.MicrophoneLook
 import app.albayt.core.designsystem.component.NoticeCard
 import app.albayt.core.designsystem.component.OnAirPill
+import app.albayt.core.designsystem.component.OwnMicrophone
 import app.albayt.core.designsystem.component.PersonMic
 import app.albayt.core.designsystem.component.PersonRole
 import app.albayt.core.designsystem.component.PersonVoice
@@ -28,6 +30,7 @@ import app.albayt.core.designsystem.component.RoundActLook
 import app.albayt.core.designsystem.component.RoundMark
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
+import app.albayt.core.designsystem.component.SeatRow
 import app.albayt.core.designsystem.component.SectionHeader
 import app.albayt.core.designsystem.component.SheetAnswers
 import app.albayt.core.designsystem.component.SheetSurface
@@ -71,6 +74,9 @@ internal val liveSnapshots = listOf(
     SnapshotCase("stageGrid", fullMatrix = true) { StageGridSheet() },
     // L3a, L3g, L4c: the round button in its three looks, with its marks, and the bottom row.
     SnapshotCase("liveBottomRow", fullMatrix = true) { BottomRowSheet() },
+    // L3g and L4c with nothing beside them yet: the hand alone, sent, on its way and off; and the row of a person on
+    // the stage, their microphone open, closed, held closed, and on their way down.
+    SnapshotCase("liveSeatRow", fullMatrix = true) { SeatRowSheet() },
     // L6b and S0: the warning line, and the line only a reciter has.
     SnapshotCase("liveLines", fullMatrix = true) { LinesSheet() },
     // The stepper of S1: with its line, alone, at its first value and at its last.
@@ -295,6 +301,23 @@ private fun BottomRowSheet() = Column(verticalArrangement = Arrangement.spacedBy
         wide = { Button("اسأل عن الآية ١٥٢", noop, icon = AppIcon.Ask, enabled = false) },
     )
 }
+
+@Composable
+private fun SeatRowSheet() = Column {
+    val hand = "اطلب الانضمام"
+    LiveBottomRow({ RoundAct(AppIcon.Hand, hand, noop) })
+    LiveBottomRow({ RoundAct(AppIcon.Hand, hand, noop, look = RoundActLook.On, mark = RoundMark.Check) })
+    LiveBottomRow({ RoundAct(AppIcon.Hand, hand, noop, look = RoundActLook.On) })
+    LiveBottomRow({ RoundAct(AppIcon.Hand, hand, noop, enabled = false) })
+    val words = listOf("ميكروفونك مفتوح", "ميكروفونك مغلق", "مغلق أثناء التلاوة")
+    val leave = LiveAct("غادر المنصة", noop)
+    SeatRow(OwnMicrophone(MicrophoneLook.Open, "أغلق الميكروفون", words[0], noop, words) { SEAT_VOICE }, leave)
+    SeatRow(OwnMicrophone(MicrophoneLook.Closed, "افتح الميكروفون", words[1], noop, words), leave)
+    SeatRow(OwnMicrophone(MicrophoneLook.Waiting, "الميكروفون", words[2], null, words), leave)
+    SeatRow(OwnMicrophone(MicrophoneLook.Waiting, "الميكروفون", words[1], null, words), leave, enabled = false)
+}
+
+private const val SEAT_VOICE = 0.6f
 
 @Composable
 private fun StepperSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s10)) {

@@ -2,6 +2,7 @@ package app.albayt.feature.live
 
 import app.albayt.core.common.Cause
 import app.albayt.core.live.LiveId
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -36,6 +37,22 @@ class FakeLiveSound(first: SoundState = SoundState.Off) : LiveSound {
     var asked = 0
         private set
 
+    /** When set, opening the microphone waits here: what a page shows meanwhile can be read. */
+    var openingWaits: CompletableDeferred<Unit>? = null
+
+    /** When set, the phone takes this long to let its microphone go. */
+    var closingWaits: CompletableDeferred<Unit>? = null
+
+    /** Whether this phone's microphone is sent now. */
+    val isSent: Boolean get() = (state.value as? SoundState.On)?.microphoneOpen == true
+
+    /** The service gives or takes this phone's leave to speak: taken, an open microphone closes. */
+    fun leave(has: Boolean) {
+        (state.value as? SoundState.On)?.let {
+            state.value = it.copy(maySpeak = has, microphoneOpen = it.microphoneOpen && has)
+        }
+    }
+
     override suspend fun join(live: LiveId) {
         joined += live
         joins?.let { state.value = it }
@@ -48,6 +65,7 @@ class FakeLiveSound(first: SoundState = SoundState.Off) : LiveSound {
 
     override suspend fun openMicrophone(): MicrophoneOpening {
         asked++
+        openingWaits?.await()
         val on = state.value as? SoundState.On
         val instead = opening
         return when {
@@ -62,6 +80,7 @@ class FakeLiveSound(first: SoundState = SoundState.Off) : LiveSound {
     }
 
     override suspend fun closeMicrophone() {
+        closingWaits?.await()
         (state.value as? SoundState.On)?.let { state.value = it.copy(microphoneOpen = false) }
     }
 }

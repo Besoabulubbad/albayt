@@ -724,6 +724,8 @@ The rules first, since they need no answer; then what a person is, behind a stan
 - Needs first: version 11; version 6 (a member is needed). Open points 9 and 12.
 - Could break: nothing beyond version 11's list.
 - Guards: one question for each person, ayah and subject; «تراجع» inside five seconds and not after; a seat taken, left, and taken away; the microphone refused once at each step; layer 3: a member's app made to send sound during the recitation is not heard.
+- **The hand and the seat are built** (L3g, L4c, X2; 27 December 2026; [screens/live.md](screens/live.md), "The hand, and speaking"), in a build that has a voice: `OwnSeat` over the seam's `Lives.ask`, with the reciter's side in his break (S5, version 14). As built: the reciter's own quiet line for a microphone in the place of the board's yellow button; the phone's leave in `:core:platform` said to ask once more or no more; a call and a lost connection close a microphone (`PhoneCalls`); a developer's build over the real functions for a drive with two sides. *What "Could break" lists did not:* `OneSound`, the dock and the recitation were not touched. *Changed besides:* the voice's rules, so that a microphone closed in a cut is not sent again by the library.
+- **Left of this version:** the questions about an ayah (L3e, L3f, with S6 and S6b).
 
 **13. The chat** (L4a, L4b, L4d, L3i, L3j, L4e, L6c, L6d; reports and blocks)
 - Its pieces and its one presenter are built (27 December 2026; [screens/live.md](screens/live.md), "The chat"). The reciter's side (S3d, S5) and the listener's come next, each on these.

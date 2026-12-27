@@ -18,7 +18,7 @@ internal class FakeEngine(private val asked: MutableList<String>, private val na
     val joining = CompletableDeferred<JoinResult>()
 
     /** What opening the microphone comes to; a test that wants it to wait gives its own. */
-    var opening = CompletableDeferred(true)
+    var opening = CompletableDeferred(MicrophoneSending.Sent)
     var joinedWith: Pair<VoiceAddress, String>? = null
     var closed = false
     var microphoneOpen = false
@@ -29,9 +29,9 @@ internal class FakeEngine(private val asked: MutableList<String>, private val na
         return joining.await()
     }
 
-    override suspend fun openMicrophone(): Boolean {
+    override suspend fun openMicrophone(): MicrophoneSending {
         asked += "$name open"
-        return opening.await().also { microphoneOpen = it }
+        return opening.await().also { microphoneOpen = it != MicrophoneSending.NotTaken }
     }
 
     override suspend fun closeMicrophone() {

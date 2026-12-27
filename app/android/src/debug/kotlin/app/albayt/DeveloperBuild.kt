@@ -1,6 +1,6 @@
 package app.albayt
 
-import android.content.Context
+import android.app.Application
 import app.albayt.core.realtime.developerStandInModule
 import org.koin.core.module.Module
 
@@ -15,11 +15,16 @@ import org.koin.core.module.Module
  * is given `-Palbayt.standIn=true`, or the name of one of the house's people for «تابع بحساب Apple» to sign in. No
  * release build can be given it: the setting is read only here, and only the debug build has it.
  *
+ * **The real functions** instead, in the Firebase emulator suite of this Mac, when it is given `-Palbayt.emulators`
+ * ([DeveloperService], which only the handed-out app's developer build has something in).
+ *
  * **Its live is heard** when the build was also given a voice server on the house's Wi-Fi (`-Palbayt.voiceServer`):
  * the pass then comes from the program beside that server ([developerDoorModule]).
  */
 internal object DeveloperBuild {
-    fun modules(context: Context): List<Module> {
+    fun modules(context: Application): List<Module> {
+        val service = DeveloperService.modules(context)
+        if (service.isNotEmpty()) return service
         val asked = context.getString(R.string.stand_in)
         // The house's first moment is the phone's own: a live's day and hour then read as they would for real.
         val now = System.currentTimeMillis()

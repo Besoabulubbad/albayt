@@ -626,7 +626,9 @@ class LiveScreenTest {
             // The phone's own connection, and each line that stands over the page for a moment.
             val live = (heard.page as LivePage.OnAir).live
             holds(heard.copy(page = LivePage.OnAir(live, returning = true)), "the connection dropped")
-            LiveSaid.entries.forEach { said -> holds(heard.copy(said = said), "$said") }
+            listOf(LiveSaid.Returned, LiveSaid.ReciterIsBack, LiveSaid.HandSent(stageFull = true)).forEach { said ->
+                holds(heard.copy(said = said), "$said")
+            }
         }
     }
 
@@ -721,9 +723,9 @@ class LiveScreenTest {
     }
 
     @Test
-    fun a_removed_person_is_told_in_the_designs_words_and_a_refusal_is_said_plainly() {
+    fun a_removed_person_is_told_and_a_refusal_is_said_plainly() {
         page(LivePage.Removed)
-        see("أخرجك المشرف من هذا البث")
+        see("أُخرجت من هذا البث")
         see("لا يمكنك دخوله حتى ينتهي. قواعد البيت في حسابي.")
         compose.onNode(hasText("حسنًا") and button).performClick()
         assertEquals(listOf<LiveIntent>(LiveIntent.Back), asked)

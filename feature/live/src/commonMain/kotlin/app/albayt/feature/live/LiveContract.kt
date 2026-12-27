@@ -24,6 +24,8 @@ data class OnStage(
     val picture: Int?,
     val micOpen: Boolean,
     val isReciter: Boolean,
+    /** The person holding this phone, on the stage of somebody else's live: the strip calls them «أنت» (L4c). */
+    val isMe: Boolean = false,
 )
 
 /** Why the fixed ayah of a break is the one it is, where this phone can tell. */
@@ -150,17 +152,8 @@ sealed interface LivePage {
     data class Refused(val why: Refusal) : LivePage
 }
 
-/** What the page says over itself for a moment, in one line. */
-enum class LiveSaid {
-    /** «عدت إلى البث», for three seconds after the connection returned. */
-    Returned,
-
-    /** «عاد القارئ». */
-    ReciterIsBack,
-}
-
 /**
- * The listener's page of a live (design v10 L3a with L3c, L3d, L3h, L5, L6, L6a, L6b, L6d).
+ * The listener's page of a live (design v10 L3a with L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2).
  *
  * - [title]: the live's title, from the live itself once the phone is in it, from the schedule before that, and
  *   null where neither says it.
@@ -173,6 +166,9 @@ enum class LiveSaid {
  * - [fonts]: the font of each page an ayah on hand is printed on, from the moment that ayah is on hand; one that is
  *   not on the phone yet is the fallback, and changes when it arrives.
  * - [people]: «في البث» is open over the page (L3c).
+ * - [standing]: what the foot of the page has for this person: the hand, or their seat on the stage (L3g, L4c).
+ * - [seatSheet]: the sheet about their seat that is open: before the phone's question about the microphone (X2), or
+ *   before leaving the stage.
  * - [said]: the one line over the page.
  */
 data class LiveUiState(
@@ -184,14 +180,21 @@ data class LiveUiState(
     val askingNetwork: Boolean = false,
     val fonts: Map<Int, PageFont> = emptyMap(),
     val people: Boolean = false,
+    val standing: Standing = Standing.None,
+    val seatSheet: SeatSheet? = null,
     val said: LiveSaid? = null,
 ) : UiState {
     /**
      * Whether there is a recitation to follow with the eye: the phone's screen is held lit for it, as it is for a
      * page that is read. Not in a break, whose one ayah does not move; nor once the live has ended or the phone has
      * stopped trying to return to it.
+     *
+     * It is held lit also while this person's microphone is open: a screen that dimmed and locked under a person who
+     * speaks would close it, since the app is then no longer in front.
      */
-    val isFollowed: Boolean get() = (page as? LivePage.OnAir)?.live?.phase == Phase.Reciting
+    val isFollowed: Boolean
+        get() = (page as? LivePage.OnAir)?.live?.phase == Phase.Reciting ||
+            (standing as? Standing.Seated)?.microphone == OwnMicrophoneIs.Open
 }
 
 sealed interface LiveIntent : UiIntent {
@@ -240,6 +243,33 @@ sealed interface LiveIntent : UiIntent {
 
     /** What the phone says of that leave after it was asked. */
     data class NetworkAnswered(val allowed: Boolean) : LiveIntent
+
+    /** The page is no longer in front: the app was left, a call took the screen, the phone was locked. */
+    data object Hidden : LiveIntent
+
+    /** The hand: a request to join the stage, or, raised, that request taken back. «ألغِ» of its line is the same. */
+    data object Hand : LiveIntent
+
+    /** The microphone's line of a person on the stage: what is open is closed, and what is closed is opened. */
+    data object Microphone : LiveIntent
+
+    /** Whether the phone lets the app use the microphone, as it stands and after it was asked. */
+    data class MicrophoneIs(val leave: MicrophoneLeave) : LiveIntent
+
+    /** «اسمح» of the sheet (X2): the phone's own question about the microphone is opened. */
+    data object AllowMicrophone : LiveIntent
+
+    /** «ليس الآن» of that sheet: back to the listeners, and the seat is free. */
+    data object NotNowMicrophone : LiveIntent
+
+    /** «غادر المنصة», which is asked once. */
+    data object AskLeaveStage : LiveIntent
+
+    /** «غادر». */
+    data object LeaveStage : LiveIntent
+
+    /** «ابقَ», the scrim or Back over a sheet about the seat: nothing is changed. */
+    data object CloseSeatSheet : LiveIntent
 }
 
 sealed interface LiveEffect : UiEffect {
@@ -250,4 +280,10 @@ sealed interface LiveEffect : UiEffect {
 
     /** Open the phone's own question about devices on its network; with [orSettings], its settings after it. */
     data class AskNetwork(val orSettings: Boolean) : LiveEffect
+
+    /** The same, of the phone's microphone. */
+    data class AskMicrophone(val orSettings: Boolean) : LiveEffect
+
+    /** A visitor raised a hand: what needs an account opens the way in (A4). */
+    data object SignIn : LiveEffect
 }

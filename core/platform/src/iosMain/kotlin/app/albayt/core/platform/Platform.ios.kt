@@ -5,6 +5,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import platform.Foundation.NSBundle
@@ -77,6 +78,11 @@ internal class IosNetworkInfo : NetworkInfo {
     }.distinctUntilChanged()
 }
 
+/** The iPhone app opens no microphone yet, so nobody asks it of a call. Its word comes with a live's voice there. */
+private object NoPhoneCalls : PhoneCalls {
+    override val calling: Flow<Boolean> = flowOf(false)
+}
+
 /**
  * What the iPhone keeps apart from the person's database: its user defaults, under names of the app's own. They are
  * written at once (`synchronize` is not needed since iOS 12), and a write is taken as kept.
@@ -106,6 +112,7 @@ actual val platformModule: Module = module {
     // The iPhone app does not remind yet (STATUS.md, "Owed").
     single<Reminders> { NoReminders }
     single<NetworkInfo> { IosNetworkInfo() }
+    single<PhoneCalls> { NoPhoneCalls }
     single<KeptApart> { IosKeptApart() }
     // The iPhone app is updated by Apple's ways (ADR 0041).
     single<AppUpdates> { NoAppUpdates(runningVersion()) }

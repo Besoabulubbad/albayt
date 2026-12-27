@@ -9,75 +9,23 @@
  * The times it writes down are an emulator's on one Mac, and nothing of Google's servers or of a network.
  */
 import assert from "node:assert/strict";
-import { type ChildProcess, spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { type Person, call, did, empty, member, put, refusal } from "../../firebase/functions/emulator/world.ts";
-import { ChangedApp, Phone, SOCKET, askToPublish, identity, key, now, record, sleep, spread, until } from "./world.ts";
+import { type Person, did, member, refusal } from "../../firebase/functions/emulator/world.ts";
+import { InLive, closed, house } from "./in-live.ts";
+import { ChangedApp, askToPublish, now, record, sleep, spread, until } from "./world.ts";
 
 const RECITER = 400;
 const SPEAKER = 700;
-const HERE = new URL(".", import.meta.url).pathname;
-const kept = mkdtempSync(join(tmpdir(), "albayt-voice-"));
-const word = /^VOICE_PROGRAM_WORD=(.+)$/m.exec(readFileSync(".secret.local", "utf8"))?.[1] as string;
-let program: ChildProcess;
-let output = "";
 let top: Person;
 
 before(async () => {
-  await empty();
-  await put("private/owners", { top: "live-top@example.com", others: [] });
-  top = await member({ email: "live-top@example.com" });
-  const env = {
-    PATH: process.env.PATH,
-    FIREBASE_PROJECT: "demo-albayt",
-    FIREBASE_API_KEY: "made-up",
-    VOICE_FUNCTIONS: "http://127.0.0.1:5101/demo-albayt/europe-west1",
-    VOICE_EMULATORS: "yes",
-    VOICE_PROGRAM_WORD: word,
-    VOICE_SERVER: SOCKET.replace(/^ws/, "http"),
-    VOICE_KEPT: kept,
-    LIVEKIT_API_KEY: key().name,
-    LIVEKIT_API_SECRET: key().secret,
-  };
-  program = spawn("node", ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", join(HERE, "../../server/src/main.ts")], { env });
-  for (const stream of [program.stdout, program.stderr]) stream?.on("data", (data) => (output += String(data)));
-  const began = now();
-  while (!((await call("trialVoice", null, { ask: "there" })).result as unknown as { there: boolean }).there) {
-    assert.ok(now() - began < 20_000, `the program did not say it is there:\n${output}`);
-    await sleep(50);
-  }
+  top = await house();
 });
 
 after(async () => {
-  program.kill("SIGTERM");
-  rmSync(kept, { recursive: true, force: true });
-  await empty();
+  await closed();
   setTimeout(() => process.exit(process.exitCode ?? 0), 200);
 });
-
-/** One person in one live, on one phone: what they ask of the service, and the sound they are in. */
-class InLive {
-  sound!: Phone;
-  readonly who: Person;
-  readonly live: string;
-  constructor(who: Person, live: string) {
-    this.who = who;
-    this.live = live;
-  }
-  private said = (what: string | object) => ({ ask: "live", live: this.live, phone: `phone-${this.who.id}`, what: typeof what === "string" ? { ask: what } : what });
-  ask = async (what: string | object) => (await did("house", this.who.token, this.said(what))) as { number: number; view: { phase: string } };
-  no = (what: string | object) => refusal("house", this.who.token, this.said(what));
-  see = () => did("house", this.who.token, { ask: "seeLive", live: this.live, phone: `phone-${this.who.id}` });
-  pass = async () => ((await did("voicePass", this.who.token, { ask: "live", live: this.live, phone: `phone-${this.who.id}` })) as { pass: string }).pass;
-  /** Joins the sound with a pass of its own, as the app does. */
-  hears = async (): Promise<Phone> => (this.sound = await Phone.join(await this.pass()));
-  get name(): string {
-    return identity(this.who.id, this.live);
-  }
-}
 
 test("a live is begun, heard, paused, spoken in, resumed and ended, and only whom the rules let be heard is heard", async () => {
   const plan = { title: "تلاوة", portion: { kind: "Hizb", number: 3 }, day: 20_000, minute: 900, repeat: "Once", days: [] };

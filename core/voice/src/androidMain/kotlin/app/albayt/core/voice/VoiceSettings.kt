@@ -69,6 +69,9 @@ internal object VoiceSettings {
         rtcConfig = PeerConnection.RTCConfiguration(listOf(itself(address))),
         audio = false,
         video = false,
+        // One connection to hear by and one to speak by. On a single one for both, the library's own default, an offer
+        // the phone makes as it joins was sometimes never answered: it heard nobody and nobody heard it (2.32.0).
+        singlePeerConnection = false,
     )
 
     private fun itself(address: VoiceAddress): PeerConnection.IceServer =

@@ -127,11 +127,16 @@ androidComponents {
         variant.resValues.put(variant.makeResValueKey("string", "stand_in"), standIn.map { ResValue(it) })
         // Where the stand-in's live gets a pass a real voice server takes: the program beside the voice server on the
         // Mac (tooling/voice-trial/hear.ts). Nothing for a build with no voice server, or one outside the house.
-        val passes = voiceServer.map { address ->
-            val host = Regex("""ws://(\[[^]]+]|[^:/]+).*""").matchEntire(address)?.groupValues?.get(1)
-            host?.let { "http://$it:7890" }.orEmpty()
+        val mac = voiceServer.map { address ->
+            Regex("""ws://(\[[^]]+]|[^:/]+).*""").matchEntire(address)?.groupValues?.get(1).orEmpty()
         }
+        val passes = mac.map { host -> if (host.isEmpty()) "" else "http://$host:7890" }
         variant.resValues.put(variant.makeResValueKey("string", "stand_in_passes"), passes.map { ResValue(it) })
+        // The real functions, in the Firebase emulator suite of the same Mac, for the made-up person named here
+        // (`-Palbayt.emulators=layla`; docs/specs/realtime.md, "The real functions in a developer's build").
+        val person = providers.gradleProperty("albayt.emulators").orElse("")
+        variant.resValues.put(variant.makeResValueKey("string", "emulators_person"), person.map { ResValue(it) })
+        variant.resValues.put(variant.makeResValueKey("string", "emulators_mac"), mac.map { ResValue(it) })
     }
     onVariants(selector().withFlavor("distribution" to "direct")) { variant ->
         // Where the handed-out app asks for its next version (ADR 0041). Only a release asks by itself: a

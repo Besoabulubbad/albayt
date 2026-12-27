@@ -9,11 +9,16 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ -d server/node_modules ]] || (cd server && npm ci)
 [[ -d tooling/voice-trial/node_modules ]] || (cd tooling/voice-trial && npm ci)
-if pgrep -x livekit-server > /dev/null; then echo "A voice server runs on this Mac already: stop it first." >&2; exit 1; fi
+# Another voice server on this Mac (the owner's own, for his lives) is left alone: VOICE_PORT gives this one its own.
+export VOICE_PORT="${VOICE_PORT:-7880}"
+if lsof -nP -iTCP:"$VOICE_PORT" -sTCP:LISTEN > /dev/null 2>&1; then
+    echo "Something listens on port $VOICE_PORT of this Mac already. Give another: VOICE_PORT=17880 server/try.sh" >&2
+    exit 1
+fi
 mkdir -p build/voice-trial
 tooling/voice-trial/server.sh --alone > build/voice-trial/server.log 2>&1 &
 voice=$!
 trap 'kill "$voice" 2> /dev/null || true' EXIT
-for _ in $(seq 50); do curl -s -o /dev/null http://127.0.0.1:7880 && break; sleep 0.2; done
+for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$VOICE_PORT" && break; sleep 0.2; done
 VOICE_KEYS="$PWD/build/voice-trial/keys.env" firebase/emulator.sh \
     "${*:-node --experimental-strip-types --test --test-concurrency=1 ../../tooling/voice-trial/orders.test.ts}"

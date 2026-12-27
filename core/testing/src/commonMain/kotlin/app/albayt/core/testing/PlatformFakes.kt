@@ -7,6 +7,7 @@ import app.albayt.core.platform.LocationPermission
 import app.albayt.core.platform.LocationProvider
 import app.albayt.core.platform.MotionSettings
 import app.albayt.core.platform.NetworkInfo
+import app.albayt.core.platform.PhoneCalls
 import app.albayt.core.platform.ScreenAwake
 import app.albayt.core.platform.ScreenReader
 import app.albayt.core.platform.ShareSheet
@@ -61,4 +62,9 @@ class FakeLocationProvider(
         } else {
             AppResult.Failure(AppError.PermissionDenied)
         }
+}
+
+/** A phone's calls, as a test says them: none, until it rings. */
+class FakePhoneCalls : PhoneCalls {
+    override val calling = MutableStateFlow(false)
 }

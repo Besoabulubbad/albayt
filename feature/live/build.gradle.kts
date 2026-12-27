@@ -11,8 +11,9 @@ kotlin {
             api(project(":core:realtime")) // the page is built over the seam's lives, its schedule and its session
             api(project(":core:live")) // a live's id, its states and the rules' own refusals
             api(libs.kotlinx.coroutines.core) // the sound of a live says its state as a StateFlow
-            // The phone's own questions (its network, its notifications, the microphone), and the screen kept lit.
-            implementation(project(":core:platform"))
+            // The phone's own questions (its network, its notifications, the microphone), the screen kept lit, and a call
+            // or a lost connection, which the listener's page is given to close a microphone by.
+            api(project(":core:platform"))
             implementation(libs.navigationevent.compose) // Back on air asks before it ends a live
         }
         commonTest.dependencies {

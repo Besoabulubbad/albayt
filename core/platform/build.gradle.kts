@@ -15,6 +15,7 @@ kotlin {
         androidMain.dependencies {
             // LocationManagerCompat, ContextCompat; the permission launcher.
             implementation(libs.androidx.core)
+            implementation(libs.androidx.annotation) // what only a newer Android has (the phone's word of a call)
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.activity) // ActivityResultContracts
         }

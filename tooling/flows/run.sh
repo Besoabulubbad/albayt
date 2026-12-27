@@ -12,5 +12,8 @@ maestro=$(command -v maestro || echo "$HOME/.maestro/bin/maestro")
 [ -x "$maestro" ] || { echo "Maestro is not installed: https://maestro.mobile.dev" >&2; exit 1; }
 device=()
 [ -n "${ANDROID_SERIAL:-}" ] && device=(--device "$ANDROID_SERIAL")
+# Nothing sounds in the room and nothing listens to it: an emulator is made silent first, or nothing runs.
+serial=${ANDROID_SERIAL:-$(adb get-serialno 2> /dev/null || true)}
+[ -n "$serial" ] && ./quiet.sh "$serial"
 if [ $# -gt 0 ]; then exec "$maestro" "${device[@]}" test "$1.yaml"; fi
 exec "$maestro" "${device[@]}" test --exclude-tags developer .

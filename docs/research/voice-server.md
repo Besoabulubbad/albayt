@@ -415,7 +415,67 @@ The owner recited on his own phone (a Samsung S25, Android 17) and listened on a
 
 **What it answers of what was open:** the sound's quality with the library's own cleaning, on the media path and with the phone's own microphone, is good to his ear. The first hour's thin voice came through another chain (the trial app, a Bluetooth headset, the emulator as the listener).
 
-**Still not measured:** the time from a press that takes a microphone away to silence, on the real service (ADR 0059 asks for it before the first rehearsal with others); a listener with the screen off for long; more than one listener; a call during a live; anything outside the house.
+**Still not measured:** the time from a press that takes a microphone away to silence, on the real service (over the emulator suite it is 10 to 51 ms: [below](#a-listener-speaks-on-two-sides-27-december-2026)) (ADR 0059 asks for it before the first rehearsal with others); a listener with the screen off for long; more than one listener; a call during a live; anything outside the house.
+
+## A listener speaks, on two sides, 27 December 2026
+
+The hand and the seat ([screens/live.md](../specs/screens/live.md), "The hand, and speaking") on the real functions: the app on one emulator, as a developer's build over the Firebase emulator suite; and on this Mac the reciter, the voice server at ports of its own, the program between them, and a second person who only listens and measures what arrives ([how](../specs/realtime.md#the-real-functions-in-a-developers-build)). A voice that counts was put in the emulator's own microphone, so what the listener heard had gone through the phone's microphone, the library's cleaning, the codec and the server.
+
+**How silence is told.** An open microphone sends a hundred frames a second whatever is in them; from a closed one none arrives. So "silent" below is **not one frame** in two seconds, and not a loudness: a phone's noise suppression can make an open microphone sound like silence.
+
+**By the rule that it opens by itself** (the owner's, the same day), on Android 17:
+
+| What | Result |
+|---|---|
+| Accepted, the phone's question refused once and then allowed | Open by itself and told of; heard, with the voice in it |
+| **He presses play while they speak** | **The last frame 11 to 51 ms after his press** in four plays, each 21 to 57 ms before he was told that he recites. Not one in the seconds after |
+| **His next pause,** untouched | Heard 0.3 to 0.6 s after his press, and told of |
+| How far the live's "open" is ahead of the sound | 0.27 s in the middle of 120 pauses, 0.21 to 0.86. The voice server's leave follows the live's word, so the live has to say it first |
+| **A hundred and twenty short recitations** (0.3 to 3.5 s), each of which puts them out of the room, with the Mac busy | Heard in every pause: 0.4 s after it where they were back in the room already, 2.8 s where he paused at once and they were not |
+| Muted; closed by their own press | Closed, and not one frame at his next pause either, until their own press. How soon after a mute was not measured here |
+| Another app in front; a call; no network; the voice server stopped for twenty-five seconds | Silent, closed and said, and silent still when it was over. His next pause opened it each time |
+| Off the stage; his next pause; a second request | Silent among the listeners, also at the pause. Accepted again, open again |
+| Out of the live by the page's arrow | Silent, and the live goes on |
+
+**Before that rule** (a press opened it), on Android 13, by a loudness and not by frames: six plays, the voice last heard 10 to 37 ms after his press; by a recording of the screen, «ميكروفونك مغلق» first and the recitation 130 ms after it; his voice again 2.8 s after his press, since who held leave comes back in as a listener; turned on its side while speaking, heard throughout; and taken down and removed, silent within the second.
+
+**Faults found by it,** all mended:
+
+- **A connection that was dead, called open.** Once in the drive, and in 3 of the first 38 returns to the room with the Mac busy, an offer the library made as it joined was never answered: the page said «ميكروفونك مفتوح», nothing left the phone, and nothing of the room came to it. The library now has one connection to hear by and one to speak by, in place of its own default of one for both: 120 returns under the same load, none dead. Behind it, "open" is said only once a packet has left, and a dead connection is made anew ([realtime.md](../specs/realtime.md), "The Android side").
+- **A leave that was lost** when it was given while the phone was still joining.
+- **A recitation too short for the phone to be told of,** once in 74, after which nothing opened.
+- A server that vanishes was noticed fifteen seconds late (`Reach`, `:core:voice`); a second "no" at the phone's question threw the person into the phone's settings; and the strip's circle had the letter of «أنت». By reading: a microphone closed during a cut was sent again by the library.
+
+**What this measuring did that it must not do again.** A voice for the emulator's microphone (`injectAudio`) turns the Mac's own microphone on with it, and says nothing: on 27 December 2026 the emulator held it from 20:36 to 20:51, and most likely in the drives before, and it played the reciter's tone aloud. What it heard went no further than this Mac, and nothing was recorded. Since then an emulator is started with `-no-audio`, the drive's scripts refuse any other, and macOS is asked who holds its microphone.
+
+*Not shown:* a real phone, a real voice and a real Wi-Fi; an answered call; the time on the real service, where an order goes by Google's database and not by this Mac's.
+
+## Echo, when a listener speaks, 27 December 2026
+
+The owner's two phones stand in one room. In his hour he heard an echo that came "from another device in the room, which no phone can know"; with speaking in the break it comes back. Measured on this Mac with the library's own cleaning (WebRTC's, in LiveKit's library for Node, all of its parts on as the app has them), handed two made-up rooms sample by sample (`tooling/voice-trial/echo.ts`). **It says what the algorithm can do and nothing of a phone:** on Android 10 and later the library uses the phone's own echo canceller where the phone has one (`RTCModule.audioModule`), and that differs from phone to phone.
+
+**1. A phone that hears itself:** the listener speaks while their own phone plays the reciter aloud.
+
+| The loudspeaker reaches the microphone | Later by | Taken by the microphone | Still sent |
+|---|---|---|---|
+| 20 dB quieter | 40 ms | -38 dB | -70 dB |
+| 10 dB quieter | 40 ms | -28 dB | -60 dB |
+| as loud | 40 ms | -18 dB | -53 dB |
+| 10 dB quieter | 120 ms | -28 dB | -60 dB |
+| 10 dB quieter | 250 ms | -28 dB | -82 dB |
+
+It is taken out: 32 dB and more, at every loudness and delay tried.
+
+**2. Two phones in one room:** the listener speaks for three seconds and stops; the reciter's phone plays them aloud a fifth of a second later, and their own microphone takes that. Their phone never played it, so there is nothing to compare it with. What is still sent, against their own voice:
+
+| The other phone's loudspeaker, at their microphone | Just after | 1 s | 3 s | 7 s |
+|---|---|---|---|---|
+| 20 dB quieter than they spoke (across a room, or turned down) | -41 dB | gone | gone | gone |
+| 12 dB quieter | -34 dB | gone | gone | gone |
+| 6 dB quieter | -8 dB | -48 dB | gone | gone |
+| as loud (side by side, loud) | +1 dB | +1 dB | -4 dB | -1 dB: **it goes round and does not stop** |
+
+**What it means for his two phones:** side by side and loud, whoever speaks will hear their voice come back, and it may howl. A headset on either of the two, the other phone turned down, or a room between them ends it. Two people in two houses do not have it. Nothing in the library can be switched on for it: all of its cleaning is on. *One thing is left to try on a real phone:* the library's own words call the media's path, which the owner chose for its sound, "listener-only", and the call's path the one for "publishing local microphone". If a listener's phone sends the reciter's voice back, the call's path for as long as their microphone is open is the first thing to try, at the price of a narrower sound for that time.
 
 ## What is on the Mac now
 

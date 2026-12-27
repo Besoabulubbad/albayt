@@ -61,6 +61,16 @@ interface NetworkInfo {
 }
 
 /**
+ * Whether a call has the phone: it rings, or one is under way, of the telephone or of any app that says so to the phone
+ * (Android: the phone's audio mode, which needs no leave). Whoever holds a microphone open closes it for a call. The
+ * iPhone answers no until it has the voice of a live.
+ */
+interface PhoneCalls {
+    /** The answer now, and each new answer when a call comes and when it is over. */
+    val calling: Flow<Boolean>
+}
+
+/**
  * The platform adapters, for Koin. Haptics and opening links are not here: Compose's `LocalHapticFeedback` and
  * `LocalUriHandler` already work on both platforms (a TikTok link opens the app when installed, else the browser).
  */
