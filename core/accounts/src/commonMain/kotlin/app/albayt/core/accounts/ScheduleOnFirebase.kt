@@ -3,6 +3,7 @@ package app.albayt.core.accounts
 import app.albayt.core.common.Cause
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
+import app.albayt.core.live.LiveView
 import app.albayt.core.live.Moment
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
@@ -108,6 +109,25 @@ internal class ScheduleOnFirebase(
             is Asked.Refused -> unknown(Cause.Unexpected)
             is Asked.Unknown -> Cause.Unexpected.also { ended() }
             is Asked.Failed -> unknown(asked.cause)
+        }
+    }
+
+    /**
+     * What a live is to this phone, which is in it: its card says the same at once, without another asking. One that
+     * is over is on no card.
+     */
+    suspend fun sees(view: LiveView) {
+        val who = me() ?: return
+        changed(who) { known ->
+            known.copy(
+                lives = known.lives.mapNotNull { card ->
+                    when {
+                        card.id != view.id -> card
+                        view.phase == Phase.Ended -> null
+                        else -> card.copy(phase = view.phase, listeners = view.listeners)
+                    }
+                },
+            )
         }
     }
 

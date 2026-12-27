@@ -1,14 +1,17 @@
 /**
- * The lives' schedule, from outside (ADR 0054, amended): a live set, changed and cancelled, begun and ended by its
- * reciter, read by whoever is signed in; «ذكّرني» kept for a person and a live; what the clock moves; and every word
+ * The lives' schedule, from outside (ADR 0054, amended): a live set, changed and cancelled, and what its beginning
+ * and its end do to the schedule (a live that runs is `onair.test.ts`'s), read by whoever is signed in; «ذكّرني» kept for a person and a live; what the clock moves; and every word
  * that would be sent. Nothing is sent: Cloud Messaging has no emulator, so the functions hand each message to the
  * test, which reads it.
  */
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { Mac } from "./mac.ts";
 import { type Kind, type Person, KINDS, Wire, address, call, cast, clock, did, empty, everything, look, member, phoneReads, put, refusal } from "./world.ts";
 
 const wire = new Wire();
+/** The program beside the voice server: a live begins only when it is there, and its room is made and closed. */
+const mac = new Mac();
 const MINUTE = 60_000;
 const HOUR_MS = 60 * MINUTE;
 const DAY = 86_400_000;
@@ -23,10 +26,12 @@ before(async () => {
   await empty();
   await wire.open();
   people = await cast();
+  await mac.start();
   wire.take();
 });
 
 after(async () => {
+  await mac.stop();
   await wire.close();
   await empty();
 });
@@ -41,6 +46,13 @@ const plan = (day: number, minute: number, more: Record<string, unknown> = {}) =
   days: [],
   ...more,
 });
+
+/** What a tick did for the lives. That one over ten minutes ago was forgotten with it is `onair.test.ts`'s to count. */
+async function ticked(now: number): Promise<Record<string, number>> {
+  const { forgotten, ...did } = await clock("tick", now);
+  assert.equal(typeof forgotten, "number");
+  return did;
+}
 
 /** The day and the minute of [at] in Amman, which is three hours ahead of the world's clock all year. */
 const inAmman = (at: number): [number, number] => {
@@ -116,9 +128,9 @@ test("a live is kept once, where no phone reads it: nothing of it is in the coll
   await open("is changed");
   await clock("tick", hour + HOUR_MS - 10 * MINUTE);
   await open("is near its hour");
-  await did("house", reciter.token, { ask: "beginLive", live, phone: "p", trial: { now: hour + HOUR_MS } });
+  await did("house", reciter.token, { ask: "live", live, phone: "p", what: { ask: "Begin" }, trial: { now: hour + HOUR_MS } });
   await open("has begun");
-  await did("house", reciter.token, { ask: "endLive", live, phone: "p", trial: { now: hour + 2 * HOUR_MS } });
+  await did("house", reciter.token, { ask: "live", live, phone: "p", what: { ask: "End", keepChat: false }, trial: { now: hour + HOUR_MS + 5000 } });
   await open("has ended and is set again");
   // With no sign-in a phone is refused both: what holds the lives, and the collection that was open.
   assert.equal(await phoneReads(`plans/${live}`, null), 403);
@@ -274,7 +286,7 @@ test("ten minutes before its hour each phone of whoever asked is told once, and 
   await did("house", every.token, { ask: "everyLive", on: true });
   wire.take();
 
-  assert.deepEqual(await clock("tick", hour - 11 * MINUTE), { soon: 0, began: 0, off: 0, again: 0, claims: 0 });
+  assert.deepEqual(await ticked( hour - 11 * MINUTE), { soon: 0, began: 0, off: 0, again: 0, onAir: 0, claims: 0 });
   assert.equal((await cardOf(asker, live, hour - 11 * MINUTE))?.phase, "Scheduled");
   assert.deepEqual(wire.take(), []);
   assert.equal((await clock("tick", hour - 10 * MINUTE)).soon, 3);
@@ -293,7 +305,7 @@ test("ten minutes before its hour each phone of whoever asked is told once, and 
   assert.deepEqual(wire.take(), []);
 
   // He begins it, late: those who asked for it and those who asked for every live are told, each phone once.
-  const begun = { ask: "beginLive", live, phone: "phone-1", trial: { now: hour + 35 * MINUTE } };
+  const begun = { ask: "live", live, phone: "phone-1", what: { ask: "Begin" }, trial: { now: hour + 35 * MINUTE } };
   for (const kind of ["Member", "Owner"] as const) assert.equal(await refusal("house", as(kind).token, begun), "NotTheReciter", kind);
   await did("house", reciter.token, begun);
   const began = about(live);
@@ -312,10 +324,8 @@ test("ten minutes before its hour each phone of whoever asked is told once, and 
   for (const ask of ["cancelLive"]) {
     assert.equal(await refusal("house", reciter.token, { ask, live, trial: { now: hour + 36 * MINUTE } }), "AlreadyBegun");
   }
-  await clock("tick", hour + 3 * HOUR_MS);
-  assert.equal((await cardOf(asker, live, hour + 3 * HOUR_MS))?.phase, "Reciting");
   // Only from the phone he began it on is it his to end; ended, nothing of it is kept.
-  const ended = { ask: "endLive", live, phone: "phone-1", trial: { now: hour + 3 * HOUR_MS } };
+  const ended = { ask: "live", live, phone: "phone-1", what: { ask: "End", keepChat: false }, trial: { now: hour + 35 * MINUTE + 5000 } };
   assert.equal(await refusal("house", reciter.token, { ...ended, phone: "phone-2" }), "NotInTheLive");
   assert.equal(await refusal("house", as("Owner").token, ended), "NotInTheLive");
   await did("house", reciter.token, ended);
@@ -334,10 +344,11 @@ test("a live begun before anyone was reminded is told of as begun, and never as 
   const fid = address();
   await did("account", asker.token, { ask: "phone", address: fid });
   await did("house", asker.token, { ask: "remind", live, on: true, trial: { now: NOW } });
-  await did("house", reciter.token, { ask: "beginLive", live, phone: "p", trial: { now: hour - 40 * MINUTE } });
+  await did("house", reciter.token, { ask: "live", live, phone: "p", what: { ask: "Begin" }, trial: { now: hour - 40 * MINUTE } });
   for (const later of [39, 10, 0]) await clock("tick", hour - later * MINUTE);
   assert.deepEqual(about(live).map((message) => [message.to.fid, message.data.kind]), [[fid, "live-began"]]);
-  await did("house", reciter.token, { ask: "endLive", live, phone: "p", trial: { now: hour } });
+  // Nobody said that they are there since: it ended by itself, and is on no schedule.
+  assert.equal(await cardOf(asker, live, hour), undefined);
 });
 
 test("a live nobody began is over an hour after its hour: who was told it is near is told quietly, and one that repeats is set again", async () => {
@@ -352,8 +363,8 @@ test("a live nobody began is over an hour after its hour: who was told it is nea
   for (const live of [once, daily]) await did("house", asker.token, { ask: "remind", live, on: true, trial: { now: NOW } });
   await clock("tick", hour - 10 * MINUTE);
   assert.deepEqual(wire.take().map((message) => message.data.kind), ["live-soon", "live-soon"]);
-  assert.deepEqual(await clock("tick", hour + 59 * MINUTE), { soon: 0, began: 0, off: 0, again: 0, claims: 0 });
-  assert.deepEqual(await clock("tick", hour + 60 * MINUTE), { soon: 0, began: 0, off: 2, again: 2, claims: 0 });
+  assert.deepEqual(await ticked( hour + 59 * MINUTE), { soon: 0, began: 0, off: 0, again: 0, onAir: 0, claims: 0 });
+  assert.deepEqual(await ticked( hour + 60 * MINUTE), { soon: 0, began: 0, off: 2, again: 2, onAir: 0, claims: 0 });
   const off = wire.take();
   assert.deepEqual(off.map((message) => message.data.live).sort(), [once, daily].sort());
   for (const message of off) {
@@ -381,8 +392,8 @@ test("a live that repeats and was recited is set again with the hizb after it; a
   const hour = NOW + 3 * HOUR_MS;
   const top = as("TopOwner");
   const live = await set(as("Owner"), hour, NOW, { repeat: "Daily" });
-  await did("house", as("Owner").token, { ask: "beginLive", live, phone: "p", trial: { now: hour } });
-  await did("house", as("Owner").token, { ask: "endLive", live, phone: "p", trial: { now: hour + 40 * MINUTE } });
+  await did("house", as("Owner").token, { ask: "live", live, phone: "p", what: { ask: "Begin" }, trial: { now: hour } });
+  await did("house", as("Owner").token, { ask: "live", live, phone: "p", what: { ask: "End", keepChat: false }, trial: { now: hour + 5000 } });
   const next = (await schedule(top, hour + HOUR_MS)).lives;
   assert.deepEqual(next.map((each) => [each.at, each.portion]), [[hour + DAY, { kind: "Hizb", number: 4 }]]);
   await did("house", top.token, { ask: "cancelLive", live: next[0].id, trial: { now: hour + HOUR_MS } });
@@ -394,7 +405,7 @@ test("a live that repeats and was recited is set again with the hizb after it; a
   wire.take();
   // He can no longer begin it or change it, and can still take it off; left alone, it ends and is not set again.
   const now = { trial: { now: NOW } };
-  assert.equal(await refusal("house", reciter.token, { ask: "beginLive", live: theirs, phone: "p", ...now }), "NotAReciter");
+  assert.equal(await refusal("house", reciter.token, { ask: "live", live: theirs, phone: "p", what: { ask: "Begin" }, ...now }), "NotAReciter");
   assert.equal(await refusal("house", reciter.token, { ask: "changeLive", live: theirs, plan: plan(...inAmman(hour)), zone: AMMAN, ...now }), "NotAReciter");
   assert.equal((await clock("tick", hour + 60 * MINUTE)).again, 0);
   assert.deepEqual((await schedule(top, hour + 61 * MINUTE)).lives, []);
@@ -451,7 +462,7 @@ test("no word can carry a verse, a name or a text: each holds its kind and the l
   await did("account", asker.token, { ask: "phone", address: address() });
   await did("house", asker.token, { ask: "remind", live, on: true, trial: { now: NOW } });
   await clock("tick", hour - 10 * MINUTE);
-  await did("house", reciter.token, { ask: "beginLive", live, phone: "p", trial: { now: hour } });
+  await did("house", reciter.token, { ask: "live", live, phone: "p", what: { ask: "Begin" }, trial: { now: hour } });
   const sent = wire.take();
   assert.deepEqual(sent.map((message) => message.data.kind), ["live-soon", "live-began"]);
   for (const message of sent) {
@@ -462,10 +473,13 @@ test("no word can carry a verse, a name or a text: each holds its kind and the l
       assert.ok(!text.includes(never), `a message holds ${never}`);
     }
   }
-  await did("house", reciter.token, { ask: "endLive", live, phone: "p", trial: { now: hour + MINUTE } });
-  // Nothing was written down of who was told what: once the live is over, no document holds it or its listener.
-  const all = JSON.stringify([...(await everything()).entries()].filter(([path]) => !path.startsWith("accounts/")));
-  assert.ok(!all.includes(live) && !all.includes("عنوان لا يُرسل"));
+  await did("house", reciter.token, { ask: "live", live, phone: "p", what: { ask: "End", keepChat: false }, trial: { now: hour + 5000 } });
+  // Nothing was written down of who was told what: once the live is over, no document holds it or its listener but
+  // that it ended, for ten minutes (`onair.ts`), and the orders of its room, for one.
+  const kept = [...(await everything()).entries()].filter(([path]) => !path.startsWith("accounts/") && !path.startsWith("voiceOrders/"));
+  const ofTheLive = kept.filter((each) => JSON.stringify(each).includes(live));
+  assert.deepEqual(ofTheLive.map(([path]) => path), [`liveStates/${live}`]);
+  assert.ok(!JSON.stringify(ofTheLive).includes(asker.id) && !JSON.stringify(kept).includes("عنوان لا يُرسل"));
 });
 
 test("the day's sweep takes off the phones not seen for two months", async () => {

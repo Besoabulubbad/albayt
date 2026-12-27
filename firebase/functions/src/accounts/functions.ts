@@ -24,6 +24,7 @@ import { type Answer, type House, type Tell, Failed } from "./house.js";
 import * as lives from "./lives.js";
 import { type Order, carryOut, voiceIsThere } from "./orders.js";
 import { PROGRAM, program } from "./program.js";
+import * as onair from "./onair.js";
 import * as owners from "./owners.js";
 import { request as askOfARequest, requests as readRequests } from "./requests.js";
 import { asSent, refusedAs } from "./sender.js";
@@ -83,14 +84,18 @@ export function accountsFunctions(inEmulator: boolean) {
     (house ??= { db: getFirestore(), auth: getAuth(), tell: sink ? toTheTest(sink) : toCloudMessaging });
   // A limit on each caller. The emulator "holds no limits on rate", and its tests ask as fast as they can.
   const limiter = new RateLimiter(inEmulator ? Number.MAX_SAFE_INTEGER : 60, 60_000);
+  // A phone in a live asks oftener than a page does: the reciter's says each three seconds that it is there, and a
+  // listener's asks at each change, twice a second at most (docs/specs/realtime.md, "What it costs, and how late").
+  const inALive = new RateLimiter(inEmulator ? Number.MAX_SAFE_INTEGER : 180, 60_000);
 
   /** One callable: who asks is the checked sign-in, what is asked is one of [asks], and the log holds fixed words. */
   const callable = (name: string, asks: Record<string, Ask>) => async (request: CallableRequest<unknown>) => {
     const by = request.auth?.uid;
     // Refused before anything is read: someone with no sign-in needs an account.
     if (by === undefined || !isAPerson(request.auth)) throw new HttpsError("unauthenticated", "NeedsAccount");
-    if (!limiter.allow(by)) throw new HttpsError("resource-exhausted", "TooMany");
     const asked = (typeof request.data === "object" && request.data !== null ? request.data : {}) as Asked;
+    const limit = asked.ask === "live" || asked.ask === "seeLive" ? inALive : limiter;
+    if (!limit.allow(by)) throw new HttpsError("resource-exhausted", "TooMany");
     const ask = typeof asked.ask === "string" && Object.hasOwn(asks, asked.ask) ? asked.ask : null;
     if (ask === null) throw new HttpsError("invalid-argument", "Ask");
     const trial = (inEmulator && typeof asked.trial === "object" && asked.trial !== null ? asked.trial : {}) as Trial;
@@ -125,7 +130,8 @@ export function accountsFunctions(inEmulator: boolean) {
         picture: (by, asked) => account.repicture(theHouse(), by, asked.picture),
         phone: (by, asked, at) => account.phone(theHouse(), by, asked.address, at),
         leave: (by, asked) => account.leave(theHouse(), by, asked.address),
-        delete: (by, _, __, trial) => account.deleteAccount(theHouse(), by, trial.stopAfter),
+        delete: (by, _, at, trial) => account.deleteAccount(theHouse(), by, at, trial.stopAfter),
+        unblock: (by, asked) => account.unblock(theHouse(), by, asked.person),
       }),
     ),
     house: onCall(
@@ -145,10 +151,11 @@ export function accountsFunctions(inEmulator: boolean) {
         setLive: (by, asked, at) => lives.setLive(theHouse(), by, asked, at),
         changeLive: (by, asked, at) => lives.changeLive(theHouse(), by, asked, at),
         cancelLive: (by, asked, at) => lives.cancelLive(theHouse(), by, asked, at),
-        beginLive: (by, asked, at) => lives.askOfALive(theHouse(), by, asked, "Begin", at),
-        endLive: (by, asked, at) => lives.askOfALive(theHouse(), by, asked, "End", at),
         remind: (by, asked, at) => lives.remind(theHouse(), by, asked, at),
         everyLive: (by, asked) => lives.everyLive(theHouse(), by, asked),
+        // A live that runs (`onair.ts`): every request of it, and what it is for whoever asks.
+        live: (by, asked, at) => onair.askLive(theHouse(), by, asked, at),
+        seeLive: (by, asked, at) => onair.seeLive(theHouse(), by, asked, at),
       }),
     ),
     tick: onSchedule({ schedule: "every 1 minutes", region: REGION, maxInstances: 1, timeoutSeconds: 50 }, async () => {

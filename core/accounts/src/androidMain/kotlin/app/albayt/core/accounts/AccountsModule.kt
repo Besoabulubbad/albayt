@@ -5,6 +5,7 @@ import android.content.Context
 import android.util.Log
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.platform.NetworkInfo
+import app.albayt.core.realtime.Voice
 import app.albayt.core.realtime.serviceModule
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
@@ -69,6 +70,9 @@ fun accountsModule(application: Application, early: Scope.() -> Flow<Boolean>): 
                 ),
                 // The phone's own time zone, by its name: a live is set for an hour where its reciter is.
                 zone = { java.util.TimeZone.getDefault().id },
+                // The room of the voice server this phone is in: its word is the number of a live's state. A build
+                // with no voice is in none.
+                sound = get<Voice>().state,
             )
             front.onFront = { scope.launch { accounts.refresh() } }
             Bound(accounts, scope)

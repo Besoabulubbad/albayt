@@ -14,7 +14,7 @@
 | Privacy | `site/privacy/index.html` | `site/en/privacy/index.html` | `who`, `phone`, `counted`, `reports`, `account`, `live`, `others`, `kept-for`, `yours`, `children`, `changes` |
 | Deleting an account | `site/delete-account/index.html` | `site/en/delete-account/index.html` | `in-app`, `by-request`, `deleted`, `remains`, `counts` |
 
-- **What is not built is in a marked box** (`later` in the stylesheet): on the first page, the live room; on the privacy page, the three rows of «عندنا» that are ahead of what is built (with the phone's notification address, which the service can keep and no published version sends), a part opened for a person by name, and the live's own promises; on the deletion page, what a deletion would also delete and nothing keeps today.
+- **What is not built is in a marked box** (`later` in the stylesheet): on the first page, the live room; on the privacy page, the three rows of «عندنا» that are ahead of what is built (with the phone's notification address, which the service can keep and no published version sends), a part opened for a person by name, and that no live runs today; on the deletion page, what a deletion would also delete and nothing keeps today.
 - **Two published versions are described at once.** Where they differ the page says which: only the words of a search that found nothing do (C5).
 - **The date at the top of a page** is the day its words last changed. It is changed with them.
 
@@ -51,7 +51,7 @@ When a token changes in the design, it is changed in the stylesheet by hand. Not
 | I6 | Handed out today as a file for Android from the releases, and updates itself; the iPhone app is not published yet | `README.md` ("the stores and the iPhone app come later"); ADR 0010, ADR 0041 |
 | I7 | The code is public so that anyone can read it and check | `USING.md` |
 | I8 | Accounts: signing in with a Google account is on trial today, for a person who turned on «النسخ المبكرة» | [account.md](screens/account.md), "Who is offered the way in"; `account_sign_in_trial`, whose words these are |
-| I9 | A live room where a reciter recites: planned, not built | `README.md`, "What it does" ("Planned: a live room"); [realtime.md](realtime.md) (the live's areas are bound to nothing) |
+| I9 | A live room where a reciter recites: planned, not built | `README.md`, "What it does" ("Planned: a live room"); [screens/live.md](screens/live.md) (no page of the app begins a live yet) |
 | I10 | The link «الإصدارات» leads to the newest version for everyone | It is GitHub's `releases/latest`, which passes over a version marked as a pre-release, and every early version is one ([release.md](../guides/release.md)). Asked of GitHub on 26 December 2026: the repository is public, and `latest` was 0.14.1 while 0.15.0 and 0.16.0 were pre-releases |
 
 ### Privacy: who runs it (`who`)
@@ -163,8 +163,10 @@ The numbers A1 to A25 are those of the first writing, so that a row named elsewh
 
 | # | The page says | From |
 |---|---|---|
-| L1 | The lives' schedule and its reminders are built, and are under the account (`#schedule`). The live room itself, with its sound and its chat, is not built. When it is: only the reciter is heard during the recitation; nothing is recorded; chat text is deleted when a live ends; listeners never see a guessed verse (changed 26 December 2026: it said "the live is not built") | `CLAUDE.md`, "The live keeps its promises"; [screens/dhikr.md](screens/dhikr.md), "«بث جديد»" |
-| L2 | The page is changed then, to say what the live adds | A duty this page takes on: the live's own pull request changes the privacy page |
+| L1 | What a live adds while it runs, for a person who is signed in and in it; a phone nobody is signed in on is in no live. During the recitation only the reciter is heard; nothing is recorded; chat text is deleted when a live ends; listeners never see a guessed verse (changed 27 December 2026: it said that the live room is not built, and that the page would be changed when it was) | `CLAUDE.md`, "The live keeps its promises"; [realtime.md](realtime.md), "A live, on Firebase" |
+| L2 | **What is kept while a live runs** (`#live-kept`): that the person is in it, since when, from which phone by a word drawn at each start of the app, and when that phone was last heard from; what they do in it; who sees what; when it is deleted (as the live ends; ten minutes of how it ended; two hours for a chat its reciter kept); the people they block; their account deleted meanwhile | [realtime.md](realtime.md), "What is kept, and for how long"; [live-rules.md](live-rules.md), "What a phone is sent" and "An account deleted while a live runs"; as built: `onair.ts` (`OnAir`, `Over`, `WAITS`), `account.ts` (`unblock`, `blockedBy`) |
+| L3 | The sound passes through a voice server on the owner's own computer, which is given a name made for that live alone | ADR 0058, ADR 0059; `token.ts`, `identity` |
+| L4 | In the box: the page a reciter begins a live from is not built, so no live runs today; the chat, the hand, the questions and blocking have no page yet | [screens/live.md](screens/live.md); [screens/dhikr.md](screens/dhikr.md), "«بث جديد»". **The reciter's page takes the first sentence out in its own pull request** |
 
 ### Privacy: who else (`others`)
 
@@ -178,7 +180,7 @@ The numbers A1 to A25 are those of the first writing, so that a row named elsewh
 | O6 | GitHub: the version that updates itself asks it for the new version, at opening and about twice a day, and downloads from it | ADR 0041, ADR 0049; as built: `app/android/build.gradle.kts` (`releases`), `UpdateCheckWorker.kt` |
 | O7 | The radio asks nobody what is on air; the moon is computed on the phone; no advertising and no advertising ID | ADR 0052; [moon.md](screens/moon.md); ADR 0048, "Nothing for advertising" |
 | O8 | The sign-in, for a person who begins one: Google's services on the phone show their sheet, and Google is given the project's sign-in id, a random word for that request, the app's package name and signature; Firebase's sign-in service is handed Google's signed word (the Google id, the email, the full name, the photo's address), and with every sign-in and renewal the connection's address, its library's version and the phone's system, and the app's id in Firebase | ADR 0057, the table of the three libraries, quoting [Firebase: data disclosure](https://firebase.google.com/docs/android/play-data-disclosure) |
-| O9 | The accounts' service, in Belgium: asked for a signed-in person at the sign-in, at each opening of the app and each return to it, and with everything asked in the account; a request carries the sign-in's pass and what is asked, and nothing else | ADR 0057, "No functions library of Firebase's" (`HttpFunctionsTest`); [realtime.md](realtime.md), "The role" and "When it is asked" |
+| O9 | The accounts' service, in Belgium: asked for a signed-in person at the sign-in, at each opening of the app and each return to it, and with everything asked in the account; a request carries the sign-in's pass and what is asked, and nothing else; while the person is in a live, each few seconds for its reciter and from each ten seconds to each half a minute for a listener (since 27 December 2026) | `onair.ts`, `WAITS`; ADR 0057, "No functions library of Firebase's" (`HttpFunctionsTest`); [realtime.md](realtime.md), "The role" and "When it is asked" |
 
 ### Privacy: how long (`kept-for`), yours (`yours`), children, changes
 

@@ -3,14 +3,18 @@ package app.albayt.core.accounts
 import app.albayt.core.common.Cause
 import app.albayt.core.live.Asker
 import app.albayt.core.live.Ayah
+import app.albayt.core.live.ChatAsk
 import app.albayt.core.live.DeviceId
 import app.albayt.core.live.Event
 import app.albayt.core.live.Holder
 import app.albayt.core.live.LiveId
+import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.LiveState
 import app.albayt.core.live.LocalDay
 import app.albayt.core.live.Moment
 import app.albayt.core.live.Opening
+import app.albayt.core.live.Outcome
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Plan
 import app.albayt.core.live.PlanAsk
@@ -18,12 +22,18 @@ import app.albayt.core.live.Portion
 import app.albayt.core.live.Repeat
 import app.albayt.core.live.Replanned
 import app.albayt.core.live.StateAsk
+import app.albayt.core.live.Tell
 import app.albayt.core.live.Weekday
+import app.albayt.core.live.crossing.asTree
+import app.albayt.core.live.crossing.askFrom
 import app.albayt.core.live.decide
+import app.albayt.core.live.hears
+import app.albayt.core.live.named
 import app.albayt.core.live.openLive
 import app.albayt.core.live.planFault
 import app.albayt.core.live.reminderRefusal
 import app.albayt.core.live.replan
+import app.albayt.core.live.seenBy
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -31,15 +41,18 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * The lives' schedule as the function `house` answers it (`firebase/functions/src/accounts/lives.ts`), kept in
- * memory: it asks the shared rules for every answer, as the function does, and reads a plan's hour on the world's
- * own clock. What reached it is kept, as it left the phone.
+ * The lives' schedule, and a live that runs, as the function `house` answers them (`firebase/functions/src/accounts/`,
+ * `lives.ts` and `onair.ts`), kept in memory: it asks the shared rules for every answer, as the function does, and
+ * reads a plan's hour on the world's own clock. What reached it is kept, as it left the phone. It has no voice
+ * server, and does not know by itself that a phone fell silent ([letGo]).
  */
+@Suppress("TooManyFunctions") // the function's own asks, and what each is answered
 internal class FakeLives {
     val asks = ArrayList<JsonObject>()
     var failing: Asked? = null
@@ -57,7 +70,7 @@ internal class FakeLives {
 
     private fun JsonObject.text(field: String): String = (getValue(field) as JsonPrimitive).content
 
-    @Suppress("CyclomaticComplexMethod", "ReturnCount") // the function's own asks, one each
+    @Suppress("CyclomaticComplexMethod", "ReturnCount", "LongMethod") // the function's own asks, one each
     fun ask(by: Holder, asked: JsonObject, now: Long, face: (String) -> Pair<String?, Int?>): Asked {
         asks += asked
         failing?.let { return it }
@@ -114,9 +127,124 @@ internal class FakeLives {
                 }
                 Asked.Done(JsonObject(emptyMap()))
             }
+            "live" -> live(by, asked, at, face)
+            "seeLive" -> see(by, asked, at, face)
             else -> Asked.Failed(Cause.Unexpected)
         }
     }
+
+    // A live that runs.
+
+    /** What each person blocked, as the function keeps it with their account. */
+    val blocked = HashMap<String, Set<String>>()
+
+    /** How often the service wants to hear of a phone that is in the voice room, and of one that is not. */
+    var every = 30_000L
+    var apart = 10_000L
+
+    private val told = HashMap<String, List<Pair<Long, Tell>>>()
+    private val over = HashMap<String, LiveState>()
+
+    private fun live(by: Holder, asked: JsonObject, at: Moment, face: (String) -> Pair<String?, Int?>): Asked {
+        val id = asked.text("live")
+        val before = lives[id] ?: return Asked.Refused("LiveEnded")
+        val what = askFrom((asked.getValue("what") as JsonObject).asTree()) ?: return Asked.Failed(Cause.Unexpected)
+        val asker = Asker(by.id, by.role, DeviceId(asked.text("phone")))
+        val outcome = before.decide(Event.Asked(asker, what, at))
+        val after = keep(id, before, outcome)
+        if (what is ChatAsk.Block) blocked[by.id.value] = blocked[by.id.value].orEmpty() + what.person.value
+        return when (outcome) {
+            is Outcome.Refused -> Asked.Refused(outcome.why.name)
+            is Outcome.Done -> Asked.Done(spoil(cut(after, asker, newer(asked) ?: before.revision, face)))
+        }
+    }
+
+    private fun newer(asked: JsonObject): Long? = (asked["newer"] as? JsonPrimitive)?.long
+
+    private fun keep(id: String, before: LiveState, outcome: Outcome): LiveState {
+        val uncounted = outcome.state.revision == before.revision && outcome.tell.isNotEmpty()
+        val after = if (uncounted) outcome.state.copy(revision = before.revision + 1) else outcome.state
+        told[id] = told[id].orEmpty() + outcome.tell.map { after.revision to it }
+        if (after.phase == Phase.Ended) {
+            lives -= id
+            reminded -= id
+            over[id] = after
+        } else {
+            lives[id] = after
+        }
+        return after
+    }
+
+    private fun see(by: Holder, asked: JsonObject, at: Moment, face: (String) -> Pair<String?, Int?>): Asked {
+        val id = asked.text("live")
+        over[id]?.let { return Asked.Done(spoil(ended(it))) }
+        val live = lives[id] ?: return Asked.Refused("LiveEnded")
+        val asker = Asker(by.id, by.role, DeviceId(asked.text("phone")))
+        val link = live.people[by.id]?.links?.get(asker.device)
+        return when {
+            by.id !in live.removed && (link == null || link.lostAt != null) -> Asked.Refused("NotInTheLive")
+            newer(asked) == live.revision -> Asked.Done(
+                buildJsonObject {
+                    put("number", live.revision)
+                    put("same", true)
+                },
+            )
+            else -> Asked.Done(spoil(cut(live.copy(asOf = at), asker, newer(asked) ?: live.revision, face)))
+        }
+    }
+
+    private fun ended(live: LiveState) = buildJsonObject {
+        put("number", live.revision)
+        putJsonObject("over") {
+            put("reason", live.endReason?.name)
+            put("at", live.endedAt?.ms)
+        }
+    }
+
+    private fun cut(live: LiveState, by: Asker, since: Long, face: (String) -> Pair<String?, Int?>) =
+        buildJsonObject {
+            val view = live.seenBy(by, blocked[by.id.value].orEmpty().map(::PersonId).toSet())
+            put("number", live.revision)
+            put("view", view.asTree().asJson())
+            putJsonObject("faces") {
+                view.named.forEach { person ->
+                    putJsonObject(person.value) {
+                        put("name", face(person.value).first)
+                        put("picture", face(person.value).second)
+                    }
+                }
+            }
+            putJsonArray("subjects") { }
+            putJsonArray("told") {
+                told[live.id.value].orEmpty()
+                    .filter { (number, tell) -> number > since && live.hears(tell.to, by.id) }
+                    .forEach { (number, tell) ->
+                        add(
+                            JsonObject(tell.what.asTree().asJson() + ("n" to JsonPrimitive(number))),
+                        )
+                    }
+            }
+            put("every", every)
+            put("apartEvery", apart)
+        }
+
+    /** The service heard nothing of [person]'s phones for too long, and the rules let them go. */
+    fun letGo(id: String, person: PersonId) {
+        for (phone in lives.getValue(id).people[person]?.links?.keys.orEmpty()) {
+            val at = lives.getValue(id).asOf
+            happened(id, Event.Dropped(person, phone, at))
+            happened(id, Event.TimePassed(at + LiveNumbers().connectionGivesUpAfter))
+        }
+    }
+
+    /** Something happens to a live that no phone of the test asked for. */
+    fun happened(id: String, event: Event) {
+        val before = lives.getValue(id)
+        keep(id, before, before.decide(event))
+    }
+
+    /** The number of the live's state, as the service writes it in the voice room. */
+    fun number(id: String): Long = lives[id]?.revision ?: over.getValue(id).revision
 
     /** Time passes: what the rules say it does to each live; one that is over is not kept. */
     fun pass(now: Long) {
@@ -211,6 +339,6 @@ internal class FakeLives {
         /** The moment of a plan's day and minute on the world's own clock. */
         fun momentOf(plan: Plan): Moment = Moment(plan.day.epochDay * DAY_MS + plan.minute * MINUTE_MS)
 
-        val ASKS = setOf("schedule", "setLive", "changeLive", "cancelLive", "remind", "everyLive")
+        val ASKS = setOf("schedule", "setLive", "changeLive", "cancelLive", "remind", "everyLive", "live", "seeLive")
     }
 }
