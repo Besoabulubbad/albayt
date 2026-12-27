@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -135,24 +134,25 @@ class OwnMicrophone(
     val said: String,
     /** Null where it can be neither opened nor closed now. */
     val onPress: (() -> Unit)?,
+    /** Every one of the words it may come to say: their room is kept. */
+    val room: List<String> = emptyList(),
     /** How loud the voice that is sent is now, from 0 to 1. Read while drawing and nowhere else. */
     val level: () -> Float = { 0f },
 )
 
 /**
  * The reciter's foot (the board's `.dock2` and `.bigb`; S3, S4): one round button that stops the recitation for a
- * break or goes on with it, its [label] beside it, and his own [microphone] at the end. Under them one [caption] in
- * the middle.
+ * break or goes on with it, its [label] beside it, and his own [microphone], one line that is its control. Under them
+ * one [caption] in the middle.
  *
- * - **While reciting** ([ReciterAct.Pause]) the button stands in the middle, its words before it and the microphone
- *   after it. **In a break** ([ReciterAct.Play]) it stands at the start with its words beside it, in the room S4 gives
- *   to the break's three places, which are not built. The microphone stands at the same place in both.
- * - **The microphone's words** stand beside it where there is room for them; a screen reader has them in any case.
+ * - **The button stands in the middle,** the microphone's line before it and its own words after it, as S3 draws
+ *   them. **A break** ([ReciterAct.Play]) has the same places, so that the line is where his finger left it; S4 puts
+ *   its play at the start to make room for the break's three places, which are not built.
  * - **[passing]** is what is so for a moment, or what he has done himself (his sound is being joined, he is heard, he
  *   closed his microphone): it stands in the caption's own place, in `text`, so that the foot is no taller for it and
  *   nothing over it moves or is covered.
  * - **[notice]** stands over both, in the foot's own room: what the reciter must know, and may have to answer.
- * - **From large text (150%)** the two buttons are in the middle and the words go under them, whole.
+ * - **From large text (150%)** the button is in the middle and the words go under it, whole.
  * - **[short]:** on a short screen the caption is not drawn, and the pause is as small as the play.
  *
  * A button that is off ([enabled] false: its press is on its way) keeps its look and says that it cannot be pressed.
@@ -179,38 +179,23 @@ fun ReciterFoot(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             notice?.invoke()
-            val words = AppTheme.text.label.copy(color = colors.text)
-            val button = @Composable { BigButton(act, label, onAct, enabled, small = short || act == ReciterAct.Play) }
-            // The play is smaller than the pause and stands in the pause's own room, so that the foot is as tall in a
-            // break as it is while reciting.
-            val room = if (short) BIG_BUTTON_SMALL else BIG_BUTTON
-            if (LocalDensity.current.fontScale >= TextScales.large) {
-                Row(
-                    Modifier.heightIn(min = room),
-                    horizontalArrangement = Arrangement.spacedBy(Space.s24),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    button()
-                    Microphone(microphone)
+            val words = AppTheme.text.label.copy(color = colors.text, textAlign = TextAlign.Center)
+            // The play is smaller than the pause and stands in the pause's own room, so that nothing in the foot, and
+            // nothing over it, moves from the one to the other.
+            val button = @Composable {
+                Box(Modifier.size(if (short) BIG_BUTTON_SMALL else BIG_BUTTON), Alignment.Center) {
+                    BigButton(act, label, onAct, enabled, small = short || act == ReciterAct.Play)
                 }
-                Said(label, words.copy(textAlign = TextAlign.Center))
-                Said(microphone.said, AppTheme.text.meta.copy(color = colors.textMuted, textAlign = TextAlign.Center))
+            }
+            if (LocalDensity.current.fontScale >= TextScales.large) {
+                button()
+                Said(label, words)
+                Microphone(microphone)
             } else {
-                Row(
-                    Modifier.heightIn(min = room),
-                    horizontalArrangement = Arrangement.spacedBy(Space.s8),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (act == ReciterAct.Pause) {
-                        Box(Modifier.weight(1f), Alignment.Center) {
-                            Said(label, words.copy(textAlign = TextAlign.Center))
-                        }
-                        button()
-                    } else {
-                        button()
-                        Box(Modifier.weight(PLAY_WORDS), Alignment.CenterStart) { Said(label, words) }
-                    }
-                    MicrophoneWithWords(microphone, Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f), Alignment.Center) { Microphone(microphone) }
+                    button()
+                    Box(Modifier.weight(1f), Alignment.Center) { Said(label, words) }
                 }
             }
             val line = AppTheme.text.caption.copy(textAlign = TextAlign.Center)
@@ -227,28 +212,15 @@ fun ReciterFoot(
 }
 
 @Composable
-private fun Microphone(microphone: OwnMicrophone) = MicrophoneButton(
+private fun Microphone(microphone: OwnMicrophone) = MicrophoneLine(
     look = microphone.look,
     level = microphone.level,
     label = microphone.label,
-    state = microphone.said,
+    words = microphone.said,
     onClick = microphone.onPress,
+    room = microphone.room,
     still = LocalReducedMotion.current,
 )
-
-/** The microphone at the end of its room, and its words before it where they fit in two lines. */
-@Composable
-private fun MicrophoneWithWords(microphone: OwnMicrophone, modifier: Modifier) =
-    BoxWithConstraints(modifier, contentAlignment = Alignment.CenterEnd) {
-        val words = maxWidth - MICROPHONE - Space.s8
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.s8), verticalAlignment = Alignment.CenterVertically) {
-            if (words >= MICROPHONE_WORDS * LocalDensity.current.fontScale) {
-                val style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.End)
-                Box(Modifier.weight(1f, fill = false)) { Said(microphone.said, style) }
-            }
-            Microphone(microphone)
-        }
-    }
 
 /**
  * The reciter's foot while nobody hears him and it does not mend by itself (engineering, 27 December 2026, after a
@@ -278,7 +250,7 @@ fun UnheardFoot(
             horizontalArrangement = Arrangement.spacedBy(Space.s12),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(MICROPHONE).background(colors.accent, CircleShape), Alignment.Center) {
+            Box(Modifier.size(UNHEARD).background(colors.accent, CircleShape), Alignment.Center) {
                 Icon(AppIcon.MicClosed, contentDescription = null, tint = colors.onAccent, size = GLYPH)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
@@ -364,11 +336,8 @@ private val RECITER_BAR: Dp = 50.dp
 private val BIG_BUTTON: Dp = 64.dp
 private val BIG_BUTTON_SMALL: Dp = 52.dp
 
-/** The least room of the microphone's words beside it: «ميكروفونك» in `meta`, at 100% of the text size. */
-private val MICROPHONE_WORDS: Dp = 62.dp
-
-/** In a break the button's words have this much of the room for each of the microphone's. */
-private const val PLAY_WORDS = 1f
+/** The crossed microphone's circle, while nobody hears him: seen from an arm's length. */
+private val UNHEARD: Dp = 56.dp
 
 /** The box of 24 the board draws its two marks in, as large as it draws it in both circles. */
 private val GLYPH: Dp = 28.dp

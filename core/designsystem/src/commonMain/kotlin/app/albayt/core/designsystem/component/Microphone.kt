@@ -3,14 +3,18 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -22,7 +26,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
@@ -31,81 +37,83 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
-import app.albayt.core.designsystem.tokens.Border
+import app.albayt.core.designsystem.tokens.Radius
+import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.Size as Sizes
 
 /**
- * A person's own microphone, which is its control and its proof in one (engineering, 27 December 2026, over L4c's
- * and S5's round button; docs/design-requests.md, "Decided, not asked"): a circle of 56 with the microphone in it.
+ * A person's own microphone in one quiet line, alive and pressable: its mark, and beside it how it is in [words], as
+ * the foot of S3 has them (the owner, 27 December 2026: "I like how was the microphone only a text and you could make
+ * it live and pressable to mute"; docs/design-requests.md, "Decided, not asked"). No circle and no ring.
  *
- * - **It fills with the voice that is sent.** While it is [Open][MicrophoneLook.Open] the microphone's body is filled
- *   in `accent` from its base to its top by [level], and the circle behind it in `accentTint`, so that it is seen from
- *   an arm's length. Silent, closed or not joined, it is empty.
+ * - **The mark fills with the voice that is sent.** While it is [Open][MicrophoneLook.Open] its body is filled in
+ *   `accent` from its base to its top by [level]. Silent, closed or not joined, it is empty.
  * - **[level] is read while drawing** and nowhere else, so a voice that moves composes and measures nothing. With
  *   reduced motion ([still]) it does not move: it is whole while a voice goes out, and empty while none does.
- * - **A press** closes it or opens it ([onClick]; null where neither can be done now). A screen reader hears what a
- *   press does ([label]) and how the microphone is ([state]); never the movement.
+ * - **A press anywhere on the line** closes it or opens it ([onClick]; null where neither can be done now), and is
+ *   seen in the ink of a press. The line is a whole target, 48 high at least.
+ * - **[room]** is every one of the words that may come: their room is kept, so that the mark stays where it is.
+ * - **A screen reader** hears what a press does ([label]) and how the microphone is (the words); never the movement.
  */
 @Composable
-fun MicrophoneButton(
+fun MicrophoneLine(
     look: MicrophoneLook,
     level: () -> Float,
     label: String,
-    state: String,
+    words: String,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    room: List<String> = emptyList(),
     still: Boolean = false,
 ) {
     val colors = AppTheme.colors
     val open = look == MicrophoneLook.Open
+    val shape = RoundedCornerShape(Radius.pill)
     val press = if (onClick != null) {
-        Modifier.tappable(CircleShape, Role.Button, onClick, ink = colors.text)
+        Modifier.tappable(shape, Role.Button, onClick)
     } else {
         Modifier.semantics {
             role = Role.Button
             disabled()
         }
     }
-    Box(
+    Row(
         modifier
-            .size(MICROPHONE)
-            .background(if (open) Color.Transparent else colors.surface2, CircleShape)
-            .border(Border.strong, if (open) colors.text else colors.line, CircleShape)
             .semantics {
                 contentDescription = label
-                stateDescription = state
+                stateDescription = words
             }
-            .then(press),
+            .then(press)
+            .heightIn(min = Sizes.tapTarget)
+            .padding(horizontal = Space.s4),
+        horizontalArrangement = Arrangement.spacedBy(Space.s6),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         val ink = if (open) colors.text else colors.textMuted
-        Canvas(Modifier.fillMaxSize()) {
+        val tall = MARK * LocalDensity.current.fontScale.coerceAtMost(MARK_GROWS_TO)
+        Canvas(Modifier.size(tall * (MARK_WIDE / GRID), tall)) {
             val filled = when {
                 !open -> 0f
                 still -> if (level() > 0f) 1f else 0f
                 else -> level().coerceIn(0f, 1f)
             }
-            if (filled > 0f) wash(colors.accentTint, filled)
             microphone(ink, colors.accent, filled, crossed = !open)
+        }
+        val style = AppTheme.text.meta.copy(color = colors.textMuted)
+        Box(Modifier.clearAndSetSemantics { }) {
+            room.forEach { BasicText(it, style = style, modifier = Modifier.drawWithContent { }) }
+            BasicText(words, style = style)
         }
     }
 }
 
-/** The circle's own fill, from its base up. */
-private fun DrawScope.wash(color: Color, filled: Float) {
-    val inside = Border.strong.toPx()
-    val circle = Path().apply { addOval(Rect(Offset.Zero, size).deflate(inside)) }
-    clipPath(circle) {
-        val top = size.height * (1f - filled)
-        drawRect(color, topLeft = Offset(0f, top), size = Size(size.width, size.height - top))
-    }
-}
-
 /**
- * The microphone of the app's icons (`mic`, `mic-off`), drawn here at [MARK] so that its body can be filled: on their
- * grid of 24, a body of 6 by 13, the arc under it and its foot, in their stroke of 1.75.
+ * The microphone of the app's icons (`mic`, `mic-off`), drawn here as tall as the canvas so that its body can be
+ * filled: on their grid of 24, a body of 6 by 13, the arc under it and its foot, in their stroke of 1.75.
  */
 private fun DrawScope.microphone(ink: Color, fill: Color, filled: Float, crossed: Boolean) {
-    val unit = MARK.toPx() / GRID
-    val corner = Offset((size.width - MARK.toPx()) / 2, (size.height - MARK.toPx()) / 2)
+    val unit = size.height / GRID
+    val corner = Offset((size.width - size.height) / 2, 0f)
     fun at(x: Float, y: Float) = corner + Offset(x * unit, y * unit)
     val body = RoundRect(Rect(at(9f, 2f), at(15f, 15f)), CornerRadius(3 * unit))
     val stroke = Stroke(width = LINE * unit, cap = StrokeCap.Round)
@@ -127,11 +135,14 @@ private fun DrawScope.microphone(ink: Color, fill: Color, filled: Float, crossed
     if (crossed) drawLine(ink, at(2f, 2f), at(22f, 22f), strokeWidth = LINE * unit, cap = StrokeCap.Round)
 }
 
-/** The circle: more than a target, for a control he reaches for without looking. */
-internal val MICROPHONE: Dp = 56.dp
+/** The mark is half as tall again as the icon this line had, so that its filling is read; and no wider. */
+private val MARK: Dp = 24.dp
 
-/** The microphone's mark in it. */
-private val MARK: Dp = 40.dp
+/** It grows with the text, up to here: at the largest text it is no taller than the line's target. */
+private const val MARK_GROWS_TO = 1.6f
+
+/** The part of the icon's grid that the mark takes from side to side: the rest of it is empty. */
+private const val MARK_WIDE = 18f
 
 /** The icons' own grid and stroke. */
 private const val GRID = 24f

@@ -454,28 +454,25 @@ private fun caption(live: RecitedLive, format: AppFormatter): String {
 
 /** His microphone and its control: open, it fills with his voice; closed, a press opens it; on its way, it waits. */
 @Composable
-private fun ownMicrophone(heard: Heard, level: () -> Float, onPress: () -> Unit): OwnMicrophone = when (heard) {
-    Heard.Yes -> OwnMicrophone(
-        look = MicrophoneLook.Open,
-        label = stringResource(Res.string.recite_close_mic),
-        said = stringResource(Res.string.recite_mic_open),
-        onPress = onPress,
-        level = level,
-    )
-    Heard.InBreak, Heard.ClosedByHim -> OwnMicrophone(
-        look = MicrophoneLook.Closed,
-        label = stringResource(Res.string.recite_open_mic),
-        said = stringResource(Res.string.recite_mic_closed),
-        onPress = onPress,
-    )
-    else -> OwnMicrophone(
-        look = MicrophoneLook.Waiting,
-        label = stringResource(Res.string.recite_mic),
-        said = stringResource(
-            if (heard == Heard.Joining) Res.string.recite_mic_joining else Res.string.recite_mic_shut,
-        ),
-        onPress = null,
-    )
+private fun ownMicrophone(heard: Heard, level: () -> Float, onPress: () -> Unit): OwnMicrophone {
+    val open = stringResource(Res.string.recite_mic_open)
+    val closed = stringResource(Res.string.recite_mic_closed)
+    val joining = stringResource(Res.string.recite_mic_joining)
+    val shut = stringResource(Res.string.recite_mic_shut)
+    val room = listOf(open, closed, joining, shut)
+    return when (heard) {
+        Heard.Yes ->
+            OwnMicrophone(MicrophoneLook.Open, stringResource(Res.string.recite_close_mic), open, onPress, room, level)
+        Heard.InBreak, Heard.ClosedByHim ->
+            OwnMicrophone(MicrophoneLook.Closed, stringResource(Res.string.recite_open_mic), closed, onPress, room)
+        else -> OwnMicrophone(
+            look = MicrophoneLook.Waiting,
+            label = stringResource(Res.string.recite_mic),
+            said = if (heard == Heard.Joining) joining else shut,
+            onPress = null,
+            room = room,
+        )
+    }
 }
 
 /**
