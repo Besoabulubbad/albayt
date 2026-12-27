@@ -156,7 +156,7 @@ Behind it, Firebase: the phone's address at Cloud Messaging is kept with the acc
 ### A live (`Lives`)
 
 - **How this phone is in a live:** out, joining, in (with the live as this person is sent it), returning (the connection dropped and the phone tries; the live as last seen), or lost (it stopped trying; entering again is the way back).
-- **What a phone is sent is the rules' own cut** for that person (`LiveState.seenBy`, live-rules.md): no type of it has a field for who asked a question, who reported or who set a place. With it come the faces of the people it names and the names of the question's subjects.
+- **What a phone is sent is the rules' own cut** for that person (`LiveState.seenBy`, live-rules.md): no type of it has a field for who asked a question, who reported or who set a place. With it come the faces of the people it names, the names of the question's subjects, and what each person on the stage is called in the live's voice room (`voices`), so that a page can show whose voice it hears.
 - **Every request of the rules goes one way,** `ask(live, ask)`, entering and leaving too, as the person signed in on the phone or as a visitor. The rules' refusal comes back as it is.
 - **One live at a time.** Entering another, or beginning one, leaves the first. Listening from the card and being inside are one connection with two ways, so going from one to the other is a request like any other and the sound has no gap (the map's point 33).
 - **A phone goes on following a live that ended, or that it was removed from,** so a screen can say so. Leaving ends the following, whatever the rules answer.
@@ -621,6 +621,14 @@ Not an area of the service: the voice server is another server, entered with the
 - **The causes, never guessed:** no connection is `offline`; a voice server that does not answer is `service`; a room the server does not know is `gone`; a room lost after the phone stopped trying is `lost`; a phone that does not let the sound be held, or a person who does not let the app use the microphone, is `permission`; anything the library says that the code does not know is `unexpected`.
 - **It decides nothing about who may enter or speak.** It asks, and the voice server answers (ADR 0058). A phone without leave is refused by the module before the library is asked, so its microphone is never touched; what the server answers to an app that asks anyway is tried from outside (`tooling/voice-trial/voice.test.ts`).
 - **A build with no voice** is bound to `NoVoice`: in no room, and every request answered as the app's own fault (`unexpected`), like `NoService`.
+
+### Whose a voice is
+
+The voice names a person as the room does, and the service says who that is: every cut of a live carries, for each person **on its stage**, their name in the live's room (`voices`; `voicesOf` in `firebase/functions/src/accounts/onair.ts`, by the same `identity` the pass is made with). Since 27 December 2026.
+
+- **It says nothing that was not known.** The name is made from the room and the account by a digest, is not the account's id, and is another one in every live. Everyone in the room is told it by the voice server the moment that person enters, and the stage's people, with their faces, are in the same cut already. What is new is only which of the two belong together, and that is what a listener hears: who is speaking.
+- **Only the stage's.** Nobody who only listens is named, and nobody whom the cut does not name.
+- **A service older than the app says none,** and an app older than the service reads past it. The page then knows what the rules say: while the live is recited, whoever is heard is its reciter.
 
 ### How loud each voice is
 
