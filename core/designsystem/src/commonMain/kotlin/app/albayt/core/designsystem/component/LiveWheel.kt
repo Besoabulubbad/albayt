@@ -245,9 +245,6 @@ fun SteadyRoom(tallest: @Composable () -> Unit, modifier: Modifier = Modifier, c
 /** `.big .livepill`: under the title, the pill starts this far in, clear of the way back. */
 private val PILL_UNDER: Dp = 52.dp
 
-/** `.ia.p`, `.ia.nx`: an ayah beside the band shows two of its lines. */
-private const val NEIGHBOUR_LINES = 2
-
 /** L6: the block that stands for the stage's strip is this tall. */
 private val ENTERING_STRIP: Dp = 58.dp
 
