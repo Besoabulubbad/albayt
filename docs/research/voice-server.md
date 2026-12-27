@@ -21,7 +21,7 @@
 **Three things the trial found that nobody had asked:**
 
 1. **The service must be able to call the voice server.** Giving and taking the microphone, a mute, a removal and making a room are all asks of the server's own API by whoever holds its key. That is the function. A function in Google's cloud cannot reach a Mac on a home Wi-Fi. So before the first live with the real service, the Mac's server needs an address the function can reach, over TLS. A listener outside the owner's house needs the same. It is the one thing in the way that this trial did not try.
-2. **A phone on the same Wi-Fi as the Mac is asked a second question by Android 16 and later**, before the microphone's: leave to reach devices on the local network. Without it the app's packets to the Mac are dropped with no word of why. A server with a public address needs none of it.
+2. **A phone on the same Wi-Fi as the Mac is asked a second question by Android 17 and later** (*corrected 27 December 2026; this page said 16*), before the microphone's: leave to reach devices on the local network. Without it the app's packets to the Mac are dropped with no word of why. A server with a public address needs none of it.
 3. **Left alone, LiveKit's server tells every phone to ask Twilio's and Google's servers for its own address.** It is switched off in the settings, and a test reads what a joining phone is told.
 
 ## What was built
@@ -160,7 +160,7 @@ LiveKit records through a program of its own, Egress, and brings sound in from o
 |---|---|
 | Size, in a build shrunk as a release is, for one kind of processor (`assembleMeasure`) | 15.0 MB for the whole trial app: 14.1 MB of native code (WebRTC 12.3 MB, LiveKit's own 1.6 MB, a loader 0.2 MB), which an APK stores as it is, and 1.7 MB of other code, Kotlin's and AndroidX's included, which the app already has. Compressed for a download, the native code is 6.7 MB |
 | Permissions it brings | The network (the app has it), the microphone, `MODIFY_AUDIO_SETTINGS`, Bluetooth on Android 11 and older (for a headset), a foreground service, **and the camera and screen sharing with a service for it, which the trial app's manifest removes** |
-| Permissions the app adds for it | The foreground service's two kinds (below), leave to notify, and, only for a server on the same Wi-Fi, Android 16's `ACCESS_LOCAL_NETWORK` |
+| Permissions the app adds for it | The foreground service's two kinds (below), leave to notify, and, only for a server on the same Wi-Fi, Android 17's `ACCESS_LOCAL_NETWORK` |
 | A place to fetch from | One library it names (`audioswitch`, its maker's copy of Twilio's) is published on JitPack alone. The build asks JitPack for that one group and nothing else |
 | Its lowest Android | 5.0; the app's is 8.0 |
 
@@ -236,7 +236,7 @@ What you need: this Mac, your Android phone with its cable, a headset, and both 
 |---|---|---|
 | 1 | On the Mac, in the project's folder, run `tooling/voice-trial/server.sh`. If macOS asks whether "livekit-server" may accept incoming connections, press **Allow** (it was allowed on 26 December, so it may not ask) | The server starts with one command, and the Mac lets the Wi-Fi in |
 | 2 | Plug the phone in. Engineering installs the trial app, "Voice trial", from this branch. It is not البيت and does not touch it | A real phone can carry the library |
-| 3 | Open it as a listener. The phone asks to send notifications, and, on Android 16 or later, to find devices on your local network: **Allow** both | What a person on the Mac's own Wi-Fi is asked |
+| 3 | Open it as a listener. The phone asks to send notifications, and, on Android 17 or later, to find devices on your local network: **Allow** both | What a person on the Mac's own Wi-Fi is asked |
 | 4 | Put the headset on. The Mac plays the reciter's part: a steady tone. Say whether you hear it, and whether it is clean | One voice reaches a real phone over the Wi-Fi: question 1's missing half |
 | 5 | Engineering writes down the seconds from your tap to the first sound, five times | Joining under three seconds, on a phone |
 | 6 | Press the phone's side button, wait two minutes, then put the app away and open another | The sound goes on with the screen off, and what the notification looks like |
@@ -344,11 +344,86 @@ The store's build (`play`) is 10,052,369 bytes and holds nothing of the voice, w
 - **A build that carries it is larger than the owner was told.** ADR 0058 gives "about 14 MB of native code and under 2 MB of other code, for one kind of processor", and he accepted "about 16 MB more". The app is one file for every phone, and carries the code of each kind of processor it runs on: the two kinds phones have add 22.8 MB. Left alone it would have been about 55 MB more, with the two Intel kinds; those are left out, and such a device has no voice.
 - **To give each phone only its own kind** the release would be published as a file for each kind of processor, and the app's own update would choose among them. Not built; it is the release tooling's. With it a phone of today would take about 16 MB more, and an older 32-bit one about 9.
 - **Or 32-bit phones go without a live:** carrying `arm64-v8a` alone keeps the app at about 16 MB more, and a phone that runs only 32-bit code, which Android 8 and later still allow, would be told the voice is not there.
-- **Which of the two is the owner's to choose, before any published version carries the library.** He has not been asked. What is built carries both kinds, in a build given a voice server.
+- **The owner agreed to the first, one file for each kind of processor** (27 December 2026, [ADR 0058](../adr/0058-the-voice-server-and-its-library.md)). It is built before any published version carries the library. What is built carries both kinds, in a build given a voice server.
 
-**Not done here:** the sound going on with the screen off through the module's own service (it has no screen to leave; the trial app's showed it, and the owner's ear has not yet confirmed the mended kinds); any real phone; the iPhone.
+**Not done here:** the sound going on with the screen off through the module's own service (done the next day, below; the owner's ear has not yet confirmed the mended kinds); any real phone; the iPhone.
+
+## A live heard in the app, 27 December 2026
+
+The live's page of the real app ([screens/live.md](../specs/screens/live.md), "The sound of a live") with the voice server of this Mac: a developer's build with the stand-in for the service (`-Palbayt.standIn=true -Palbayt.voiceServer=ws://10.0.2.2:7880`), its passes from `tooling/voice-trial/hear.ts`, which stands a reciter in the room who sends a steady 400 Hz. One emulator, Android 13, started without a window and without sound, so nobody heard it: "heard" here is the phone's own mixer (`dumpsys media.audio_flinger`), which writes the power of what it plays twenty times a second. That the pitch is the reciter's was measured in the module's own trial above, and not again here.
+
+| What | Result |
+|---|---|
+| From ذِكر's card, «انضم للبث» | The page opened, the room was joined within four seconds of the press, and the mixer played one steady tone (-46.0 dB, within 0.1) |
+| The screen off for a minute | At its end the phone asleep, the service in the foreground, the track playing, and the mixer's last twenty seconds the same tone with no gap; the server had one listener throughout |
+| Another app in front | The same; the notice said «تستمع الآن» |
+| Notifications refused at the phone's question | The question came once the live was heard; refused, the tone went on, with the screen off for half a minute too |
+| Back | The room was left within two seconds; no service, no track |
+| The live over the radio | The radio's player emptied, one track, the live's |
+| A headset's "play" in the live | **Before the fix two sounds at once:** Media3 prepared the file it still held and played it beside the live. The player is now emptied for real when it gives way, and the same press plays nothing |
+| A call | While it rang the phone silenced the live by itself, and gave it back when the call ended. An answered call was not shown: the emulator did not take the answer |
+| The voice server cut off, with no goodbye | «جارٍ وصل الصوت» 15 s after it, «تعذّر وصل الصوت» with «أعد المحاولة» 57 s after it; pressed with no server, said again as a service that does not answer; pressed once the server was back, heard again |
+| The live's end with the page open | «انتهى البث», and no service and no track |
+
+*Not shown:* a real phone, a real voice and a real Wi-Fi; Android 17's question about the local network on a phone that asks it (the module joined on Android 17 with the leave given, above); a headset pulled; a call answered.
+
+## The service's orders, 27 December 2026
+
+[ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md) built: the service writes an order, the program on the Mac carries it out ([realtime.md](../specs/realtime.md), "The service's orders to the voice server"). `server/try.sh` runs its proofs: the Firebase emulator suite under a made-up project, the voice server for this Mac alone, and the program between them. 9 of 9.
+
+**The times are an emulator's, on one Mac.** They say what the function, the program and the voice server add. They say nothing of Google's database, whose part is the greater one and is measured on the real project.
+
+| What | Result |
+|---|---|
+| From an order written by a function to its answer read by it (50 orders in each of four runs, other builds beside them) | 6 to 31 ms, the middle between 8 and 11 |
+| The voice server's own part, as the program sees it | 2 to 11 ms |
+| A person still heard after the service asked for their leave to be taken, by an order (one try in each of three runs) | 6 to 7 ms |
+| A person still heard after the service asked for a mute, by an order (5 tries in each of three runs) | 38 to 133 ms, the middle between 49 and 58 |
+| An order nobody answers | Said as failed after 5 seconds |
+
+**Found:** the voice server takes no moment of revocation more than a minute ahead of its own clock ("revoke_token_ts must be within 60 seconds of current time").
 
 ## What is on the Mac now
+
+**To start the voice for the real project,** once it is set up (below): `server/start.sh`. It starts the voice server for the phones on this Wi-Fi and the program that carries out the service's orders, says "The service knows that the voice server is there" when both are, holds the Mac awake, and stops both with Ctrl-C.
+
+### The real project
+
+In this order. Nothing here was run on the real project by whoever wrote it.
+
+```bash
+# 1. The database's rules, then the three functions as they now are (the orders, and the program refused as a person).
+firebase/deploy-accounts.sh rules --project quran-community-380a5
+firebase/deploy-accounts.sh functions --project quran-community-380a5
+
+# 2. Once, on the Mac: the voice server's real key and the program's word, made in ~/albayt-voice and never printed.
+(cd server && npm ci)
+server/start.sh --setup /the/path/to/google-services.json
+
+# 3. The three secrets, from those files to Firebase's store, seen by nobody. An older version is not destroyed by it.
+put() { sed -n "s/^$1=//p" "$HOME/albayt-voice/$2" | tr -d '\n' | npx --prefix firebase/functions firebase \
+    functions:secrets:set "$1" --data-file - --non-interactive --project quran-community-380a5; }
+put LIVEKIT_API_KEY keys.env; put LIVEKIT_API_SECRET keys.env; put VOICE_PROGRAM_WORD program.env
+
+# 4. voicePass and voiceProgram, with the leave to sign and the exclusion from Google's log.
+firebase/deploy-accounts.sh voice --project quran-community-380a5
+
+# 5. Both programs, and a build that knows where the voice server is.
+server/start.sh
+./gradlew :app:android:installDirectDebug -Palbayt.voiceServer="ws://$(ipconfig getifaddr en0):7880"
+```
+
+| Secret | What it is | Where else it lives |
+|---|---|---|
+| `LIVEKIT_API_KEY` | The name of the voice server's key | `~/albayt-voice/keys.env` and `keys.yaml` |
+| `LIVEKIT_API_SECRET` | The voice server's key: whoever has it can enter any room and speak | The same |
+| `VOICE_PROGRAM_WORD` | The program's one word | `~/albayt-voice/program.env` |
+
+- **It worked when** `server/start.sh` prints "Listening for the service's orders. The service knows that the voice server is there."
+- **"the service answered 500 Unexpected"** a few minutes after step 4 is most likely the leave to sign not holding yet, or not given: `node firebase/functions/scripts/sign-leave.mjs quran-community-380a5 show`.
+- **"the orders cannot be read"** right after signing in may be the project's number for apps being kept to one kind of app in Google's console: the program is none of them. Not known; nothing in this repository sets such a limit.
+- **To shut a lost Mac out:** move `~/albayt-voice` away, `--setup` again on another Mac, and steps 3 and 4 again. A new secret reaches a function only when it is deployed again.
+- **Undone by:** what the step `voice` prints, and deleting `~/albayt-voice`.
 
 **Installed, with Homebrew, on 26 December 2026:**
 

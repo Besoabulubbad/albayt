@@ -21,11 +21,12 @@ writeFileSync(
     `case "$*" in *databases:get*)\n` +
     `  [[ "$STAND_IN_PLACE" != missing ]] || { echo '{"error":"not found"}'; exit 1; }\n` +
     `  [[ "$STAND_IN_PLACE" != silent ]] || { echo '{"result":{}}'; exit 0; }\n` +
-    `  echo '{"result":{"locationId":"'"$STAND_IN_PLACE"'"}}' ;;\nesac\n`,
+    `  echo '{"result":{"locationId":"'"$STAND_IN_PLACE"'"}}' ;;\n` +
+    `  *secrets:get*VOICE_PROGRAM_WORD*) [[ "$STAND_IN_PLACE" != missing ]] || exit 1 ;;\nesac\n`,
 );
 chmodSync(standIn, 0o755);
 
-const env = { ...process.env, DEPLOY_ACCOUNTS_TOOL: standIn, GRADLE: standIn, XDG_CONFIG_HOME: scratch };
+const env = { ...process.env, DEPLOY_ACCOUNTS_TOOL: standIn, DEPLOY_ACCOUNTS_NODE: standIn, GRADLE: standIn, XDG_CONFIG_HOME: scratch };
 
 function step(args: string[]) {
   const ran = spawnSync("bash", ["../deploy-accounts.sh", ...args], { env, encoding: "utf8", stdio: "pipe" });
@@ -43,7 +44,7 @@ function stepWithNoTerminal(args: string[]): Promise<{ status: number | null; ou
   });
 }
 
-const STEPS = [["database"], ["rules"], ["functions"], ["logs"], ["settings", join(scratch, "settings.json")]];
+const STEPS = [["database"], ["rules"], ["functions"], ["voice"], ["logs"], ["settings", join(scratch, "settings.json")]];
 
 test("every step names the project on every command, and refuses any project but this repository's", () => {
   for (const args of STEPS) {
@@ -51,7 +52,8 @@ test("every step names the project on every command, and refuses any project but
     assert.equal(plan.status, 0, plan.out);
     const commands = plan.out.split("\n").filter((line) => line.startsWith("    $ "));
     assert.ok(commands.length >= 2, plan.out);
-    for (const command of commands.filter((line) => line.includes(standIn) && !line.includes("toFunctions"))) {
+    const scripts = /toFunctions|sign-leave|log-exclusion/; // the first is a build; the others name the project first
+    for (const command of commands.filter((line) => line.includes(standIn) && !scripts.test(line))) {
       assert.ok(command.includes(`--project ${ours}`), command);
     }
     assert.match(plan.out, /Undone by: /);
@@ -76,6 +78,13 @@ test("the functions are deployed by name, three of them, and never all of them",
     }
   }
   assert.ok(deploys[0].includes("--dry-run") && !deploys[1].includes("--dry-run"));
+  // The voice's two are a step of their own, by name, so that the three never wait for the voice's secrets.
+  const voice = step(["voice", "--project", ours, "--plan"]).out.split("\n").filter((line) => line.startsWith("    $ ") && line.includes(" deploy "));
+  assert.equal(voice.length, 2);
+  for (const deploy of voice) {
+    assert.ok(deploy.replaceAll("\\", "").includes("--only functions:voicePass,functions:voiceProgram "), deploy);
+    assert.ok(!/account|house|tick|recitation|announceUpdate|forgetInstall|--force/.test(deploy.replace("deploy-accounts-", "")), deploy);
+  }
   // The rules' step deploys the rules and the index and no function.
   const planned = step(["rules", "--project", ours, "--plan"]).out.split("\n");
   const rules = planned.filter((line) => line.startsWith("    $ ") && line.includes(" deploy "));
@@ -124,6 +133,16 @@ test("typed at a terminal: yes does the step in its order, and anything else doe
     `deploy ${only} --project ${ours}`,
   ]);
   assert.deepEqual(typed(["functions"], ["no"]), []);
+  const secrets = ["LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "VOICE_PROGRAM_WORD"].map((name) => `functions:secrets:get ${name} --project ${ours}`);
+  const [leave, keep] = [`functions/scripts/sign-leave.mjs ${ours}`, `functions/scripts/log-exclusion.mjs ${ours}`];
+  const looked = [...secrets, `${leave} show`, `${keep} show voice-requests`];
+  const voice = "--only functions:voicePass,functions:voiceProgram";
+  const made = [`${leave} give`, `${keep} create voice-requests`, ":firebase:rules:toFunctions", `deploy ${voice} --dry-run --project ${ours}`];
+  assert.deepEqual(typed(["voice"], ["yes", "no"]), looked, "looking changes nothing");
+  assert.deepEqual(typed(["voice"], ["yes", "yes", "no"]), [...looked, ...made]);
+  assert.deepEqual(typed(["voice"], ["yes", "yes", "yes"]), [...looked, ...made, `deploy ${voice} --project ${ours}`]);
+  // A secret that is not there stops it before anything of the project is changed.
+  assert.deepEqual(typed(["voice"], ["yes", "yes", "yes"], "missing"), secrets);
 });
 
 test("the settings file is never written inside the repository, nor over a file that is there", () => {
@@ -136,8 +155,9 @@ test("the settings file is never written inside the repository, nor over a file 
 });
 
 test("the script holds no secret and no address of anyone's", () => {
-  const script = readFileSync("../deploy-accounts.sh", "utf8") + readFileSync("scripts/log-exclusion.mjs", "utf8");
-  assert.ok(!/[A-Za-z0-9._+-]+@[A-Za-z0-9-]+\.[a-z]{2,}/.test(script), "an address");
+  const script = readFileSync("../deploy-accounts.sh", "utf8") + readFileSync("scripts/log-exclusion.mjs", "utf8") + readFileSync("scripts/sign-leave.mjs", "utf8");
+  // The functions' own account at Google, by the project's number, is a machine's name and nobody's address.
+  assert.ok(!/[A-Za-z0-9._+-]+@[A-Za-z0-9-]+\.[a-z]{2,}/.test(script.replaceAll("-compute@developer.gserviceaccount.com", "")), "an address");
   assert.ok(!/secrets:set|API_KEY=|SECRET=|token\s*=/i.test(script), "a secret");
   assert.ok(!script.includes(ours), "the project's id is given by whoever runs it, never written in the script");
 });

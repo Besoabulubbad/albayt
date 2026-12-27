@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- A voice server on the same Wi-Fi is a device of the local network: since Android 16 an app must be let
+    <!-- A voice server on the same Wi-Fi is a device of the local network: since Android 17 an app must be let
          to reach it, and the person is asked. A server with a public address needs none of this. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 

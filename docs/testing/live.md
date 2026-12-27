@@ -78,6 +78,8 @@ First built in the second trial (`tooling/voice-trial`, [its result](../research
 - A person listening from the card hears exactly what a person inside the live hears.
 - The server holds no recording afterwards, and recording features are off in its settings (a test reads them).
 
+**The same promises when every act goes by an order** (since 27 December 2026; [ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md)). The service cannot call the voice server, so it orders and a program beside the server carries out. `server/try.sh` runs the functions, the program and the voice server together (`tooling/voice-trial/orders.test.ts`): who is heard, leave given and taken with every saved token closed, a mute, a removal, an order carried out once and never late, and a program that is gone never said to have done anything. It is run on every change to the orders, the program or the server's settings.
+
 **The app's own voice, on a device** (since 26 December 2026; [realtime.md](../specs/realtime.md), "The voice"). The same room is entered by the app's module, `:core:voice`, through the interface the app asks (`tooling/voice-trial/module.ts`, with the module's own test on a device): it hears the reciter's tone and no other, is refused the microphone without leave with no microphone of the phone open, is heard once the service gives it leave and cut when the leave is taken, with the phone's microphone let go; and the service that holds its sound is read from Android's own list, as playback for a listener and as playback and microphone for a speaker. It needs a voice server and an emulator, so it is run by hand with a version, not on every change.
 
 ### 4. Staying in step

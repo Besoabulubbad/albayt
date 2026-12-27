@@ -3,6 +3,7 @@ package app.albayt.core.accounts
 import app.albayt.core.common.Cause
 import app.albayt.core.live.AccountNumber
 import app.albayt.core.live.AccountRefusal
+import app.albayt.core.live.DeviceId
 import app.albayt.core.live.LocalDay
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Role
@@ -20,6 +21,8 @@ import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionRefusal
 import app.albayt.core.realtime.SessionState
 import app.albayt.core.realtime.SignInProvider
+import app.albayt.core.realtime.VoiceDoor
+import app.albayt.core.realtime.VoiceRoom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +38,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.random.Random
 
 /**
  * The first real thing behind the seam (docs/specs/realtime.md, "The Android side"; ADR 0054, ADR 0057): the
@@ -70,6 +74,8 @@ import kotlinx.serialization.json.put
  *
  * **The lives' schedule** is the fourth ([ScheduleOnFirebase]): asked of `house` with the same pass, for whoever is
  * signed in. A phone nobody is signed in on has none, as a build with no service has none.
+ *
+ * **The pass into a room's sound** is the fifth ([VoiceDoorOnFirebase]): asked of the function `voicePass`.
  *
  * **The phone is told of its person's account** where the build gives what that needs of the phone ([telling]):
  * the phone's address is given to the service for a signed-in person who lets the app notify, and a word that
@@ -146,6 +152,21 @@ internal class AccountsOnFirebase(
     )
     override val schedule: Schedule get() = scheduleSide
 
+    /**
+     * This phone as a live knows it: a name drawn at each start of the app and kept nowhere, so that it says nothing
+     * of the phone or of its person. The pass is asked with it, and entering a live is to be asked with the same one.
+     */
+    private val phone = DeviceId(Random.nextBytes(PHONE_NAME_BYTES).toHexString())
+
+    /** The pass into a room's sound, asked of `voicePass` as whoever is signed in. */
+    private val voiceSide = VoiceDoorOnFirebase(
+        me = { signedIn()?.account },
+        ask = { what -> ask(VOICE_PASS, what) },
+        ended = { gate.withLock { if (signedIn() != null) forgetThisPhone() } },
+        phone = phone,
+    )
+    override val voice: VoiceDoor get() = voiceSide
+
     /** What this phone is told of the account, asked of `account` as whoever is signed in; null: nothing tells it. */
     private val noticesSide: NoticesOnFirebase? = telling?.let {
         NoticesOnFirebase(
@@ -182,6 +203,7 @@ internal class AccountsOnFirebase(
         ownersPage.show(account, account?.let { ownersPage.asKept() })
         requestsSide.follow(account)
         scheduleSide.follow(account)
+        voiceSide.follow(account)
         noticesSide?.follow(account)
         scope.launch {
             early.collect { on ->
@@ -225,6 +247,7 @@ internal class AccountsOnFirebase(
             ?: signedOut()
         requestsSide.follow(account)
         scheduleSide.follow(account)
+        voiceSide.follow(account)
         noticesSide?.follow(account)
     }
 
@@ -333,6 +356,8 @@ internal class AccountsOnFirebase(
             }
         }
         if (signedIn() != null) requestsSide.again()
+        // A pass into the room of a request goes when the request, as the service just gave it, has it closed.
+        voiceSide.takenBack { room -> room !is VoiceRoom.OfRequest || requestsSide.roomIsOpen(room.person) }
         if (signedIn() != null) scheduleSide.again()
         if (signedIn() != null) noticesSide?.settle()
     }
@@ -507,6 +532,12 @@ internal class AccountsOnFirebase(
 
         /** The function a request to recite is asked of (`firebase/functions/src/accounts/requests.ts`). */
         const val HOUSE = "house"
+
+        /** The function the pass into a room's sound is asked of (`firebase/functions/src/accounts/voice.ts`). */
+        const val VOICE_PASS = "voicePass"
+
+        /** As long as a drawn name that nobody draws twice. */
+        const val PHONE_NAME_BYTES = 16
 
         /** The time zone a plan is sent with where the build names none: the world's own clock. */
         const val UTC = "UTC"

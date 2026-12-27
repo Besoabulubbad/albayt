@@ -99,9 +99,10 @@ test("a live is set by a reciter and an owner, and by nobody else; it is then on
   assert.equal((await schedule(as("Member"), NOW + 5)).asOf, NOW + 5);
 });
 
-test("a live is kept once, where no phone reads it: nothing of it is in the collection anyone may read", async () => {
-  // The database's rules let anyone read `lives/`, signed out too. The schedule is for a person who is signed in,
-  // so no card is written there: not when a live is set, changed, near its hour, begun, or set again by a repeat.
+test("a live is kept once, where no phone reads it: nothing of it is in the collection that was once open", async () => {
+  // The database's rules let anyone read `lives/`, signed out too, until they closed with ADR 0059's. The schedule is
+  // for a person who is signed in, so no card is written there: not when a live is set, changed, near its hour,
+  // begun, or set again by a repeat.
   const reciter = as("Reciter");
   const hour = NOW + 3 * HOUR_MS;
   const open = async (when: string): Promise<void> => {
@@ -119,13 +120,12 @@ test("a live is kept once, where no phone reads it: nothing of it is in the coll
   await open("has begun");
   await did("house", reciter.token, { ask: "endLive", live, phone: "p", trial: { now: hour + 2 * HOUR_MS } });
   await open("has ended and is set again");
-  // With no sign-in a phone reads the open collection, as the rules allow, and finds nothing in it; and what
-  // holds the lives is refused it.
+  // With no sign-in a phone is refused both: what holds the lives, and the collection that was open.
   assert.equal(await phoneReads(`plans/${live}`, null), 403);
   const again = (await schedule(reciter, hour + 2 * HOUR_MS)).lives;
   assert.equal(again.length, 1, "the repeat's next time");
   assert.equal(await phoneReads(`plans/${again[0].id}`, null), 403);
-  assert.equal(await phoneReads(`lives/${again[0].id}`, null), 404);
+  assert.equal(await phoneReads(`lives/${again[0].id}`, null), 403);
   await did("house", reciter.token, { ask: "cancelLive", live: again[0].id, trial: { now: hour + 2 * HOUR_MS } });
   wire.take();
 });

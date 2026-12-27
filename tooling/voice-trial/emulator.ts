@@ -38,7 +38,7 @@ function ready(): void {
     if (!existsSync(join(APKS, apk))) throw new Error(`build the trial app first: ${apk} is not there`);
     adb("install", "-r", "-t", join(APKS, apk));
   }
-  // The third is Android 16's: without it an app's packets to this Mac, a device of the local network, are dropped.
+  // The third is Android 17's: without it an app's packets to this Mac, a device of the local network, are dropped.
   for (const permission of ["RECORD_AUDIO", "POST_NOTIFICATIONS", "ACCESS_LOCAL_NETWORK"]) shell("pm", "grant", APP, `android.permission.${permission}`);
 }
 

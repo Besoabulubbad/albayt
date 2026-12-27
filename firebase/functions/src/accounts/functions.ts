@@ -1,7 +1,13 @@
 /**
  * The functions of accounts and roles (ADR 0054): `account`, `house`, and `tick` each minute, in Belgium beside the
- * database. `voicePass` is made in the emulator only until the voice server's two secrets exist (line 10 of the
- * owner's list, struck for now): a function that names a secret cannot be deployed without it.
+ * database; and the voice's two (ADR 0059): `voicePass`, the pass into a room's sound, and `voiceProgram`, asked by
+ * the program beside the voice server.
+ *
+ * **The voice's two need secrets, and the other three can be deployed while those do not exist.** They name their
+ * secrets as plain words in their own options and never with `defineSecret`: the tool asks for every secret so
+ * *defined*, whichever functions it was told to deploy, but for a secret a function merely names only when that
+ * function is among them (read in firebase-tools 15.38.1: `build.resolveBackend` and `validate.secretsAreValid`).
+ * Every deploy names its functions, and `test/guard.test.ts` holds that nothing of the voice is defined that way.
  *
  * Deployed by `firebase/deploy-accounts.sh`, step by step, by name; never by a bare deploy of every function
  * (docs/research/accounts-on-firebase-emulator.md, "The real project, step by step").
@@ -9,7 +15,6 @@
 import { type CallableRequest, HttpsError, onCall } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/v2";
-import { defineSecret } from "firebase-functions/params";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
@@ -17,6 +22,8 @@ import { RateLimiter } from "../recitation.js";
 import * as account from "./account.js";
 import { type Answer, type House, type Tell, Failed } from "./house.js";
 import * as lives from "./lives.js";
+import { type Order, carryOut, voiceIsThere } from "./orders.js";
+import { PROGRAM, program } from "./program.js";
 import * as owners from "./owners.js";
 import { request as askOfARequest, requests as readRequests } from "./requests.js";
 import { asSent, refusedAs } from "./sender.js";
@@ -81,7 +88,7 @@ export function accountsFunctions(inEmulator: boolean) {
   const callable = (name: string, asks: Record<string, Ask>) => async (request: CallableRequest<unknown>) => {
     const by = request.auth?.uid;
     // Refused before anything is read: someone with no sign-in needs an account.
-    if (by === undefined) throw new HttpsError("unauthenticated", "NeedsAccount");
+    if (by === undefined || !isAPerson(request.auth)) throw new HttpsError("unauthenticated", "NeedsAccount");
     if (!limiter.allow(by)) throw new HttpsError("resource-exhausted", "TooMany");
     const asked = (typeof request.data === "object" && request.data !== null ? request.data : {}) as Asked;
     const ask = typeof asked.ask === "string" && Object.hasOwn(asks, asked.ask) ? asked.ask : null;
@@ -151,28 +158,81 @@ export function accountsFunctions(inEmulator: boolean) {
       // The day's sweep rides on the tick of one minute, so that the project keeps one scheduled job.
       if (minuteOfDay(now) === SWEEP_AT_MINUTE) logger.info("sweep", { ...(await sweep(theHouse(), now)) });
     }),
-    ...(inEmulator ? { voicePass: voicePass(callable, options, theHouse), trialClock: trialClock(theHouse) } : {}),
+    voicePass: voicePass(callable, options, theHouse),
+    voiceProgram: voiceProgram(theHouse, inEmulator),
+    ...(inEmulator ? { trialClock: trialClock(theHouse), trialVoice: trialVoice(theHouse) } : {}),
   };
 }
 
+/**
+ * Whether a checked sign-in is a person's. The program beside the voice server has a sign-in of the project's too
+ * (`program.ts`), and is given nothing a person is: no account, no page, no pass.
+ */
+const isAPerson = (auth: CallableRequest["auth"]): boolean =>
+  auth !== undefined && auth.uid !== PROGRAM && auth.token.firebase?.sign_in_provider !== "custom";
+
 type Callable = (name: string, asks: Record<string, Ask>) => (request: CallableRequest<unknown>) => Promise<unknown>;
 
-/** `voicePass`, with the voice server's key. The secrets are named only here, so only where this is made. */
+/** The voice's secrets, by the names they have in the secret store. Each is read where its function is asked. */
+const VOICE_KEY = ["LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"];
+const VOICE_WORD = "VOICE_PROGRAM_WORD";
+
+const secret = (name: string): string | undefined => process.env[name]?.trim() || undefined;
+
+/** `voicePass`, with the voice server's key. */
 function voicePass(
   callable: Callable,
   options: { region: string; maxInstances: number; timeoutSeconds: number },
   house: () => House,
 ) {
-  const voiceKeyName = defineSecret("LIVEKIT_API_KEY");
-  const voiceKeySecret = defineSecret("LIVEKIT_API_SECRET");
-  const voiceKey = () => ({ name: voiceKeyName.value(), secret: voiceKeySecret.value() });
+  const voiceKey = () => {
+    const [name, word] = VOICE_KEY.map(secret);
+    if (name === undefined || word === undefined) throw new Failed("unavailable", "VoiceKey");
+    return { name, secret: word };
+  };
   return onCall(
-    { ...options, secrets: [voiceKeyName, voiceKeySecret] },
+    { ...options, secrets: VOICE_KEY },
     callable("voicePass", {
       live: (by, asked, at) => pass(house(), by, asked.live, asked.phone, at, voiceKey),
       request: (by, asked, at) => passToARequest(house(), by, asked.person ?? by, at, voiceKey),
     }),
   );
+}
+
+/**
+ * `voiceProgram`, asked by the program beside the voice server with its word (`program.ts`). It is no person's, so it
+ * takes no sign-in; whoever has not the word is refused, and each address is held to a few asks a minute.
+ */
+function voiceProgram(house: () => House, inEmulator: boolean) {
+  const limiter = new RateLimiter(inEmulator ? Number.MAX_SAFE_INTEGER : 20, 60_000);
+  return onCall({ region: REGION, maxInstances: 2, timeoutSeconds: 30, secrets: [VOICE_WORD] }, async (request) => {
+    if (!limiter.allow(request.rawRequest.ip ?? "unknown")) throw new HttpsError("resource-exhausted", "TooMany");
+    const asked = (typeof request.data === "object" && request.data !== null ? request.data : {}) as Asked;
+    try {
+      return await program(house(), asked, secret(VOICE_WORD));
+    } catch (error) {
+      if (error instanceof Failed) {
+        logger.info("voiceProgram", { failed: error.message });
+        throw new HttpsError(error.code, error.message);
+      }
+      // The kind of the error alone: a sign-in that could not be made is most often a leave the project has not given.
+      logger.error("voiceProgram", { failed: "Unexpected", kind: (error as { code?: unknown }).code ?? "unknown" });
+      throw new HttpsError("internal", "Unexpected");
+    }
+  });
+}
+
+/**
+ * The emulator's own way to have an order carried out as a live's asks do (`orders.ts`), so that the orders are
+ * proven with a voice server before any screen or live asks one. It is made in the emulator only.
+ */
+function trialVoice(theHouse: () => House) {
+  return onCall({ region: REGION, maxInstances: 5, timeoutSeconds: 60 }, async (request) => {
+    const asked = request.data as { ask?: unknown; room?: unknown; orders?: unknown };
+    if (asked.ask === "there") return { there: await voiceIsThere(theHouse()) };
+    if (asked.ask === "carryOut") return carryOut(theHouse(), String(asked.room), asked.orders as Order[]);
+    throw new HttpsError("invalid-argument", "Ask");
+  });
 }
 
 /**
