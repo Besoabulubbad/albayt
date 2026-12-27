@@ -50,7 +50,7 @@ Checked for every sequence of events a small live can produce (a reciter, two mo
 - **Roles:** a visitor can listen and nothing else. A role is given only by an owner or by a moderator who holds the right to choose people; that right is given by an owner only; nobody changes their own role (ADR 0040).
 - **The list of accounts** is answered only to the roles allowed to see it.
 
-**What a phone is sent** is a rule too, and is tested here (`SeenTest`): for every kind of person in every state, the cut carries no name of who asked, who reported or who set a place; only a phone inside is sent the chat; only those who run the live are sent what running it needs; and the pass into the voice is for a phone that a running live holds. The account's rules and the owner's page are in `AccountsTest`, every role against every ask.
+**What a phone is sent** is a rule too, and is tested here (`SeenTest`; who runs the live, `WhoRunsTheLiveTest`): for every kind of person in every state, the cut carries no name of who asked, who reported or who set a place; only a phone inside is sent the chat; only those who run the live are sent what running it needs; and the pass into the voice is for a phone that a running live holds. The account's rules and the owner's page are in `AccountsTest`, every role against every ask.
 
 **The seam to the service** ([realtime.md](../specs/realtime.md)) stands on these rules. Its contract (`RealtimeContract`, 36 promises) is asked of the stand-in on every PR, and a walk of ten phones holds every value of every state flow to the promises above. Neither is a test of the service: that is layer 2.
 

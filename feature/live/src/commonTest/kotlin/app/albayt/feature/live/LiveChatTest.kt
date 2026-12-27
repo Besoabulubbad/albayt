@@ -418,6 +418,24 @@ class LiveChatTest {
     }
 
     @Test
+    fun one_who_runs_the_live_is_known_by_their_messages_and_is_not_blocked() = runAppTest {
+        onAir()
+        val sara = comes(Cast.sara)
+        val khalid = comes(Cast.moderator)
+        writes(khalid, "بدأت الاستراحة")
+        assertEquals(LivePart.Moderator, sara.messages.single().by.part)
+        assertEquals(listOf(ChatAct.Report), sara.menuOf("بدأت الاستراحة").acts)
+        // A service older than the app does not say it: then nothing stands beside the name, and the rules refuse it.
+        val seen = assertIs<LiveLink.In>(sara.phone.lives.state.value).seen
+        sara.chat.seen(seen.copy(view = seen.view.copy(moderators = emptySet())), returning = false)
+        assertNull(sara.messages.single().by.part)
+        assertTrue(ChatAct.Block in sara.menuOf("بدأت الاستراحة").acts)
+        does(sara, ChatIntent.Do(ChatAct.Block))
+        assertEquals(ChatSaid.NotDone(null), sara.said.single())
+        assertEquals(listOf("بدأت الاستراحة"), sara.read, "what they write is still read")
+    }
+
+    @Test
     fun a_report_is_one_press_can_be_taken_back_and_leaves_the_message_with_who_reported_it() = runAppTest {
         onAir()
         val omar = comes(Cast.omar)

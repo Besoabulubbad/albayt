@@ -215,7 +215,7 @@ Built 27 December 2026 (version 13 of [the map](../stage-5-map.md), its first pa
 - **A blocked person's messages go from this phone at the press,** and come back if the service did not take it.
 - **Nobody's words are printed:** the types that hold them say how many there are and never what they are.
 
-*Waits for the service:* who runs the live besides the reciter is not sent, so only «قارئ» stands beside a name, and only he cannot be blocked. *Not in it:* a guard against flooding.
+*Waits for the service:* the live says who runs it besides the reciter (`LiveView.moderators`), and with it «مشرف» stands beside their name and nobody is offered to block them. Until the service that says so is deployed, only «قارئ» is known. *Not in it:* a guard against flooding.
 
 **Tests.** `ChatPiecesTest`: the list under a finger, a screen reader and the keyboard, with messages that come and go; the field and its three ways of sending. `LiveChatTest`, over the stand-in with several people: all of the presenter's points above. `ChatOfTheLiveTest`: the words of every state. Pictures: `chatMessages`, `chatFields`, `chatMenu`.
 

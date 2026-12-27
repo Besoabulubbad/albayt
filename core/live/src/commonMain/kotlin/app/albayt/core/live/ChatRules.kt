@@ -11,8 +11,10 @@ internal fun LiveState.chat(by: Asker, ask: ChatAsk): Verdict = when (ask) {
     is ChatAsk.TakeBackReport -> takeBackReport(by, ask.about)
     is ChatAsk.Keep -> keep(by, ask.about)
     // The live does not change: the list is the account's. Nobody else is told ("nobody is shown who blocked").
-    is ChatAsk.Block -> when (ask.person) {
-        by.id -> no(Refusal.NotYourOwn)
+    is ChatAsk.Block -> when {
+        ask.person == by.id -> no(Refusal.NotYourOwn)
+        isReciter(ask.person) -> no(Refusal.NotTheReciterEver)
+        moderates(ask.person) -> no(Refusal.RunsTheLive)
         else -> yes(
             this,
             onlyTo(by.id, Notice.Blocked(ask.person)),

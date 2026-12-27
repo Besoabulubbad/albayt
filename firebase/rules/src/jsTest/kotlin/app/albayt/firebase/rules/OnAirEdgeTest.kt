@@ -162,8 +162,10 @@ class OnAirEdgeTest {
     fun `blocking is counted as a change and a role and a deleted account take effect at once`() {
         val live = onBreak()
         val number = live.live.number.unsafeCast<Double>()
-        val blocked = live.ask("speaker", Role.Member, asked("Block", "person" to "moderator"))
+        val blocked = live.ask("speaker", Role.Member, asked("Block", "person" to "somebody"))
         assertEquals(number + 1, blocked.live.number.unsafeCast<Double>())
+        val run = live.ask("speaker", Role.Member, asked("Block", "person" to "moderator"))
+        assertEquals("RunsTheLive", run.refused, "one who runs the live is not blocked, and nothing is counted")
         val member = read(onAirRole(text(live.live), live.holders, "[]", "reciter", "Member", NOW + 1))
         assertEquals("ReciterAway", member.live.phase)
         assertEquals(listOf("TakeLeave reciter"), orders(member, "owed"))

@@ -39,6 +39,13 @@ data class LiveView(
     val me: Self,
     /** What only the reciter and the moderators inside are sent, or null for anyone else. */
     val running: Running?,
+    /**
+     * Those of the people this cut names who run the live now, beside its reciter: everyone may know whose word it is.
+     * It says that they do and nothing more of their role; and one who is named nowhere in it is not in this either, so
+     * a moderator who only listens is not given away. It is empty where the service does not say (one older than the
+     * app).
+     */
+    val moderators: Set<PersonId> = emptySet(),
 )
 
 /** A message as a phone is sent it: without who reported it. */
@@ -109,7 +116,7 @@ fun LiveState.seenBy(viewer: Asker, blocked: Set<PersonId> = emptySet()): LiveVi
     val inside = link?.way == Way.Inside
     val runsIt = inside && link?.lostAt == null && (isReciter(viewer.id) || moderates(viewer.id))
     val seat = seatOf(viewer.id)
-    return LiveView(
+    val cut = LiveView(
         id = id,
         title = plan.title,
         portion = plan.portion,
@@ -146,6 +153,7 @@ fun LiveState.seenBy(viewer: Asker, blocked: Set<PersonId> = emptySet()): LiveVi
         ),
         running = if (runsIt) running() else null,
     )
+    return cut.copy(moderators = cut.named.filterTo(LinkedHashSet()) { !isReciter(it) && moderates(it) })
 }
 
 private fun Message.seenBy(viewer: PersonId) = SeenMessage(id, by, text, at, reportedByMe = viewer in reports)
@@ -203,6 +211,7 @@ fun LiveView.ended(reason: EndReason, at: Moment, revision: Long): LiveView = co
         chosen = null,
     ),
     running = null,
+    moderators = emptySet(),
 )
 
 /**
