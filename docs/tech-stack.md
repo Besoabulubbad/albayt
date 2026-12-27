@@ -45,8 +45,9 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 | Item | Version | Notes |
 |---|---|---|
 | Media3 (ExoPlayer, session) | 1.11.2 | Android playback, background service, media controls; iOS uses AVPlayer behind the same `core:audio` interface |
+| LiveKit server / its Android library | 1.14.1 / 2.32.0 | The live's voice (ADR 0058): the server on the owner's Mac, the library inside `:core:voice`, and only in a build that is given the server's address |
+| The voice's program on the Mac | Node, `server/` | Carries out the service's orders to the voice server (ADR 0059); versions pinned in `server/package.json` |
 | Astronomy Engine | source at commit `826e26f` (2025-01-27), vendored as common Kotlin | ADR 0017: the JVM-only artifact is not used; checked against USNO data |
-| android-youtube-player | 13.1.0 | Android wrapper of YouTube's official IFrame player, for the videos section |
 | QPC V1 fonts (1405H), QUL layout, Tanzil text, King Fahd Hafs text | pinned by checksum | `SOURCES.md` beside each asset (ADR 0004) |
 
 ## Testing and quality
@@ -72,5 +73,4 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 | Navigation 2 | Navigation 3 | back stack as state (Sojourn ADR 0005) |
 | Room | SQLDelight | SQL-first, mature KMP drivers |
 | Firebase native SDKs directly in common code | GitLive SDK behind `core:firebase` | Firebase has no official KMP SDK |
-| YouTube Android Player API | IFrame player wrapper | the native API is deprecated |
 | quran_android code | our own engine | GPL-3.0 (`CLAUDE.md`, "Do not") |

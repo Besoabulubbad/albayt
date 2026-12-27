@@ -10,6 +10,7 @@ import app.albayt.core.realtime.Voice
 import app.albayt.core.realtime.VoiceLibrary
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -57,6 +58,7 @@ fun voiceModule(context: Context, address: String): Module? {
 internal class AndroidVoicePhone(private val context: Context, private val online: suspend () -> Boolean) : VoicePhone {
     override suspend fun connected(): Boolean = online()
     override fun microphoneAllowed(): Boolean = microphoneAllowed(context)
+    override fun microphone(): Flow<Float> = PhoneMicrophone.levels()
     override fun localNetworkAllowed(): Boolean = localNetworkAllowed(context)
 }
 

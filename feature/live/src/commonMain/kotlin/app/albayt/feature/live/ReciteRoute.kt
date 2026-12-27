@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -18,6 +19,7 @@ import app.albayt.core.platform.ScreenAwake
 import app.albayt.core.platform.rememberLocalNetworkPermission
 import app.albayt.core.platform.rememberMicrophonePermission
 import app.albayt.core.ui.CollectEffects
+import kotlinx.coroutines.flow.flowOf
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -61,6 +63,11 @@ fun ReciteRoute(
         networkRefused = !allowed
         heardAgain(allowed)
     }
+    // The phone's microphone is open while this is collected: only for a check that is in front, and not once he has
+    // pressed «ابدأ البث», when it is the live's to open.
+    val checks = microphone.allowed && (state.page as? RecitePage.Check)?.beginning == false
+    val before = remember(viewModel, checks) { if (checks) viewModel.microphoneBefore else flowOf(null) }
+        .collectAsStateWithLifecycle(null, minActiveState = Lifecycle.State.RESUMED)
     val onAir = state.live != null
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -83,6 +90,7 @@ fun ReciteRoute(
         },
         onIntent = viewModel::onIntent,
         level = { loudness.value },
+        before = { before.value },
     )
 }
 

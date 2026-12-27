@@ -6,13 +6,14 @@ Contract and allowed dependencies: [docs/architecture/modules.md](../../docs/arc
 
 ## A voice that is seen
 
-Three pieces show a voice, wherever one is heard: on a live's page, in «في البث», in a room where one person is heard, on a moderator's page, in a dock. A new screen uses them as they are and draws none of its own.
+Four pieces show a voice, wherever one is heard: on a live's page, in «في البث», in a room where one person is heard, on a moderator's page, in a dock. A new screen uses them as they are and draws none of its own.
 
 | The piece | Of whom | What it takes |
 |---|---|---|
 | `PersonCircle(voice = …)`, at 32, 40 and 52; `PersonRow`, `StageStrip` and `StageGrid` take the same `voice` | another person | `PersonVoice.Still`, `PersonVoice.Heard { loudness }` or `PersonVoice.Lost` (their connection dropped and they are waited for); `mic` for a microphone's mark |
 | `OnAirBars(loudness = { … })` | whoever is heard, beside the words that say who | the loudness |
 | `MicrophoneMark { loudness }`, and `MicrophoneLine` around it | the person holding the phone | the loudness of what they send; null for a closed microphone |
+| `RowTrailing.Voice { loudness }`, the bar of a level at a row's end | the person holding the phone, before a live | the loudness of their microphone |
 
 - **Give the loudness from 0 to 1, as it was measured, and nothing else.** It is a function, read where the piece draws: do not read it while composing, and do not smooth it. The smoothing, the rest in silence, reduced motion and how often it is drawn are inside (`easedVoice`), and all pieces of a page step in the same frame.
 - **Where the app cannot measure a voice,** give `PersonVoice.Heard()` and `OnAirBars()`: they stand as the board draws them.

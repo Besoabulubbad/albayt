@@ -55,6 +55,9 @@ internal object BoardMeasure {
     /** Q10: the most room the bar takes at the end of a download's row. */
     val rowBar: Dp = 64.dp
 
+    /** The bar a voice fills in a row (S2). */
+    val voiceBar: Dp = 90.dp
+
     /** Q5, Q10: the least width of a choice at the end of a row («التنزيل عبر»). */
     val rowChoice: Dp = 170.dp
 

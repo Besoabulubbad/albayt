@@ -26,7 +26,10 @@ import kotlin.time.Duration.Companion.seconds
  */
 internal val reciteSnapshots = listOf(
     // S2: the microphone not asked for, allowed, refused; the press on its way; and a beginning that failed.
-    SnapshotCase("recite_check", fullMatrix = true, screen = SnapshotScreen.Page) { Check() },
+    SnapshotCase("recite_check", fullMatrix = true, screen = SnapshotScreen.Page) { Check(level = 0.6f) },
+    SnapshotCase("recite_checkSilent") { Check(level = 0f) },
+    // Something else has the microphone: there is no level to draw.
+    SnapshotCase("recite_checkNoLevel") { Check() },
     SnapshotCase("recite_checkAsks", fullMatrix = true, screen = SnapshotScreen.Page) {
         Check(microphone = PhoneLeave.NotAsked)
     },
@@ -46,6 +49,13 @@ internal val reciteSnapshots = listOf(
     // S3: reciting with the ayah lit and his voice filling the microphone; and before he has said where he is.
     SnapshotCase("recite_reciting", fullMatrix = true, screen = SnapshotScreen.Page) { Live(reciting(), voice = 0.6f) },
     SnapshotCase("recite_silent") { Live(reciting()) },
+    SnapshotCase("recite_silenceNoticed", fullMatrix = true) { Live(reciting().copy(silent = true)) },
+    // Who listens: nobody yet, in words where the bar has room for them; and nobody any more.
+    SnapshotCase("recite_nobodyYet", fullMatrix = true) {
+        Live(reciting().copy(listeners = 0, heardNow = true), voice = 0.4f)
+    },
+    SnapshotCase("recite_nobodyNow") { Live(reciting().copy(listeners = 0, someoneCame = true), voice = 0.6f) },
+    SnapshotCase("recite_oneListens") { Live(reciting().copy(listeners = 1, someoneCame = true), voice = 0.6f) },
     SnapshotCase("recite_loud") { Live(reciting(), voice = 1f) },
     SnapshotCase("recite_heardNow") { Live(reciting().copy(heardNow = true), voice = 0.4f) },
     // His own microphone, closed by him; and an ayah he has just pressed, lit before the live answers.
@@ -144,9 +154,11 @@ private fun Check(
     page: RecitePage.Check = RecitePage.Check(),
     microphone: PhoneLeave = PhoneLeave.Allowed,
     network: PhoneLeave? = null,
+    level: Float? = null,
 ) = Recite(
     ReciteUiState("تلاوة الصباح والمساء", hizb3, page, onThisNetwork = network != null),
     PhoneLeaves(microphone, network ?: PhoneLeave.Allowed),
+    before = level,
 )
 
 @Composable
@@ -181,4 +193,5 @@ private fun Recite(
     state: ReciteUiState,
     leaves: PhoneLeaves = PhoneLeaves(PhoneLeave.Allowed),
     voice: Float = 0f,
-) = ReciteScreen(state, leaves, PhoneAsks({}, {}), {}, level = { voice }, still = true)
+    before: Float? = null,
+) = ReciteScreen(state, leaves, PhoneAsks({}, {}), {}, level = { voice }, before = { before }, still = true)

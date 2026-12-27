@@ -140,7 +140,9 @@
     <string name="recite_mic">الميكروفون</string>
     <!-- X2's own line, before the phone's question -->
     <string name="recite_mic_why">يسمعك من في البث حين يكون ميكروفونك مفتوحًا ، ولا نسجّل شيئًا.</string>
-    <!-- Ours: the board draws a level here, and no level is given yet -->
+    <!-- S2: «تكلّم لترى المستوى», with a line of ours after it: the phone shows that its microphone is open -->
+    <string name="recite_mic_speak">تكلّم لترى المستوى ، ولا يُرسل شيء بعد.</string>
+    <!-- Ours: allowed, and there is no level to draw (something else has the microphone) -->
     <string name="recite_mic_ready">مسموح به ، ويُفتح حين تبدأ.</string>
     <string name="recite_mic_refused">لا نستطيع فتح الميكروفون</string>
     <!-- Ours: the second leave, where the voice server is on the house's own Wi-Fi (ADR 0059) -->
@@ -200,7 +202,15 @@
     <string name="recite_close_mic">أغلق الميكروفون</string>
     <string name="recite_closed_by_him">أغلقت ميكروفونك ، فلا يسمعك أحد حتى تفتحه.</string>
     <string name="recite_open_in_break">ميكروفونك مفتوح ، ويسمعك المستمعون.</string>
+    <!-- Ours: the same, while nobody listens -->
+    <string name="recite_sent_in_break">ميكروفونك مفتوح ، وصوتك يصل إلى البث.</string>
     <string name="recite_heard_now">يسمعك المستمعون الآن.</string>
+    <!-- Ours: the same moment, while nobody listens -->
+    <string name="recite_sent_now">صوتك يصل إلى البث الآن.</string>
+    <!-- Ours: his microphone is open and nothing has come from it for twenty seconds -->
+    <string name="recite_silent">لا يصل صوت من ميكروفونك.</string>
+    <!-- Ours: in the bar, before anyone has come; once someone has come and gone it is live_listeners_zero -->
+    <string name="recite_listeners_none_yet">لا أحد يستمع بعد</string>
 
     <!-- S4 -->
     <string name="recite_shown">%1$s معروضة للمستمعين. اضغط آية أخرى لتعرضها.</string>

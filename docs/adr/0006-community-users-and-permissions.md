@@ -8,7 +8,7 @@
 
 ## Context and problem statement
 
-Community lets people share verses, ask, answer, reflect and comment, with full threads. The owner wants anyone to be able to take part, but nothing to appear unchecked; a public points history so moderators can judge whom to trust; grades shown publicly; and staff roles with distinct powers, with the owner's account above all. Every change to the APK means handing it out again, so changing who may do what should not need a release. The full rules are in [the spec](../specs/community-users.md).
+Community lets people share verses, ask, answer, reflect and comment, with full threads. The owner wants anyone to be able to take part, but nothing to appear unchecked; a public points history so moderators can judge whom to trust; grades shown publicly; and staff roles with distinct powers, with the owner's account above all. Every change to the APK means handing it out again, so changing who may do what should not need a release. The full rules were in a page of their own, `docs/specs/community-users.md`, which left the tree on 27 December 2026 with the community it described (ended by [ADR 0036](0036-design-v10-final.md)); it is in the repository's history.
 
 ## Decision drivers
 
@@ -52,5 +52,4 @@ Community lets people share verses, ask, answer, reflect and comment, with full 
 
 ## Links
 
-- [Spec: users, review, points, grades and permissions](../specs/community-users.md)
 - ADR [0005](0005-firebase-blaze-push-notifications.md) (push), `design/DECISIONS.md` #1–2, #15–18

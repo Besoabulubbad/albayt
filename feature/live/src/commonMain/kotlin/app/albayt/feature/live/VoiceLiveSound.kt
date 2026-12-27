@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -73,6 +74,8 @@ internal class VoiceLiveSound(
         val self = (voice.state.value as? VoiceState.In)?.now?.self
         SoundLevels(own = voices[self] ?: 0f, voices = voices)
     }
+
+    override val microphoneBefore: Flow<Float?> = voice.microphoneBeforeARoom.distinctUntilChanged()
 
     /** What nothing caught does not end the app: the sound says that it failed. */
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.main + net { failed(it) })

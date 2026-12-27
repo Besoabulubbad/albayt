@@ -15,19 +15,28 @@ import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -46,6 +55,9 @@ class RoomVoiceTest {
     private val hold = FakeHold(asked)
     private var online = true
     private var microphoneAllowed = true
+
+    /** What the phone's microphone hears in a check; one that ends is one the phone does not give. */
+    private var microphone: Flow<Float> = MutableStateFlow(0.4f)
     private var localNetworkAllowed = true
     private var address = VoiceAddress.of("wss://voice.example.org")!!
 
@@ -56,6 +68,11 @@ class RoomVoiceTest {
         phone = object : VoicePhone {
             override suspend fun connected() = online
             override fun microphoneAllowed() = microphoneAllowed
+            override fun microphone() = microphone.onStart { asked += "check opens" }.onCompletion {
+                // A phone takes a moment to let its microphone go.
+                withContext(NonCancellable) { delay(LETS_GO_IN) }
+                asked += "check lets go"
+            }
             override fun localNetworkAllowed() = localNetworkAllowed
         },
         scope = backgroundScope,
@@ -613,5 +630,71 @@ class RoomVoiceTest {
         runCurrent()
         assertEquals(emptyMap(), seen)
         assertEquals(0, engine.levels.subscriptionCount.value, "the room that was left is not measured")
+    }
+
+    // ---- The microphone before a room
+
+    @Test
+    fun the_checks_microphone_is_open_only_while_somebody_looks_and_nothing_of_it_goes_out() = runTest {
+        val voice = voice()
+        assertEquals(emptyList(), asked, "nobody looks: the microphone is not touched")
+        val seen = mutableListOf<Float?>()
+        val looking = launch { voice.microphoneBeforeARoom.collect { seen += it } }
+        runCurrent()
+        assertEquals(listOf(null, 0.4f), seen, "nothing to draw until it is open")
+        assertEquals(listOf("check opens"), asked, "no library, and no hold on the sound")
+        looking.cancelAndJoin()
+        assertEquals(listOf("check opens", "check lets go"), asked)
+    }
+
+    @Test
+    fun the_rooms_microphone_opens_only_once_the_checks_is_let_go() = runTest {
+        val voice = voice()
+        var seen: Float? = null
+        backgroundScope.launch { voice.microphoneBeforeARoom.collect { seen = it } }
+        runCurrent()
+        assertEquals(0.4f, seen)
+
+        // Whoever looks goes on looking: the joining itself takes the microphone from the check.
+        val joining = async { voice.join(pass) }
+        runCurrent()
+        engines.last().lets(hasLeave = true)
+        joining.await()
+        val opening = async { voice.openMicrophone() }
+        runCurrent()
+        assertFalse("engine1 open" in asked, "the check has not let go of it yet: $asked")
+        assertEquals(Answer.Done(Unit), opening.await())
+        assertTrue(asked.indexOf("check lets go") < asked.indexOf("engine1 open"), "$asked")
+        runCurrent()
+        assertNull(seen, "in a room there is nothing to check")
+
+        // Out of the room again, whoever looks is shown it again.
+        voice.leave()
+        runCurrent()
+        assertEquals(0.4f, seen)
+        assertEquals(2, asked.count { it == "check opens" })
+    }
+
+    @Test
+    fun without_the_persons_leave_or_a_microphone_there_is_nothing_to_draw() = runTest {
+        microphoneAllowed = false
+        val voice = voice()
+        var seen: Float? = 1f
+        val looking = launch { voice.microphoneBeforeARoom.collect { seen = it } }
+        runCurrent()
+        assertNull(seen)
+        assertEquals(emptyList(), asked, "without leave the microphone is not touched")
+        looking.cancelAndJoin()
+
+        microphoneAllowed = true
+        microphone = flowOf(0.3f)
+        seen = 1f
+        backgroundScope.launch { voice.microphoneBeforeARoom.collect { seen = it } }
+        advanceTimeBy(1.seconds)
+        assertNull(seen, "taken away while it was looked at")
+    }
+
+    private companion object {
+        val LETS_GO_IN = 300.milliseconds
     }
 }

@@ -16,6 +16,9 @@ class FakeLiveSound(first: SoundState = SoundState.Off) : LiveSound {
     /** How loud the voices are, as the test says it. */
     override val levels = MutableStateFlow(SoundLevels())
 
+    /** How loud his microphone is before the live, as the test says it. */
+    override val microphoneBefore = MutableStateFlow<Float?>(null)
+
     /** Every live a page joined the sound of, in order. */
     val joined = mutableListOf<LiveId>()
 
