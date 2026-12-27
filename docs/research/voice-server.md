@@ -348,7 +348,63 @@ The store's build (`play`) is 10,052,369 bytes and holds nothing of the voice, w
 
 **Not done here:** the sound going on with the screen off through the module's own service (it has no screen to leave; the trial app's showed it, and the owner's ear has not yet confirmed the mended kinds); any real phone; the iPhone.
 
+## The service's orders, 27 December 2026
+
+[ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md) built: the service writes an order, the program on the Mac carries it out ([realtime.md](../specs/realtime.md), "The service's orders to the voice server"). `server/try.sh` runs its proofs: the Firebase emulator suite under a made-up project, the voice server for this Mac alone, and the program between them. 9 of 9.
+
+**The times are an emulator's, on one Mac.** They say what the function, the program and the voice server add. They say nothing of Google's database, whose part is the greater one and is measured on the real project.
+
+| What | Result |
+|---|---|
+| From an order written by a function to its answer read by it (50 orders) | 7 to 11 ms, middle 8 |
+| The voice server's own part, as the program sees it | 2 to 11 ms |
+| A person still heard after the service asked for their leave to be taken, by an order | 6 ms (one try) |
+| A person still heard after the service asked for a mute, by an order (5 tries) | 56 to 91 ms, middle 58 |
+| An order nobody answers | Said as failed after 5 seconds |
+
+**Found:** the voice server takes no moment of revocation more than a minute ahead of its own clock ("revoke_token_ts must be within 60 seconds of current time").
+
 ## What is on the Mac now
+
+**To start the voice for the real project,** once it is set up (below): `server/start.sh`. It starts the voice server for the phones on this Wi-Fi and the program that carries out the service's orders, says "The service knows that the voice server is there" when both are, holds the Mac awake, and stops both with Ctrl-C.
+
+### The real project
+
+In this order. Nothing here was run on the real project by whoever wrote it.
+
+```bash
+# 1. The database's rules, then the three functions as they now are (the orders, and the program refused as a person).
+firebase/deploy-accounts.sh rules --project quran-community-380a5
+firebase/deploy-accounts.sh functions --project quran-community-380a5
+
+# 2. Once, on the Mac: the voice server's real key and the program's word, made in ~/albayt-voice and never printed.
+(cd server && npm ci)
+server/start.sh --setup /the/path/to/google-services.json
+
+# 3. The three secrets, from those files to Firebase's store, seen by nobody. An older version is not destroyed by it.
+put() { sed -n "s/^$1=//p" "$HOME/albayt-voice/$2" | tr -d '\n' | npx --prefix firebase/functions firebase \
+    functions:secrets:set "$1" --data-file - --non-interactive --project quran-community-380a5; }
+put LIVEKIT_API_KEY keys.env; put LIVEKIT_API_SECRET keys.env; put VOICE_PROGRAM_WORD program.env
+
+# 4. voicePass and voiceProgram, with the leave to sign and the exclusion from Google's log.
+firebase/deploy-accounts.sh voice --project quran-community-380a5
+
+# 5. Both programs, and a build that knows where the voice server is.
+server/start.sh
+./gradlew :app:android:installDirectDebug -Palbayt.voiceServer="ws://$(ipconfig getifaddr en0):7880"
+```
+
+| Secret | What it is | Where else it lives |
+|---|---|---|
+| `LIVEKIT_API_KEY` | The name of the voice server's key | `~/albayt-voice/keys.env` and `keys.yaml` |
+| `LIVEKIT_API_SECRET` | The voice server's key: whoever has it can enter any room and speak | The same |
+| `VOICE_PROGRAM_WORD` | The program's one word | `~/albayt-voice/program.env` |
+
+- **It worked when** `server/start.sh` prints "Listening for the service's orders. The service knows that the voice server is there."
+- **"the service answered 500 Unexpected"** a few minutes after step 4 is most likely the leave to sign not holding yet, or not given: `node firebase/functions/scripts/sign-leave.mjs quran-community-380a5 show`.
+- **"the orders cannot be read"** right after signing in may be the project's number for apps being kept to one kind of app in Google's console: the program is none of them. Not known; nothing in this repository sets such a limit.
+- **To shut a lost Mac out:** move `~/albayt-voice` away, `--setup` again on another Mac, and steps 3 and 4 again. A new secret reaches a function only when it is deployed again.
+- **Undone by:** what the step `voice` prints, and deleting `~/albayt-voice`.
 
 **Installed, with Homebrew, on 26 December 2026:**
 

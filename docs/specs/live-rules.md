@@ -277,6 +277,15 @@ The service holds the whole live. A phone is sent its cut for one person on one 
 
 Who is given the pass into a live's sound (`voiceRefusal`): a phone the live holds, while it runs. Refused before it begins ("not begun"), for a removed person ("removed"), for a phone that is not in it or has dropped ("not in the live"), and once it ended, its kept chat included, which has no sound ("ended"). The pass into the room of a request to recite is the request's own rule, "enter the room".
 
+## The service's orders to the voice server
+
+ADR 0059: the service writes an order down and a program beside the voice server carries it out ([realtime.md](realtime.md), "The service's orders to the voice server", with the numbers). What is the rules' own (`VoiceRules.kt`):
+
+- **The kinds** (`VoiceOrderKind`): make a room, close it, give one person leave to speak, take it, mute one, remove one, set the room's word. Each names one person, or carries the state's number, or neither.
+- **What undoes one that got no answer:** a room made is closed, a leave given is taken. What closes something is not undone.
+- **When an order is too old** to be carried out, and **whether the program counts as there** (`VoiceNumbers`).
+- **No live begins while the program is not there:** refused, "the voice is not there" (`VoiceNotThere`). It is asked after the rules' other reasons, which come first.
+
 ## Ruled
 
 What the owner has answered since the rules were first built. Each replaced a proposal, and the rules and their tests follow it.
