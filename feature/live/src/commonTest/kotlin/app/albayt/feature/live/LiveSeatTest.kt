@@ -590,13 +590,14 @@ class LiveSeatTest {
         sound.state.value = SoundState.Joining
         runCurrent()
         assertEquals(OwnMicrophoneIs.NoSound, page.microphone)
+        does(page, LiveIntent.Hidden)
         sound.state.value = SoundState.On()
         runCurrent()
-        assertEquals(OwnMicrophoneIs.Closed, page.microphone, "it does not open with the sound")
+        does(page, LiveIntent.Shown)
+        assertEquals(OwnMicrophoneIs.Closed, page.microphone)
         house.failWith(null)
         does(page, LiveIntent.Microphone)
-        assertEquals(OwnMicrophoneIs.Open, page.microphone)
-        assertTrue(sound.isSent && seenOpen())
+        isHeard(page)
     }
 
     // ---- The recitation goes on: nobody but the reciter
@@ -819,6 +820,37 @@ class LiveSeatTest {
         runCurrent()
         pass(5.seconds)
         isClosed(page, "the moment is over")
+    }
+
+    /** A play and a pause while this phone was not told of either: it was put out of the room, and is back in it. */
+    @Test
+    fun a_recitation_too_short_to_be_seen_ends_in_a_pause_all_the_same() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        sound.state.value = SoundState.Joining
+        runCurrent()
+        assertFalse(sound.isSent)
+        pass(3.seconds)
+        sound.state.value = SoundState.On()
+        runCurrent()
+        isHeard(page)
+        assertEquals<LiveSaid?>(LiveSaid.NowOpen, page.said)
+
+        // As they left it, here too; and a sound that failed and is back is no pause.
+        does(page, LiveIntent.Microphone)
+        sound.state.value = SoundState.Joining
+        runCurrent()
+        sound.state.value = SoundState.On()
+        runCurrent()
+        isClosed(page)
+        does(page, LiveIntent.Microphone)
+        sound.state.value = SoundState.Failed(Cause.Lost)
+        runCurrent()
+        sound.state.value = SoundState.Joining
+        runCurrent()
+        sound.state.value = SoundState.On()
+        runCurrent()
+        pass(5.seconds)
+        isClosed(page, "the connection closed it, for the rest of this break")
     }
 
     @Test

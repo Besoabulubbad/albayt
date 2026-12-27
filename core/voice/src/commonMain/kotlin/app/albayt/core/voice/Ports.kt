@@ -83,6 +83,18 @@ sealed interface EngineEvent {
     data class Ended(val how: RoomEnd) : EngineEvent
 }
 
+/** What came of asking the library to send the microphone. */
+enum class MicrophoneSending {
+    /** Its sound leaves the phone. */
+    Sent,
+
+    /** The library or the server did not take it. */
+    NotTaken,
+
+    /** Both took it, and nothing leaves the phone: the connection is dead, and says nothing of it. */
+    NothingLeaves,
+}
+
 /**
  * One use of the voice library: one phone in one room. It is made for a joining and closed after it; it decides
  * nothing, keeps no state the rules need, and never writes the pass anywhere.
@@ -101,8 +113,8 @@ interface VoiceEngine {
     /** Joins the room [word] is the pass into, at the voice server [address]. It does not throw: it answers. */
     suspend fun join(address: VoiceAddress, word: String): JoinResult
 
-    /** Opens the phone's microphone and sends it; false when the library or the server did not take it. */
-    suspend fun openMicrophone(): Boolean
+    /** Opens the phone's microphone and sends it. Answers once its sound leaves the phone, or why none does. */
+    suspend fun openMicrophone(): MicrophoneSending
 
     /** Stops sending the microphone and lets the phone's microphone go. Safe to ask twice. */
     suspend fun closeMicrophone()

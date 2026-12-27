@@ -67,6 +67,9 @@ class RoomVoice(
     private val lock = Mutex()
     private var session: Session? = null
 
+    /** The last microphone found a dead connection, which was then made anew: once, and not again and again. */
+    private var madeAnew = false
+
     /** The hold kept for a person the service removed, for as long as they may come back in (see [sentOut]). */
     private var waiting: Job? = null
 
@@ -212,7 +215,7 @@ class RoomVoice(
     }
 
     private suspend fun open(mine: Session): Answer<Unit, MicrophoneRefusal> {
-        val opened = try {
+        val came = try {
             microphone.withLock { mine.engine.openMicrophone() }
         } catch (cancelled: CancellationException) {
             withContext(NonCancellable) {
@@ -226,7 +229,8 @@ class RoomVoice(
         return lock.withLock {
             mine.opening = false
             val now = (said.value as? VoiceState.In)?.takeIf { session === mine }
-            if (opened && now != null && now.now.hasLeave) {
+            if (came == MicrophoneSending.Sent && now != null && now.now.hasLeave) {
+                madeAnew = false
                 said.value = now.copy(now = now.now.copy(microphoneOpen = true))
                 Answer.Done(Unit)
             } else {
@@ -236,10 +240,21 @@ class RoomVoice(
                 when {
                     still == null -> Answer.Failed(notIn())
                     !still.now.hasLeave -> Answer.Refused(MicrophoneRefusal.NoLeave)
+                    came == MicrophoneSending.NothingLeaves -> dead(mine)
                     else -> Answer.Failed(Cause.Service)
                 }
             }
         }
+    }
+
+    /**
+     * Called with the lock held: the phone is in the room by the server's word and nothing leaves it, nor, it may be,
+     * comes to it. It is as one the service put out: a fresh pass brings it back in, on a connection made anew.
+     */
+    private fun dead(mine: Session): Answer<Unit, MicrophoneRefusal> {
+        madeAnew = !madeAnew
+        if (madeAnew) sentOut(mine)
+        return Answer.Failed(Cause.Lost)
     }
 
     /** Why a microphone cannot open outside a room: a connection that dropped, or a request nobody should send. */

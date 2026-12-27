@@ -37,6 +37,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /**
@@ -147,12 +149,29 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
      * The library checks the phone's leave before it asks the server, and the voice's rules check it before the
      * library is asked at all; what the server answers to an app that asks anyway is tried from outside
      * (tooling/voice-trial/voice.test.ts).
+     *
+     * It is open once its sound leaves the phone, and not when the library says so. Once in some hundred returns to a
+     * room the library's connection was half made: an offer of its own was never answered, and what was published
+     * after it waited behind that answer for ever, called published (27 December 2026, 2.32.0).
      */
-    override suspend fun openMicrophone(): Boolean = try {
-        room.localParticipant.setMicrophoneEnabled(true) && microphone()?.track?.also { sent = it } != null
-    } catch (expected: TrackException.PublishException) {
-        false
-    }.also { opened -> if (opened) watchTheWay() }
+    override suspend fun openMicrophone(): MicrophoneSending {
+        val before = packets().orEmpty()
+        val published = try {
+            room.localParticipant.setMicrophoneEnabled(true) && microphone()?.track?.also { sent = it } != null
+        } catch (expected: TrackException.PublishException) {
+            false
+        }
+        if (!published) return MicrophoneSending.NotTaken
+        val leaves = withTimeoutOrNull(LEAVES_WITHIN) {
+            while (packets().orEmpty().none { (way, sent) -> sent > (before[way] ?: 0L) }) delay(LEAVES_LOOK)
+        }
+        if (leaves == null) {
+            Log.i(TAG, "voice: nothing leaves this phone: the connection is dead")
+            return MicrophoneSending.NothingLeaves
+        }
+        watchTheWay()
+        return MicrophoneSending.Sent
+    }
 
     /**
      * While the microphone is sent, whether anything still comes back from the server ([Reach]): a connection that is
@@ -179,18 +198,23 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
      * How much has come from the server on the way this phone sends by: its data, and its answers to "are you there".
      * Null when the library did not say in time.
      */
-    private suspend fun received(): Long? = withTimeoutOrNull(Reach.LOOKS_EVERY) {
-        suspendCancellableCoroutine { waiting ->
-            room.getPublisherRTCStats { report ->
-                val ways = report.statsMap.values.filter { it.type == "candidate-pair" }
-                waiting.resume(
-                    ways.sumOf { way ->
-                        COUNTS.sumOf { (way.members[it] as? Number)?.toLong() ?: 0L }
-                    },
-                )
+    private suspend fun received(): Long? = counted("candidate-pair", COUNTS)?.values?.sum()
+
+    /** How many packets of sound have left this phone, by each of the ways it has sent any. */
+    private suspend fun packets(): Map<String, Long>? = counted("outbound-rtp", listOf("packetsSent"))
+
+    /** WebRTC's own counts of a [type] of thing, by its id, each the sum of [what]; null when not said in time. */
+    private suspend fun counted(type: String, what: List<String>): Map<String, Long>? =
+        withTimeoutOrNull(Reach.LOOKS_EVERY) {
+            suspendCancellableCoroutine { waiting ->
+                room.getPublisherRTCStats { report ->
+                    val of = report.statsMap.values.filter { it.type == type }
+                    waiting.resume(
+                        of.associate { one -> one.id to what.sumOf { (one.members[it] as? Number)?.toLong() ?: 0L } },
+                    )
+                }
             }
         }
-    }
 
     /**
      * Not a mute, which would leave the phone's microphone running: the track is taken back and stopped.
@@ -266,6 +290,10 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
 
         /** Of WebRTC's own statistics of a way: what came on it, and how many checks were answered. */
         private val COUNTS = listOf("bytesReceived", "responsesReceived")
+
+        /** A connection that is whole sends its first packet some two tenths of a second after it is asked to. */
+        private val LEAVES_WITHIN = 4.seconds
+        private val LEAVES_LOOK = 50.milliseconds
         private const val UNAUTHORIZED = 401
         private const val FORBIDDEN = 403
         private const val NOT_FOUND = 404

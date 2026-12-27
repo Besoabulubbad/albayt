@@ -99,6 +99,10 @@ internal class OwnSeat(
     /** The live was recited since its last break: the next one is a pause. */
     private var recited = false
 
+    /** The sound as it last was; and whether this phone was put out of the room in the middle of a break. */
+    private var soundWas: SoundState = sound.state.value
+    private var putOut = false
+
     /** The moment has come, and the sound of the live is not there yet: it is put out of the room by every play. */
     private var coming: Moment? = null
     private var comingJob: Job? = null
@@ -215,7 +219,29 @@ internal class OwnSeat(
     }
 
     /** The sound of the live says something else of itself. */
-    fun heard() = settle()
+    fun heard() {
+        val was = soundWas
+        val now = sound.state.value
+        soundWas = now
+        when (now) {
+            SoundState.Joining ->
+                if (was is SoundState.On && !was.returning) putOut = sits && view?.phase == Phase.Break
+            is SoundState.On -> if (putOut) takenBack()
+            else -> putOut = false
+        }
+        settle()
+    }
+
+    /**
+     * Put out of the room in a break and taken back into the same one: it was a recitation too short for this phone to
+     * have been told of, since the service puts nobody with a seat out for anything but a play. Or the connection was
+     * dead and was made anew, before anything of theirs was heard over it. Either way the pause is now.
+     */
+    private fun takenBack() {
+        putOut = false
+        recited = recited || view?.phase == Phase.Break
+        pauses(missed = returning)
+    }
 
     /** Accepted onto the stage: the phone's own question comes now, if it must, and never before (X2). */
     private fun accepted(missed: Boolean) {
@@ -237,6 +263,7 @@ internal class OwnSeat(
     }
 
     private fun recitationGoesOn() {
+        putOut = false
         val wasOpen = wanted || closedUnsaid
         asked = null
         stop()

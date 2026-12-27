@@ -44,6 +44,7 @@ import kotlin.time.Duration.Companion.seconds
  * screen is given, what each word of the voice server means for it, and what holds the sound with the screen off.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("LargeClass") // one test for each thing the library, the server or the person does
 class RoomVoiceTest {
 
     private val room = VoiceRoom.OfLive(LiveId("fajr"))
@@ -298,7 +299,7 @@ class RoomVoiceTest {
     @Test
     fun a_microphone_the_library_does_not_open_is_closed_again_and_said_as_the_service_s_failure() = runTest {
         val voice = inRoom(hasLeave = true)
-        engines.single().opening = CompletableDeferred(false)
+        engines.single().opening = CompletableDeferred(MicrophoneSending.NotTaken)
         assertEquals(Answer.Failed(Cause.Service), voice.openMicrophone())
         assertFalse(voice.now().microphoneOpen)
         assertEquals(false, hold.speaks)
@@ -314,7 +315,7 @@ class RoomVoiceTest {
         runCurrent()
         engine.says(EngineEvent.Leave(has = false))
         runCurrent()
-        engine.opening.complete(true)
+        engine.opening.complete(MicrophoneSending.Sent)
         assertEquals(Answer.Refused(MicrophoneRefusal.NoLeave), opening.await())
         assertFalse(voice.now().microphoneOpen)
         assertFalse(engine.microphoneOpen)
@@ -433,7 +434,7 @@ class RoomVoiceTest {
         runCurrent()
         engine.says(EngineEvent.MicrophoneSent)
         runCurrent()
-        engine.opening.complete(true)
+        engine.opening.complete(MicrophoneSending.Sent)
         assertEquals(Answer.Done(Unit), opening.await())
         assertTrue(engine.microphoneOpen && voice.now().microphoneOpen)
     }
@@ -465,6 +466,36 @@ class RoomVoiceTest {
             assertEquals(false, hold.speaks, "in the room again, the sound stays held")
             assertFalse("release" in asked)
         }
+
+    /** The page would say "open" over silence: the connection is made anew, by the same way back as after a removal. */
+    @Test
+    fun a_microphone_nothing_leaves_is_not_open_and_the_dead_connection_is_made_anew_once() = runTest {
+        val voice = inRoom(hasLeave = true)
+        suspend fun back() {
+            val joining = async { voice.join(VoicePass(room, "a-fresh-pass", Moment(1_200_000))) }
+            runCurrent()
+            engines.last().lets(hasLeave = true)
+            assertEquals(Answer.Done(Unit), joining.await())
+        }
+        engines.last().opening = CompletableDeferred(MicrophoneSending.NothingLeaves)
+        assertEquals(Answer.Failed(Cause.Lost), voice.openMicrophone())
+        assertEquals(VoiceState.Out(room, SentOut.Removed), voice.state.value)
+        assertTrue(engines.last().closed)
+        assertFalse(engines.last().microphoneOpen)
+        assertEquals(false, hold.speaks, "held still, as a listener's")
+
+        // The new one is dead too: said, and not made anew over and over. The next press tries once more.
+        back()
+        engines.last().opening = CompletableDeferred(MicrophoneSending.NothingLeaves)
+        assertEquals(Answer.Failed(Cause.Lost), voice.openMicrophone())
+        assertFalse(voice.now().microphoneOpen)
+        assertEquals(Answer.Failed(Cause.Lost), voice.openMicrophone())
+        assertEquals(VoiceState.Out(room, SentOut.Removed), voice.state.value)
+
+        back()
+        assertEquals(Answer.Done(Unit), voice.openMicrophone())
+        assertTrue(voice.now().microphoneOpen)
+    }
 
     @Test
     fun a_removed_person_who_does_not_come_back_is_held_no_longer_than_the_wait() = runTest {
