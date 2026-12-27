@@ -3,14 +3,22 @@ package app.albayt.app.shared
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
+import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
@@ -37,6 +45,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The update as a person meets it (design v10 U1 to U5), in the real shell over an updater the test moves by hand:
@@ -224,6 +233,39 @@ class UpdateJourneyTest {
         assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), asked)
     }
 
+    /** Found on an emulator with Android 16 and three buttons at its bottom, 27 December 2026: «ليس الآن» lay under them. */
+    @Test
+    fun the_answers_of_the_updates_sheets_stand_over_the_phones_bottom_bar() {
+        notificationsAllowed(false)
+        open(UpdateState.Available(release, required = false))
+        see("قُرآن")
+        compose.runOnUiThread {
+            val bar = (BOTTOM_BAR * compose.activity.resources.displayMetrics.density).toInt()
+            val insets = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bar))
+                .build()
+            ViewCompat.dispatchApplyWindowInsets(compose.activity.findViewById<View>(android.R.id.content), insets)
+        }
+        fun assertOverTheBar() {
+            see("ليس الآن")
+            compose.waitForIdle()
+            val screen = compose.onAllNodes(isRoot()).onFirst().getBoundsInRoot().bottom
+            val answer = compose.onNodeWithText("ليس الآن").getBoundsInRoot().bottom
+            assertTrue(answer <= screen - BOTTOM_BAR.dp, "«ليس الآن» ends at $answer on a screen of $screen")
+        }
+        tap("حدّث")
+        see("نخبرك بتحديثات البيت")
+        assertOverTheBar()
+        tap("ليس الآن")
+        gone("نخبرك بتحديثات البيت")
+
+        updater.state.value = UpdateState.Ready(release, required = false)
+        updater.installs = InstallStart.NeedsPermission
+        tap("ثبّت")
+        see("اسمح للبيت بتثبيت التحديث")
+        assertOverTheBar()
+    }
+
     @Test
     fun a_person_who_already_allows_notifications_is_not_asked() {
         notificationsAllowed(true)
@@ -272,48 +314,73 @@ class UpdateJourneyTest {
         see("التحديث جاهز")
         see("ثبّت")
         // «ثبّت» was pressed and Android has the file: the line says so, and its button is gone.
-        updater.installing.value = AfterInstall.OpensAgain
+        updater.installing.value = true
         see("يُثبَّت التحديث")
         gone("ثبّت")
         gone("التحديث جاهز")
-        // And what becomes of the app, by what this phone does: in the version's place, one sentence of the three.
-        told.forEach { (after, line) ->
-            updater.installing.value = after
-            see(line)
-            told.values.filter { it != line }.forEach(::gone)
-        }
-        gone("الإصدار ٠٫١٫١")
-        // The row in the settings says the same, in the same words.
+        // The row in the settings says the same.
         tap("حسابي")
         tap("الإعدادات")
         see("يُثبَّت التحديث")
         gone("ثبّت")
-        told.forEach { (after, line) ->
-            updater.installing.value = after
-            see(line)
-        }
         // The person closed Android's question: «ثبّت» is back, here and on the main page.
-        updater.installing.value = null
+        updater.installing.value = false
         see("ثبّت")
         see("التحديث جاهز")
         gone("يُثبَّت التحديث")
+    }
+
+    // What becomes of the app after its update, by what this phone does: one sentence of the three, everywhere.
+
+    @Test
+    fun the_line_says_while_it_installs_what_becomes_of_the_app_in_the_versions_place() {
+        open(UpdateState.Ready(release, required = false))
+        see("الإصدار ٠٫١٫١")
+        told.values.forEach(::gone)
+        updater.installing.value = true
+        gone("الإصدار ٠٫١٫١")
+        told.forEach { (after, line) ->
+            updater.afterInstall.value = after
+            see(line)
+            told.values.filter { it != line }.forEach(::gone)
+        }
+        updater.installing.value = false
+        see("الإصدار ٠٫١٫١")
         told.values.forEach(::gone)
     }
 
     @Test
-    fun a_required_update_being_installed_says_so_in_place_of_its_button() {
+    fun the_settings_row_says_it_before_the_press_too_since_androids_question_covers_the_row() {
+        open(UpdateState.Ready(release, required = false))
+        tap("حسابي")
+        tap("الإعدادات")
+        listOf(false, true).forEach { installing ->
+            updater.installing.value = installing
+            told.forEach { (after, line) ->
+                updater.afterInstall.value = after
+                see("الإصدار ٠٫١٫١. $line")
+            }
+        }
+    }
+
+    @Test
+    fun a_required_updates_page_says_it_under_its_button_and_while_it_installs() {
         open(UpdateState.Ready(release, required = true))
         see("ثبّت")
         told.forEach { (after, line) ->
-            updater.installing.value = after
-            see("يُثبَّت التحديث")
+            updater.afterInstall.value = after
             see(line)
-            gone("ثبّت")
         }
+        updater.installing.value = true
+        see("يُثبَّت التحديث")
+        gone("ثبّت")
         see("حدّث البيت لتكمل")
-        updater.installing.value = null
+        told.forEach { (after, line) ->
+            updater.afterInstall.value = after
+            see(line)
+        }
+        updater.installing.value = false
         see("ثبّت")
-        told.values.forEach(::gone)
     }
 
     @Test
@@ -374,7 +441,8 @@ class UpdateJourneyTest {
         override val running = AppVersion(1000, "0.1.0")
         override val state = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
         override val checking = MutableStateFlow(false)
-        override val installing = MutableStateFlow<AfterInstall?>(null)
+        override val installing = MutableStateFlow(false)
+        override val afterInstall = MutableStateFlow(AfterInstall.OpensAgain)
         override val lastCheck = MutableStateFlow<LastCheck?>(null)
         var checks = 0
         var downloads = 0
@@ -409,5 +477,8 @@ class UpdateJourneyTest {
 
     private companion object {
         const val WAIT = 10_000L
+
+        /** How tall a phone's bottom bar with three buttons is, in dp. */
+        const val BOTTOM_BAR = 48
     }
 }

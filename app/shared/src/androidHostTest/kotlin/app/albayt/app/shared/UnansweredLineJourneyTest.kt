@@ -142,7 +142,8 @@ class UnansweredLineJourneyTest {
         override val running = AppVersion(1000, "0.1.0")
         override val state = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
         override val checking = MutableStateFlow(false)
-        override val installing = MutableStateFlow<AfterInstall?>(null)
+        override val installing = MutableStateFlow(false)
+        override val afterInstall = MutableStateFlow(AfterInstall.OpensAgain)
         override val lastCheck = MutableStateFlow<LastCheck?>(null)
         override val installAsked = MutableStateFlow(false)
 

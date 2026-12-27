@@ -92,12 +92,14 @@ internal val accountSnapshots = listOf(
     SnapshotCase("settings_downloading") {
         SettingsScreen(settings(row(UpdateState.Downloading(release, required = false, fraction = 0.4f))), {})
     },
-    SnapshotCase("settings_ready") { SettingsScreen(settings(row(UpdateState.Ready(release, required = false))), {}) },
-    // From «ثبّت» until Android's installer is done: the row says so, with the ring where the button was, and what
-    // becomes of the app then, by what the phone's Android does.
-    SnapshotCase("settings_installing") { Installing(AfterInstall.OpensAgain) },
-    SnapshotCase("settings_installing_notice", fullMatrix = true) { Installing(AfterInstall.NoticeOpens) },
-    SnapshotCase("settings_installing_closed", fullMatrix = true) { Installing(AfterInstall.StaysClosed) },
+    // The file is here: the row says what becomes of the app after the install, by what the phone's Android does.
+    SnapshotCase("settings_ready") { ToInstall(AfterInstall.OpensAgain) },
+    SnapshotCase("settings_ready_notice", fullMatrix = true) { ToInstall(AfterInstall.NoticeOpens) },
+    SnapshotCase("settings_ready_closed", fullMatrix = true) { ToInstall(AfterInstall.StaysClosed) },
+    // From «ثبّت» until Android's installer is done: the row says so, with the ring where the button was.
+    SnapshotCase("settings_installing") { ToInstall(AfterInstall.OpensAgain, installing = true) },
+    SnapshotCase("settings_installing_notice") { ToInstall(AfterInstall.NoticeOpens, installing = true) },
+    SnapshotCase("settings_installing_closed") { ToInstall(AfterInstall.StaysClosed, installing = true) },
     SnapshotCase("settings_failed") {
         SettingsScreen(settings(row(UpdateState.Failed(release, required = false, UpdateFailure.NoSpace))), {})
     },
@@ -134,11 +136,11 @@ private fun row(
     checked: CheckedAt? = null,
 ) = UpdateRow(running, selfUpdating = true, update, checking, checked)
 
-/** From «ثبّت» until Android's installer is done, on a phone where [after] is what becomes of the app. */
+/** The update's row once the file is here, on a phone where [after] is what becomes of the app after the install. */
 @Composable
-private fun Installing(after: AfterInstall) {
-    val installing = row(UpdateState.Ready(release, required = false)).copy(installing = after)
-    SettingsScreen(settings(installing), {}, reducedMotion = true)
+private fun ToInstall(after: AfterInstall, installing: Boolean = false) {
+    val row = row(UpdateState.Ready(release, required = false)).copy(installing = installing, after = after)
+    SettingsScreen(settings(row), {}, reducedMotion = true)
 }
 
 /** As on a phone that can remind, with every reminder of the moon off, as they start. */

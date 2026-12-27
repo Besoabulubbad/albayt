@@ -267,7 +267,7 @@ private fun UpdateRowItem(row: UpdateRow, onIntent: (SettingsIntent) -> Unit, re
     when {
         // A copy that its store updates shows the version it is, and nothing to press.
         !row.selfUpdating -> ListRow(stringResource(Res.string.update_current), subtitle = running, icon = AppIcon.Done)
-        update is UpdateState.Found -> FoundRow(update, row.installing, onIntent, reducedMotion)
+        update is UpdateState.Found -> FoundRow(update, row, onIntent, reducedMotion)
         row.checking -> ListRow(
             title = stringResource(Res.string.update_checking),
             subtitle = running,
@@ -312,7 +312,7 @@ private fun EarlyVersionsRow(on: Boolean, onIntent: (SettingsIntent) -> Unit) {
 @Composable
 private fun FoundRow(
     found: UpdateState.Found,
-    installing: AfterInstall?,
+    row: UpdateRow,
     onIntent: (SettingsIntent) -> Unit,
     reducedMotion: Boolean,
 ) {
@@ -341,13 +341,13 @@ private fun FoundRow(
             icon = AppIcon.Download,
             trailing = RowTrailing.Level(found.fraction),
         )
-        // From «ثبّت» until Android's installer is done, the row says so and what becomes of the app then, and the
-        // button is a turning ring.
+        // From «ثبّت» until Android's installer is done, the row says so, and the button is a turning ring. What
+        // becomes of the app is said before the press and after it.
         is UpdateState.Ready -> ListRow(
-            title = stringResource(if (installing != null) Res.string.update_installing else Res.string.update_ready),
-            subtitle = installing?.line() ?: stringResource(Res.string.update_ready_text, version),
+            title = stringResource(if (row.installing) Res.string.update_installing else Res.string.update_ready),
+            subtitle = stringResource(Res.string.update_ready_text, version, row.after.line()),
             icon = AppIcon.Download,
-            trailing = if (installing != null) {
+            trailing = if (row.installing) {
                 RowTrailing.Busy(still = reducedMotion)
             } else {
                 RowTrailing.Button(

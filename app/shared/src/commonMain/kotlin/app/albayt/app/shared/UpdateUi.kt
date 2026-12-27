@@ -77,10 +77,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
- * What is said from «ثبّت» until Android's installer is done: what becomes of the app then ([after]; null while
- * nothing is being installed), and whether the ring stands still.
+ * Whether «ثبّت» was pressed and Android's installer is not done ([now]), what becomes of the app after it ([after]),
+ * and whether its ring stands still.
  */
-internal class Installing(val after: AfterInstall?, val still: Boolean)
+internal class Installing(val now: Boolean, val after: AfterInstall, val still: Boolean)
 
 /**
  * The update as one line under the main page's head (design v10 U1, U2, U5): a version is ready, it is on its way,
@@ -113,21 +113,21 @@ internal fun UpdateLine(
             icon = AppIcon.Download,
             progress = found.fraction,
         )
-        is UpdateState.Ready -> {
-            val after = installing.after
-            HeadLine(
-                title = stringResource(
-                    if (after != null) Res.string.shell_update_installing else Res.string.shell_update_ready,
-                ),
-                text = after?.line()
-                    ?: stringResource(Res.string.shell_update_version, format.version(found.release.version.name)),
-                icon = AppIcon.Download,
-                action = LineAction(stringResource(Res.string.shell_update_install), onInstall),
-                working = after != null,
-                still = installing.still,
-                note = found.release.whatItBrings().takeIf { after == null },
-            )
-        }
+        is UpdateState.Ready -> HeadLine(
+            title = stringResource(
+                if (installing.now) Res.string.shell_update_installing else Res.string.shell_update_ready,
+            ),
+            text = if (installing.now) {
+                installing.after.line()
+            } else {
+                stringResource(Res.string.shell_update_version, format.version(found.release.version.name))
+            },
+            icon = AppIcon.Download,
+            action = LineAction(stringResource(Res.string.shell_update_install), onInstall),
+            working = installing.now,
+            still = installing.still,
+            note = found.release.whatItBrings().takeUnless { installing.now },
+        )
         is UpdateState.Failed -> HeadLine(
             title = stringResource(Res.string.shell_update_failed),
             text = failure(found.failure),
@@ -194,11 +194,7 @@ internal fun RequiredUpdate(
                         ),
                     )
                 }
-                is UpdateState.Ready -> if (installing.after != null) {
-                    InstallingNow(installing.after, installing.still)
-                } else {
-                    Button(stringResource(Res.string.shell_update_install), onInstall, Modifier.fillMaxWidth())
-                }
+                is UpdateState.Ready -> ToInstall(installing, onInstall)
                 is UpdateState.Failed ->
                     Button(stringResource(Res.string.shell_update_retry), onDownload, Modifier.fillMaxWidth())
             }
@@ -207,19 +203,30 @@ internal fun RequiredUpdate(
 }
 
 /**
- * On the required update's page, where «ثبّت» was: a turning ring, the words that say what is under way, and what
- * becomes of the app then ([after]).
+ * On the required update's page, once the file is here: «ثبّت», then in its place a turning ring and the words that
+ * say what is under way. What becomes of the app stands under both, since Android's own question covers the middle
+ * of the page the moment «ثبّت» is pressed.
  */
 @Composable
-private fun InstallingNow(after: AfterInstall, still: Boolean) = Column(
-    Modifier.fillMaxWidth().heightIn(min = Size.tapTarget),
+private fun ToInstall(installing: Installing, onInstall: () -> Unit) = Column(
+    Modifier.fillMaxWidth(),
     horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(Space.s8, Alignment.CenterVertically),
+    verticalArrangement = Arrangement.spacedBy(Space.s8),
 ) {
     val style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center)
-    TurningRing(still = still)
-    BasicText(stringResource(Res.string.shell_update_installing), style = style)
-    BasicText(after.line(), style = style)
+    if (installing.now) {
+        Column(
+            Modifier.heightIn(min = Size.tapTarget),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.s8, Alignment.CenterVertically),
+        ) {
+            TurningRing(still = installing.still)
+            BasicText(stringResource(Res.string.shell_update_installing), style = style)
+        }
+    } else {
+        Button(stringResource(Res.string.shell_update_install), onInstall, Modifier.fillMaxWidth())
+    }
+    BasicText(installing.after.line(), style = style)
 }
 
 /**

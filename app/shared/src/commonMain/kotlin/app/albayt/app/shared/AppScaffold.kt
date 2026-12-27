@@ -164,8 +164,9 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     }
     val found = update as? UpdateState.Found
     // From «ثبّت» until Android's installer is done, the app says so where the button was.
-    val after by updates.installing.collectAsState()
-    val installing = Installing(after, still = koinInject<MotionSettings>().reduceMotion)
+    val handingOver by updates.installing.collectAsState()
+    val after by updates.afterInstall.collectAsState()
+    val installing = Installing(handingOver, after, still = koinInject<MotionSettings>().reduceMotion)
     // One line at a time under the head: the update, then a role given or taken (H1e), then that counting is on (H1f).
     val role = roleLine()
     val usage = usageLine(navigator)
@@ -242,22 +243,26 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
             SoundDock(navigator.top, navigator, stack, views)
         }
     }
-    InstallLeaveSheet(
-        visible = askLeave,
-        onContinue = {
-            askLeave = false
-            leaveAsked = true
-            updates.openInstallPermission()
-        },
-        onLater = { askLeave = false },
-        reducedMotion = koinInject<MotionSettings>().reduceMotion,
-    )
-    NotifyLeaveSheet(
-        visible = fetch.asking,
-        onAllow = fetch::allow,
-        onLater = fetch::later,
-        reducedMotion = koinInject<MotionSettings>().reduceMotion,
-    )
+    // The shell's own sheets stand over the phone's bottom bar, as a page's do: where that bar has three buttons,
+    // «ليس الآن» would else lie under them.
+    Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(BelowTheTop))) {
+        InstallLeaveSheet(
+            visible = askLeave,
+            onContinue = {
+                askLeave = false
+                leaveAsked = true
+                updates.openInstallPermission()
+            },
+            onLater = { askLeave = false },
+            reducedMotion = koinInject<MotionSettings>().reduceMotion,
+        )
+        NotifyLeaveSheet(
+            visible = fetch.asking,
+            onAllow = fetch::allow,
+            onLater = fetch::later,
+            reducedMotion = koinInject<MotionSettings>().reduceMotion,
+        )
+    }
 }
 
 /**

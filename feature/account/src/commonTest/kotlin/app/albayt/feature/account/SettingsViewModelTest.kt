@@ -535,16 +535,24 @@ class SettingsViewModelTest {
     fun the_row_says_it_is_installing_for_as_long_as_androids_installer_has_the_update() = runAppTest {
         val viewModel = viewModel()
         testScheduler.runCurrent()
-        assertEquals(null, viewModel.state.value.update.installing)
-        AfterInstall.entries.forEach { after ->
-            updates.installing.value = after
-            testScheduler.runCurrent()
-            assertEquals(after, viewModel.state.value.update.installing, "with what becomes of the app then")
-        }
-        // The person closes Android's question: «ثبّت» is back.
-        updates.installing.value = null
+        assertEquals(false, viewModel.state.value.update.installing)
+        updates.installing.value = true
         testScheduler.runCurrent()
-        assertEquals(null, viewModel.state.value.update.installing)
+        assertEquals(true, viewModel.state.value.update.installing)
+        // The person closes Android's question: «ثبّت» is back.
+        updates.installing.value = false
+        testScheduler.runCurrent()
+        assertEquals(false, viewModel.state.value.update.installing)
+    }
+
+    @Test
+    fun the_row_holds_what_becomes_of_the_app_after_the_install_as_the_phone_stands() = runAppTest {
+        val viewModel = viewModel()
+        AfterInstall.entries.forEach { after ->
+            updates.afterInstall.value = after
+            testScheduler.runCurrent()
+            assertEquals(after, viewModel.state.value.update.after)
+        }
     }
 
     @Test
@@ -570,7 +578,8 @@ class SettingsViewModelTest {
         override val supported = true
         override val state = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
         override val checking = MutableStateFlow(false)
-        override val installing = MutableStateFlow<AfterInstall?>(null)
+        override val installing = MutableStateFlow(false)
+        override val afterInstall = MutableStateFlow(AfterInstall.OpensAgain)
         override val lastCheck = MutableStateFlow<LastCheck?>(null)
         var checks = 0
         var downloads = 0

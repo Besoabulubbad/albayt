@@ -25,9 +25,10 @@ sealed interface CheckedAt {
 
 /**
  * What the update's row shows (design v10 U7, U8). A build that does not update itself ([selfUpdating] false: the
- * store build, the iPhone app) shows its version only. [installing] is set from «ثبّت» until Android's installer is
- * done, closed or stopped: the row says so, with a turning ring where the button was, and says what becomes of the
- * app then.
+ * store build, the iPhone app) shows its version only. [installing] is true from «ثبّت» until Android's installer
+ * is done, closed or stopped: the row says so, with a turning ring where the button was. [after] is what becomes of
+ * the app once it is installed: the row says it as soon as the file is here, since Android's own question covers the
+ * row the moment «ثبّت» is pressed.
  */
 data class UpdateRow(
     val running: AppVersion,
@@ -35,7 +36,8 @@ data class UpdateRow(
     val update: UpdateState = UpdateState.UpToDate,
     val checking: Boolean = false,
     val checked: CheckedAt? = null,
-    val installing: AfterInstall? = null,
+    val installing: Boolean = false,
+    val after: AfterInstall = AfterInstall.StaysClosed,
 )
 
 /**

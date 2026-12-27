@@ -146,13 +146,19 @@ interface AppUpdates {
     fun install(): InstallStart
 
     /**
-     * Set while «ثبّت» was pressed and Android's installer has not ended with it: from the press, through Android's
-     * own question and its installing, until the app is replaced, the question is closed or the install fails. The
-     * app's screens say that it is under way in place of «ثبّت», so a press is answered at once however long Android
-     * takes to show its own screens. It holds what becomes of the app then, so that the person is told before the
-     * app closes.
+     * Whether «ثبّت» was pressed and Android's installer has not ended with it: from the press, through Android's own
+     * question and its installing, until the app is replaced, the question is closed or the install fails. The app's
+     * screens say that it is under way in place of «ثبّت», so a press is answered at once however long Android takes
+     * to show its own screens.
      */
-    val installing: StateFlow<AfterInstall?>
+    val installing: StateFlow<Boolean>
+
+    /**
+     * What becomes of the app once an install has replaced it, on this phone as it stands now: the person's leave to
+     * notify is part of it. The app's screens say it while the install goes on; and beside «ثبّت» where Android's own
+     * question, which comes up over the page, would hide it then.
+     */
+    val afterInstall: StateFlow<AfterInstall>
 
     /** «تابع» on the sheet before Android's question (U3): opens the system's screen for it. */
     fun openInstallPermission()
@@ -185,7 +191,8 @@ class NoAppUpdates(override val running: AppVersion) : AppUpdates {
     override suspend fun check(): CheckOutcome = CheckOutcome.UpToDate
     override fun download() = Unit
     override fun install(): InstallStart = InstallStart.NotReady
-    override val installing: StateFlow<AfterInstall?> = MutableStateFlow(null)
+    override val installing: StateFlow<Boolean> = MutableStateFlow(false)
+    override val afterInstall: StateFlow<AfterInstall> = MutableStateFlow(AfterInstall.StaysClosed)
     override fun openInstallPermission() = Unit
     override val installAsked: StateFlow<Boolean> = MutableStateFlow(false)
     override fun installTaken() = Unit

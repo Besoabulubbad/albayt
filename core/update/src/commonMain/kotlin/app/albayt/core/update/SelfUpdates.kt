@@ -61,8 +61,11 @@ class SelfUpdates(
     private val wanted = MutableStateFlow(false)
     override val installAsked: StateFlow<Boolean> = wanted.asStateFlow()
 
-    private val handing = MutableStateFlow<AfterInstall?>(null)
-    override val installing: StateFlow<AfterInstall?> = handing.asStateFlow()
+    private val handing = MutableStateFlow(false)
+    override val installing: StateFlow<Boolean> = handing.asStateFlow()
+
+    private val after = MutableStateFlow(AfterInstall.StaysClosed)
+    override val afterInstall: StateFlow<AfterInstall> = after.asStateFlow()
 
     private val turn = Mutex()
     private var fetching: Job? = null
@@ -205,7 +208,8 @@ class SelfUpdates(
         handOver?.cancel()
         // Said at once, before Android has done anything: the screens answer the press without waiting for it, and
         // say what becomes of the app while there is still an app to say it.
-        handing.value = installer.after()
+        readAfterInstall()
+        handing.value = true
         lateinit var mine: Job
         mine = scope.launch(start = CoroutineStart.LAZY) {
             try {
@@ -219,7 +223,7 @@ class SelfUpdates(
                 }
             } finally {
                 // Unless a newer «ثبّت» has taken this one's place, the hand-over is over.
-                if (handOver === mine) handing.value = null
+                if (handOver === mine) handing.value = false
             }
         }
         handOver = mine
@@ -228,6 +232,14 @@ class SelfUpdates(
     }
 
     override fun openInstallPermission() = installer.openPermission()
+
+    /**
+     * Reads what becomes of the app after an install ([afterInstall]): when «ثبّت» is pressed, and each time the
+     * person comes to one of the app's screens, since they may have come from the phone's own settings or question.
+     */
+    fun readAfterInstall() {
+        after.value = installer.after()
+    }
 
     /**
      * The net under the update's scope took what nothing caught (docs/specs/errors.md, version 1). The update has no
