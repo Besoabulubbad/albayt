@@ -117,6 +117,7 @@ The engine gives the same events for the same audio, so accuracy can be measured
 - An ayah repeated; going back three ayahs; an ayah skipped.
 - A jump to another surah, inside and outside the range.
 - An ayah quoted from elsewhere during an explanation, then a return.
+- **A reciter who stops to explain for minutes, quoting pieces of ayahs inside ordinary speech, and then goes on** (the owner, 27 December 2026). While he talks and quotes, the wheel holds the ayah he stopped at: any other ayah on it is a wrong ayah, however short, and counts as a false jump. It is scored by itself, not only as part of a recording: the talk is part of the ayah before it, and the first ayah after it is timed as a return.
 - Similar ayahs (المتشابهات) taken from our related-verses data; refrains (الرحمن, المرسلات); الكافرون; the opening letters.
 - The basmala, الاستعاذة, التكبير, the closing words said after a recitation, a long silence, ordinary speech in Arabic, a cough, two voices at once.
 - The start of a live in the middle of a page.

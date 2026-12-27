@@ -62,9 +62,12 @@ So nothing of ours has reached its authors. The models were taken from the proje
 **Not settled, and not ours to settle by reading**
 
 - That the models were trained on what the notice lists, and on nothing else, is their authors' word.
-- **What a non-commercial, share-alike set means for a model trained on it is not settled,** by its page or by the authors. The models come to us under MIT, and the app is not commercial. It is for the owner to know before the engine is taken in, and for its ADR to say.
 - Whether whoever published those sets of recordings had the reciters' leave is not known. A set's licence is given by who published it.
 - Version 3.0.0 was three days old when it was tried.
+
+**Open, for the ADR that takes the engine in**
+
+- **One set the models were trained on says it is not for commercial use.** `rabah2026/Quran-Ayah-Corpus` is labelled Apache-2.0 and says on its own page that it is CC BY-NC-SA 4.0. What that means for a model trained on it, and for the MIT licence the model is given under, is not settled by its page or by the authors. The app is not commercial and has no plan to be; share-alike is the harder word of the two. The owner knows of it before the engine is taken in. The authors can be asked.
 
 ## 2. Are its words our words?
 
@@ -84,11 +87,16 @@ So nothing of ours has reached its authors. The models were taken from the proje
 - **The comparison was seen to fail:** two words of an ayah exchanged, a word taken out, and one letter changed were each planted in a copy of the reference, and each was found at its place.
 - **It must be run again** for another reference or another version of our verse data. It refuses a reference it has not proven. It is run by hand today; as a test of every change it comes with the engine.
 
+## 3 to 5. How well it follows, by what numbers, and where
+
+Running on 27 December 2026, on recordings from mp3quran.net. Nothing is said here until it is whole.
+
 ## 6. What only our own reciters can show
 
-Set C and the deliberate mistakes of set D, for one person and one evening: about an hour of recitation in thirteen recordings. It is written to be sent as it is. A second and a third person, with another phone and another pace, come after the first has been scored.
+Set C and the deliberate mistakes of set D, for one person and one evening: about an hour in fourteen recordings. It is written to be sent as it is. A second and a third person, with another phone and another pace, come after the first has been scored.
 
 - **Why these.** Our reciters' voices, rooms and phones are what a live will hear, and no recording made in a studio has them. The mistakes are recitation as it happens in a live; made by the reciter himself, nothing has to be cut out of anyone's recording.
+- **Recording 11 is the owner's own case** (27 December 2026): a reciter who stops to explain for minutes, with pieces of ayahs inside his speech, and goes on. While he talks the wheel must stay where he stopped.
 - **What is true in each is known by its order.** The time each ayah begins is then marked by a tool and corrected by ear.
 - **Where they are kept:** on the owner's Mac, outside the repository, under a name that is not the reciter's. They are not uploaded. A recording is deleted when its reciter asks.
 
@@ -119,8 +127,9 @@ Set C and the deliberate mistakes of set D, for one person and one evening: abou
 > 8. من ١ إلى ٥ ، ثم اقرأ آية الكرسي كأنك تستشهد بها ، ثم أكمل من ٦ إلى ١٠.
 > 9. من ١٢ إلى ٢٠ ، واترك الآية ١٦.
 > 10. من ١ إلى ٥ ، ثم اسكت نصف دقيقة ، ثم تكلم نصف دقيقة كلامًا عاديًا ، كأن تصف غرفتك ، ثم أكمل من ٦ إلى ١٠.
-> 11. من ٢٣ إلى ٣٠ ، ومعك أحد يتكلم على بعد مترين منك.
-> 12. السورة كاملة حدرًا ، ثم من ١ إلى ١٠ وأنت على بعد ثلاثة أمتار من الهاتف.
-> 13. إن كنت ستقرأ في البث بسماعة ، فاقرأ بها من ١ إلى ١٠.
+> 11. من ١ إلى ٥ ، ثم توقف واشرح معناها ثلاث دقائق أو أربعًا كما تحدّث الناس ، واذكر في كلامك أجزاء من آيات ، منها ومن سور أخرى ، ثم أكمل من ٦ إلى ١٠.
+> 12. من ٢٣ إلى ٣٠ ، ومعك أحد يتكلم على بعد مترين منك.
+> 13. السورة كاملة حدرًا ، ثم من ١ إلى ١٠ وأنت على بعد ثلاثة أمتار من الهاتف.
+> 14. إن كنت ستقرأ في البث بسماعة ، فاقرأ بها من ١ إلى ١٠.
 >
 > واكتب لنا مع الملفات اسم هاتفك ، وأي تسجيل خالف ما هنا.
