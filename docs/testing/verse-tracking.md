@@ -102,11 +102,13 @@ The engine gives the same events for the same audio, so accuracy can be measured
 
 | Set | What | Truth | Why |
 |---|---|---|---|
-| A | The whole Quran by the radio's reciter (علي جابر), 114 surahs | Ayah times we already checked against the audio (ADR 0025) | Every ayah is heard at least once, including every repeated and similar ayah |
-| B | Reciters the engine was not trained on (its authors list 32), a fixed sample of surahs each | Published ayah times, spot-checked by ear | Other voices, without flattering the engine |
+| A | The whole Quran by علي جابر, 114 surahs, **from mp3quran.net and not from the files the app plays** (see below) | The times of its ayahs and its words that mp3quran.net gives for those same files, compared with our own checked times (ADR 0025) | Every ayah is heard at least once, including every repeated and similar ayah |
+| B | Reciters the engine's authors do not name, a fixed sample of surahs each, from a source whose terms allow it. Not quran.com's reciters | Published ayah times, spot-checked by ear | Other voices, without flattering the engine |
 | C | Our own reciters, a hizb each, recorded on their own phones | Marked by tool, corrected by ear | The voices and microphones the live will really have |
 | D | Hard cases built by cutting and joining sets A to C | Known by construction | The mistakes that matter: see below |
 
+- **No recording is touched before its terms, and where the recording itself came from, are read and written down.** Quran Foundation's are out. Its [developer terms](https://api-docs.quran.foundation/legal/developer-terms/) (last updated 20 November 2026; read 27 December 2026), section 3.1, forbid a developer to "use Quran Foundation Content or User Data to build advertising profiles or biometric identifiers, or to train, fine-tune, evaluate, or otherwise develop machine-learning or artificial-intelligence models. Quran Foundation does not grant consent or exceptions for these uses." A recording taken straight from its hosts is its content "whether or not they are obtained through the APIs": `download.quranicaudio.com`, which is where our `recitation` function sends the app, `quranicaudio.com`, `verses.quran.com`, `verses.quran.foundation` and `audio.qurancdn.com`. So set A as this page first had it cannot be done, and set B is not quran.com's reciters.
+- **mp3quran.net allows it** ([its policy](https://www.mp3quran.net/eng/privacy), read the same day): "All rights are available to everyone, and we allow any visitor or developer to copy any material or use any link on the websites." It does not say where its recording of علي جابر came from.
 - Set C needs each reciter's consent. The recordings stay on the owner's machine, outside the repository, and are never uploaded.
 - Set A may be in the engine's training data. It tests our rules and the whole Quran's coverage, not the engine's fairness; set B does that.
 
