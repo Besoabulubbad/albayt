@@ -72,6 +72,8 @@ class UpdateJourneyTest {
     /** What becomes of the app after its update, as the person is told before Android closes it. */
     private val told = mapOf(
         AfterInstall.OpensAgain to "يُغلق البيت ويفتح من جديد.",
+        AfterInstall.OpensOrNotice to "يُغلق البيت ويفتح من جديد ، أو يظهر إشعار يفتحه.",
+        AfterInstall.OpensOrStays to "يُغلق البيت ويفتح من جديد ، أو يُفتح من أيقونته.",
         AfterInstall.NoticeOpens to "يُغلق البيت ، ثم يظهر إشعار يفتحه.",
         AfterInstall.StaysClosed to "يُغلق البيت ويبقى مغلقًا ، ويُفتح من أيقونته.",
     )

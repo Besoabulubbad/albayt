@@ -73,7 +73,7 @@
       <li>The sign-in itself, and a copy of your account as the service last gave it: the name people see, your picture's number, your account number, your role, and the day you joined.</li>
       <li>For notices of your account's news: your phone's address at the notification service, which account it was given for and when, and that you turned "<span lang="ar" dir="rtl">أخبار حسابك</span>" off, if you did. Outside the backup.</li>
       <li>What you write in a request to recite before you send it. It stays on the phone until you send it or delete it, and it stays through a sign-out so that its person finds it again.</li>
-      <li>On an owner's phone: the last copy it was given of the record of role changes.</li>
+      <li>On a general supervisor's phone: the last copy it was given of the record of role changes.</li>
     </ul>
     <p>The copy of the account, and what is with it, is in a file that your phone's backup leaves out. When you sign out or delete your account, the sign-in, the copy of the account and the record are removed from the phone.</p>
   </section>
@@ -90,7 +90,7 @@
       <li>What the counting tool records by itself
         <span class="more">A random number for this install, your phone's kind and language, and your country and region from your connection. The city is turned off.</span></li>
       <li>People who hold a role
-        <span class="more">The use of an owner, a moderator and a reciter is not counted.</span></li>
+        <span class="more">The use of a supervisor, a moderator and a reciter is not counted.</span></li>
     </ul>
     <p>The words of a search are not sent, whether the search found something or nothing: no version of the app sends them. Version 0.14.1, and versions before it, say on the page <span lang="ar" dir="rtl">«ما نحفظه عنك»</span> and in the main page's line that the words of searches that found nothing are counted. That was not true, and it was taken out in version 0.15.0.</p>
 
@@ -132,7 +132,7 @@
 
     <h3>Who is not counted</h3>
     <ul>
-      <li>A person who holds a role: an owner, a moderator and a reciter, whatever their switch says, from the moment they sign in. The phone keeps which role its person holds, so that their use is not counted while it has no connection, and so that the app tells them once when it changes. It stays on the phone, no backup takes it along, and it goes at a sign-out.</li>
+      <li>A person who holds a role: a general supervisor, a moderator and a reciter, whatever their switch says, from the moment they sign in. The phone keeps which role its person holds, so that their use is not counted while it has no connection, and so that the app tells them once when it changes. It stays on the phone, no backup takes it along, and it goes at a sign-out.</li>
       <li>The iPhone app: it is not handed out today, and nothing is counted in it.</li>
     </ul>
   </section>
@@ -158,11 +158,11 @@
       <li>The name people see</li>
       <li>Your picture <span class="more">Its number among 36 pictures</span></li>
       <li>Your account number</li>
-      <li>The sign-in email <span class="more">Seen by the owners alone</span></li>
-      <li>The full name <span class="more">Seen by the owners and a senior moderator</span></li>
+      <li>The sign-in email <span class="more">Seen by the general supervisors alone</span></li>
+      <li>The full name <span class="more">Seen by the general supervisors and a senior moderator</span></li>
       <li>What Google tells us it is you by <span class="more">A number from Google and a number from us for your account; nobody sees them</span></li>
-      <li>Your role, and when you joined <span class="more">And the parts of the app opened for you by name, if any were. The owners see it</span></li>
-      <li>The lines of the record of roles that mention you <span class="more">Who gave you a role or took it, or opened a part of the app for you by name or closed it, and when; and what of that you did. The owners see them</span></li>
+      <li>Your role, and when you joined <span class="more">And the parts of the app opened for you by name, if any were. The general supervisors see it</span></li>
+      <li>The lines of the record of roles that mention you <span class="more">Who gave you a role or took it, or opened a part of the app for you by name or closed it, and when; and what of that you did. The general supervisors see them</span></li>
       <li>Your request to recite, and its conversation <span class="more">Both are deleted thirty days after the answer</span></li>
       <li>This phone's address for notices <span class="more">So that a notice of your account's news reaches it. It is the number Google knows this install by</span></li>
       <li>Your reminders of lives <span class="more">Which live you asked to be reminded of, and when you asked. Deleted when the live ends or is cancelled, or when you take the reminder back</span></li>
@@ -174,10 +174,10 @@
       <li>When you delete your account they are deleted at once, and five things remain: your account number, taken with nobody; the lines of the record of roles, with a mark in your name's place; Google's backups, for up to 180 days; the database as it was an hour before, for whoever administers the project alone; and the address your sign-in came from, in Google's log for a few weeks.</li>
     </ul>
     <p>The detail is on the page <a href="../delete-account/#remains">Deleting an account</a>.</p>
-    <p>The app's page shows a row only for what is kept today. The row "Your reminders of lives" is there while you have a reminder of a live, and the row "The lives you set" is there for a reciter and an owner while they have a live that has not begun. Your questions and the people you blocked have no page in the app yet, so they have no row and nothing of them is kept today.</p>
+    <p>The app's page shows a row only for what is kept today. The row "Your reminders of lives" is there while you have a reminder of a live, and the row "The lives you set" is there for a reciter and a general supervisor while they have a live that has not begun. Your questions and the people you blocked have no page in the app yet, so they have no row and nothing of them is kept today.</p>
 
     <h3 id="schedule">The lives' schedule and its reminders</h3>
-    <p>A reciter and an owner set the time of a live in "<span lang="ar" dir="rtl">ذِكر</span>", and a person who is signed in sees it and asks to be reminded of it. What is kept of a live while it runs is in <a href="#live">its own part</a>. The page a reciter begins a live from is not built yet: no live is begun from the app today.</p>
+    <p>A reciter and a general supervisor set the time of a live in "<span lang="ar" dir="rtl">ذِكر</span>", and a person who is signed in sees it and asks to be reminded of it. What is kept of a live while it runs is in <a href="#live">its own part</a>. The page a reciter begins a live from is not built yet: no live is begun from the app today.</p>
     <ul>
       <li><strong>Who sees the schedule:</strong> a person who is signed in. Our service answers the schedule to a signed-in person alone, and it is kept where no phone, and nobody without an account, can read it. A phone nobody is signed in on asks the accounts' service nothing, so it has no schedule.</li>
       <li><strong>What is kept for a live that was set:</strong> its title; what is recited in it, a hizb, a juz or a surah; its day and hour; whether it repeats and on which days; who set it; and the name of their time zone as their phone names it, so that a live that repeats keeps its hour where they are when clocks change.</li>
@@ -185,14 +185,14 @@
       <li><strong>"<span lang="ar" dir="rtl">ذكّرني</span>" (remind me):</strong> kept with the live: that your account asked to be reminded, and when. Then your phones whose address is kept are sent a notice ten minutes before the time, and another when the live begins. A person who is not signed in has no reminder: a notice is sent to a phone, and a phone's address is kept only with an account.</li>
       <li><strong>What a live's notice carries:</strong> its kind and the live's id. No title, no name and no verse. Your phone asks for the schedule, and the app then writes the words: the live's title and its reciter's name. No notice names a verse being recited.</li>
       <li><strong>When it is deleted:</strong> your reminder, when you take it back. The live and every reminder of it, when it is cancelled, when it ends, or an hour after its time if it was not begun. A live that repeats is then set for its next time, with nobody's reminder.</li>
-      <li><strong>Who changes and cancels it:</strong> whoever set it, and an owner.</li>
+      <li><strong>Who changes and cancels it:</strong> whoever set it, and a general supervisor.</li>
     </ul>
 
     <h3 id="phone-address">Your phone's address for notices</h3>
     <p>The row "This phone's address for notices" is there while the address is kept, and it is kept only when three things hold: you are signed in, your phone lets the app notify, and you have not turned "<span lang="ar" dir="rtl">أخبار حسابك</span>" (your account's news) off in the settings. The app does not ask for leave to notify at the sign-in: it asks once, after you send your first request to recite.</p>
     <ul>
       <li><strong>What is kept:</strong> the address with your account, when the phone last gave it, and beside it that this address is your account's. Nothing else of the phone.</li>
-      <li><strong>What your phone is told:</strong> that your request to recite was accepted or declined, that there is a new message in its conversation, or that you were given a role or had one taken, or that a live you asked to be reminded of is near or was cancelled. And for those who answer the requests, an owner and a senior moderator: that a request arrived, that there is a message in one, or that one was taken back.</li>
+      <li><strong>What your phone is told:</strong> that your request to recite was accepted or declined, that there is a new message in its conversation, or that you were given a role or had one taken, or that a live you asked to be reminded of is near or was cancelled. And for those who answer the requests, a general supervisor and a senior moderator: that a request arrived, that there is a message in one, or that one was taken back.</li>
       <li><strong>What the notice carries:</strong> the kind of what happened, the role when one was given, and the live's id when it is about a live. No name, no account's id, and no word of a request, a message or a decline. The words you read are written by the app on your phone. A role taken away shows no notice.</li>
       <li><strong>What this address is:</strong> it is the install's random number at Firebase, the same number the notification service knows your phone by for the word of an update. The counting tool carries it with the counts, and crash reports are held at Google under it. So Google holds this install's counts beside a number, and we hold the same number beside your account. We do not join the counts to it, and we are shown nothing that would. A person who holds a role is not counted at all.</li>
       <li><strong>When it is removed:</strong> at once when you turn "<span lang="ar" dir="rtl">أخبار حسابك</span>" off; when you return to the app after stopping its notifications in your phone; when you sign out on that phone; with the account's deletion; when the notification service says it is no longer registered; and after two months in which the phone did not give it.</li>
@@ -203,7 +203,7 @@
     <ul>
       <li><strong>The full name</strong> as your Google account has it. Google's sign-in record keeps it by itself, and a copy is kept with your account so that those who may search can find you by it.</li>
       <li><strong>What Google tells us it is you by:</strong> the sign-in's id that Firebase gives your account, and Google's own id for it. They are how the service knows that the person signing in is you.</li>
-      <li><strong>The lines of the record of roles:</strong> a line for each role given to you or taken from you, or given or taken by you: by whom, to whom, from which role to which, and when. A person the service named an owner from the owners' list has a line that says so. The record also has a line for each part of the app opened for you by name or closed for you, or opened or closed by you: by whom, for whom, which part, and when.</li>
+      <li><strong>The lines of the record of roles:</strong> a line for each role given to you or taken from you, or given or taken by you: by whom, to whom, from which role to which, and when. A person the service named a general supervisor from its list has a line that says so. The record also has a line for each part of the app opened for you by name or closed for you, or opened or closed by you: by whom, for whom, which part, and when.</li>
     </ul>
 
     <h3>The request to recite</h3>
@@ -215,7 +215,7 @@
       <li>The sentence written with a decline, if one was written.</li>
     </ul>
     <p>What you write before you send it stays on your phone, and nothing of it reaches the service but that you began a request.</p>
-    <p><strong>Who reads it:</strong> you, and the owners and a senior moderator once you have sent it. With the request they are given the name you chose, your picture's number and the day you joined. They are not given your full name, your email or your account number with it.</p>
+    <p><strong>Who reads it:</strong> you, and the general supervisors and a senior moderator once you have sent it. With the request they are given the name you chose, your picture's number and the day you joined. They are not given your full name, your email or your account number with it.</p>
     <p><strong>How long it is kept:</strong> while the request is open, and thirty days after its answer; then it is deleted with its conversation. If you take it back it is deleted at once, with its conversation. If you begin a new request after a decline, the old one and its conversation are deleted.</p>
     <p>If the request is accepted you hold the reciter's role, and that is written as a line of the record of roles. A notice of the answer and of each new message reaches your phone, if its address is kept with your account: <a href="#phone-address">Your phone's address for notices</a>. You find them in the app either way.</p>
 
@@ -224,17 +224,17 @@
       <li><strong>When the sign-in was made, the last sign-in, and whether your email is verified.</strong> The sign-in record keeps them by itself.</li>
       <li><strong>The address of your Google account's photo.</strong> It arrives with the sign-in. Our service empties it from the field it can reach, at the first request, and we never read or show it. A copy may stay in Google's own part of the sign-in record, and we have no way to empty that.</li>
       <li><strong>When your role last changed,</strong> and a copy of your role on the sign-in itself, so that your phone knows it.</li>
-      <li><strong>For a person named an owner:</strong> their sign-in email is also written in the owners' list, in the database. Whoever administers the project writes it, and no phone reads it.</li>
+      <li><strong>For a person named a general supervisor:</strong> their sign-in email is also written in the list of general supervisors, in the database. Whoever administers the project writes it, and no phone reads it.</li>
       <li><strong>The connection's address:</strong> Google keeps the address a sign-in came from for a few weeks. The address of your phone's requests to the accounts' service is not kept in Google's log. Our service writes in its own log a fixed word for what was asked and what was answered, with no id, no email, no name and no number.</li>
     </ul>
-    <p>An owner can open a part of the app for accounts they choose. If a part is opened for you by name, that it is open for you is kept with your account, and the owners see it. It is deleted when the part is closed for you, closed or opened for everyone, and with your account. Your phone keeps what it last knew of the parts open for you, and that goes from it at a sign-out.</p>
+    <p>A general supervisor can open a part of the app for accounts they choose. If a part is opened for you by name, that it is open for you is kept with your account, and the general supervisors see it. It is deleted when the part is closed for you, closed or opened for everyone, and with your account. Your phone keeps what it last knew of the parts open for you, and that goes from it at a sign-out.</p>
 
     <h3>Who sees what</h3>
     <ul>
       <li><strong>You:</strong> in <span lang="ar" dir="rtl">حسابي</span> you see your name, your picture, your role, when you joined and your account number, and you see your request and its conversation on its page.</li>
       <li><strong>People:</strong> the name you chose, your picture and your role. Your full name and your email are not seen by people. Today no page of the app shows your account to a person who holds no role, or to a moderator or a reciter: that comes with the live room.</li>
       <li><strong>A senior moderator</strong> (<span lang="ar" dir="rtl">مشرف أول</span>), if they look you up: also your account number, when you joined and your full name. A person is looked up by the whole name people see, by the whole full name, by the account number, or by the whole sign-in email by someone who already knows it. The email itself is not sent to them. They read the requests to recite.</li>
-      <li><strong>The owners:</strong> also the sign-in email, the list of accounts, the record of role changes, and the parts of the app opened for you by name.</li>
+      <li><strong>The general supervisors:</strong> also the sign-in email, the list of accounts, the record of role changes, and the parts of the app opened for you by name.</li>
       <li><strong>Whoever administers the project at Google:</strong> can read everything kept in it.</li>
       <li><strong>Google:</strong> holds and processes it for the project.</li>
     </ul>
@@ -267,7 +267,7 @@
       <li><strong>The people you block in a live</strong> are kept with your account until you take them off, or until your account or theirs is deleted. Nobody is told that you blocked them.</li>
       <li><strong>If you delete your account while you are in a live,</strong> what you wrote and did in it is deleted at once. If you are its reciter, it ends.</li>
     </ul>
-    <p>The sound passes through a voice server that runs on the owner's own computer. It is given a name for you made for that live alone, and neither your name nor your account's id.</p>
+    <p>The sound passes through a voice server that runs on the general supervisor's own computer. It is given a name for you made for that live alone, and neither your name nor your account's id.</p>
     <div class="later">
       <p>The page a reciter begins a live from is not built yet, so no live runs today and none of this is kept. The chat, the hand, the questions and blocking a person have no page yet either.</p>
     </div>

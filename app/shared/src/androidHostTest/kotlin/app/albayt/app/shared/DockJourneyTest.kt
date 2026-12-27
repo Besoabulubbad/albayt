@@ -655,7 +655,7 @@ class DockJourneyTest {
      */
     private fun ownersPlace(key: AppNavKey): Place = when (key) {
         HouseKey -> owner(HOUSE_ACCOUNTS)
-        HouseAccountsKey -> owner("ملّاك", HOUSE_ACCOUNTS)
+        HouseAccountsKey -> owner("مشرفون عامّون", HOUSE_ACCOUNTS)
         is HousePersonKey -> owner("الدور", HOUSE_ACCOUNTS, "عبد الله الأمين")
         // Its newest line is the one that opened «دراسة» for people, so that they have a page to open.
         HouseRecordKey -> owner("صار قسم «دراسة» لأشخاص", "سجل التغييرات")

@@ -4,6 +4,21 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.19.1 is the newest version for everyone** (27 December 2026; the owner: "yes let's send the new version when we are done"; 0.19.0 was tried and not offered, 0.19.1 holds it all). Before it was offered it updated itself on both of his phones: the one with Android 17 was open again by itself in three tenths of a second; the one with Android 16 stayed closed, its notice came 1.7 seconds later, and a press on it opened the app. One grave fault mended, an update that brings the app back, and what an owner sets:
+
+- **A page of the Quran could be drawn in letters of no verse.** A person who read, searched from the page, and came back found the pages they had read in the phone's own font; so did one who read on for some thirty pages and turned back. The page fonts are kept ready for the newest pages only, and the file of an older page was deleted while a page still drew with it. It is in every version from 0.13.0 on. It was found on 27 December while the live's page was being mended, and the owner had met it: "I seen a page like that, in the app in other places, like searching and jumping to other verses." The steps are kept as a drive (`tooling/flows/long-sitting.yaml`): on 0.18.0 every page is wrong, on this version every page is right. Now a font that was given out stays for as long as the app runs, and a page whose font cannot be read is never drawn with its codes ([reader.md](docs/specs/screens/reader.md), "The page's letters"; [testing/quran.md](docs/testing/quran.md)).
+- **After its update the app comes back, or says how** (the owner, of his two phones: "one of them close the app the other dose not. it's unpredictabhle"). Android ends every app it updates; Android 17 opens it again, and 10 to 16 leave it closed. There the notice that the update is done now comes up over the screen, without a sound, and the app says before it closes which of the two it will be. On Android 8 and 9 it opens itself. **A phone on Android 9 could never update itself** (every file was refused); from this version it can, after one update by hand.
+- **What an owner sets** (0.18.0 had only the accounts and the record): what is open and for whom, with a switch for each person; the subjects a question is asked under; the announcement line, shown at the top of ذِكر to whoever is signed in; the stations; and the record's lines of parts. A role given or taken is said on the main page until «تمّ».
+- **A disabled button says its words to a screen reader,** in every page: it did not.
+
+**Behind it, in the project's Firebase** (27 December, with the owner's yes to the first four): the rule for the voice's program, its three secrets, the functions `voicePass` and `voiceProgram`, the leave to sign; and `account`, `house` and `tick` deployed again. No published version uses the voice's.
+
+**Not verified, and only phones can:** the owner's new pages on the real service; and what 0.18.0 lists below.
+
+**The first real live was held on 27 December,** between two of the owner's phones on his Wi-Fi, from «ابدأ البث» to its end, with a build made for his house: "voice was amazing, not late fast" ([what it showed](docs/research/voice-server.md#the-first-real-live-27-december-2026)). No published version has a live in it yet. What he asked for after it was built the same day (0.20.0, above).
+
+Everyone was on 0.14.1 until 27 December 2026, so 0.19.1 brings them everything since, the live excepted: no published version has one.
+
 **Version 0.18.0** (27 December 2026; the owner, going to sleep: "I want to see a build when I wake up. Screens and rules of course."). For a signed-in person on early versions, ذِكر's live part is real:
 
 - **The lives' schedule is the service's** (ADR 0054, amended). ذِكر shows the next live and the week's, on the phone's own clock; the schedule is asked again when the page comes on screen and with each minute.

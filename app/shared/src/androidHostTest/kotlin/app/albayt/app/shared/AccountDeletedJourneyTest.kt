@@ -154,7 +154,7 @@ class AccountDeletedJourneyTest {
         tap(SIGN_IN)
         tap(APPLE)
         see("فاطمة")
-        see("مالك")
+        see("مشرف عام")
         see(SIGN_OUT)
         gone(DELETE)
     }

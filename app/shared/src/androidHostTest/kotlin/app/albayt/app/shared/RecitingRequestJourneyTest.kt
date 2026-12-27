@@ -113,7 +113,7 @@ class RecitingRequestJourneyTest {
 
         // حسابي offers it to a member, and the page says what a request is before anything is asked.
         compose.onNodeWithContentDescription(ACCOUNT).performClick()
-        see("اكتب طلبك ، ويقرؤه الملّاك والمشرف الأول")
+        see("اكتب طلبك ، ويقرؤه المشرف العام والمشرف الأول")
         tap(ASK)
         see("اطلب أن تتلو في البيت")
         // The stand-in tells this phone, and the test phone allows it: the page says a notice comes.

@@ -270,7 +270,7 @@ class LiveSeatScreenTest {
             LiveSaid.Accepted to "قُبل طلبك. ميكروفونك مغلق ، اضغطه لتتكلم.",
             LiveSaid.MayOpen to "ميكروفونك مغلق ، اضغطه لتتكلم.",
             LiveSaid.Muted to "كُتم ميكروفونك ، ويمكنك فتحه من جديد.",
-            LiveSaid.TakenDown to "أُنزلت من المنصة ، وما زلت تسمع البث.",
+            LiveSaid.TakenDown to "أُنزلت عن المنصة ، وما زلت تسمع البث.",
             LiveSaid.CameDown to "غادرت المنصة ، وما زلت تسمع البث.",
             LiveSaid.ClosedForRecitation to "عادت التلاوة ، فأُغلق ميكروفونك.",
             LiveSaid.ClosedAway to "أُغلق ميكروفونك حين غادرت التطبيق.",

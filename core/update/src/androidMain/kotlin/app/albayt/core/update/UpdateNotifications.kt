@@ -164,7 +164,8 @@ internal class UpdateNotifications(private val context: Context) {
      * Whether the notification now says that an update is done. This process may not be the one that said it, so
      * the notification itself is asked.
      */
-    private fun saysDone(): Boolean = saidDone != null ||
+    @Synchronized
+    fun saysDone(): Boolean = saidDone != null ||
         manager.activeNotifications.any { it.id == ID && it.notification.extras.getBoolean(EXTRA_DONE) }
 
     /** Whether the person lets the app notify, and has not turned «تحديثات البيت» off: that answers for them all. */

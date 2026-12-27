@@ -33,7 +33,7 @@ tags:
 
 # O3b: the field is in use, with what finds a person under it, and nobody is listed before he types.
 - assertVisible: "ابحث بالاسم أو رقم الحساب ، أو البريد كاملًا."
-- assertNotVisible: "ملّاك"
+- assertNotVisible: "مشرفون عامّون"
 - assertNotVisible: "عبد الله الأمين"
 - takeScreenshot: shots/roles-search
 
@@ -48,7 +48,7 @@ tags:
 - inputText: "fatima@example.org"
 - pressKey: Enter
 - assertVisible: "فاطمة الزهراء"
-- assertVisible: "مالك"
+- assertVisible: "مشرف عام"
 - tapOn: "فاطمة الزهراء"
 - assertVisible: "ابحث بالاسم أو رقم الحساب ، أو البريد كاملًا."
 - assertNotVisible: "الدور"
@@ -65,7 +65,7 @@ tags:
 - assertVisible: "يبدأ البث ويديره"
 - assertVisible: "يشرف داخل البث ، ويقرأ الآراء"
 - assertNotVisible: "مشرف أول"
-- assertNotVisible: "مالك"
+- assertNotVisible: "مشرف عام"
 - assertNotVisible: ".*@.*"
 - takeScreenshot: shots/roles-person
 

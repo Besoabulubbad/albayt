@@ -193,23 +193,28 @@ class StageSeat(
  * word for everyone who holds it; a person with no role keeps the line's room, so the rows stay level. The one who
  * is heard has the ring.
  *
+ * [five]: five in a row, as the reciter's room draws them (`.sg.five`; S5), with circles of 40 and the names alone
+ * under them: the circle says the role to a screen reader. From large text (150%) it is three again.
+ *
  * A screen reader hears each person as one thing: the name, the role, and the microphone as their state. A person
  * who can be acted on is a button, at least 48 to touch.
  */
 @Composable
-fun StageGrid(seats: List<StageSeat>, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s14)) {
-        seats.chunked(GRID_COLUMNS).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.s6)) {
-                row.forEach { seat -> StageCell(seat, Modifier.weight(1f)) }
-                repeat(GRID_COLUMNS - row.size) { Box(Modifier.weight(1f)) }
+fun StageGrid(seats: List<StageSeat>, modifier: Modifier = Modifier, five: Boolean = false) {
+    val close = five && LocalDensity.current.fontScale < TextScales.large
+    val columns = if (close) GRID_COLUMNS_CLOSE else GRID_COLUMNS
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (close) Space.s10 else Space.s14)) {
+        seats.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(if (close) Space.s2 else Space.s6)) {
+                row.forEach { seat -> StageCell(seat, close, Modifier.weight(1f)) }
+                repeat(columns - row.size) { Box(Modifier.weight(1f)) }
             }
         }
     }
 }
 
 @Composable
-private fun StageCell(seat: StageSeat, modifier: Modifier) {
+private fun StageCell(seat: StageSeat, close: Boolean, modifier: Modifier) {
     val colors = AppTheme.colors
     Column(
         modifier = modifier,
@@ -218,10 +223,11 @@ private fun StageCell(seat: StageSeat, modifier: Modifier) {
     ) {
         PersonCircle(
             name = seat.person.name,
-            // The ring and the mark are drawn outside the circle's own size.
-            modifier = Modifier.padding(Space.s4),
+            // The ring and the mark are drawn outside the circle's own size. A circle of 40 that can be pressed has 48
+            // of room, and one that cannot takes as much, so that the names under them stand in one line.
+            modifier = if (close && seat.onClick == null) Modifier.padding(Space.s8) else Modifier.padding(Space.s4),
             picture = seat.person.picture,
-            size = PersonCircleSize.Large,
+            size = if (close) PersonCircleSize.Medium else PersonCircleSize.Large,
             voice = seat.voice,
             mic = seat.mic,
             said = PersonSaid(seat.role, seat.micSaid),
@@ -235,11 +241,13 @@ private fun StageCell(seat: StageSeat, modifier: Modifier) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            BasicText(
-                seat.role?.let { stringResource(it.word) }.orEmpty(),
-                style = AppTheme.text.caption.copy(color = colors.textMuted, textAlign = TextAlign.Center),
-                maxLines = 1,
-            )
+            if (!close) {
+                BasicText(
+                    seat.role?.let { stringResource(it.word) }.orEmpty(),
+                    style = AppTheme.text.caption.copy(color = colors.textMuted, textAlign = TextAlign.Center),
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -261,3 +269,6 @@ private const val MORE_DIGITS = 11f
 
 /** `.sg`: three in a row. */
 private const val GRID_COLUMNS = 3
+
+/** `.sg.five`. */
+private const val GRID_COLUMNS_CLOSE = 5

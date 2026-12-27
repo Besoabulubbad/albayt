@@ -1,142 +1,92 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <meta charset="utf-8">
-<title>The main page's pictures</title>
+<title>The pictures of the main page and of the documents</title>
+<!-- docs/guides/copy-and-accessibility.md, "For whom the work is": the only ornament belongs to the Book, and what is ours
+     is ink. An ayah is asked for by its place, and draw.py brings it whole, in the printed page's letters, from the app's
+     own data: no verse is typed here. -->
 <style>
-@font-face { font-family: Plex; font-weight: 400; src: url(../../core/designsystem/src/commonMain/composeResources/font/ibm_plex_sans_arabic_regular.ttf); }
-@font-face { font-family: Plex; font-weight: 500; src: url(../../core/designsystem/src/commonMain/composeResources/font/ibm_plex_sans_arabic_medium.ttf); }
-/* The colours are design/v10/tokens.json's, by their names there. */
-:root { --ink: #0B0B0C; --white: #FFFFFF; --off: #F2F2F0; --muted: #5F5F5C; --mutedDark: #A0A09C; --accent: #F2B705; --lit: #FFD43B; --tint: #FCEFC2; --tintDark: #3A3110; --surfaceDark: #1A1A1C; --line: #E2E2DF; --lineDark: #2A2A2C; --paper: #F7F4EC; }
+@font-face { font-family: Plex; font-weight: 400; src: url(@@TYPE@@/ibm_plex_sans_arabic_regular.ttf); }
+@font-face { font-family: Plex; font-weight: 500; src: url(@@TYPE@@/ibm_plex_sans_arabic_medium.ttf); }
+@@PAGES@@
 * { box-sizing: border-box; margin: 0; }
 html, body { background: transparent; }
 body { font-family: Plex; font-weight: 400; -webkit-font-smoothing: antialiased; }
-.panel { position: relative; width: 1280px; overflow: hidden; border-radius: 32px; }
+.panel { --ink: #0B0B0C; --quiet: #5F5F5C; --rule: #B9B5AA; position: relative; width: 1280px; color: var(--ink); overflow: hidden; }
+.panel.dark { --ink: #F2EFE6; --quiet: #A9A496; --rule: #5C584D; }
 .panel[hidden] { display: none; }
-.phone { position: absolute; border-radius: 34px; overflow: hidden; box-shadow: 0 0 0 7px #161617, 0 0 0 8px #3b3b3d, 0 28px 60px #0007; background: #000; }
-.phone img { display: block; width: 100%; }
-h2 { font-weight: 500; letter-spacing: 0; }
-.en { direction: ltr; unicode-bidi: isolate; display: block; }
 
-/* 1. The house: the lit door, open on the Mushaf. */
-#hero { height: 700px; background: var(--ink); color: var(--off); }
-#hero svg { position: absolute; inset: 0; }
-#hero .moon { position: absolute; left: 700px; top: 34px; width: 200px; height: 200px; overflow: hidden; -webkit-mask: radial-gradient(circle, #000 48%, transparent 60%); }
-#hero .moon img { position: absolute; }
-#hero .phone { left: 251px; top: 128px; width: 218px; box-shadow: 0 0 0 7px #161617, 0 0 60px 6px #7a5b0066; }
-#hero .words { position: absolute; right: 92px; top: 262px; text-align: right; }
-#hero .name { font-size: 170px; line-height: 1; }
-#hero .say { font-size: 36px; margin-top: 40px; }
-#hero .en { font-size: 21px; margin-top: 12px; color: var(--mutedDark); }
+/* The Mushaf, open at its first two pages, whole. */
+#open { padding: 18px 30px 46px; }
+#open .book { display: flex; direction: rtl; border-radius: 5px; background: #FCF8F0; box-shadow: 0 2px 0 #e9e0cd, 0 3px 0 #cfc4aa, 0 5px 0 #efe7d6, 0 6px 0 #cfc4aa, 0 20px 34px #00000030; }
+#open .leaf { flex: 1; padding: 44px 30px; position: relative; }
+#open .leaf img { display: block; width: 100%; }
+#open .leaf::after { content: ""; position: absolute; top: 0; bottom: 0; width: 84px; }
+#open .leaf:first-child::after { left: 0; background: linear-gradient(to right, #0000002b, #0000000f 32%, transparent); }
+#open .leaf:last-child::after { right: 0; background: linear-gradient(to left, #0000002b, #0000000f 32%, transparent); }
 
-/* 2 to 4. A place of the house: its name and a line on the right, its screens on the left. */
-.place { height: 640px; }
-.place .words { position: absolute; right: 72px; top: 92px; width: 372px; text-align: right; }
-.place h2 { font-size: 92px; line-height: 1.15; }
-.place p { font-size: 28px; line-height: 1.62; margin-top: 18px; }
-.place .en { font-size: 19px; line-height: 1.5; margin-top: 18px; text-align: right; opacity: .72; }
-.place .phone { width: 238px; }
-.place .a { left: 40px; top: 118px; } .place .b { left: 302px; top: 52px; } .place .c { left: 564px; top: 160px; }
-.pill { position: absolute; font-size: 19px; line-height: 1; padding: 11px 18px 13px; border-radius: 99px; background: var(--ink); color: var(--off); display: flex; gap: 10px; align-items: center; }
-.pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--lit); }
-#quran { background: var(--paper); color: var(--ink); }
-#dhikr { background: var(--accent); color: var(--ink); }
-#dhikr .phone { box-shadow: 0 0 0 7px #161617, 0 24px 50px #5a430055; }
-#dhikr .en { opacity: .8; }
-#moon { background: var(--ink); color: var(--off); }
-#moon .phone { box-shadow: 0 0 0 7px #232325, 0 0 0 8px #3b3b3d; }
+/* An ayah in its place. */
+.verse { padding: 30px 70px 26px; text-align: center; }
+.verse .ayah { direction: rtl; font-size: 56px; line-height: 1.95; max-width: 1100px; margin: 0 auto; text-wrap: balance; }
+.verse .ayah span { display: inline-block; padding: 0 .11em; }
+.verse .of { direction: rtl; color: var(--quiet); font-size: 21px; margin-top: 10px; }
 
-/* 6. Accuracy is the product. */
-#proof { background: var(--ink); color: var(--off); padding: 68px 72px 60px; }
-#proof h2 { font-size: 52px; line-height: 1.25; }
-#proof .lead { font-size: 24px; color: var(--mutedDark); margin-top: 8px; }
-#proof .row { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 46px; }
-#proof .row div { padding: 0 26px; border-right: 1px solid #3b3b3d; }
-#proof .row div:first-child { border: 0; padding-right: 0; }
-#proof .row b { display: block; font-weight: 500; font-size: 74px; line-height: 1.1; color: var(--lit); }
-#proof .row span { display: block; font-size: 21px; line-height: 1.6; margin-top: 10px; color: var(--off); }
+/* The two drawings of how it is made. */
+.map { padding: 30px 26px; }
+.box { border: 1.5px solid var(--rule); border-radius: 14px; padding: 22px 24px 24px; }
+.box b { display: block; font-weight: 500; font-size: 25px; line-height: 1.3; margin-bottom: 12px; }
+.box span { display: block; font-size: 19.5px; line-height: 1.45; color: var(--quiet); margin-top: 9px; }
+.map svg { overflow: visible; } .map path, .map line { stroke: var(--ink); stroke-width: 1.8; fill: none; } .map path.head { fill: var(--ink); stroke: none; }
+.map .on { font-size: 18.5px; color: var(--ink); position: absolute; line-height: 1.35; }
 
-/* 7. Where it stands: a dot for each piece of the plan's maps. The numbers are in the page below, in one place. */
-#path { background: var(--off); color: var(--ink); padding: 64px 72px 56px; }
-#path h2 { font-size: 52px; line-height: 1.25; }
-#path .lead { font-size: 24px; color: var(--muted); margin-top: 8px; }
-#path .rows { margin-top: 38px; }
-#path .rows > div { display: grid; grid-template-columns: 384px 1fr 130px; align-items: center; min-height: 74px; border-top: 1px solid var(--line); }
-#path b { font-weight: 500; font-size: 29px; }
-#path .dots { display: flex; gap: 10px; }
-#path i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #c9c9c5; }
-#path i.done { background: var(--accent); border-color: var(--accent); }
-#path i.now { border-color: var(--accent); background: linear-gradient(to top, var(--accent) 50%, transparent 50%); }
-#path .count { font-size: 24px; text-align: left; color: var(--muted); }
-#path .key { display: flex; gap: 34px; margin-top: 30px; font-size: 21px; color: var(--muted); }
-#path .key span { display: flex; gap: 12px; align-items: center; } #path .key i { width: 18px; height: 18px; }
-#path.dark { background: var(--surfaceDark); color: var(--off); } #path.dark .lead, #path.dark .count, #path.dark .key { color: var(--mutedDark); }
-#path.dark .rows > div { border-color: #38383b; } #path.dark i { border-color: #5a5a5d; }
-#path.dark i.done { background: var(--lit); border-color: var(--lit); } #path.dark i.now { border-color: var(--lit); background: linear-gradient(to top, var(--lit) 50%, transparent 50%); }
+#engine .row { display: grid; grid-template-columns: 1fr 46px 1fr 46px 1fr 46px 1fr; align-items: stretch; }
+#engine .row svg { align-self: center; width: 46px; height: 20px; }
+#engine .twin { margin: 58px 0 0 auto; width: 836px; position: relative; border-style: dashed; padding: 20px 26px; }
+#engine .twin span { margin: 0; color: var(--ink); }
+#engine .twin svg { position: absolute; right: 116px; top: -58px; width: 20px; height: 56px; }
+
+#room { height: 668px; }
+#room .box { position: absolute; }
 </style>
 <body>
-<section class="panel" id="hero">
-  <svg viewBox="0 0 1280 700" fill="none">
-    <defs><radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="360" cy="430" r="430"><stop offset="0" stop-color="#FFD43B" stop-opacity=".38"/><stop offset=".55" stop-color="#FFD43B" stop-opacity=".12"/><stop offset="1" stop-color="#FFD43B" stop-opacity="0"/></radialGradient></defs>
-    <rect width="1280" height="700" fill="url(#glow)"/>
-    <path d="M202 632 V262 A158 158 0 0 1 518 262 V632 Z" fill="#FFD43B"/>
-    <path d="M118 632 V282 A242 242 0 0 1 602 282 V632" stroke="#F2F2F0" stroke-width="44" stroke-linecap="round"/>
-    <path d="M64 632 H1216" stroke="#F2F2F0" stroke-width="44" stroke-linecap="round"/>
-  </svg>
-  <div class="moon"><img src="../../feature/moon/screenshots/androidHostTest/moon_ar_dark_f100_w390.png" style="width:350px;left:-75px;top:-54px"></div>
-  <div class="phone"><img src="../../docs/screenshots/mushaf.png"></div>
-  <div class="words"><div class="name">البيت</div><div class="say">القرآن والذكر ، في بيت هادئ</div><span class="en">The Quran and its remembrance, in a quiet house</span></div>
-</section>
+<section class="panel" id="open"><div class="book"><div class="leaf"><img src="@@FACE@@/page-001.png"></div><div class="leaf"><img src="@@FACE@@/page-002.png"></div></div></section>
 
-<section class="panel place" id="quran">
-  <div class="phone a"><img src="../../docs/screenshots/search.png"></div>
-  <div class="phone b"><img src="../../docs/screenshots/ayah.png"></div>
-  <div class="phone c"><img src="../../docs/screenshots/index.png"></div>
-  <div class="words"><h2>قُرآن</h2><p>صفحة المصحف كما طُبعت ، وبحث في القرآن كله ، وتلاوة تُضاء معها الآية.</p><span class="en">The printed page. A search over the whole Quran. A recitation that lights the ayah as it is read.</span></div>
-</section>
+<section class="panel verse" id="ayah-038-029"><ayah ref="38:29"/><div class="of">ص ، ٢٩</div></section>
+<section class="panel verse" id="ayah-007-204"><ayah ref="7:204"/><div class="of">الأعراف ، ٢٠٤</div></section>
+<section class="panel verse" id="ayah-054-017"><ayah ref="54:17"/><div class="of">القمر ، ١٧</div></section>
+<section class="panel verse" id="ayah-009-105"><ayah ref="9:105"/><div class="of">التوبة ، ١٠٥</div></section>
+<section class="panel verse" id="ayah-018-023"><ayah ref="18:23-24"/><div class="of">الكهف ، ٢٣ إلى ٢٤</div></section>
+<section class="panel verse" id="ayah-015-009"><ayah ref="15:9"/><div class="of">الحجر ، ٩</div></section>
 
-<section class="panel place" id="dhikr">
-  <div class="phone a"><img src="../../feature/live/screenshots/androidHostTest/recite_heardNow_ar_light_f100_w390.png"></div>
-  <div class="phone b"><img src="../../feature/live/screenshots/androidHostTest/live_voiceLoud_ar_dark_f100_w390.png"></div>
-  <div class="phone c"><img src="../../feature/dhikr/screenshots/androidHostTest/radio_onAir_ar_light_f100_w390.png"></div>
-  <div class="pill" style="left:44px;top:58px">البث المباشر ، قيد البناء</div>
-  <div class="words"><h2>ذِكر</h2><p>إذاعة يسمع فيها الجميع اللحظة نفسها ، وبث مباشر يتلو فيه قارئ ويتابعه الناس آية آية.</p><span class="en">A radio where everyone hears the same moment, and a live room: one recites, the rest follow ayah by ayah.</span></div>
-</section>
-
-<section class="panel place" id="moon">
-  <div class="phone a"><img src="../../feature/moon/screenshots/androidHostTest/moonSun_ar_dark_f100_w390.png"></div>
-  <div class="phone b"><img src="../../feature/moon/screenshots/androidHostTest/moon_ar_dark_f100_w390.png"></div>
-  <div class="phone c"><img src="../../feature/moon/screenshots/androidHostTest/moonMonth_ar_dark_f100_w390.png"></div>
-  <div class="words"><h2>القمر</h2><p>قمر الليلة ، وليلته من الشهر ، وطلوعه وغروبه ، يحسبها هاتفك بلا اتصال.</p><span class="en">Tonight’s moon, its night of the month, its rise and set, worked out on your phone with no connection.</span></div>
-</section>
-
-<section class="panel" id="proof">
-  <h2>الدقة قبل كل شيء</h2><div class="lead">يُفحص البيت على القرآن كله ، لا على عيّنة منه</div>
+<section class="panel map" id="engine">
   <div class="row">
-    <div><b>٦٬٢٣٦</b><span>آية يُثبَت عليها البحث كله قبل أي تغيير فيه</span></div>
-    <div><b>٦٠٤</b><span>صفحات يُفحص رسمها كلها قبل كل إصدار</span></div>
-    <div><b>١٬٦٤٢</b><span>جذرًا ، يجد كلٌّ منها كلماته كلها ولا شيء سواها</span></div>
-    <div><b>+١٠٬٠٠٠</b><span>فحص آلي ينجح كله ، أو لا يخرج الإصدار</span></div>
+    <div class="box"><b>Sources</b><span>The Tanzil text</span><span>The printed page: every line and word of the 1405H Mushaf</span><span>Roots and word forms</span></div>
+    <svg viewBox="0 0 46 20"><line x1="8" y1="10" x2="32" y2="10"/><path class="head" d="M31 4 L42 10 L31 16 Z"/></svg>
+    <div class="box"><b>Build</b><span>Checked by checksum</span><span>Each word matched across all the sources</span><span>Known slips repaired, and written down</span></div>
+    <svg viewBox="0 0 46 20"><line x1="8" y1="10" x2="32" y2="10"/><path class="head" d="M31 4 L42 10 L31 16 Z"/></svg>
+    <div class="box"><b>On the phone</b><span>One read-only database, inside the app</span><span>An index kept in memory</span><span>No server and no connection</span></div>
+    <svg viewBox="0 0 46 20"><line x1="8" y1="10" x2="32" y2="10"/><path class="head" d="M31 4 L42 10 L31 16 Z"/></svg>
+    <div class="box"><b>Answer</b><span>As written, with what is joined to it, in every form, or by root</span><span>Whole ayahs, with the words lit, in the printed letters</span></div>
   </div>
+  <div class="box twin"><svg viewBox="0 0 20 56"><line x1="10" y1="50" x2="10" y2="16"/><path class="head" d="M4 18 L10 7 L16 18 Z"/></svg><span>A second implementation, written apart from the engine and from the same written rules. The two must agree over the whole Quran, or the change is not merged.</span></div>
 </section>
 
-<section class="panel" id="path">
-  <h2>أين وصلنا</h2><div class="lead">كل نقطة قطعة من الخطة. الإصدار ٠٫٢٠٫٠ ، ٢٧ ديسمبر ٢٠٢٦</div>
-  <div class="rows">
-    <div><b>القمر</b><span class="dots" data-of="8" data-done="8"></span><span class="count"></span></div>
-    <div><b>المصحف والبحث والاستماع</b><span class="dots" data-of="15" data-done="12"></span><span class="count"></span></div>
-    <div><b>الإذاعة</b><span class="dots" data-of="14" data-done="11"></span><span class="count"></span></div>
-    <div><b>المرجعيات والدراسة</b><span class="dots" data-of="11" data-done="3" data-now="1"></span><span class="count"></span></div>
-    <div><b>البث المباشر</b><span class="dots" data-of="18" data-done="8" data-now="3"></span><span class="count"></span></div>
-  </div>
-  <div class="key"><span><i class="done"></i>تمّ</span><span><i class="now"></i>يُبنى الآن</span><span><i></i>باقٍ</span></div>
+<section class="panel map" id="room">
+  <svg style="position:absolute;inset:0" width="1280" height="668" viewBox="0 0 1280 668">
+    <line x1="352" y1="138" x2="464" y2="138"/><path class="head" d="M463 132 L475 138 L463 144 Z"/>
+    <line x1="804" y1="138" x2="916" y2="138"/><path class="head" d="M915 132 L927 138 L915 144 Z"/>
+    <line x1="640" y1="408" x2="640" y2="258"/><path class="head" d="M634 259 L640 247 L646 259 Z"/>
+    <path d="M188 246 V 478 H 464"/><path class="head" d="M463 472 L475 478 L463 484 Z"/>
+    <path d="M1092 246 V 478 H 816"/><path class="head" d="M817 472 L805 478 L817 484 Z"/>
+  </svg>
+  <div class="box" style="left:26px;top:30px;width:326px;height:216px"><b>The reciter</b><span>The Mushaf page and the microphone</span><span>A press on an ayah moves everyone to it</span></div>
+  <div class="box" style="left:476px;top:30px;width:328px;height:216px"><b>Voice server</b><span>LiveKit, on our own machine</span><span>Carries the voice, and keeps none of it</span></div>
+  <div class="box" style="left:928px;top:30px;width:326px;height:216px"><b>Those who listen</b><span>The voice, and the ayah being recited</span><span>In a break: a hand raised, a question</span></div>
+  <div class="on" style="left:388px;top:102px">voice</div><div class="on" style="left:840px;top:102px">voice</div>
+  <div class="on" style="left:658px;top:300px">who may speak,<br>and no one else</div>
+  <div class="on" style="left:206px;top:346px">asks, and is<br>told the state</div><div class="on" style="left:950px;top:346px;text-align:right;width:126px">asks, and is<br>told the state</div>
+  <div class="box" style="left:476px;top:408px;width:328px;height:148px"><b>The service</b><span>Accounts, roles, the schedule, and the state of the live</span></div>
+  <div class="box" style="left:26px;top:594px;width:1228px;border-style:dashed;padding:13px 24px;text-align:center"><span style="margin:0;color:var(--ink)">One set of rules, in shared code: it runs on the phones and in the service, so both refuse the same things.</span></div>
 </section>
-<script>
-const arabic = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
-for (const row of document.querySelectorAll('.dots')) {
-  const { of, done, now = 0 } = row.dataset;
-  for (let k = 0; k < of; k++) row.append(Object.assign(document.createElement('i'), { className: k < done ? 'done' : k < +done + +now ? 'now' : '' }));
-  row.nextElementSibling.textContent = `${arabic(done)} من ${arabic(of)}`;
-}
-</script>
 </body>
 </html>

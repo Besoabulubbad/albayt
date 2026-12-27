@@ -138,6 +138,7 @@ import app.albayt.feature.live.resources.recite_place_none
 import app.albayt.feature.live.resources.recite_refused
 import app.albayt.feature.live.resources.recite_resume
 import app.albayt.feature.live.resources.recite_resume_note
+import app.albayt.feature.live.resources.recite_resume_note_others
 import app.albayt.feature.live.resources.recite_retry
 import app.albayt.feature.live.resources.recite_returned_break
 import app.albayt.feature.live.resources.recite_role_gone
@@ -217,6 +218,7 @@ fun ReciteScreen(
     modifier: Modifier = Modifier,
     level: () -> Float = { 0f },
     before: () -> Float? = { null },
+    voices: RoomVoices = RoomVoices(),
     still: Boolean = false,
 ) {
     val language = LocalAppLanguage.current
@@ -225,7 +227,8 @@ fun ReciteScreen(
         val short = maxHeight < Size.shortHeightBelow
         Column(Modifier.fillMaxSize()) {
             when (val page = state.page) {
-                is RecitePage.OnAir -> OnAir(state, page.live, leaves, phone, format, short, onIntent, level, still)
+                is RecitePage.OnAir ->
+                    OnAir(state, page.live, leaves, phone, format, short, onIntent, level, voices, still)
                 else -> {
                     LiveTopBar(
                         title = barTitle(state),
@@ -241,6 +244,7 @@ fun ReciteScreen(
             }
         }
         SaidLine(state.said, format)
+        PersonSheet(state, format, onIntent, still)
         EndSheet(state, format, onIntent, still)
         LeaveSheet(state, onIntent, still)
     }
@@ -409,8 +413,10 @@ private fun ColumnScope.OnAir(
     short: Boolean,
     onIntent: (ReciteIntent) -> Unit,
     level: () -> Float,
+    voices: RoomVoices,
     still: Boolean,
 ) {
+    val enabled = !state.busy && !live.returning
     ReciterTopBar(
         pill = {
             if (live.returning) {
@@ -431,19 +437,11 @@ private fun ColumnScope.OnAir(
         listeners = listenersFact(live, format),
         more = TopBarBack(stringResource(Res.string.recite_more)) { onIntent(ReciteIntent.AskEnd) },
     )
-    ReciteMushaf(
-        mushaf = state.mushaf,
-        lit = remember(live.going, live.place, live.shown) {
-            LitAyah(live.going ?: live.place?.key, live.shown?.key)
-        },
-        caption = caption(live, format),
-        barHidden = state.sheet != null,
-        format = format,
-        onIntent = onIntent,
-        // Nobody hears him: the page gives way to what says so, and he does not recite on from it unknowing.
-        modifier = Modifier.weight(1f).alpha(if (live.unheard) Shares.faded else 1f),
-    )
-    val enabled = !state.busy && !live.returning
+    if (state.place == BreakPlace.Room) {
+        Room(live, voices, enabled, format, onIntent, Modifier.weight(1f))
+    } else {
+        Page(state, live, format, onIntent, Modifier.weight(1f))
+    }
     val label = stringResource(if (live.reciting) Res.string.recite_break else Res.string.recite_resume)
     if (live.unheard) {
         Unheard(live, leaves, phone, LiveAct(label, { onIntent(ReciteIntent.StartBreak) }).takeIf { enabled }, onIntent)
@@ -454,15 +452,41 @@ private fun ColumnScope.OnAir(
             onAct = { onIntent(if (live.reciting) ReciteIntent.StartBreak else ReciteIntent.Resume) },
             microphone = ownMicrophone(live.heard, level) { onIntent(ReciteIntent.Microphone) },
             caption = stringResource(
-                if (live.reciting) Res.string.recite_mics_closed else Res.string.recite_resume_note,
+                when {
+                    live.reciting -> Res.string.recite_mics_closed
+                    live.othersOnStage -> Res.string.recite_resume_note_others
+                    else -> Res.string.recite_resume_note
+                },
             ),
             passing = passing(live)?.let { stringResource(it) },
             enabled = enabled,
             short = short,
+            places = if (live.reciting) null else ({ BreakPlaces(live, state.place, format, onIntent) }),
             notice = notice(live, leaves, phone, onIntent),
         )
     }
 }
+
+/** The Mushaf's page he reads from, and in a break the one the listeners' ayah is chosen on. */
+@Composable
+private fun Page(
+    state: ReciteUiState,
+    live: RecitedLive,
+    format: AppFormatter,
+    onIntent: (ReciteIntent) -> Unit,
+    modifier: Modifier,
+) = ReciteMushaf(
+    mushaf = state.mushaf,
+    lit = remember(live.going, live.place, live.shown) {
+        LitAyah(live.going ?: live.place?.key, live.shown?.key)
+    },
+    caption = caption(live, format),
+    barHidden = state.sheet != null,
+    format = format,
+    onIntent = onIntent,
+    // Nobody hears him: the page gives way to what says so, and he does not recite on from it unknowing.
+    modifier = modifier.alpha(if (live.unheard) Shares.faded else 1f),
+)
 
 /** How many listen: the number, and for nobody the words, by whether anybody has been there. */
 @Composable
@@ -718,7 +742,8 @@ private fun EndSheet(state: ReciteUiState, format: AppFormatter, onIntent: (Reci
                 stay = stringResource(Res.string.recite_end_no),
                 go = stringResource(Res.string.recite_end_yes),
                 enabled = !state.busy,
-                onIntent = onIntent,
+                onStay = { onIntent(ReciteIntent.Stay) },
+                onGo = { onIntent(ReciteIntent.End) },
             )
         },
     ) {
@@ -752,7 +777,8 @@ private fun LeaveSheet(state: ReciteUiState, onIntent: (ReciteIntent) -> Unit, s
             stay = stringResource(Res.string.recite_end_no),
             go = stringResource(Res.string.recite_leave_yes),
             enabled = true,
-            onIntent = onIntent,
+            onStay = { onIntent(ReciteIntent.Stay) },
+            onGo = { onIntent(ReciteIntent.End) },
         )
     },
 ) {
@@ -764,12 +790,10 @@ private fun LeaveSheet(state: ReciteUiState, onIntent: (ReciteIntent) -> Unit, s
 
 /** S7's two answers side by side, the danger form last; from 130% one over the other, so neither is broken. */
 @Composable
-private fun TwoAnswers(stay: String, go: String, enabled: Boolean, onIntent: (ReciteIntent) -> Unit) {
-    val no = @Composable { modifier: Modifier ->
-        Button(stay, { onIntent(ReciteIntent.Stay) }, modifier, kind = ButtonKind.Secondary)
-    }
+internal fun TwoAnswers(stay: String, go: String, enabled: Boolean, onStay: () -> Unit, onGo: () -> Unit) {
+    val no = @Composable { modifier: Modifier -> Button(stay, onStay, modifier, kind = ButtonKind.Secondary) }
     val yes = @Composable { modifier: Modifier ->
-        Button(go, { onIntent(ReciteIntent.End) }, modifier, kind = ButtonKind.Danger, enabled = enabled)
+        Button(go, onGo, modifier, kind = ButtonKind.Danger, enabled = enabled)
     }
     if (LocalDensity.current.fontScale >= TextScales.mid) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
