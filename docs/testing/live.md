@@ -105,6 +105,47 @@ First built in the second trial (`tooling/voice-trial`, [its result](../research
 - **A listener raises a hand and speaks** (since 27 December 2026; [screens/live.md](../specs/screens/live.md), "The hand, and speaking"). In the real shell over the stand-in (`LiveSeatJourneyTest`), and as a drive with two sides: the app on an emulator over the real functions, and on the Mac the reciter, the voice server, the program between them and a second listener who measures what is heard (`tooling/voice-trial/reciter.ts`; [how](../specs/realtime.md#the-real-functions-in-a-developers-build); `tooling/flows/live-hand.yaml` is the app's side). **Three promises have a test of their own, and are measured there:** during the recitation nobody but the reciter is heard, whatever a phone does; a microphone opens by itself as its person is accepted and as the recitation pauses, told of first and as they left it, and never because a call, a cut or the time away from the app is over; and closing one is shown at once, never after its sound has stopped. The drive is run with every change to the seat, the voice or the orders.
 - **A reciter opens his chat** (since 27 December 2026; [screens/live.md](../specs/screens/live.md), "His chat"). In the real shell over the stand-in (`LiveReciterJourneyTest`), and as a drive with two sides: the app recites on an emulator over the real functions, and on the Mac three people enter its live and write (`tooling/voice-trial/listeners.ts`; [how](../specs/realtime.md#the-real-functions-in-a-developers-build); `tooling/flows/live-chat.yaml` is the app's side). What the app did is held by what each of the others is sent, and by what the rules answer them: nobody writes before it is opened, nor after the play; who was stopped is refused, and so is who was removed; a message taken away is gone for everyone; what was typed and not sent is in the field after a recitation; and when the live is over no document of the service holds a word of it. **The recitation comes first,** and that was measured there with 400 messages and four more a second: at a listener's ear 1000 frames of his sound came in ten seconds with the chat busy and 1001 with it off, and the longest wait between two was 21 ms and 24.
 
+#### Coming and going
+
+The owner, 27 December 2026, after a live on his two phones: "more testing needed, network reciter left the room and come back. closed the app and come back. and much more on both users." Each row is one thing that happens to one person in a live that runs, tried on two sides over the real functions and a real voice server. What must be so is by [the rules](../specs/live-rules.md) and [the listener's page](../specs/screens/live.md#what-closes-a-microphone).
+
+**An emulator is not his phones.** It shows what the rules and the app do. It does not show a real Wi-Fi left and found again, or a phone maker's own battery saver closing an app. The same list is run on the owner's two phones when he says so, in a column of its own.
+
+A result says how long after the network was back, or after a press, the person heard the reciter again, by what the phone itself played. "Not run yet" is what it says.
+
+**What it found, 28 December 2026** (the listener's side: Pixel 10, Android 17, over the functions as #411 has them):
+
+- **A listener was not told of a cut,** but by luck: for eight seconds of silence the page said «يقرأ الآن». The phone asked about its live every thirty seconds, and only a phone that spoke looked at whether the voice server still answered. Now the phone's own word that it has no network is asked about after a second, and the way it hears by is looked at too ([realtime.md](../specs/realtime.md), "The Android side").
+- **Whoever spoke was not told on the way back that their microphone is closed:** the live's own line had covered it a second after the cut.
+- **A hand or a seat could be lost to a cut of eleven seconds** (#406), found in the code before the drive.
+
+| Side | What happens | Who | What must be so | On an emulator | On the owner's phones |
+|---|---|---|---|---|---|
+| Listener | The network gone for 5 seconds | Listens | In the live still, and counted. Told, and hears again by itself | As it must. Told within two seconds: «انقطع الاتصال ، نعيد المحاولة.», then «عدت إلى البث». Heard again 1.4 s after the network was back. *Before the mend (below): eight seconds of silence, and nothing said* | Not run yet |
+| Listener | | Hand up | The same, and the hand is still up | As it must. Heard again after 1.7 s | Not run yet |
+| Listener | | On the stage, microphone open | The same, and the seat is kept. The microphone closes at once and stays closed when the network is back; his next pause opens it | As it must: no sound left the phone after the cut, and at his next pause it was heard after 0.4 s. Told on the way back: «عدت إلى البث ، وميكروفونك مغلق.» | Not run yet |
+| Listener | The network gone for 20 seconds | Listens | In the live still, and counted. Told, and hears again by itself | As it must. Told within a second, heard again 6 s after the network was back | Not run yet |
+| Listener | | Hand up | The same, and the hand is still up | As it must. Heard again after 3.4 s. *Before #406 the hand could be gone after eleven* | Not run yet |
+| Listener | | On the stage, microphone open | As for 5 seconds | As it must. Heard again after 4.7 s; at his next pause it was open after 0.4 s | Not run yet |
+| Listener | The network gone for 2 minutes | Listens | After thirty seconds «تعذّر الاتصال», with «أعد المحاولة». A press once the network is back enters again | As it must, after 31 s. It waits for the press also once the network is back; heard about 3 s after the press | Not run yet |
+| Listener | | Hand up | The same, and the hand is gone, which they are told | As it must: «عدت إلى البث ، ولم يعد طلبك قائمًا.» (75 seconds away). After 45 seconds the hand was still up when they pressed: the service lets go between thirty and sixty | Not run yet |
+| Listener | | On the stage, microphone open | The same, and the seat is gone, which they are told. The microphone closed at once | As it must: «عدت إلى البث ، ولم يعد مقعدك محفوظًا.», heard 2.5 s after the press, and his next pause opened nothing | Not run yet |
+| Listener | The app swiped away, and opened again | Listens | Out at once, as by the arrow. The app opens on its main page, and «انضم للبث» enters again | As it must: out within a second, with no service of the app left running. Heard three to five seconds after the press | Not run yet |
+| Listener | | Hand up | The same, and the hand is gone | As it must | Not run yet |
+| Listener | | On the stage, microphone open | The same, and the seat is gone | As it must; his next pause opened nothing | Not run yet |
+| Listener | Left with the arrow, and entered again | Listens | Out at once. Enters as anybody does, and hears | As it must. Heard about 3 s after the press | Not run yet |
+| Listener | | Hand up | The same, and the hand is gone | As it must | Not run yet |
+| Listener | | On the stage, microphone open | The same, and the seat is gone | As it must | Not run yet |
+| Listener | The screen off for a minute | Listens | Goes on hearing | As it must: 70 s of sound without a gap | Not run yet |
+| Listener | | Hand up | The same, and the hand is still up | As it must | Not run yet |
+| Listener | | On the stage, microphone open | The same, and the seat is kept. The microphone closes with the screen, and they are told when it is on again; his next pause opens it | As it must: «أُغلق ميكروفونك حين غادرت التطبيق.»; at his next pause heard after 0.5 s | Not run yet |
+| Listener | The reciter gone for 20 seconds | Listens | After ten, a break and «انقطع اتصال القارئ ، ننتظر عودته». Then «عاد القارئ», and a break until he presses play | As it must. The page said so 13 s after he was gone, and he was heard within a second of his play | Not run yet |
+| Listener | | Hand up | The same, and the hand is still up | As it must | Not run yet |
+| Listener | | On the stage, microphone open | The same, and the seat is kept, with a microphone that was open | As it must | Not run yet |
+| Listener | The reciter gone for longer than the live waits, with one listening | Listens | After ten seconds, a break that waits for him. It ends ten minutes after he dropped, however many listen (the owner, 27 December 2026): «انتهى البث ، انقطع اتصال القارئ» | As it must: it ended ten minutes and three seconds after he dropped, with one listening | Not run yet |
+| Listener | | On the stage, microphone open | The same, and the seat is kept while he is waited for | As it must, and the microphone that was open stayed open while he was waited for. For the last two seconds the page said «توقّف صوت البث.» before it said that the live is over | Not run yet |
+| Listener | The voice server silent for 12 seconds, the network there | Listens | Told, and hears again by itself | As it must: «جارٍ وصل الصوت» after 6 s, gone and heard again as soon as the server answered. A break of a minute in which nobody spoke said nothing of the kind | Not run yet |
+
 ### 6. Load and time
 
 - Joining takes under three seconds; the sound has no gaps a person can hear; a state change stays within the bar of layer 4.

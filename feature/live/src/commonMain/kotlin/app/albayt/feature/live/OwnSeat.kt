@@ -118,6 +118,9 @@ internal class OwnSeat(
 
     /** It was open, and something closed it that has not said yet what it was: the live says so a moment later. */
     private var closedUnsaid = false
+
+    /** A cut closed it, and it has not opened since: said again on the return, as the live's line covered the first. */
+    private var closedByCut = false
     private var watching = false
     private var watchingJob: Job? = null
     private var takenNow: Taken? = null
@@ -201,8 +204,9 @@ internal class OwnSeat(
     private fun cut() {
         val me = view?.me
         if (me == null || had != null) return
-        had = Had(hand = me.handUp, seat = sits, open = wanted || closedUnsaid)
+        had = Had(hand = me.handUp, seat = sits, open = wanted || closedUnsaid || closedByCut)
         closedUnsaid = false
+        closedByCut = false
     }
 
     /** What this person alone is told. That a hand was accepted, or declined, the live's own state says. */
@@ -263,6 +267,7 @@ internal class OwnSeat(
     }
 
     private fun recitationGoesOn() {
+        closedByCut = false
         putOut = false
         val wasOpen = wanted || closedUnsaid
         asked = null
@@ -461,6 +466,7 @@ internal class OwnSeat(
         wanted = true
         opening = true
         closedUnsaid = false
+        closedByCut = false
         page.theMicrophoneOpens()
         // Whatever the phone would close it for is known before the live is asked.
         watchThePhone()
@@ -555,7 +561,10 @@ internal class OwnSeat(
         if (why != null) {
             stop()
             closedUnsaid = why == Closing.NotSaidYet
-            if (why is Closing.Said) page.say(why.said)
+            if (why is Closing.Said) {
+                closedByCut = why.said == LiveSaid.ClosedByCut
+                page.say(why.said)
+            }
         }
         // Of this live alone: the app has one sound, and in another live it may be the reciter's own that is open.
         if (!wanted && on?.microphoneOpen == true && view?.me?.isReciter == false) {

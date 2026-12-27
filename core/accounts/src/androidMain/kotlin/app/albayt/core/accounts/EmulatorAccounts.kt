@@ -48,6 +48,7 @@ fun emulatorAccountsModule(application: Application, mac: String, person: String
                 scope = scope,
                 zone = { java.util.TimeZone.getDefault().id },
                 sound = get<Voice>().state,
+                network = network.connected,
             )
             front.onFront = { scope.launch { accounts.refresh() } }
             Bound(accounts, scope)

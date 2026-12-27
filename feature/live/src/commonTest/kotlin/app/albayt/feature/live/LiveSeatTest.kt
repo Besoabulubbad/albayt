@@ -1033,6 +1033,33 @@ class LiveSeatTest {
         assertFalse(sound.isSent || seenOpen())
     }
 
+    /** The order of a real cut: the phone knows it first and closes the microphone, and the live a second later. */
+    @Test
+    fun a_cut_the_phone_knew_of_before_the_live_is_returned_from_with_the_same_line() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        network.connected.value = false
+        runCurrent()
+        assertEquals<LiveSaid?>(LiveSaid.ClosedByCut, page.said)
+        assertFalse(sound.isSent || page.standing.isOpen)
+        phone.dropConnection()
+        runCurrent()
+        network.connected.value = true
+        phone.comeBack()
+        runCurrent()
+        assertEquals<LiveSaid?>(LiveSaid.ReturnedClosed, page.said)
+        assertEquals(OwnMicrophoneIs.Closed, page.microphone)
+
+        // Opened since, and closed by its own person: the next return is a return.
+        does(page, LiveIntent.Microphone)
+        assertTrue(sound.isSent)
+        does(page, LiveIntent.Microphone)
+        phone.dropConnection()
+        runCurrent()
+        phone.comeBack()
+        runCurrent()
+        assertEquals<LiveSaid?>(LiveSaid.Returned, page.said)
+    }
+
     @Test
     fun a_seat_and_a_hand_that_did_not_outlive_the_time_away_are_said_to_be_gone() = runAppTest { dispatchers ->
         val page = speaking(dispatchers)
