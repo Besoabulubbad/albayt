@@ -50,6 +50,7 @@ interface View {
   endReason: string | null;
   stage: { person: string; phone: string; micOpen: boolean }[];
   messages: { text: string; by: string }[];
+  moderators: string[];
   place: object | null;
   chatOpen: boolean;
   me: { way: string | null; moderates: boolean; isReciter: boolean; removed: boolean; handUp: boolean; role: string };
@@ -651,6 +652,29 @@ test("the people an account blocked are kept with it, across lives, until it tak
   assert.equal(await refusal("account", mine.token, { ask: "unblock", person: as("Member").id }), "AlreadySo");
   await did("account", mine.token, { ask: "unblock", person: theirs.id });
   assert.deepEqual(await listed(), []);
+});
+
+test("whoever is in a live is told who runs it, of the people they are shown, and cannot block them", async () => {
+  const { reciter, phones: [listener, moderator, owner] } = await begun(NOW, [as("Member"), as("Moderator"), as("Owner")]);
+  await reciter.ask("StartBreak", NOW + SECOND);
+  await reciter.ask("OpenChat", NOW + SECOND);
+  await listener.ask({ ask: "Write", message: "m1", text: "سلام" }, NOW + SECOND);
+  assert.deepEqual((await listener.see(NOW + SECOND)).view.moderators, [], "one who only listens is not given away");
+  await moderator.ask({ ask: "Write", message: "m2", text: "بدأت الاستراحة" }, NOW + 2 * SECOND);
+  const seen = await listener.see(NOW + 3 * SECOND);
+  assert.deepEqual(seen.view.moderators, [as("Moderator").id]);
+  assert.ok(!JSON.stringify(seen).includes(as("Owner").id), "the other who runs it wrote nothing");
+  // It says that they run the live, and nothing of what their role is called.
+  assert.ok(!JSON.stringify(seen).includes("Moderator\"") || seen.view.me.role === "Moderator");
+  assert.equal(await listener.no({ ask: "Block", person: as("Moderator").id }, NOW + 4 * SECOND), "RunsTheLive");
+  assert.equal(await listener.no({ ask: "Block", person: as("Owner").id }, NOW + 4 * SECOND), "RunsTheLive");
+  assert.equal(await listener.no({ ask: "Block", person: as("Reciter").id }, NOW + 4 * SECOND), "NotTheReciterEver");
+  // Whoever leaves runs it no more; their words stay.
+  await moderator.ask("Leave", NOW + 5 * SECOND);
+  const after = (await listener.see(NOW + 6 * SECOND)).view;
+  assert.deepEqual([after.moderators, after.messages.length], [[], 2]);
+  await owner.ask("Leave", NOW + 6 * SECOND);
+  await reciter.ask(END, NOW + 7 * SECOND);
 });
 
 test("what the app should never have sent is answered as its fault, and nobody else is answered at all", async () => {

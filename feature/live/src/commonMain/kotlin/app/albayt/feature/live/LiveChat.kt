@@ -172,7 +172,12 @@ internal class LiveChat(
 
     private fun writer(person: PersonId, now: SeenLive): Writer {
         val face = now.faces[person]
-        return Writer(person, face?.name, face?.picture, LivePart.Reciter.takeIf { person == now.view.reciter })
+        val part = when (person) {
+            now.view.reciter -> LivePart.Reciter
+            in now.view.moderators -> LivePart.Moderator
+            else -> null
+        }
+        return Writer(person, face?.name, face?.picture, part)
     }
 
     private fun message(id: MessageId): ChatLine.Message? =

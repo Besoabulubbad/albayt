@@ -62,6 +62,9 @@ enum class Refusal {
     /** Nobody mutes, takes down, stops or removes the reciter. */
     NotTheReciterEver,
 
+    /** Nobody blocks one who runs the live: their words say what is happening in it. */
+    RunsTheLive,
+
     /** Nobody accepts their own request, or acts on themselves or their own message this way. */
     NotYourOwn,
 

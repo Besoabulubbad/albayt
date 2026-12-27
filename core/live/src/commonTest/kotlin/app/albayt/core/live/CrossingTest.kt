@@ -148,6 +148,17 @@ class CrossingTest {
     }
 
     @Test
+    fun `an app reads a service older or newer than itself`() {
+        val view = Worlds.onBreak.seenBy(Kind.Listener.asker)
+        assertTrue(view.moderators.isNotEmpty(), "the table's live has one on its stage")
+        // From one that does not say who runs the live, all the rest is read, and nobody is said to.
+        val older = view.asTree() - "moderators"
+        assertEquals(view.copy(moderators = emptySet()), liveViewFrom(older.sent()))
+        // An app that does not know a field passes over it, as today's passes over this one.
+        assertEquals(view, liveViewFrom((view.asTree() + ("later" to listOf("anything"))).sent()))
+    }
+
+    @Test
     fun `what a phone is sent has no field for who reported who asked or who set a place`() {
         val reporter = Others.reporter.id.value
         for (kind in Kind.entries) {

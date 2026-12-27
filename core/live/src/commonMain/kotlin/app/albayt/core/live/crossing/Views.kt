@@ -45,6 +45,7 @@ fun LiveView.asTree(): Tree = mapOf(
     "subjects" to subjects.map { it.value },
     "me" to me.asTree(),
     "running" to running?.asTree(),
+    "moderators" to moderators.map { it.value },
 )
 
 /** A cut as it arrived, or null when anything of it is not what it must be. */
@@ -71,6 +72,8 @@ fun liveViewFrom(said: Tree): LiveView? = readOrNull {
         numbers = LiveNumbers(),
         me = said.tree("me").self(),
         running = said.maybe("running") { tree(it).running() },
+        // A service older than the app does not say it.
+        moderators = said.maybe("moderators") { texts(it).map(::PersonId).toSet() }.orEmpty(),
     )
 }
 

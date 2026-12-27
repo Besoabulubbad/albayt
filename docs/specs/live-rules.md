@@ -112,7 +112,7 @@ The first that applies is the answer.
 | Report a person | Anyone inside, about someone in the live | Once for each person. It reaches those who run the live as a row with no message, and hides nothing (**proposed**, the map's point 12) |
 | Take a report back | Whoever made it | For five seconds |
 | Keep («أبقِها») | Those who run it | Clears the reports; a hidden message shows again |
-| Block a person | Anyone inside | The live does not change: the list is the account's, kept across lives. Only the one who blocked, and the service, are told |
+| Block a person | Anyone inside | Never the reciter, nor one who runs the live and is in it: their words say what is happening in it. The live does not change: the list is the account's, kept across lives. Only the one who blocked, and the service, are told |
 
 - The messages stay in the live while the chat is off, and go when the live ends: at the end itself, or at the end of the kept chat.
 - No waiting between messages, and no guard against flooding is built.
@@ -283,6 +283,7 @@ The service holds the whole live. A phone is sent its cut for one person on one 
 
 - **It cannot carry** who asked a question, who reported, or who set a place: none of its types has a field for them.
 - **Everyone is sent** the state, the count of listeners, the stage, the place as listeners are shown it, the ayat shown in the breaks, and how they themselves are in the live (their way in, their seat and whether it is on this phone, their raised hand, a stop on their writing, their removal, their own questions).
+- **Who runs the live** (`moderators`, 27 December 2026) is said to everyone, of the people their cut names and of nobody else: one who sits on the stage or whose words are read. So a moderator who only listens is not given away. It says that they run it now, and not which role they hold. Whoever leaves runs it no more. An app older than this passes over it; from a service older than this an app reads that nobody is named.
 - **The chat** is sent to a phone that is inside, a visitor's too (**proposed**, the map's point 10): without the hidden messages, and without those of the people this account blocked. A person's own report of a message is theirs to see. A phone listening from the card is sent none.
 - **Those who run the live** (the reciter and the moderators, inside and connected) are also sent the raised hands, the questions as counts by ayah and subject, the reported messages with how many reported each, the people reported and by how many, who was stopped from writing and who was removed.
 - **The ayah the reciter chose** for the next break is his alone until the break.
