@@ -96,11 +96,12 @@ internal val liveSnapshots = listOf(
     },
     // A break: somebody else speaks, and has the strip's first place; and everyone, with two who speak at once.
     SnapshotCase("live_breakSpeaks", fullMatrix = true, screen = SnapshotScreen.Page) {
-        Live(onAir(fixed(FixedWhy.Chosen), Phase.Break), sound = SoundState.On(), heard = speak(nine[3] to 0.8f))
+        val live = onAir(fixed(FixedWhy.Chosen), Phase.Break, stage = withOpenMic)
+        Live(live, sound = SoundState.On(), heard = speak(nine[3] to 0.8f))
     },
     SnapshotCase("live_peopleBreakSpeak") {
         Live(
-            onAir(fixed(FixedWhy.Chosen), Phase.Break),
+            onAir(fixed(FixedWhy.Chosen), Phase.Break, stage = withOpenMic),
             people = true,
             sound = SoundState.On(),
             heard = speak(nine[3] to 0.8f, nine[0] to 0.4f),
@@ -172,6 +173,9 @@ private val nine = listOf(reciter) + listOf(
 
 /** The wheel following the reciter on the [index]th of the sample ayahs. */
 private fun wheel(index: Int) = LiveSamples.wheel(index)
+
+/** The nine in a break in which the fourth was let speak, and opened their microphone. */
+private val withOpenMic = nine.mapIndexed { index, person -> if (index == 3) person.copy(micOpen = true) else person }
 
 /** The reciter, as loud as [level]. */
 private fun recites(level: Float) = VoicesHeard(levels = mapOf(reciter.id to level))

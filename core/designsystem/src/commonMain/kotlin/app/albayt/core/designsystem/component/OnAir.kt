@@ -98,7 +98,7 @@ fun OnAirPill(label: String, modifier: Modifier = Modifier, still: Boolean = fal
  * one line at four heights. The board draws them still, and so are they at the end of a station that is chosen.
  *
  * With [loudness] they are the voice that is heard (0 to 1, eased already): four dots in silence, the board's own
- * drawing at the middle of a voice, and full where it is loudest. It is read where the bars are drawn and nowhere
+ * drawing at the middle of a voice, and taller where it is loudest. It is read where the bars are drawn and nowhere
  * else, so a change of it draws these four again and composes nothing. With reduced motion they are the board's.
  *
  * Decorative: the words beside them say what is heard.
@@ -125,7 +125,8 @@ fun OnAirBars(modifier: Modifier = Modifier, loudness: (() -> Float)? = null) {
 
 /**
  * How tall a bar the board draws [drawn] tall stands at [loudness]: as wide as it is in silence, which is a dot; as
- * drawn at the middle of a voice; and the whole box at its loudest.
+ * drawn at the middle of a voice; and at its loudest most of the way from there to the top of the box, so that the
+ * four are bars of a voice still and not one block.
  */
 internal fun barHeight(drawn: Float, loudness: Float): Float {
     val level = loudness.coerceIn(0f, 1f)
@@ -133,12 +134,15 @@ internal fun barHeight(drawn: Float, loudness: Float): Float {
     return if (upper <= 0f) {
         BAR_WIDTH + (drawn - BAR_WIDTH) * (level / MIDDLE_OF_A_VOICE)
     } else {
-        drawn + (BARS_BOX - drawn) * (upper / (1f - MIDDLE_OF_A_VOICE))
+        drawn + (BARS_BOX - drawn) * TOWARDS_THE_TOP * (upper / (1f - MIDDLE_OF_A_VOICE))
     }
 }
 
 /** The loudness at which the bars are the board's drawing of them. */
 private const val MIDDLE_OF_A_VOICE = 0.5f
+
+/** Of the room over a bar as the board draws it, how much the loudest voice takes. */
+private const val TOWARDS_THE_TOP = 0.6f
 
 /** The on-air dot's pulse goes in steps of this: twelve and a half in a second. */
 private val PULSE_STEP = 80.milliseconds

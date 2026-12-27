@@ -208,10 +208,13 @@ private fun VoiceRing(diameter: Dp, loudness: () -> Float) {
             val ring = Border.ring.toPx() * 2
             val level = loudness().coerceIn(0f, 1f)
             // Under the ring, so that the two are one drawing at any width.
-            if (level > 0f) drawCircle(tint, size.minDimension / 2 + ring + ring * level)
+            if (level > 0f) drawCircle(tint, size.minDimension / 2 + ring + VOICE_RING.toPx() * level)
         },
     )
 }
+
+/** How far the loudest voice reaches outside the ring of who speaks: as wide as that ring and its gap together. */
+internal val VOICE_RING: Dp = Border.ring * 2
 
 /** `.av.sp`: [ring], `border.ring` wide, outside the circle, with as much of [gap] between the two. */
 private fun Modifier.ring(gap: Color, ring: Color): Modifier = drawBehind {
