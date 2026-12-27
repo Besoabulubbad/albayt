@@ -224,6 +224,16 @@ export async function phoneWrites(path: string, how: Writing, as: string | null)
   return answer.status;
 }
 
+/** The program beside the voice server writes an order's answer, and no other field of it. */
+export async function answers(path: string, as: string | null, answer = "Done"): Promise<number> {
+  const written = await send(`${DOCS}/${path}?updateMask.fieldPaths=answer`, {
+    method: "PATCH",
+    headers: { ...bearer(as), "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: toFields({ answer }) }),
+  });
+  return written.status;
+}
+
 /** Which lines of the rules were reached since the emulator started: the emulator's own report. */
 export async function ruleCoverage(): Promise<unknown> {
   const answer = await send(`${STORE}/emulator/v1/projects/${PROJECT}:ruleCoverage`);
