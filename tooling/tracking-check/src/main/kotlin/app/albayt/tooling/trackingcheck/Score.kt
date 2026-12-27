@@ -28,7 +28,7 @@ fun reports(file: File): List<Report> = file.readLines().filter { it.isNotBlank(
  * What was recited, ayah by ayah, from lines of surah, ayah, from and to in milliseconds. The basmala before a surah
  * is an ayah numbered 0 in these times and in no Mushaf: it is left out, and what is shown over it is not marked.
  */
-fun recited(file: File): List<Recited> = file.readLines().filter { it.isNotBlank() }
+fun recited(file: File): List<Recited> = file.readLines().filter { it.isNotBlank() && !it.startsWith("#") }
     .map { line -> line.split('\t').map(String::toLong) }
     .filter { it[AYAH] > 0 }
     .map { Recited(Ayah(it[0].toInt(), it[AYAH].toInt()), it[FROM], it[TO]) }
@@ -39,8 +39,16 @@ fun said(file: File, surah: Int): List<Said> = file.takeIf { it.exists() }?.read
     .filter { it[0] > 0 }
     .map { Said(Ayah(surah, it[0].toInt()), it[AYAH].toInt(), it[FROM]) }
 
-/** The recording's own range, as a moderator would have set it: from its first ayah in the Mushaf to its last. */
-fun rangeOf(recited: List<Recited>): TrackingRange {
+/**
+ * The range a moderator would have set: the one the file names on its first line (`# range`, then surah and ayah
+ * twice), or from the first ayah that is recited, in the Mushaf's order, to the last.
+ */
+fun rangeOf(file: File, recited: List<Recited>): TrackingRange {
+    val named = file.useLines { it.firstOrNull() }?.takeIf { it.startsWith("# range") }
+    if (named != null) {
+        val (surah, ayah, toSurah, toAyah) = named.split('\t').drop(1).map(String::toInt)
+        return TrackingRange.Of(Portion.Range(Ayah(surah, ayah), Ayah(toSurah, toAyah)))
+    }
     val ayahs = recited.map { it.ayah }.sortedWith(compareBy(Ayah::surah, Ayah::ayah))
     return TrackingRange.Of(Portion.Range(ayahs.first(), ayahs.last()))
 }
@@ -60,7 +68,13 @@ fun numbers(written: String): TrackingNumbers {
 }
 
 /** One recording: what the engine reported of it, and what was recited in it. */
-private class Recording(val name: String, val reports: List<Report>, val recited: List<Recited>, val said: List<Said>)
+private class Recording(
+    val name: String,
+    val reports: List<Report>,
+    val recited: List<Recited>,
+    val said: List<Said>,
+    val range: TrackingRange,
+)
 
 private class Marked(val name: String, val marks: Marks, val words: List<Long>)
 
@@ -79,7 +93,7 @@ fun main(args: Array<String>) {
         .map { (events, truth) ->
             val recited = recited(truth)
             val words = said(File(truth.parentFile, "words/${truth.name}"), recited.first().ayah.surah)
-            Recording(events.nameWithoutExtension, reports(events), recited, words)
+            Recording(events.nameWithoutExtension, reports(events), recited, words, rangeOf(truth, recited))
         }
     println(HEAD)
     sets.forEach { set ->
@@ -92,7 +106,7 @@ fun main(args: Array<String>) {
 
 private fun Recording.marked(numbers: TrackingNumbers, mode: Mode, named: Boolean, quran: QuranShape): Marked {
     val begins = recited.first().ayah.takeIf { named }
-    val shown = shown(reports, rangeOf(recited), mode, numbers, quran, recited.last().to, begins)
+    val shown = shown(reports, range, mode, numbers, quran, recited.last().to, begins)
     return Marked(name, marks(recited, shown), wordDelays(said, shown))
 }
 
@@ -113,6 +127,7 @@ private fun line(name: String, each: List<Marked>): String {
     val delays = all.flatMap { it.delays }.sorted()
     val words = each.flatMap { it.words }.sorted()
     val first = all.mapNotNull { it.firstPlace }.sorted()
+    val jumps = all.flatMap { it.recoveries }.sorted()
     val numbers = listOf(
         all.sumOf { it.wrong } / SECOND / (recited / SECOND / HOUR),
         all.maxOf { it.longestWrong } / SECOND,
@@ -125,6 +140,7 @@ private fun line(name: String, each: List<Marked>): String {
         words.part(HALF),
         words.part(NINE_TENTHS),
         first.part(NINE_TENTHS),
+        jumps.part(NINE_TENTHS),
     ).map { "%.1f".format(Locale.ROOT, it) }
     val counts = listOf(all.sumOf { it.falseJumps.size }, all.sumOf { it.neverShown.size }, delays.size)
     return (listOf(name, "%.0f".format(Locale.ROOT, recited / SECOND)) + numbers + counts).joinToString("\t")
@@ -148,4 +164,4 @@ private const val PERCENT = 100.0
 private const val HALF = 0.5
 private const val NINE_TENTHS = 0.9
 private const val HEAD = "recording\trecited s\twrong s/h\tlongest wrong\tright %\tlate %\theld %\tnothing %\t" +
-    "ayah half\tayah 9/10\tword half\tword 9/10\tfirst 9/10\tfalse jumps\tnever shown\tayahs shown"
+    "ayah half\tayah 9/10\tword half\tword 9/10\tfirst 9/10\tjump 9/10\tfalse jumps\tnever shown\tayahs shown"

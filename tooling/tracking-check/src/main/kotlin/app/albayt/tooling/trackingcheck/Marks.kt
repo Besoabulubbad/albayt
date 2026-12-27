@@ -32,6 +32,8 @@ class Marks(
     val firstPlace: Long?,
     val delays: List<Long>,
     val neverShown: List<Ayah>,
+    /** From each real jump of the reciter (back, ahead, elsewhere, the same ayah again) to its ayah on the wheel. */
+    val recoveries: List<Long>,
 ) {
     val wrong: Long get() = time[Seen.Wrong] ?: 0
 }
@@ -58,8 +60,24 @@ fun marks(recited: List<Recited>, shown: List<Change>): Marks {
         firstPlace = first.firstNotNullOfOrNull { it.second }?.let { maxOf(0, it - start) },
         delays = first.mapNotNull { (ayah, came) -> came?.let { maxOf(0, it - ayah.from) } },
         neverShown = first.filter { it.second == null }.map { it.first.ayah },
+        recoveries = jumped(recited, shown),
     )
 }
+
+/**
+ * For every ayah that does not come after the one before it: how long until the wheel stood on it or on one that was
+ * recited after it. A jump the wheel never came after has the time that was left.
+ */
+private fun jumped(recited: List<Recited>, shown: List<Change>): List<Long> =
+    (1 until recited.size).filter { !recited[it].follows(recited[it - 1]) }.map { jump ->
+        val from = recited[jump].from
+        val came = (jump until recited.size).mapNotNull { firstShown(recited[it], shown) }.minOrNull()
+        maxOf(0, (came ?: recited.last().to) - from)
+    }
+
+/** The next ayah of its surah, or the first of another: a surah that begins is known by its first ayah. */
+private fun Recited.follows(before: Recited): Boolean =
+    ayah == Ayah(before.ayah.surah, before.ayah.ayah + 1) || ayah == Ayah(before.ayah.surah + 1, 1)
 
 /** One look at the wheel after another, in the order of time. */
 private class Watch(private val recited: List<Recited>, private val shown: List<Change>) {
