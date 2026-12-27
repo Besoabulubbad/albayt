@@ -415,27 +415,38 @@ The owner recited on his own phone (a Samsung S25, Android 17) and listened on a
 
 **What it answers of what was open:** the sound's quality with the library's own cleaning, on the media path and with the phone's own microphone, is good to his ear. The first hour's thin voice came through another chain (the trial app, a Bluetooth headset, the emulator as the listener).
 
-**Still not measured:** the time from a press that takes a microphone away to silence, on the real service (over the emulator suite it is 10 to 37 ms: [below](#a-listener-speaks-on-two-sides-27-december-2026)) (ADR 0059 asks for it before the first rehearsal with others); a listener with the screen off for long; more than one listener; a call during a live; anything outside the house.
+**Still not measured:** the time from a press that takes a microphone away to silence, on the real service (over the emulator suite it is 10 to 51 ms: [below](#a-listener-speaks-on-two-sides-27-december-2026)) (ADR 0059 asks for it before the first rehearsal with others); a listener with the screen off for long; more than one listener; a call during a live; anything outside the house.
 
 ## A listener speaks, on two sides, 27 December 2026
 
-The hand and the seat ([screens/live.md](../specs/screens/live.md), "The hand, and speaking") on the real functions: the app on one emulator (Android 13, no window, no sound of the Mac's), as a developer's build over the Firebase emulator suite; and on this Mac the reciter, the voice server at ports of its own, the program between them, and a second person who only listens and measures what arrives ([how](../specs/realtime.md#the-real-functions-in-a-developers-build)). A voice that counts was put in the emulator's own microphone, so what the listener heard had gone through the phone's microphone, the library's cleaning, the codec and the server. **"Heard" is that listener's own ear,** a frame of ten milliseconds louder than 0.01 of the loudest.
+The hand and the seat ([screens/live.md](../specs/screens/live.md), "The hand, and speaking") on the real functions: the app on one emulator, as a developer's build over the Firebase emulator suite; and on this Mac the reciter, the voice server at ports of its own, the program between them, and a second person who only listens and measures what arrives ([how](../specs/realtime.md#the-real-functions-in-a-developers-build)). A voice that counts was put in the emulator's own microphone, so what the listener heard had gone through the phone's microphone, the library's cleaning, the codec and the server.
+
+**How silence is told.** An open microphone sends a hundred frames a second whatever is in them; from a closed one none arrives. So "silent" below is **not one frame** in two seconds, and not a loudness: a phone's noise suppression can make an open microphone sound like silence.
+
+**By the rule that it opens by itself** (the owner's, the same day), on Android 17:
 
 | What | Result |
 |---|---|
-| Accepted, and then forty seconds of nothing pressed | Not heard, and the phone's microphone not open |
-| The microphone's line pressed | Heard within two seconds, in every one of eleven openings |
-| **He presses play while they speak** (six times) | **Last heard 10 to 37 ms after his press,** and in every one before he was told that he recites (15 to 81 ms before). Not one frame after |
-| The phone, by a recording of its screen (once) | «ميكروفونك مغلق» first, by the voice server's word alone; the recitation, its wheel and «عادت التلاوة ، فأُغلق ميكروفونك.» 130 ms after that; his voice again 2.8 s after it, since who held leave is put out of the room and comes back as a listener |
-| The next break, untouched | Not heard |
-| Another app in front | Silent about a fifth of a second after the press on Home. Come back to: closed, and said |
-| A call, ringing over the app | Silent, and said, with the app still in front. The call over: not heard |
-| Muted; taken down; removed | Silent within the second, each said, and heard again only from their own press |
-| Turned on its side while speaking | Heard throughout |
-| No network on the phone | Closed and said by the first look at the screen, some two seconds after. Back: not heard, and the phone's microphone not open |
-| **The voice server stopped, with no goodbye, for sixteen seconds** | **Before the mend the page said «ميكروفونك مفتوح» throughout.** After it, closed and said four to six seconds into a stop of twenty-five; when the server went on, nothing opened, and one press was heard again |
+| Accepted, the phone's question refused once and then allowed | Open by itself and told of; heard, with the voice in it |
+| **He presses play while they speak** | **The last frame 11 to 51 ms after his press** in four plays, each 21 to 57 ms before he was told that he recites. Not one in the seconds after |
+| **His next pause,** untouched | Heard 0.3 to 0.6 s after his press, and told of |
+| How far the live's "open" is ahead of the sound | 0.27 s in the middle of 120 pauses, 0.21 to 0.86. The voice server's leave follows the live's word, so the live has to say it first |
+| **A hundred and twenty short recitations** (0.3 to 3.5 s), each of which puts them out of the room, with the Mac busy | Heard in every pause: 0.4 s after it where they were back in the room already, 2.8 s where he paused at once and they were not |
+| Muted; closed by their own press | Closed, and not one frame at his next pause either, until their own press. How soon after a mute was not measured here |
+| Another app in front; a call; no network; the voice server stopped for twenty-five seconds | Silent, closed and said, and silent still when it was over. His next pause opened it each time |
+| Off the stage; his next pause; a second request | Silent among the listeners, also at the pause. Accepted again, open again |
+| Out of the live by the page's arrow | Silent, and the live goes on |
 
-**Three faults were found by it,** all mended: a server that vanishes was noticed fifteen seconds late (`Reach`, `:core:voice`); a second "no" at the phone's question threw the person into the phone's settings; and the strip's circle had the letter of «أنت». A fourth was found by reading: a microphone closed during a cut was sent again by the library ([realtime.md](../specs/realtime.md), "The Android side").
+**Before that rule** (a press opened it), on Android 13, by a loudness and not by frames: six plays, the voice last heard 10 to 37 ms after his press; by a recording of the screen, «ميكروفونك مغلق» first and the recitation 130 ms after it; his voice again 2.8 s after his press, since who held leave comes back in as a listener; turned on its side while speaking, heard throughout; and taken down and removed, silent within the second.
+
+**Faults found by it,** all mended:
+
+- **A connection that was dead, called open.** Once in the drive, and in 3 of the first 38 returns to the room with the Mac busy, an offer the library made as it joined was never answered: the page said «ميكروفونك مفتوح», nothing left the phone, and nothing of the room came to it. The library now has one connection to hear by and one to speak by, in place of its own default of one for both: 120 returns under the same load, none dead. Behind it, "open" is said only once a packet has left, and a dead connection is made anew ([realtime.md](../specs/realtime.md), "The Android side").
+- **A leave that was lost** when it was given while the phone was still joining.
+- **A recitation too short for the phone to be told of,** once in 74, after which nothing opened.
+- A server that vanishes was noticed fifteen seconds late (`Reach`, `:core:voice`); a second "no" at the phone's question threw the person into the phone's settings; and the strip's circle had the letter of «أنت». By reading: a microphone closed during a cut was sent again by the library.
+
+**What this measuring did that it must not do again.** A voice for the emulator's microphone (`injectAudio`) turns the Mac's own microphone on with it, and says nothing: on 27 December 2026 the emulator held it from 20:36 to 20:51, and most likely in the drives before, and it played the reciter's tone aloud. What it heard went no further than this Mac, and nothing was recorded. Since then an emulator is started with `-no-audio`, the drive's scripts refuse any other, and macOS is asked who holds its microphone.
 
 *Not shown:* a real phone, a real voice and a real Wi-Fi; an answered call; the time on the real service, where an order goes by Google's database and not by this Mac's.
 
