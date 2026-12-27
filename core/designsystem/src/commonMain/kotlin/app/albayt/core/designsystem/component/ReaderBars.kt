@@ -96,7 +96,9 @@ fun PageBar(page: String, of: String, modifier: Modifier = Modifier, margin: Dp?
     )
 }
 
-/** What [PageHeadLine] and [PageBar] take of the screen's height together, each on one line, at the text size in use. */
+/**
+ * What [PageHeadLine] and [PageBar] take of the screen's height together, each on one line, at the text size in use.
+ */
 @Composable
 fun pageLinesHeight(): Dp {
     // One line of text is as tall as its font, not as its line height, which is what lies between two lines.
