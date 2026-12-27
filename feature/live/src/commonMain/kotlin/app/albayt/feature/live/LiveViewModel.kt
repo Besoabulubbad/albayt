@@ -23,7 +23,6 @@ import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.SeenLive
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
-import app.albayt.core.realtime.VoiceName
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -141,32 +140,21 @@ class LiveViewModel(
     )
 
     /** What the phone was last told of whose a voice is, with what the rules say of who is heard. */
-    private val stage = MutableStateFlow(Voices())
+    private val room = MutableStateFlow(VoicesOfRoom())
 
-    private data class Voices(
-        val names: Map<PersonId, VoiceName> = emptyMap(),
-        val phase: Phase = Phase.Ended,
-        val reciter: PersonId? = null,
-        /** This person, while they are on the stage of somebody else's live. */
-        val me: PersonId? = null,
-    )
+    /** This person, while they are on the stage of somebody else's live. */
+    private val me = MutableStateFlow<PersonId?>(null)
 
     /**
      * What is heard of the live now, for the page to draw ([VoicesHeard]). It is no part of [state], which it would
      * change twenty-five times a second: the page reads it where it draws it. Nothing is measured while nobody
-     * collects it, and a page collects it while it is on screen.
+     * collects it, and a page collects it while it is on screen. Their own voice is measured by this phone, whatever
+     * name the room has for them.
      */
-    internal val heard: Flow<VoicesHeard> = combine(sound.levels, stage) { levels, now ->
-        val reciter = now.reciter
-        when {
-            !now.phase.running || reciter == null -> StageHeard(inBreak = false, emptyMap())
-            else -> StageHeard(
-                inBreak = now.phase != Phase.Reciting,
-                levels = heardOnStage(levels.voices, now.names, now.phase, reciter) +
-                    // Their own microphone is this phone's to measure, whatever name the room has for them.
-                    listOfNotNull(now.me?.takeIf { now.phase != Phase.Reciting && levels.own > 0f }?.to(levels.own)),
-            )
-        }
+    internal val heard: Flow<VoicesHeard> = combine(sound.levels, room, me) { levels, now, me ->
+        val stage = now.heard(levels.voices)
+        val own = me?.takeIf { stage.inBreak && levels.own > 0f }
+        if (own == null) stage else stage.copy(levels = stage.levels + (own to levels.own))
     }.distinctUntilChanged().asHeard()
 
     init {
@@ -350,8 +338,8 @@ class LiveViewModel(
     private fun seen(seen: SeenLive, returning: Boolean) {
         val view = seen.view
         numbers = view.numbers
-        val me = view.me.person.takeIf { view.me.seat != null && !view.me.isReciter }
-        stage.value = Voices(seen.voices, view.phase, view.reciter, me)
+        room.value = VoicesOfRoom(seen.voices, view.phase, view.reciter)
+        me.value = view.me.person.takeIf { view.me.seat != null && !view.me.isReciter }
         val was = currentState.page
         when {
             view.me.removed -> setState { copy(title = view.title, page = LivePage.Removed, people = false) }

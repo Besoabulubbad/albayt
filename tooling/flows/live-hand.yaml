@@ -36,12 +36,16 @@ env:
 - tapOn: "دخول"
 - tapOn: "تابع بحساب Google"
 - extendedWaitUntil:
-    visible: "احفظ"
+    visible: "اختر اسمًا يراه الناس|حسابي"
     timeout: 60000
-- tapOn: "احفظ"
-- extendedWaitUntil:
-    notVisible: "احفظ"
-    timeout: 30000
+- runFlow:
+    when:
+      visible: "اختر اسمًا يراه الناس"
+    commands:
+      - tapOn: "تابع"
+      - extendedWaitUntil:
+          visible: "حسابي"
+          timeout: 30000
 - back
 - tapOn: "ذِكر"
 - extendedWaitUntil:
@@ -91,12 +95,15 @@ env:
     visible: "ميكروفونك مغلق ، اضغطه لتتكلم."
     timeout: 15000
 
-# Nothing opened by itself: nobody has heard anything.
+# Nothing opened by itself: nobody has heard anything. The emulator's microphone is given its voice once it is open for
+# the first time (it ends the emulator before that), and has it from then on: every silence after this is one of a phone
+# whose person is speaking.
 - runScript: { file: scripts/reciter.js, env: { DOES: silent } }
 - tapOn: "افتح الميكروفون"
 - extendedWaitUntil:
     visible: "أغلق الميكروفون"
     timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: voice } }
 - runScript: { file: scripts/reciter.js, env: { DOES: heard } }
 - takeScreenshot: shots/live-hand-speaks
 
@@ -136,6 +143,24 @@ env:
     visible: "افتح الميكروفون"
     timeout: 15000
 - runScript: { file: scripts/reciter.js, env: { DOES: silent } }
+
+# Taken down, raised again and accepted: untouched, it is silent for as long as nobody presses.
+- runScript: { file: scripts/reciter.js, env: { DOES: down } }
+- extendedWaitUntil:
+    visible: "اطلب الانضمام"
+    timeout: 15000
+- tapOn: "اطلب الانضمام"
+- runScript: { file: scripts/reciter.js, env: { DOES: accept } }
+- extendedWaitUntil:
+    visible: "افتح الميكروفون"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
+- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
+- tapOn: "افتح الميكروفون"
+- extendedWaitUntil:
+    visible: "أغلق الميكروفون"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: heard } }
 
 # The way down, asked once.
 - tapOn: "غادر المنصة"

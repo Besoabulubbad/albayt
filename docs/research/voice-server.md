@@ -415,7 +415,56 @@ The owner recited on his own phone (a Samsung S25, Android 17) and listened on a
 
 **What it answers of what was open:** the sound's quality with the library's own cleaning, on the media path and with the phone's own microphone, is good to his ear. The first hour's thin voice came through another chain (the trial app, a Bluetooth headset, the emulator as the listener).
 
-**Still not measured:** the time from a press that takes a microphone away to silence, on the real service (ADR 0059 asks for it before the first rehearsal with others); a listener with the screen off for long; more than one listener; a call during a live; anything outside the house.
+**Still not measured:** the time from a press that takes a microphone away to silence, on the real service (over the emulator suite it is 10 to 37 ms: [below](#a-listener-speaks-on-two-sides-27-december-2026)) (ADR 0059 asks for it before the first rehearsal with others); a listener with the screen off for long; more than one listener; a call during a live; anything outside the house.
+
+## A listener speaks, on two sides, 27 December 2026
+
+The hand and the seat ([screens/live.md](../specs/screens/live.md), "The hand, and speaking") on the real functions: the app on one emulator (Android 13, no window, no sound of the Mac's), as a developer's build over the Firebase emulator suite; and on this Mac the reciter, the voice server at ports of its own, the program between them, and a second person who only listens and measures what arrives ([how](../specs/realtime.md#the-real-functions-in-a-developers-build)). A voice that counts was put in the emulator's own microphone, so what the listener heard had gone through the phone's microphone, the library's cleaning, the codec and the server. **"Heard" is that listener's own ear,** a frame of ten milliseconds louder than 0.01 of the loudest.
+
+| What | Result |
+|---|---|
+| Accepted, and then forty seconds of nothing pressed | Not heard, and the phone's microphone not open |
+| The microphone's line pressed | Heard within two seconds, in every one of eleven openings |
+| **He presses play while they speak** (six times) | **Last heard 10 to 37 ms after his press,** and in every one before he was told that he recites (15 to 81 ms before). Not one frame after |
+| The phone, by a recording of its screen (once) | «ميكروفونك مغلق» first, by the voice server's word alone; the recitation, its wheel and «عادت التلاوة ، فأُغلق ميكروفونك.» 130 ms after that; his voice again 2.8 s after it, since who held leave is put out of the room and comes back as a listener |
+| The next break, untouched | Not heard |
+| Another app in front | Silent about a fifth of a second after the press on Home. Come back to: closed, and said |
+| A call, ringing over the app | Silent, and said, with the app still in front. The call over: not heard |
+| Muted; taken down; removed | Silent within the second, each said, and heard again only from their own press |
+| Turned on its side while speaking | Heard throughout |
+| No network on the phone | Closed and said by the first look at the screen, some two seconds after. Back: not heard, and the phone's microphone not open |
+| **The voice server stopped, with no goodbye, for sixteen seconds** | **Before the mend the page said «ميكروفونك مفتوح» throughout.** After it, closed and said four to six seconds into a stop of twenty-five; when the server went on, nothing opened, and one press was heard again |
+
+**Three faults were found by it,** all mended: a server that vanishes was noticed fifteen seconds late (`Reach`, `:core:voice`); a second "no" at the phone's question threw the person into the phone's settings; and the strip's circle had the letter of «أنت». A fourth was found by reading: a microphone closed during a cut was sent again by the library ([realtime.md](../specs/realtime.md), "The Android side").
+
+*Not shown:* a real phone, a real voice and a real Wi-Fi; an answered call; the time on the real service, where an order goes by Google's database and not by this Mac's.
+
+## Echo, when a listener speaks, 27 December 2026
+
+The owner's two phones stand in one room. In his hour he heard an echo that came "from another device in the room, which no phone can know"; with speaking in the break it comes back. Measured on this Mac with the library's own cleaning (WebRTC's, in LiveKit's library for Node, all of its parts on as the app has them), handed two made-up rooms sample by sample (`tooling/voice-trial/echo.ts`). **It says what the algorithm can do and nothing of a phone:** on Android 10 and later the library uses the phone's own echo canceller where the phone has one (`RTCModule.audioModule`), and that differs from phone to phone.
+
+**1. A phone that hears itself:** the listener speaks while their own phone plays the reciter aloud.
+
+| The loudspeaker reaches the microphone | Later by | Taken by the microphone | Still sent |
+|---|---|---|---|
+| 20 dB quieter | 40 ms | -38 dB | -70 dB |
+| 10 dB quieter | 40 ms | -28 dB | -60 dB |
+| as loud | 40 ms | -18 dB | -53 dB |
+| 10 dB quieter | 120 ms | -28 dB | -60 dB |
+| 10 dB quieter | 250 ms | -28 dB | -82 dB |
+
+It is taken out: 32 dB and more, at every loudness and delay tried.
+
+**2. Two phones in one room:** the listener speaks for three seconds and stops; the reciter's phone plays them aloud a fifth of a second later, and their own microphone takes that. Their phone never played it, so there is nothing to compare it with. What is still sent, against their own voice:
+
+| The other phone's loudspeaker, at their microphone | Just after | 1 s | 3 s | 7 s |
+|---|---|---|---|---|
+| 20 dB quieter than they spoke (across a room, or turned down) | -41 dB | gone | gone | gone |
+| 12 dB quieter | -34 dB | gone | gone | gone |
+| 6 dB quieter | -8 dB | -48 dB | gone | gone |
+| as loud (side by side, loud) | +1 dB | +1 dB | -4 dB | -1 dB: **it goes round and does not stop** |
+
+**What it means for his two phones:** side by side and loud, whoever speaks will hear their voice come back, and it may howl. A headset on either of the two, the other phone turned down, or a room between them ends it. Two people in two houses do not have it. Nothing in the library can be switched on for it: all of its cleaning is on. *One thing is left to try on a real phone:* the library's own words call the media's path, which the owner chose for its sound, "listener-only", and the call's path the one for "publishing local microphone". If a listener's phone sends the reciter's voice back, the call's path for as long as their microphone is open is the first thing to try, at the price of a narrower sound for that time.
 
 ## What is on the Mac now
 
