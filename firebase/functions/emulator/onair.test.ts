@@ -400,7 +400,7 @@ test("what the clock moves happens though no phone asks: the reciter away, then 
   assert.deepEqual(await clock("tick", NOW + 9 * SECOND).then((ticked) => ticked.onAir), 0);
   await clock("tick", NOW + 20 * SECOND);
   assert.equal((await cardOf(live, NOW + 20 * SECOND))?.phase, "ReciterAway");
-  // With no moderator, and three or more still there, it waits ten minutes from when he was last heard.
+  // With no moderator it waits ten minutes from when he was last heard.
   for (let at = 30; at <= 9 * 60 + 30; at += 30) for (const phone of phones) await phone.see(NOW + at * SECOND);
   await clock("tick", NOW + 9 * MINUTE + 50 * SECOND);
   assert.equal((await cardOf(live, NOW + 9 * MINUTE + 50 * SECOND))?.phase, "ReciterAway");
@@ -410,10 +410,13 @@ test("what the clock moves happens though no phone asks: the reciter away, then 
   assert.equal(await reciter.no(enter(), NOW + 10 * MINUTE), "LiveEnded");
   assert.ok(acts(mac.take()).includes("CloseRoom"));
 
-  // And with fewer than three it ends at once.
-  const few = await begun(NOW, listeners.slice(0, 2));
-  await clock("tick", NOW + 10 * SECOND);
-  assert.equal(await cardOf(few.live, NOW + 10 * SECOND), undefined);
+  // However few listen (the owner, 27 December 2026): one, as with two phones in one house. He comes back to a break.
+  const one = await begun(NOW, listeners.slice(0, 1));
+  await clock("tick", NOW + 20 * SECOND);
+  assert.equal((await cardOf(one.live, NOW + 20 * SECOND))?.phase, "ReciterAway");
+  for (let at = 30; at <= 5 * 60; at += 30) await one.phones[0].see(NOW + at * SECOND);
+  await clock("tick", NOW + 5 * MINUTE);
+  assert.equal((await one.reciter.ask(enter(), NOW + 5 * MINUTE + SECOND)).view.phase, "Break");
 });
 
 test("a live whose voice server is gone is its reciter away, and it ends or waits for him and never stays on air", async () => {

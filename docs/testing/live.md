@@ -42,7 +42,7 @@ Checked for every sequence of events a small live can produce (a reciter, two mo
 - **The stage:** never more than nine with the reciter. A person joins it only after an accepted request. A moderator cannot mute or remove the reciter.
 - **Chat:** off until the reciter turns it on, in a break or while reciting. Pressing play turns it off. Nobody can write while it is off. A message is at most 300 characters. A person stopped from writing stays stopped until the live ends.
 - **Reports:** a message reported by three different people is hidden until a moderator keeps or deletes it. One person's reports of a message count once. Nobody is shown who reported or who blocked.
-- **The reciter away:** ten seconds after his connection drops, the live is in a break. It stays open while a moderator is in it, and a moderator may end it only while the reciter is away. With no moderator it ends after ten minutes, or when fewer than three people listen.
+- **The reciter away:** ten seconds after his connection drops, the live is in a break. It stays open while a moderator is in it, and a moderator may end it only while the reciter is away. With no moderator it ends after ten minutes, however many listen.
 - **Listening only:** a person who listens from the card counts as a listener and can do nothing else.
 - **Questions:** one for each person, ayah and subject. «تراجع» removes it within five seconds. Counts never go below zero.
 - **Nudges:** from moderators only, at most one in ten seconds each, delivered to the reciter only.

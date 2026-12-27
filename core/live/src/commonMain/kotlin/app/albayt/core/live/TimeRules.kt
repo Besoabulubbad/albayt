@@ -17,9 +17,6 @@ internal tailrec fun Step.settled(now: Moment): Step {
 
 /** What a state cannot stay in for a moment. */
 private fun LiveState.instantly(): Step? = when {
-    // "With no moderator in the live, it ends by itself ... as soon as fewer than 3 listeners remain" (point 13).
-    phase == Phase.ReciterAway && moderatorsInside.isEmpty() && listeners < numbers.fewestListeners ->
-        ending(EndReason.ReciterAway, keepChat = false)
     // PROPOSED (the map of stage 5, point 37): the kept chat is "with the moderators", so it closes when none of
     // those who hold its switch is in it.
     phase == Phase.AfterChat && moderatorsInside.isEmpty() && !isInside(reciter) -> afterChatOver()
@@ -77,7 +74,11 @@ private fun LiveState.dueReciterAway(): Due? =
     reciterLostAt?.takeIf { phase == Phase.Reciting || phase == Phase.Break }
         ?.let { lostAt -> Due(lostAt + numbers.reciterAwayAfter) { it.waitingForTheReciter() } }
 
-/** "Ten minutes after the reciter dropped, or after the last moderator left if that was later" (point 13). */
+/**
+ * "Ten minutes after the reciter dropped, or after the last moderator left if that was later" (point 13), however
+ * many listen (the owner, 27 December 2026: "yes 10 minuets."). The design also ended it at once below three
+ * listeners: with one or two, a reciter whose network was gone for eleven seconds had lost his live.
+ */
 private fun LiveState.dueUnattended(): Due? =
     reciterLostAt?.takeIf { phase == Phase.ReciterAway && moderatorsInside.isEmpty() }
         ?.let { lostAt ->
