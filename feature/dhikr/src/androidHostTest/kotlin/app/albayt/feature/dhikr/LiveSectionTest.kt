@@ -135,7 +135,7 @@ class LiveSectionTest {
         val card = compose.onNode(hasText("تلاوة المساء") and hasText("القارئ: ⁨أحمد⁩") and hasText("١٬٤٢٠ يستمعون"))
         card.assert(hasText("الحزب ٣"))
         assertEquals(0, compose.onAllNodes(hasText("تلاوة المساء") and button).fetchSemanticsNodes().size)
-        // The live's sound is not built, so «استمع» is not drawn: the card says so in words under its one button.
+        // This build has no sound for a live, so «استمع» is not drawn: the card says so in words under its button.
         compose.onNodeWithText("الاستماع من هنا يأتي في إصدار قادم.").assertExists()
         compose.onAllNodesWithText("استمع").assertCountEquals(0)
         // «انضم للبث» opens the live's own page, for this live.
@@ -153,6 +153,23 @@ class LiveSectionTest {
         row.performClick()
         assertEquals(ScheduleIntent.Remind(dawn.id, on = true, mayNotify = true), asked.last())
         assertTrue(row.getBoundsInRoot().rect().height >= TARGET)
+    }
+
+    @Test
+    fun in_a_build_that_has_a_sound_for_a_live_the_card_does_not_say_that_listening_comes_later() {
+        onDhikr(known(listOf(evening), listOf(dawn, friday)), ScheduleUiState(heard = true))
+        compose.onAllNodesWithText("الاستماع من هنا يأتي في إصدار قادم.").assertCountEquals(0)
+        // «استمع», which plays the live in place (W2d), is the next piece: it is not drawn.
+        compose.onAllNodesWithText("استمع").assertCountEquals(0)
+        compose.onNode(hasText("انضم للبث") and button).performClick()
+        assertEquals(listOf<ScheduleIntent>(ScheduleIntent.Join(evening.id)), asked)
+    }
+
+    @Test
+    fun in_a_build_that_has_a_sound_for_a_live_the_reminders_card_promises_the_notice_alone() {
+        onDhikr(known(coming = listOf(dawn.copy(reminded = true))), ScheduleUiState(heard = true))
+        compose.onNodeWithText("يصلك تنبيه قبل موعده بقليل ، وآخر حين يبدأ.").assertExists()
+        assertEquals(0, says("الاستماع من التطبيق يأتي في إصدار قادم."))
     }
 
     // ---- Nothing on air (W2b)

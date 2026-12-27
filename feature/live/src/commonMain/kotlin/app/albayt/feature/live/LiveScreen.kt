@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +58,7 @@ import app.albayt.core.designsystem.component.rememberPageFontFamilies
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.domain.LiveVerse
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.Phase
@@ -570,22 +573,30 @@ private fun SoundLine(state: LiveUiState, returning: Boolean, onIntent: (LiveInt
     }
 }
 
-/** [words] at the page's foot, and [act] under them; with one, they are said by themselves to a screen reader. */
+/**
+ * [words] at the page's foot. With an [act], its button is beside them, so that the wheel keeps its room, and under
+ * them from large text (150%); the words are then said by themselves to a screen reader.
+ */
 @Composable
 private fun SoundWords(words: String, act: LiveAct? = null) {
     if (act == null) {
         SystemLine(words, Modifier.padding(top = Space.s4, bottom = Space.s8))
         return
     }
-    Column(
-        Modifier.fillMaxWidth().padding(bottom = Space.s4),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        SystemLine(
-            words,
-            Modifier.padding(top = Space.s4).semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        Button(act.label, act.onClick, kind = ButtonKind.Text)
+    val said = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    if (LocalDensity.current.fontScale >= TextScales.large) {
+        Column(
+            Modifier.fillMaxWidth().padding(bottom = Space.s4),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            SystemLine(words, said.padding(top = Space.s4))
+            Button(act.label, act.onClick, kind = ButtonKind.Text)
+        }
+    } else {
+        Row(Modifier.fillMaxWidth().padding(end = Space.s8), verticalAlignment = Alignment.CenterVertically) {
+            SystemLine(words, said.weight(1f))
+            Button(act.label, act.onClick, kind = ButtonKind.Text)
+        }
     }
 }
 

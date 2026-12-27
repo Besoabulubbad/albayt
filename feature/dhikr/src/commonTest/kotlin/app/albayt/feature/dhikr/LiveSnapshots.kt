@@ -26,6 +26,10 @@ internal val liveSnapshots = listOf(
     SnapshotCase("dhikr_liveOnAir", fullMatrix = true, screen = SnapshotScreen.Page) {
         Live(LivePart.Known(listOf(evening), listOf(dawn, friday), now, zone), radio = radioOnAir)
     },
+    // The same in a build that has a sound for a live: the card's button, and no line under it.
+    SnapshotCase("dhikr_liveOnAirHeard", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Live(LivePart.Known(listOf(evening), listOf(dawn, friday), now, zone), state = ScheduleUiState(heard = true))
+    },
     // W2b: nothing on air; the next live with «ذكّرني», then the week's others.
     SnapshotCase("dhikr_liveComing", fullMatrix = true, screen = SnapshotScreen.Page) {
         Live(LivePart.Known(emptyList(), listOf(dawn, monday, friday), now, zone))

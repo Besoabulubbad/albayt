@@ -50,6 +50,7 @@ import app.albayt.feature.dhikr.resources.live_blocked_text
 import app.albayt.feature.dhikr.resources.live_gone
 import app.albayt.feature.dhikr.resources.live_join
 import app.albayt.feature.dhikr.resources.live_kept_text
+import app.albayt.feature.dhikr.resources.live_kept_text_heard
 import app.albayt.feature.dhikr.resources.live_kept_title
 import app.albayt.feature.dhikr.resources.live_leave_allow
 import app.albayt.feature.dhikr.resources.live_leave_later
@@ -193,7 +194,7 @@ internal fun ReminderCard(
 ) {
     val viewer = state.viewer
     when {
-        viewer.signedIn -> if (part.coming.any { it.reminded }) KeptCard(mayNotify, state.told, onIntent)
+        viewer.signedIn -> if (part.coming.any { it.reminded }) KeptCard(mayNotify, state.told, onIntent, state.heard)
         part.coming.isNotEmpty() -> {
             Spacer(Modifier.height(Space.cardGap))
             val onTrial = viewer.wayIn && viewer.onTrial
@@ -383,8 +384,8 @@ internal fun UnknownCard(cause: Cause, onIntent: (ScheduleIntent) -> Unit) {
 
 /**
  * Under the part while a reminder is asked for: what it brings, a notice a little before the live's hour and another
- * when it begins (ADR 0054), and that listening is not in the app yet. Where it does not reach this phone, the card
- * says why, with the way to mend it:
+ * when it begins (ADR 0054), and, in a build with no sound for a live, that listening is not in the app yet. Where it
+ * does not reach this phone, the card says why, with the way to mend it:
  *
  * - the phone does not let the app notify ([mayNotify] off): the errors' own line for that leave, and «افتح
  *   الإعدادات»;
@@ -392,7 +393,7 @@ internal fun UnknownCard(cause: Cause, onIntent: (ScheduleIntent) -> Unit) {
  * - nothing tells this phone now: said, with nothing to press.
  */
 @Composable
-internal fun KeptCard(mayNotify: Boolean, told: Told, onIntent: (ScheduleIntent) -> Unit) {
+internal fun KeptCard(mayNotify: Boolean, told: Told, onIntent: (ScheduleIntent) -> Unit, heard: Boolean = false) {
     val sides = Modifier.padding(horizontal = Space.screenGutter)
     Spacer(Modifier.height(Space.cardGap))
     when {
@@ -418,7 +419,10 @@ internal fun KeptCard(mayNotify: Boolean, told: Told, onIntent: (ScheduleIntent)
             stringResource(Res.string.live_untold_text),
             sides,
         )
-        else -> NoticeCard(stringResource(Res.string.live_kept_title), stringResource(Res.string.live_kept_text), sides)
+        else -> {
+            val text = if (heard) Res.string.live_kept_text_heard else Res.string.live_kept_text
+            NoticeCard(stringResource(Res.string.live_kept_title), stringResource(text), sides)
+        }
     }
 }
 
