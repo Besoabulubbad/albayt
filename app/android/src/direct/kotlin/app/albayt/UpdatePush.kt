@@ -60,13 +60,15 @@ internal object UpdatePush {
  * The app's one messaging service. It receives the word that a version was published, and hands it to the app's
  * own check; and, for a signed-in person who lets the app notify, a word about their account (ADR 0054), which it
  * hands to the account's side. The account's side is asked first, and says whether the word was its own: it knows
- * its kinds, and every other word is the update's, as before.
+ * its kinds, and every other word is the update's, as before. The word that the lives' schedule moved, which goes to
+ * a subject a phone listens to while somebody is signed in on it, is the account's side's too.
  *
  * The phone is registered with the messaging service by its install's own id (the manifest's
  * `firebase_messaging_installation_id_enabled`), so the service says [onRegistered] where it said [onNewToken]
  * before; a phone whose Google Play services cannot register that way still says the older one. Either way the
- * subjects are listened to again. Only the first carries an address a function can send to, and it is handed on
- * for the account, which gives it to the service only for a signed-in person who lets the app notify.
+ * subjects are listened to again, the update's here and the lives' by the account's side. Only the first carries an
+ * address a function can send to, and it is handed on for the account, which gives it to the service only for a
+ * signed-in person who lets the app notify.
  */
 class UpdatePushService : FirebaseMessagingService() {
 
@@ -78,7 +80,10 @@ class UpdatePushService : FirebaseMessagingService() {
         koin.getOrNull<UpdateSchedule>()?.told(message.data, everyone)
     }
 
-    override fun onNewToken(token: String) = UpdatePush.listen()
+    override fun onNewToken(token: String) {
+        UpdatePush.listen()
+        GlobalContext.getOrNull()?.getOrNull<AccountPushes>()?.renewed()
+    }
 
     override fun onRegistered(installationId: String) {
         UpdatePush.listen()

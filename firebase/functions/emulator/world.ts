@@ -6,7 +6,7 @@
  */
 import assert from "node:assert/strict";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createServer, type Server } from "node:http";
+import { createServer, type Server, type ServerResponse } from "node:http";
 
 export const PROJECT = "demo-albayt";
 export const REGION = "europe-west1";
@@ -426,7 +426,14 @@ export interface Sent {
  * registered. Nothing is sent anywhere.
  */
 export class Wire {
+  /** The words to phones, one by one. */
   readonly sent: Sent[] = [];
+  /** The words to the one subject there is (`house.ts`, `Moved`). They are apart: they are to nobody by name. */
+  readonly toSubjects: Sent[] = [];
+  /** Run as a word to a subject arrives, before it is answered: what a phone that hears it does at once. */
+  atOnce: () => Promise<void> = async () => {};
+  /** How Cloud Messaging answers a word to a subject. "never": it takes it and says nothing. */
+  subjects: "sent" | "failed" | "never" | { afterMs: number } = "sent";
   private server: Server | undefined;
 
   async open(): Promise<void> {
@@ -436,20 +443,39 @@ export class Wire {
       request.on("data", (chunk) => (body += chunk));
       request.on("end", () => {
         const message = JSON.parse(body) as Sent;
-        this.sent.push(message);
-        response.end(message.to.fid?.startsWith("dead") ? "gone" : "sent");
+        if (message.to.fid === undefined) void this.toASubject(message, response);
+        else {
+          this.sent.push(message);
+          response.end(message.to.fid.startsWith("dead") ? "gone" : "sent");
+        }
       });
     });
     await new Promise<void>((resolve) => (this.server as Server).listen(port, "127.0.0.1", resolve));
   }
 
-  async close(): Promise<void> {
-    await new Promise((resolve) => (this.server as Server).close(resolve));
+  private async toASubject(message: Sent, response: ServerResponse): Promise<void> {
+    this.toSubjects.push(message);
+    await this.atOnce();
+    if (this.subjects === "never") return;
+    if (typeof this.subjects === "object") await new Promise((over) => setTimeout(over, (this.subjects as { afterMs: number }).afterMs));
+    if (this.subjects === "failed") response.statusCode = 503;
+    response.end("sent");
   }
 
-  /** What was sent since the last look, and forgets it. */
+  async close(): Promise<void> {
+    const closed = new Promise((resolve) => (this.server as Server).close(resolve));
+    (this.server as Server).closeAllConnections();
+    await closed;
+  }
+
+  /** What was sent to phones since the last look, and forgets it. */
   take(): Sent[] {
     return this.sent.splice(0);
+  }
+
+  /** What was sent to a subject since the last look, and forgets it. */
+  takeOfSubjects(): Sent[] {
+    return this.toSubjects.splice(0);
   }
 }
 

@@ -169,6 +169,19 @@ internal fun interface PhoneAddress {
     suspend fun now(): Reached
 }
 
+/**
+ * The subject the service says on that the lives' schedule moved (ADR 0054, amended a third time). Neither of the
+ * two is waited for or fails: what is asked is done in the order it was asked, now or when there is a connection.
+ */
+internal interface LivesSubject {
+    fun listen()
+
+    fun stop()
+}
+
+/** What hearing that word needs of the phone: the subject, and whether the app is in front now. */
+internal class Hearing(val subject: LivesSubject, val inFront: () -> Boolean)
+
 /** The page a notice is about: the one its tap opens, and the place it takes among the phone's notifications. */
 internal enum class NoticePlace { Account, OwnRequest, RequestsToAnswer, Live }
 

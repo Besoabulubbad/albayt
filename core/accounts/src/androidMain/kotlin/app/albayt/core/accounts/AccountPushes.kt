@@ -6,13 +6,17 @@ import android.content.Intent
  * What the app's messaging service hands the account's side (ADR 0054): a word that arrived, and the address the
  * messaging service gave this phone. The app has one messaging service, the shell's, which also hears that a
  * version was published (ADR 0049); it asks here first, and the account's side says whether the word was its own.
+ * The word that the lives' schedule moved is handed in here too.
  */
 interface AccountPushes {
-    /** A word arrived. True when it was one of the account's, whatever was then done with it. */
+    /** A word arrived. True when it was one of the account's or the schedule's, whatever was then done with it. */
     fun told(data: Map<String, String>): Boolean
 
     /** The messaging service registered this phone under [address], at a start or because it changed. */
     fun registered(address: String)
+
+    /** The messaging service gave this phone a new number of the older kind, which is no address of an account's. */
+    fun renewed()
 }
 
 /** The page a notice of the account is about. */

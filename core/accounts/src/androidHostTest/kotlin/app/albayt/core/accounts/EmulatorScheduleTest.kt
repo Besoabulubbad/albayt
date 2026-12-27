@@ -9,6 +9,7 @@ import app.albayt.core.live.Portion
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Repeat
 import app.albayt.core.live.Role
+import app.albayt.core.live.StateAsk
 import app.albayt.core.live.Weekday
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveCard
@@ -74,8 +75,14 @@ class EmulatorScheduleTest {
     private val quiet = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val house = EmulatorHouse(quiet)
 
-    /** What the functions would have sent, in order: each as Cloud Messaging would be handed it. */
+    /** What the functions would have sent to phones, in order: each as Cloud Messaging would be handed it. */
     private val sent = CopyOnWriteArrayList<JsonObject>()
+
+    /** What they would have sent to the subject phones listen to, and whether it is brought to those that do. */
+    private val moved = CopyOnWriteArrayList<JsonObject>()
+
+    @Volatile
+    private var brings = false
     private var sink: HttpServer? = null
 
     @Before
@@ -84,7 +91,9 @@ class EmulatorScheduleTest {
         val port = System.getenv("TRIAL_SINK")?.substringAfterLast(':')?.toIntOrNull() ?: SINK_PORT
         sink = HttpServer.create(InetSocketAddress("127.0.0.1", port), 0).apply {
             createContext("/") { exchange ->
-                sent += Json.parseToJsonElement(exchange.requestBody.readBytes().decodeToString()).jsonObject
+                val word = Json.parseToJsonElement(exchange.requestBody.readBytes().decodeToString()).jsonObject
+                if (word.subject() == null) sent += word else moved += word
+                if (word.subject() == "lives" && brings) house.hear(word.data())
                 exchange.sendResponseHeaders(OK, "sent".length.toLong())
                 exchange.responseBody.use { it.write("sent".toByteArray()) }
             }
@@ -101,6 +110,8 @@ class EmulatorScheduleTest {
     private fun flow(test: suspend TestScope.() -> Unit) = runTest(timeout = 5.minutes, testBody = test)
 
     private fun JsonObject.address(): String? = this["to"]?.jsonObject?.get("fid")?.jsonPrimitive?.content
+
+    private fun JsonObject.subject(): String? = this["to"]?.jsonObject?.get("topic")?.jsonPrimitive?.content
 
     private fun JsonObject.data(): Map<String, String> =
         getValue("data").jsonObject.mapValues { it.value.jsonPrimitive.content }
@@ -222,6 +233,52 @@ class EmulatorScheduleTest {
         assertEquals(emptyList<String>(), taken().toWhom())
     }
 
+    /**
+     * The owner's own case, 27 December 2026: ذِكر open on one phone, a live begun on another. The page follows the
+     * schedule's state ([app.albayt.core.realtime.Schedule.state]); here nothing asks for it on the first phone but
+     * the word.
+     */
+    @Test
+    fun a_live_set_begun_and_ended_on_another_phone_is_followed_at_the_services_word_alone() = flow {
+        val reciter = signedIn(Person("أحمد", "أحمد السالم"), Role.Reciter)
+        val member = signedIn(Person("سارة", "سارة الأمل"))
+        assertTrue(member.subject.listens && reciter.subject.listens, "from the sign-in on")
+        assertEquals(emptyList<LiveCard>(), member.known().lives)
+        // He was told of the role he was given: what is counted begins after it.
+        taken()
+        moved.clear()
+        brings = true
+        val took = ArrayList<Long>()
+        suspend fun follows(what: String, press: suspend () -> Unit, so: () -> Boolean) {
+            val from = System.nanoTime()
+            press()
+            until(what, so)
+            took += (System.nanoTime() - from) / NANOS_IN_A_MS
+        }
+
+        var live = LiveId("not set yet")
+        follows("the live that was set", {
+            live = assertNotNull(reciter.accounts.schedule.set(PLAN, at = null).valueOrNull())
+        }) { member.card(live)?.phase == Phase.AboutToBegin }
+        follows("on air", {
+            assertEquals(Answer.Done(Unit), reciter.accounts.lives.ask(live, StateAsk.Begin))
+        }) { member.card(live)?.phase == Phase.Reciting }
+        // What happens inside it is on no card, and no word is sent for it.
+        for (ask in listOf(StateAsk.StartBreak, StateAsk.Resume)) {
+            assertEquals(Answer.Done(Unit), reciter.accounts.lives.ask(live, ask))
+        }
+        follows("over", {
+            assertEquals(Answer.Done(Unit), reciter.accounts.lives.ask(live, StateAsk.End()))
+        }) { member.card(live) == null }
+        println("from the reciter's press, answered, to the card on another phone: $took ms")
+        assertEquals(List(3) { mapOf("kind" to "lives-moved") }, moved.map { it.data() })
+        assertEquals(emptyList<String>(), taken().toWhom(), "nobody asked to be reminded, and nothing is shown")
+
+        // Signed out, the phone listens no more.
+        withContext(Dispatchers.Default) { member.accounts.session.signOut() }
+        assertFalse(member.subject.listens)
+    }
+
     @Test
     fun a_cancelled_live_tells_nobody_and_its_row_goes() = flow {
         val reciter = signedIn(Person("أحمد", "أحمد السالم"), Role.Reciter)
@@ -322,6 +379,7 @@ class EmulatorScheduleTest {
         const val SINK_PORT = 9311
         const val OK = 200
         const val STEP_MS = 50L
+        const val NANOS_IN_A_MS = 1_000_000L
         const val MINUTE_MS = 60_000L
         const val DAY_MS = 24 * 60 * MINUTE_MS
         val PLAN = Plan("تلاوة المساء", Portion.Hizb(3), LocalDay(0), minute = 0)
