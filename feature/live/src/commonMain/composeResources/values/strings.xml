@@ -335,6 +335,7 @@
     <string name="live_word_next">علّم الكلمة التالية</string>
     <string name="live_word_none">أزل العلامة</string>
     <string name="live_word_marked">الكلمة المعلّمة: %1$s</string>
+    <string name="live_requests_count">طلبات الانضمام %1$s</string>
     <string name="live_requests_wait">تُجاب الطلبات في الاستراحة.</string>
     <string name="live_mute">اكتم</string>
     <string name="live_mute_said">اكتم الميكروفون: %1$s</string>

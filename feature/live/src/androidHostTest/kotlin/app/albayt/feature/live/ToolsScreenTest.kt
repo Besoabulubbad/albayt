@@ -257,7 +257,10 @@ class ToolsScreenTest {
     @Test
     fun the_stage_opens_with_who_asks_and_who_is_on_it_and_what_one_press_does_about_each() {
         show(TOOLS.copy(stage = true), LiveSamples.wheel(1, fixed = FixedWhy.Chosen), Phase.Break)
-        compose.onNodeWithText("في البث").assertExists()
+        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        listOf("في البث", "طلبات الانضمام ٢", "على المنصة").forEach {
+            compose.onNode(hasText(it) and heading).assertExists()
+        }
         compose.onNodeWithText("٣ من ٩").assertExists()
         compose.onNode(hasText("هدى") and hasText("منذ ٤ دقائق")).assertExists()
         assertEquals(ToolIntent.Accept(HUDA), does("اقبل الطلب: \u2068هدى\u2069"))

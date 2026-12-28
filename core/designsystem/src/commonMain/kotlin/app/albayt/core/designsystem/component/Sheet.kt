@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -268,13 +269,46 @@ fun SheetAnswers(
     }
 }
 
-/** What a sheet is, alone over what fills it (L3j): in `title`, a heading. */
+/**
+ * What a sheet is, alone over what fills it (L3j): in `title`, a heading. With a [value] that stands at the line's end,
+ * in `meta` (M5: «في البث», «٩ من ٩»).
+ */
 @Composable
-fun SheetTitle(title: String, modifier: Modifier = Modifier) = BasicText(
-    title,
-    style = AppTheme.text.title.copy(color = AppTheme.colors.text),
-    modifier = modifier.semantics { heading() },
-)
+fun SheetTitle(title: String, modifier: Modifier = Modifier, value: String? = null) = Row(
+    modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(Space.s8),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    BasicText(
+        title,
+        style = AppTheme.text.title.copy(color = AppTheme.colors.text),
+        modifier = Modifier.weight(1f).semantics { heading() },
+    )
+    if (value != null) BasicText(value, style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted))
+}
+
+/**
+ * One part of a sheet that has several (the board's M5): its [title] in `label`, a heading, close over what it holds
+ * ([content], a card of rows), and under that a [note] in `caption`, where there is something to say of it.
+ */
+@Composable
+fun SheetPart(
+    title: String,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+    content: @Composable () -> Unit,
+) = Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s6)) {
+    val sides = Modifier.padding(horizontal = Space.s2)
+    BasicText(
+        title,
+        style = AppTheme.text.label.copy(color = AppTheme.colors.text),
+        modifier = sides.semantics { heading() },
+    )
+    content()
+    if (note != null) {
+        BasicText(note, style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted), modifier = sides)
+    }
+}
 
 /** One action of the [AyahBar]: its icon and what it says aloud. */
 data class AyahBarAction(val icon: AppIcon, val label: String, val onClick: () -> Unit)
