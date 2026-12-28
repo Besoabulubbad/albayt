@@ -545,7 +545,7 @@ class DockJourneyTest {
     private val blocked = Place(
         walk = Walk.SignedIn,
         way = listOf(Step(ACCOUNT), Step(SETTINGS), Step("المحجوبون", scrolledTo = true)),
-        landmark = "من تحجبه في محادثة بث تجده هنا ، وتلغي الحجب منه.",
+        landmark = "من تحجبه في محادثة بث تجده هنا ، ولك أن تلغي الحجب متى شئت.",
         dock = false,
     )
 

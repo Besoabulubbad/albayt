@@ -343,7 +343,7 @@
     <string name="blocked_many">%1$s شخصًا</string>
     <string name="blocked_other">%1$s شخص</string>
     <string name="blocked_text">لا يظهر لك ما يكتبونه في أي بث ، ولا يُخبَرون بذلك.</string>
-    <string name="blocked_empty_text">من تحجبه في محادثة بث تجده هنا ، وتلغي الحجب منه.</string>
+    <string name="blocked_empty_text">من تحجبه في محادثة بث تجده هنا ، ولك أن تلغي الحجب متى شئت.</string>
     <string name="blocked_undo">ألغِ الحجب</string>
     <string name="blocked_failed">تعذّر إلغاء الحجب</string>
     <string name="settings_keep_about">ما على هاتفك ، وما نعدّه</string>
