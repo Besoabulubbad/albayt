@@ -1,101 +1,144 @@
 /** Whom the voice server was told to refuse, it is told again after it was started again (docs/specs/realtime.md). */
 import assert from "node:assert/strict";
 import { appendFileSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { test } from "node:test";
-import { Refusals, STANDS_MS } from "../src/refusals.ts";
+import { after, before, beforeEach, mock, test } from "node:test";
+import { Refusals, STANDS_S } from "../src/refusals.ts";
 import type { Order, OrderKind } from "../src/rules.ts";
+import { VoiceServer } from "../src/voice-server.ts";
 
-const AT = 1_800_000_000_000;
+/** The moment of each test's beginning, in seconds, on every clock there is. */
+const AT = 1_800_000_000;
+const passes = (seconds: number): void => mock.timers.setTime((AT + seconds) * 1000);
+
+/** The voice server as far as a refusal goes. As LiveKit's, it takes no moment more than a minute from its own clock. */
+let refused: { room: string; who: string; until: number }[] = [];
+let answers = true;
+let whenAsked = (): void => {};
+const server = createServer((request, response) => {
+  let body = "";
+  request.on("data", (chunk) => (body += chunk));
+  request.on("end", () => {
+    const { room, identity: who, revoke_token_ts } = JSON.parse(body) as Record<string, string>;
+    const until = Number(revoke_token_ts);
+    const refuses = request.url?.endsWith("/RemoveParticipant") === true;
+    whenAsked();
+    response.statusCode = !answers ? 503 : refuses && Math.abs(until - Math.floor(Date.now() / 1000)) > 60 ? 400 : 200;
+    if (refuses && response.statusCode === 200) refused.push({ room, who, until });
+    response.end("{}");
+  });
+});
+
 const file = (): string => join(mkdtempSync(join(tmpdir(), "albayt-refusals-")), "refused.txt");
-const order = (kind: OrderKind, who: string | null, room = "r"): Order => ({ kind, room, who, word: null, at: AT - 40 });
-const said = (orders: Order[]): string[] => orders.map(({ kind, room, who }) => `${kind} ${room} ${who}`);
-
-/** The voice server, as a test says it does. */
-class Hands {
-  readonly done: Order[] = [];
-  does: (order: Order) => Promise<boolean> = async () => true;
-  carryOut(each: Order): Promise<boolean> {
-    this.done.push(each);
-    return this.does(each);
-  }
+/** A program that begins, beside a voice server that knows nothing. */
+function program(kept: string): Refusals {
+  refused = [];
+  const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return new Refusals(new VoiceServer(address, { name: "a-name", secret: "a-word" }, () => Date.now()), kept);
 }
+const order = (kind: OrderKind, who: string | null, room = "r"): Order => ({ kind, room, who, word: null, at: AT * 1000 });
 
-test("a leave taken and a removal are told again by the next program, and nothing else is", async () => {
-  const [kept, first] = [file(), new Hands()];
-  const program = new Refusals(first, kept, () => AT);
-  assert.equal(await program.tellAgain(), true);
-  assert.deepEqual(first.done, [], "there was no program before it");
+before(() => new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve)));
+beforeEach(() => {
+  mock.timers.reset();
+  mock.timers.enable({ apis: ["Date"], now: AT * 1000 });
+  answers = true;
+  whenAsked = () => {};
+});
+after(() => new Promise((resolve) => server.close(resolve)));
+
+test("a leave taken and a removal are told again by the next program, to the same second, and nothing else is", async () => {
+  const kept = file();
+  const first = program(kept);
+  assert.equal(await first.tellAgain(), true);
+  assert.deepEqual(refused, [], "there was no program before it");
   const orders = [order("GiveLeave", "a"), order("TakeLeave", "a"), order("Mute", "b"), order("Remove", "c", "another"), order("CloseRoom", null)];
-  for (const each of orders) assert.equal(await program.carryOut(each), true);
-  assert.deepEqual(first.done, orders, "each is carried out as it was");
-  await program.tellAgain();
-  assert.equal(first.done.length, orders.length, "this voice server was told by this program");
-
-  // One stopped a second time has forgotten them a second time.
-  for (const later of [60_000, 120_000]) {
-    const again = new Hands();
-    assert.equal(await new Refusals(again, kept, () => AT + later).tellAgain(), true);
-    assert.deepEqual(said(again.done), ["TakeLeave r a", "Remove another c"]);
+  for (const each of orders) assert.equal(await first.carryOut(each), true, each.kind);
+  // What was made for a removed person in the same moments is refused too.
+  const told = [{ room: "r", who: "a", until: AT + 1 }, { room: "another", who: "c", until: AT + 50 }];
+  assert.deepEqual(refused, told);
+  await first.tellAgain();
+  assert.deepEqual(refused, told, "this voice server was told by this program");
+  // One stopped a second time has forgotten them a second time. A pass they were given meanwhile is as good as it was.
+  for (const later of [20, 40]) {
+    passes(later);
+    assert.equal(await program(kept).tellAgain(), true);
+    assert.deepEqual(refused, told);
   }
 });
 
-test("a line holds four things, is its owner's alone, and is gone when it can refuse nothing any more", async () => {
+test("a second that is long past is told as the oldest the voice server takes, which refuses no less", async () => {
   const kept = file();
-  let now = AT;
-  const program = new Refusals(new Hands(), kept, () => now);
-  await program.carryOut(order("Remove", "c"));
-  now += 1000;
-  await program.carryOut(order("TakeLeave", "a"));
-  assert.equal(readFileSync(kept, "utf8"), `${AT} Remove r c\n${AT + 1000} TakeLeave r a\n`);
+  await program(kept).carryOut(order("Remove", "c"));
+  for (const later of [109, 110, 300, 700]) {
+    passes(later);
+    assert.equal(await program(kept).tellAgain(), true, `${later}`);
+    assert.deepEqual(refused, [{ room: "r", who: "c", until: Math.max(AT + 50, AT + later - 59) }]);
+  }
+});
+
+test("a line holds three things, is its owner's alone, and is gone when it can refuse nothing any more", async () => {
+  const kept = file();
   const alone = () => assert.deepEqual([statSync(kept).mode & 0o777, readdirSync(dirname(kept))], [0o600, ["refused.txt"]]);
+  const running = program(kept);
+  await running.carryOut(order("TakeLeave", "a"));
+  passes(10);
+  await running.carryOut(order("TakeLeave", "b"));
+  assert.equal(readFileSync(kept, "utf8"), `${AT + 1} r a\n${AT + 11} r b\n`);
   alone();
   // While the program runs, each as it runs out.
-  now = AT + STANDS_MS - 1;
-  program.forget();
+  passes(STANDS_S);
+  running.forget();
   assert.equal(readFileSync(kept, "utf8").split("\n").length, 3);
-  now += 1;
-  program.forget();
-  assert.equal(readFileSync(kept, "utf8"), `${AT + 1000} TakeLeave r a\n`);
+  passes(STANDS_S + 1);
+  running.forget();
+  assert.equal(readFileSync(kept, "utf8"), `${AT + 11} r b\n`);
   alone();
   // And at a start, whatever ran out while no program was there.
-  now += 1000;
-  const next = new Hands();
-  assert.equal(await new Refusals(next, kept, () => now).tellAgain(), true);
-  assert.deepEqual([next.done, readFileSync(kept, "utf8")], [[], ""]);
+  passes(STANDS_S + 11);
+  assert.equal(await program(kept).tellAgain(), true);
+  assert.deepEqual([refused, readFileSync(kept, "utf8")], [[], ""]);
   alone();
 });
 
 test("a file that others could read is its owner's alone again at the next start", () => {
   const kept = file();
-  writeFileSync(kept, `${AT} Remove r c\n`, { mode: 0o644 });
-  void new Refusals(new Hands(), kept, () => AT);
-  assert.deepEqual([statSync(kept).mode & 0o777, readFileSync(kept, "utf8")], [0o600, `${AT} Remove r c\n`]);
+  writeFileSync(kept, `${AT} r c\n`, { mode: 0o644 });
+  program(kept);
+  assert.deepEqual([statSync(kept).mode & 0o777, readFileSync(kept, "utf8")], [0o600, `${AT} r c\n`]);
 });
 
 test("one is kept before the voice server is asked, and is not lost with a Mac that goes out in the middle", async () => {
-  const [kept, hands] = [file(), new Hands()];
-  hands.does = () => new Promise(() => {});
-  void new Refusals(hands, kept, () => AT).carryOut(order("Remove", "c"));
+  const kept = file();
+  let atThatMoment = "";
+  whenAsked = () => (atThatMoment = readFileSync(kept, "utf8"));
+  await program(kept).carryOut(order("Remove", "c"));
+  assert.equal(atThatMoment, `${AT + 50} r c\n`);
   // The next line was not written to its end.
-  appendFileSync(kept, `${AT} TakeLeave r`);
-  const next = new Hands();
-  assert.equal(await new Refusals(next, kept, () => AT + 1000).tellAgain(), true);
-  assert.deepEqual(said(next.done), ["Remove r c"]);
+  appendFileSync(kept, `${AT + 1} r som`);
+  assert.equal(await program(kept).tellAgain(), true);
+  assert.deepEqual(refused.map((each) => each.who), ["c"]);
 });
 
 test("until the voice server took every one it is not said that it did", async () => {
   const kept = file();
-  const first = new Refusals(new Hands(), kept, () => AT);
+  const first = program(kept);
   for (const who of ["a", "b"]) await first.carryOut(order("TakeLeave", who));
-  const hands = new Hands();
-  const next = new Refusals(hands, kept, () => AT + 1000);
-  hands.does = () => Promise.reject(new Error("not there yet"));
+  const next = program(kept);
+  answers = false;
   assert.equal(await next.tellAgain(), false);
-  hands.does = async (each) => each.who !== "b";
+  // It takes the first, and is gone before the second.
+  answers = true;
+  whenAsked = () => (answers = refused.length === 0);
   assert.equal(await next.tellAgain(), false);
-  hands.does = async () => true;
+  whenAsked = () => (answers = true);
+  refused = [];
   assert.equal(await next.tellAgain(), true);
-  assert.deepEqual(said(hands.done.slice(-2)), ["TakeLeave r a", "TakeLeave r b"]);
+  assert.deepEqual(refused.map((each) => each.who), ["a", "b"]);
+  // Nobody there at all.
+  const nobody = new VoiceServer("http://127.0.0.1:9", { name: "a-name", secret: "a-word" }, () => Date.now());
+  assert.equal(await new Refusals(nobody, kept).tellAgain(), false);
 });

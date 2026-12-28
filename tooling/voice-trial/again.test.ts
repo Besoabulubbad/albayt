@@ -62,8 +62,21 @@ async function startedAgain(meanwhile: () => Promise<unknown> = () => sleep(3000
   await meanwhile();
   await serverBegins();
   await programBegins();
-  // A pass made in the very moment of a refusal is refused with those before it.
-  await sleep(1100);
+}
+
+/** The way back of a phone, as the app's is: a pass and a joining, and the next try two seconds after one that failed. */
+async function wayBack(one: InLive, from: number): Promise<{ tries: number; ms: number }> {
+  for (let tries = 1; ; tries += 1) {
+    const tried = await ChangedApp.join(await one.pass());
+    tried.close();
+    if (tried.answer.opened) {
+      const ms = Math.round(now() - from);
+      await one.hears();
+      return { tries, ms };
+    }
+    assert.ok(now() - from < 30_000, "nobody comes back in thirty seconds");
+    await sleep(AGAIN);
+  }
 }
 
 let live: string;
@@ -167,21 +180,7 @@ test("a voice server that was stopped and started has the room again by its reci
   assert.deepEqual(await rooms(), []);
   assert.equal((await roomOrders()).length, before, "nothing was ordered for them");
 
-  // The way back of each phone, as the app's is: a pass and a joining, and the next try two seconds after one that failed.
-  const wayBack = async (one: InLive): Promise<{ tries: number; ms: number }> => {
-    for (let tries = 1; ; tries += 1) {
-      const tried = await ChangedApp.join(await one.pass());
-      tried.close();
-      if (tried.answer.opened) {
-        const ms = Math.round(now() - started);
-        await one.hears();
-        return { tries, ms };
-      }
-      assert.ok(now() - started < 30_000, "nobody comes back in thirty seconds");
-      await sleep(AGAIN);
-    }
-  };
-  const [his, theirs, hers] = await Promise.all([reciter, listener, moderator].map(wayBack));
+  const [his, theirs, hers] = await Promise.all([reciter, listener, moderator].map((each) => wayBack(each, started)));
   record("he, one who listens and one who moderates are back: tries, and ms since the voice server was there again", [his, theirs, hers]);
   assert.ok(his.tries <= 2, "in with the pass that had the room made, or with the next");
   assert.ok(theirs.ms <= his.ms + AGAIN + 1000 && hers.ms <= his.ms + AGAIN + 1000, "and the others with the next try after it");
@@ -210,11 +209,13 @@ test("nor does it let them in when the room is made because its reciter, who was
       await sleep(500);
     }
   });
+  const started = now();
   assert.deepEqual(await rooms(), []);
   assert.equal((await reciter.ask({ ask: "Enter", way: "Inside" })).view.phase, "Break");
   assert.equal((await rooms()).length, 1, "it is there before he is told that he is back");
   assert.deepEqual([await met(saved.removed), await met(saved.leave)], ["refused 401", "refused 401"]);
-  for (const each of [reciter, listener, moderator]) await each.hears();
+  // His leave was taken while he was away, and that could be carried out only now: his first pass may be refused with it.
+  for (const each of [reciter, listener, moderator]) await wayBack(each, started);
 });
 
 test("a live that is over has no room made", async () => {

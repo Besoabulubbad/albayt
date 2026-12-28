@@ -9,7 +9,9 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import app.albayt.core.live.changeRole as ruleOfRoles
 
 /** The edge says what the rules say, for every pair of roles and every role asked for, and nothing of its own. */
@@ -81,6 +83,9 @@ class RulesEdgeTest {
         assertEquals("Removed", voiceRefusal(live("Break", "\"p\""), "p", "Member", "d"))
         assertEquals("NotBegun", voiceRefusal(live("Scheduled"), "p", "Member", "d"))
         assertEquals("LiveEnded", voiceRefusal(live("AfterChat"), "p", "Member", "d"))
+        // One that does not say that its reciter holds his role lets nobody speak.
+        assertFalse(isReciter(live("Reciting"), "r"))
+        assertTrue(isReciter(live("Reciting").replaceFirst("{", "{\"reciterHolds\":true,"), "r"))
     }
 
     private companion object {

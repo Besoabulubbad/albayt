@@ -17,7 +17,9 @@ const key = voiceKey();
 
 const live = (phase: string) => ({
   phase,
+  number: 1,
   reciter: reciter.id,
+  reciterHolds: true,
   removed: [removed.id],
   people: {
     [listener.id]: { role: "Member", phones: { "phone-a": { way: "Inside", lost: false }, "phone-b": { way: "Card", lost: true } } },

@@ -4,14 +4,20 @@
  * minute, as the trial asked it (`tooling/voice-trial/world.ts`).
  */
 import { type VoiceKey, signed } from "../../firebase/functions/src/accounts/token.ts";
+import type { PutsOut, Refusal } from "./refusals.ts";
 import type { Order } from "./rules.ts";
 
+/** Every token of theirs until now is refused; the fresh listener's pass they ask for next is taken. */
+const LEAVE_TAKEN_AHEAD_S = 1;
 /**
  * How far ahead a removed person's tokens are refused. A pass asked for between their removal and the moment the
- * service has kept it is made in the seconds after, and is refused by this. The server takes no moment more than a
- * minute ahead of its own clock ("revoke_token_ts must be within 60 seconds of current time", LiveKit 1.14.1).
+ * service has kept it is made in the seconds after, and is refused by this.
  */
 const REMOVED_AHEAD_S = 50;
+/**
+ * The server takes no moment more than a minute from its own clock, on either side ("revoke_token_ts must be within 60
+ * seconds of current time", LiveKit 1.14.1).
+ */
 const FURTHEST_S = 59;
 /** An ask of a server on this same Mac that takes longer than this has failed. */
 const PATIENCE_MS = 2000;
@@ -24,7 +30,7 @@ interface Said {
 const NOT_THERE = 404;
 const DONE = 200;
 
-export class VoiceServer {
+export class VoiceServer implements PutsOut {
   private readonly address: string;
   private readonly key: VoiceKey;
   private readonly now: () => number;
@@ -95,30 +101,34 @@ export class VoiceServer {
       case "GiveLeave":
         return (await this.ask("UpdateParticipant", { room, identity: order.who, permission: MAY_SPEAK }, admin)).status === DONE;
       case "TakeLeave":
-        // Every token of theirs until now is refused; the fresh listener's pass they ask for next is taken.
-        return so(await this.putOut(order, 1));
       case "Remove":
-        // Nobody gives them a new pass, so whatever was made for them in the same moments is refused as well.
-        return so(await this.putOut(order, REMOVED_AHEAD_S));
+        return this.putOut(this.refusalOf(order) as Refusal);
       case "Mute":
         return this.mute(order);
     }
   }
 
   /**
-   * [order]'s person is put out of the room, and their tokens made up to [furtherS] seconds from now are refused:
-   * ADR 0058's "removal with the server's revocation". Without the moment the server leaves a minute's tokens alive.
-   * It is asked for a person who is not in the room too: their tokens are what is taken. A pass is dated by the
-   * service's clock and a token of the server's own by this Mac's, so it is the later of the two.
+   * A pass is dated by the service's clock and a token of the server's own by this Mac's, so what [order] has refused
+   * is counted from the later of the two.
    */
-  private putOut(order: Order, furtherS: number): Promise<Said> {
+  refusalOf({ kind, room, who }: Order): Refusal | null {
+    if (who === null || (kind !== "TakeLeave" && kind !== "Remove")) return null;
+    const ahead = kind === "Remove" ? REMOVED_AHEAD_S : LEAVE_TAKEN_AHEAD_S;
+    return { until: Math.floor(Math.max(Date.now(), this.now()) / 1000) + ahead, room, who };
+  }
+
+  /**
+   * [refusal]'s person is put out of the room, and what they were given for it is refused: ADR 0058's "removal with the
+   * server's revocation". Without the moment the server leaves a minute's tokens alive. It is asked for a person who is
+   * not in the room too, and for a room that is not there: their tokens are what is taken. A second that is long past
+   * is told as the oldest the server takes, which refuses no less.
+   */
+  async putOut({ until, room, who }: Refusal): Promise<boolean> {
     const here = Math.floor(Date.now() / 1000);
-    const until = Math.min(Math.max(here, Math.floor(this.now() / 1000)) + furtherS, here + FURTHEST_S);
-    return this.ask(
-      "RemoveParticipant",
-      { room: order.room, identity: order.who, revoke_token_ts: String(until) },
-      { roomAdmin: true, room: order.room },
-    );
+    const taken = Math.min(Math.max(until, here - FURTHEST_S), here + FURTHEST_S);
+    const asked = { room, identity: who, revoke_token_ts: String(taken) };
+    return so(await this.ask("RemoveParticipant", asked, { roomAdmin: true, room }));
   }
 
   /** Every open microphone of the person is closed. One who is not in the room, or has none open, is so already. */

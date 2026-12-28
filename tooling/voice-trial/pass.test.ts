@@ -29,7 +29,9 @@ const before_ = `scheduled-${process.pid}`;
 /** A live as the service keeps it (live-rules.md): the test writes it, since the live itself is not built yet. */
 const live = (phase: string) => ({
   phase,
+  number: 1,
   reciter: reciter.id,
+  reciterHolds: true,
   removed: [removed.id],
   people: {
     [listener.id]: { role: "Member", phones: { "phone-a": { way: "Inside", lost: false } } },

@@ -50,7 +50,7 @@ const voice = new VoiceServer(
   () => service.now(),
 );
 const since = Date.now();
-const refusals = new Refusals(voice, join(need("VOICE_KEPT"), "refused.txt"), () => Date.now());
+const refusals = new Refusals(voice, join(need("VOICE_KEPT"), "refused.txt"));
 const orders = new Orders(refusals, new Journal(join(need("VOICE_KEPT"), "orders-done.txt"), since), () => service.now(), said);
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 

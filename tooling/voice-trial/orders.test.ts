@@ -225,7 +225,9 @@ test("a removed person stays out: the old pass, one made in the same moment, and
   const room = aRoom("removed").replace(/[^A-Za-z0-9_-]/g, "");
   const state = (gone: string[]) => ({
     phase: "Reciting",
+    number: 1,
     reciter: reciter.id,
+    reciterHolds: true,
     removed: gone,
     people: {
       [reciter.id]: { role: "Reciter", phones: { r: { way: "Inside", lost: false } } },

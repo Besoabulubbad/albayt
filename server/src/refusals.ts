@@ -1,5 +1,5 @@
 /**
- * Whom the voice server was told to refuse, kept on this Mac for as long as anything they hold could still be good.
+ * Whom the voice server refuses, kept on this Mac for as long as anything they were given could still be good.
  *
  * The voice server keeps that in its own memory and nowhere else. One that was stopped and started has forgotten it, and
  * the room of a live made again would be open to the saved pass of a person who was removed, and to an app that kept a
@@ -7,75 +7,81 @@
  * tells the voice server all of them again before it hears an order ([tellAgain]). The server takes a refusal for a room
  * that is not there yet, and no room is made but by an order, so there is no moment between the two.
  *
- * It is written before the voice server is asked, so that none is lost with a Mac that goes out in the middle. A line
- * is the moment, the kind of the order, the room, and the person by the name the pass gives them there: never an account
- * or a name, and nothing of it is printed. It is its owner's alone to read, and is taken out as it runs out ([forget]).
+ * Each is written before the voice server is asked, so that none is lost with a Mac that goes out in the middle. A line
+ * is the second up to which what they were given is refused, the room, and the person by the name the pass gives them
+ * there: never an account or a name, and nothing of it is printed. The file is its owner's alone to read, and a line is
+ * taken out as it runs out ([forget]).
  */
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import type { Hands } from "./orders.ts";
-import { type Order, orderOf } from "./rules.ts";
+import type { Order } from "./rules.ts";
 
-/**
- * As long as the voice server itself keeps one (`token_revocation`, `tooling/voice-trial/livekit.yaml`): a pass is good
- * for ten minutes, and so is a token the server hands a phone whose leave changes.
- */
-export const STANDS_MS = (11 * 60 + 10) * 1000;
-
-const REFUSES: Order["kind"][] = ["TakeLeave", "Remove"];
-
-const lineOf = (order: Order): string => `${order.at} ${order.kind} ${order.room} ${order.who}\n`;
-/** A line as the order it was, dated by this Mac's clock; null for one that was not written to its end. */
-function orderIn(line: string): Order | null {
-  const [at, kind, room, who, ...more] = line.split(" ");
-  const order = orderOf({ kind, room, who, at: Number(at) });
-  return order !== null && more.length === 0 && REFUSES.includes(order.kind) ? order : null;
+/** Somebody put out of a room: whatever they were given for it before the second [until] opens it no more. */
+export interface Refusal {
+  until: number;
+  room: string;
+  /** By the name the pass gives them there. */
+  who: string;
 }
 
-/** The voice server's hands, with whom they refuse kept beside them. */
-export class Refusals implements Hands {
-  private readonly hands: Hands;
-  private readonly file: string;
-  private readonly now: () => number;
-  /** All that stands, in the order it was told. */
-  private standing: Order[];
-  /** What was told by a program before this one, and may be forgotten by the voice server. */
-  private readonly before: Order[];
+/** The voice server, as far as it is needed here (`voice-server.ts`). */
+export interface PutsOut extends Hands {
+  /** What [order] has refused; null for one that takes nothing from anybody. */
+  refusalOf(order: Order): Refusal | null;
+  putOut(refusal: Refusal): Promise<boolean>;
+}
 
-  /** [now] is this Mac's own clock: what is kept is dated and forgotten by the same one. */
-  constructor(hands: Hands, file: string, now: () => number) {
-    this.hands = hands;
+/**
+ * How long after its second a refusal is of use, as long as the voice server itself keeps one (`token_revocation`,
+ * `tooling/voice-trial/livekit.yaml`): a pass is good for ten minutes, and so is a token the server hands a phone whose
+ * leave changes.
+ */
+export const STANDS_S = 11 * 60 + 10;
+
+const lineOf = ({ until, room, who }: Refusal): string => `${until} ${room} ${who}\n`;
+/** The whole lines of [text]. What follows the last end of a line was not written to its own. */
+const refusalsIn = (text: string): Refusal[] =>
+  text.slice(0, text.lastIndexOf("\n") + 1).split("\n").filter(Boolean).map((line) => {
+    const [until, room, who] = line.split(" ");
+    return { until: Number(until), room, who };
+  });
+
+const stillStanding = (refusals: Refusal[]): Refusal[] => refusals.filter(({ until }) => until + STANDS_S > Date.now() / 1000);
+
+export class Refusals implements Hands {
+  private readonly voice: PutsOut;
+  private readonly file: string;
+  private standing: Refusal[];
+  /** What was told by a program before this one, and may be forgotten by the voice server. */
+  private readonly before: Refusal[];
+
+  constructor(voice: PutsOut, file: string) {
+    this.voice = voice;
     this.file = file;
-    this.now = now;
-    const lines = existsSync(file) ? readFileSync(file, "utf8").split("\n") : [];
-    this.standing = lines.map(orderIn).filter((order) => order !== null);
-    this.forget();
+    this.standing = stillStanding(existsSync(file) ? refusalsIn(readFileSync(file, "utf8")) : []);
     this.before = [...this.standing];
     this.write();
   }
 
-  async carryOut(order: Order): Promise<boolean> {
-    if (REFUSES.includes(order.kind)) {
-      const kept = { ...order, at: this.now() };
-      this.standing.push(kept);
-      appendFileSync(this.file, lineOf(kept), { mode: 0o600, flush: true });
-    }
-    return this.hands.carryOut(order);
+  carryOut(order: Order): Promise<boolean> {
+    const refusal = this.voice.refusalOf(order);
+    if (refusal === null) return this.voice.carryOut(order);
+    this.standing.push(refusal);
+    appendFileSync(this.file, lineOf(refusal), { mode: 0o600, flush: true });
+    return this.voice.putOut(refusal);
   }
 
-  /**
-   * Tells the voice server again whom it refuses. True once it took every one; until then no order may be heard. A
-   * person who only gave their leave back asks for a new pass, as they did after the first time.
-   */
+  /** Tells the voice server again whom it refuses. True once it took every one: until then no order may be heard. */
   async tellAgain(): Promise<boolean> {
-    for (const order of this.before) {
-      if (!(await this.hands.carryOut(order).catch(() => false))) return false;
+    for (const refusal of this.before) {
+      if (!(await this.voice.putOut(refusal).catch(() => false))) return false;
     }
     return true;
   }
 
   /** What can refuse nothing any more is taken out of the file: asked now and then for as long as the program runs. */
   forget(): void {
-    const stand = this.standing.filter((order) => order.at > this.now() - STANDS_MS);
+    const stand = stillStanding(this.standing);
     if (stand.length === this.standing.length) return;
     this.standing = stand;
     this.write();

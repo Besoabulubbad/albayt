@@ -11,8 +11,8 @@
 #   keys.env, keys.yaml   the voice server's key
 #   program.env           the program's word, and the project's id and public number for apps
 #   orders-done.txt       the numbers of the last hour's orders, with their answers
-#   refused.txt           whom the voice server refuses, for eleven minutes, by the names the pass gives a room and a
-#                         person in it: it forgets them when it is stopped, and is told them again when it is started
+#   refused.txt           whom the voice server refuses, for some eleven minutes, by the names the pass gives a room
+#                         and a person in it: it forgets them when it is stopped, and is told again when it is started
 # When either of the two ends, the other is stopped: a voice server nobody can order is no voice.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
