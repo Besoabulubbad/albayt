@@ -387,7 +387,7 @@ Built 26 December 2026: `ScheduleOnFirebase` (`:core:accounts`), asked as the ac
 
 ### A page that shows the lives follows them
 
-Built 27 December 2026, after the owner's own trial on two phones: "app update is not instant for example created a live now and the user already inside the thekher screen, he don't see unless leave screen and come back. how can we fix this". The way is engineering's: [ADR 0054](../adr/0054-accounts-roles-and-live-reminders-on-firebase.md), its third amendment, **proposed**.
+Built 27 December 2026, after the owner's own trial on two phones: "app update is not instant for example created a live now and the user already inside the thekher screen, he don't see unless leave screen and come back. how can we fix this". The way is engineering's: [ADR 0054](../adr/0054-accounts-roles-and-live-reminders-on-firebase.md), its third amendment, accepted by the owner on 28 December 2026.
 
 **The service says that the schedule moved, and nothing else.** One data message to one subject, `lives`: `{"kind":"lives-moved"}`, with no live, no title, no person and no time, not urgent, dropped after a minute, one taking the place of another that has not arrived (`house.ts`, `Moved` and `tellMoved`; `sender.ts`). It leaves once what moved is kept, so whoever asks at it is given it; for a live that repeats, once its next time is kept too.
 

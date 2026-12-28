@@ -318,7 +318,7 @@ Each is said on the pages as the code has it. The numbers are those of the first
 
 ## With the word that the schedule changed (27 December 2026)
 
-**Done in the change that sends it** (ADR 0054, its third amendment, proposed), because the pages said what the install's number at the notification service is for, and when the app asks the accounts' service, and neither was the whole truth any more. The sentences that changed, each with its English twin:
+**Done in the change that sends it** (ADR 0054, its third amendment), because the pages said what the install's number at the notification service is for, and when the app asks the accounts' service, and neither was the whole truth any more. The sentences that changed, each with its English twin:
 
 - **Privacy, "The lives' schedule and its reminders":** one line more, "When the schedule changes" (A37).
 - **Privacy, `others`:** the update's word (O3); when the accounts' service is asked for the schedule, the minute's asking among it, which the page had not said (O9); and what goes through the notification service, where the live's id was missing too.
