@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -121,6 +122,7 @@ internal class AccountsOnFirebase(
     clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     network: Flow<Boolean> = emptyFlow(),
     hearing: Hearing? = null,
+    heard: Flow<HeardIn?> = flowOf(null),
 ) : Realtime by NoService {
 
     /** One thing at a time changes who is signed in, and what the phone shows of them. */
@@ -221,6 +223,7 @@ internal class AccountsOnFirebase(
             override fun moved() = voiceSide.takenBack { room -> room !is VoiceRoom.OfLive || holds(room.live) }
         },
         blocked = { accountState.value.blocked.mapTo(HashSet()) { it.id } },
+        heard = heard,
         clock = clock,
     )
     override val lives: Lives get() = livesSide

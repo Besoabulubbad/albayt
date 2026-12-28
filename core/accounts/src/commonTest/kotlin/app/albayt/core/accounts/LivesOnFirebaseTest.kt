@@ -17,6 +17,8 @@ import app.albayt.core.live.Notice
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceAsk
+import app.albayt.core.live.PlaceHead
+import app.albayt.core.live.PlaceHeard
 import app.albayt.core.live.Plan
 import app.albayt.core.live.Portion
 import app.albayt.core.live.PresenceAsk
@@ -31,6 +33,7 @@ import app.albayt.core.realtime.InVoice
 import app.albayt.core.realtime.LiveCard
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.ScheduleState
+import app.albayt.core.realtime.SeenLive
 import app.albayt.core.realtime.SentOut
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.realtime.Subject
@@ -67,6 +70,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -108,14 +112,27 @@ open class LivesOnFirebaseTest {
         val accounts: AccountsOnFirebase,
         val sound: MutableStateFlow<VoiceState>,
         val network: MutableStateFlow<Boolean>,
+        val room: MutableStateFlow<HeardIn?>,
     ) {
         val lives get() = accounts.lives
         val link: LiveLink get() = lives.state.value
-        val view: LiveView get() = (link as? LiveLink.In)?.seen?.view ?: fail("the phone is not in a live: $link")
+        val seen: SeenLive get() = (link as? LiveLink.In)?.seen ?: fail("the phone is not in a live: $link")
+        val view: LiveView get() = seen.view
+
+        /** The ayah of the wheel, and what its head says. */
+        val wheel: Pair<Ayah?, PlaceHead> get() = view.place to seen.head
         val me get() = assertNotNull(accounts.account.state.value.account).id
 
         fun card(live: LiveId): LiveCard? =
             (accounts.schedule.state.value as ScheduleState.Known).lives.firstOrNull { it.id == live }
+
+        private var said = 0L
+
+        /** The Mac says in the room of [live] what it heard. */
+        fun isTold(live: LiveId, count: Int, ayah: Ayah?, head: PlaceHead = PlaceHead.Following) {
+            said += 1
+            room.value = HeardIn(live, PlaceHeard(count, ayah, head, said))
+        }
 
         /** The phone is in the voice room of [live], whose word is [number]. */
         fun hears(live: LiveId, number: Long?) {
@@ -130,6 +147,7 @@ open class LivesOnFirebaseTest {
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
         val sound = MutableStateFlow<VoiceState>(VoiceState.Left)
         val network = MutableStateFlow(true)
+        val heard = MutableStateFlow<HeardIn?>(null)
         val accounts = AccountsOnFirebase(
             FakeSheet(SheetAnswer.Chosen(word, null)),
             OwnSignIns(service),
@@ -141,11 +159,12 @@ open class LivesOnFirebaseTest {
             sound = sound,
             clock = testScheduler.timeSource,
             network = network,
+            heard = heard,
         )
         val made = assertNotNull(accounts.session.signIn(SignInProvider.Google).valueOrNull())
         service.records.getValue(made.id.value).role = role.name
         accounts.refresh()
-        return Phone(accounts, sound, network)
+        return Phone(accounts, sound, network, heard)
     }
 
     private suspend fun Phone.did(live: LiveId, ask: Ask) = assertEquals(
@@ -739,12 +758,113 @@ open class LivesOnFirebaseTest {
         assertFalse(phone.accounts.account.unblock(other.me) is Answer.Done)
     }
 
+    /** The wheel that follows him: it is the room that says where he is, and the service is asked for nothing. */
+    @Test
+    fun the_ayah_the_mac_heard_is_shown_at_once_with_nothing_asked_until_a_person_puts_another() = runTest {
+        val reciter = phone("ahmad", Role.Reciter)
+        val phone = phone("reem")
+        val live = begun(reciter)
+        phone.did(live, PresenceAsk.Enter())
+        assertEquals(null to PlaceHead.ByHand, phone.wheel)
+        reciter.did(live, PlaceAsk.MovePlace(AYAH))
+        phone.hears(live, service.lives.number(live.value))
+        advanceTimeBy(1.seconds)
+        assertEquals(AYAH to PlaceHead.ByHand, phone.wheel)
+        asked()
+
+        phone.isTold(live, count = 1, NEXT)
+        assertEquals(NEXT to PlaceHead.Following, phone.wheel)
+        phone.isTold(live, count = 1, NEXT, PlaceHead.Unsure)
+        assertEquals(NEXT to PlaceHead.Unsure, phone.wheel)
+        phone.isTold(LiveId("another"), count = 1, AYAH)
+        assertEquals(NEXT to PlaceHead.Unsure, phone.wheel, "what is said in another room is not this live's")
+        assertTrue(asked().isEmpty())
+
+        // A person's word stands before all that was heard before it, whichever reaches the phone first.
+        reciter.did(live, PlaceAsk.MovePlace(FAR))
+        phone.hears(live, service.lives.number(live.value))
+        advanceTimeBy(1.seconds)
+        assertEquals(FAR to PlaceHead.ByHand, phone.wheel)
+        phone.isTold(live, count = 1, NEXT)
+        assertEquals(FAR to PlaceHead.ByHand, phone.wheel)
+        phone.isTold(live, count = 2, FAR)
+        assertEquals(FAR to PlaceHead.Following, phone.wheel)
+        phone.isTold(live, count = 3, NEXT)
+        assertEquals(NEXT to PlaceHead.Following, phone.wheel, "the Mac knew of it before this phone did")
+    }
+
+    @Test
+    fun a_mac_that_says_nothing_while_he_recites_is_said_to_have_stopped_and_a_break_is_not_silence() = runTest {
+        val reciter = phone("ahmad", Role.Reciter)
+        val phone = phone("reem")
+        val live = begun(reciter)
+        phone.did(live, PresenceAsk.Enter())
+        phone.isTold(live, count = 0, AYAH)
+        advanceTimeBy(24.seconds)
+        assertEquals(AYAH to PlaceHead.Following, phone.wheel)
+        phone.isTold(live, count = 0, AYAH)
+        advanceTimeBy(24.seconds)
+        assertEquals(AYAH to PlaceHead.Following, phone.wheel, "said again, though nothing changed")
+        advanceTimeBy(2.seconds)
+        assertEquals(AYAH to PlaceHead.Stopped, phone.wheel)
+        phone.isTold(live, count = 0, NEXT)
+        assertEquals(NEXT to PlaceHead.Following, phone.wheel)
+
+        // In a break it is the live's fixed ayah, and by hand. His play begins the waiting anew.
+        service.lives.heard(live, 0, NEXT)
+        reciter.did(live, StateAsk.StartBreak)
+        phone.accounts.refresh()
+        assertEquals(NEXT to PlaceHead.ByHand, phone.wheel)
+        advanceTimeBy(5.minutes)
+        reciter.did(live, StateAsk.Resume)
+        phone.accounts.refresh()
+        assertEquals(NEXT to PlaceHead.Following, phone.wheel)
+        advanceTimeBy(24.seconds)
+        assertEquals(NEXT to PlaceHead.Following, phone.wheel)
+        advanceTimeBy(2.seconds)
+        assertEquals(NEXT to PlaceHead.Stopped, phone.wheel)
+    }
+
+    @Test
+    fun a_phone_in_no_room_is_given_the_ayah_that_was_heard_with_the_answer_that_nothing_is_newer() = runTest {
+        val reciter = phone("ahmad", Role.Reciter)
+        val phone = phone("reem")
+        val live = begun(reciter)
+        phone.did(live, PresenceAsk.Enter())
+        reciter.did(live, PlaceAsk.MovePlace(AYAH))
+        advanceTimeBy(11.seconds)
+        val number = phone.view.revision
+        service.lives.heard(live, 1, NEXT)
+        advanceTimeBy(11.seconds)
+        assertEquals(NEXT to PlaceHead.ByHand, phone.wheel)
+        assertEquals(number, phone.view.revision)
+    }
+
+    @Test
+    fun a_reciter_who_went_and_came_back_finds_the_wheel_where_the_mac_left_it() = runTest {
+        val reciter = phone("ahmad", Role.Reciter)
+        val phone = phone("reem")
+        val live = begun(reciter)
+        phone.did(live, PresenceAsk.Enter())
+        phone.isTold(live, count = 0, AYAH)
+        // His phone is gone from the room, and what it carried with it.
+        phone.room.value = null
+        assertEquals(AYAH to PlaceHead.Following, phone.wheel)
+        // This phone loses the service: the live is held as it was last seen, at the ayah it was told last.
+        service.lives.failing = Asked.Failed(Cause.Offline)
+        advanceTimeBy(14.seconds)
+        assertEquals(AYAH, assertIs<LiveLink.Returning>(phone.link).seen.view.place)
+        phone.isTold(live, count = 0, NEXT)
+        assertEquals(NEXT, assertIs<LiveLink.Returning>(phone.link).seen.view.place)
+    }
+
     private fun asker(who: String) = Asker(PersonId(who), Role.Member, DeviceId("phone-of-$who"))
 
     private companion object {
         val PLAN = Plan("تلاوة", Portion.Hizb(1), LocalDay(20_000), minute = 0)
         val AYAH = Ayah(2, 255)
         val NEXT = Ayah(2, 256)
+        val FAR = Ayah(2, 260)
         const val HOUR_MS = 3_600_000L
     }
 }

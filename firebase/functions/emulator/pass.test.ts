@@ -1,6 +1,6 @@
 /**
- * The pass into the voice server, its shape only (part 4, step 6). The live itself is not built: the test writes a
- * made-up live as the service would keep it, and the function asks the rules' `voiceRefusal` over it.
+ * The pass into the voice server, its shape only (part 4, step 6). The test writes a made-up live as the service keeps
+ * one, and the function asks the rules' `voiceRefusal` over it.
  */
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
@@ -15,14 +15,24 @@ let outside: Person;
 const answers: string[] = [];
 const key = voiceKey();
 
+const NOW = 1_800_000_000_000;
+const [there, gone] = [{ since: NOW, lostAt: null, lost: false }, { since: NOW, lostAt: NOW, lost: true }];
+const PLAN = { title: "تلاوة", portion: { kind: "Surah", number: 67 }, day: 20_800, minute: 900, repeat: "Once", days: [], moderators: [] };
+
+/** A live whole, as the service keeps one: the reciter's pass carries its place, which nobody has moved yet. */
 const live = (phase: string) => ({
+  ...PLAN,
+  id: `room-${phase}`,
+  ...{ at: NOW, asOf: NOW, openedAt: NOW, beganAt: NOW, endedAt: null, endReason: null, reciterLostAt: null, moderatorsLeftAt: null },
+  ...{ number: 5, reciterHolds: true, subjects: [], stage: [], hands: [], place: null, placeCount: 0, chosen: null, shown: null },
+  ...{ everShown: [], questions: [], nudges: [], chat: { open: false, messages: [], stopped: [], reportedPeople: {}, lately: {} } },
   phase,
   reciter: reciter.id,
   removed: [removed.id],
   people: {
-    [listener.id]: { role: "Member", phones: { "phone-a": { way: "Inside", lost: false }, "phone-b": { way: "Card", lost: true } } },
-    [reciter.id]: { role: "Reciter", phones: { "phone-r": { way: "Inside", lost: false } } },
-    [removed.id]: { role: "Member", phones: { "phone-x": { way: "Inside", lost: false } } },
+    [listener.id]: { role: "Member", phones: { "phone-a": { way: "Inside", ...there }, "phone-b": { way: "Card", ...gone } } },
+    [reciter.id]: { role: "Reciter", phones: { "phone-r": { way: "Inside", ...there } } },
+    [removed.id]: { role: "Member", phones: { "phone-x": { way: "Inside", ...there } } },
   },
 });
 
@@ -79,6 +89,12 @@ test("only the live's reciter is given leave to speak by the pass itself", async
     canPublishData: false,
     canPublishSources: ["microphone"],
   });
+  // And he alone carries the live's place in the room, for everybody in it to read; no leave to write it is his.
+  assert.deepEqual(opened(given.pass).claims.attributes, { portion: "Surah 67", set: "0 - reciting 5" });
+  const listens = (await ask(listener, "room-Reciting", "phone-a")).result?.done as { pass: string };
+  assert.equal(opened(listens.pass).claims.attributes, undefined);
+  const rests = (await ask(reciter, "room-Break", "phone-r")).result?.done as { pass: string };
+  assert.deepEqual(opened(rests.pass).claims.attributes, { portion: "Surah 67", set: "0 - break 5" });
 });
 
 test("a pass is refused with the rules' reason: before it begins, after it ends, to a removed person, to a phone the live does not hold", async () => {

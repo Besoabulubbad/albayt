@@ -50,9 +50,9 @@ export async function program(
   house: House,
   asked: Record<string, unknown>,
   kept: string | undefined,
+  now: number,
 ): Promise<Answer<{ asOf: number; signIn?: string; until?: number; set?: string | null }>> {
   if (!isTheWord(asked.word, kept)) throw new Failed("unauthenticated", "Word");
-  const now = Date.now();
   if (asked.ask === "enter") {
     const until = now + VOICE.signInFor;
     const signIn = await house.auth.createCustomToken(PROGRAM, { voice: "orders", until });

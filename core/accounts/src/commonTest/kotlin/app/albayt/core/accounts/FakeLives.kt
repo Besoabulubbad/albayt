@@ -318,6 +318,11 @@ internal class FakeLives {
         return after
     }
 
+    /** The Mac that hears the reciter of [id] took [ayah] for his place: it moves without a number. */
+    fun heard(id: LiveId, count: Int, ayah: Ayah) {
+        lives[id.value]?.let { lives[id.value] = it.decide(Event.PlaceHeard(count, ayah, it.asOf)).state }
+    }
+
     private fun see(by: Holder, asked: JsonObject, at: Moment, face: (String) -> Pair<String?, Int?>): Asked {
         val id = asked.text("live")
         over[id]?.let { return Asked.Done(spoil(ended(it))) }
@@ -334,6 +339,8 @@ internal class FakeLives {
                 buildJsonObject {
                     put("number", live.revision)
                     put("same", true)
+                    put("place", live.place?.ayah?.asTree()?.asJson() ?: JsonNull)
+                    put("placeCount", live.placeCount)
                 },
             )
             else -> Asked.Done(spoil(cut(live.copy(asOf = at), asker, newer(asked) ?: live.revision, face)))

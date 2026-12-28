@@ -5,6 +5,7 @@
  * in for itself (`mac.ts`).
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, before, beforeEach, test } from "node:test";
 import * as rules from "../rules/albayt-rules.mjs";
 import { type Ordered, Mac } from "./mac.ts";
@@ -19,6 +20,8 @@ const HOUR = 60 * MINUTE;
 /** Friday, 1 January 2027, at 15:00 on the world's clock. */
 const NOW = Date.UTC(2027, 0, 1, 15, 0);
 const AYAH = { surah: 2, ayah: 255 };
+/** The word of the program beside the voice server, in the emulator. */
+const WORD = /^VOICE_PROGRAM_WORD=(.+)$/m.exec(readFileSync(".secret.local", "utf8"))?.[1] as string;
 
 let people: Record<Kind, Person | null>;
 const as = (kind: Kind): Person => people[kind] as Person;
@@ -66,6 +69,8 @@ interface Seen {
   every: number;
   apartEvery: number;
   same?: boolean;
+  place?: { surah: number; ayah: number } | null;
+  placeCount?: number;
   over?: { reason: string; at: number };
 }
 
@@ -119,7 +124,10 @@ const cardOf = async (live: string, at: number) =>
 /** A change of the live in the number of its state, beside which its chat's changes are counted (`numberOf`, `onair.ts`). */
 const A_CHANGE = 1_000_000;
 const words = (orders: Ordered[]): number[] => orders.filter((order) => order.kind === "SetWord").map((order) => order.word as number);
-const acts = (orders: Ordered[]): string[] => orders.filter((order) => order.kind !== "SetWord").map((order) => order.kind);
+/** What is ordered and waited for: not the two words that follow a state that was kept. */
+const FOLLOWS = ["SetWord", "SetPlace"];
+const acted = (orders: Ordered[]): Ordered[] => orders.filter((order) => !FOLLOWS.includes(order.kind));
+const acts = (orders: Ordered[]): string[] => acted(orders).map((order) => order.kind);
 
 /** Who a pass says its person is, to the voice server. */
 const named = ({ pass }: { pass: string }): string => JSON.parse(Buffer.from(pass.split(".")[1], "base64url").toString()).sub as string;
@@ -183,7 +191,8 @@ test("a live from its beginning to its end: each phone is sent its own cut, and 
   assert.deepEqual((await listener.see(NOW + 4 * SECOND, inside.number)).view.place, AYAH);
   assert.deepEqual((await card.see(NOW + 4 * SECOND)).view.place, AYAH);
   // The number a phone holds: nothing is sent again, and the phone is still there.
-  assert.deepEqual(await listener.see(NOW + 5 * SECOND, moved.number), { number: moved.number, same: true, every: 30_000, apartEvery: 10_000 });
+  const same = { number: moved.number, same: true, place: AYAH, placeCount: 1, every: 30_000, apartEvery: 10_000 };
+  assert.deepEqual(await listener.see(NOW + 5 * SECOND, moved.number), same);
 
   // A break, the chat, a hand: those who run the live are sent what they run, and nobody else is.
   const paused = await reciter.ask("StartBreak", NOW + 6 * SECOND);
@@ -299,7 +308,7 @@ test("the reciter's own microphone is his to close and to open, and whoever list
   assert.deepEqual(speaking(await listener.see(NOW + 7 * SECOND)), his);
   // His leave came with his pass, so the voice server is asked for nothing about it in all of this.
   await settled();
-  assert.deepEqual(acts(mac.take()).filter((kind) => kind !== "SetWord"), []);
+  assert.deepEqual(acts(mac.take()), []);
   assert.equal(await listener.no("CloseMic", NOW + 8 * SECOND), "NotOnTheStage");
   await reciter.ask(END, NOW + 9 * SECOND);
 });
@@ -337,10 +346,60 @@ test("a person of the stage speaks by the voice server's leave, and at play it i
   const plays = await reciter.ask("Resume", NOW + 8 * SECOND);
   assert.equal(plays.view.phase, "Reciting");
   const taken = mac.take();
-  assert.deepEqual(taken.filter((order) => order.kind !== "SetWord").map((order) => [order.kind, order.who]), [["TakeLeave", given[0].who]]);
+  assert.deepEqual(acted(taken).map((order) => [order.kind, order.who]), [["TakeLeave", given[0].who]]);
   assert.equal(await speaker.no("OpenMic", NOW + 9 * SECOND), "OnlyTheReciterIsHeard");
   assert.deepEqual(((await look(`liveStates/${live}`)) as { holders: string[] }).holders, [as("Reciter").id]);
   await reciter.ask(END, NOW + 10 * SECOND);
+});
+
+test("the ayah the Mac heard moves the place and no number, and a person's word stands before what was heard", async () => {
+  const { live, reciter, phones: [listener] } = await begun(NOW, [as("Member")]);
+  const heard = async (count: number, ayah: string, at: number): Promise<string | null> => {
+    const { result } = await call("voiceProgram", null, { ask: "place", word: WORD, live, heard: { count, ayah }, trial: { now: at } });
+    return (result?.done as { set: string | null }).set;
+  };
+  const placed = async (): Promise<Ordered[]> => {
+    await settled();
+    return mac.take().filter((order) => order.kind === "SetPlace");
+  };
+  const seat = named((await call("voicePass", reciter.who.token, { ask: "live", live, phone: reciter.name })).result?.done as { pass: string });
+
+  // Before anybody put a place, the Mac's is the place.
+  const inside = await listener.see(NOW + SECOND);
+  assert.match((await heard(0, "2:255", NOW + 2 * SECOND)) as string, /^0 2:255 reciting \d+$/);
+  const same = await listener.see(NOW + 3 * SECOND, inside.number);
+  assert.deepEqual([same.same, same.place, same.placeCount], [true, AYAH, 0], "told with the answer that nothing is newer");
+  assert.deepEqual((await listener.see(NOW + 3 * SECOND)).view.place, AYAH);
+  assert.deepEqual(await placed(), [], "the Mac told the room itself");
+
+  // A person puts another: the reciter carries it at once, and what was heard before it counts no more.
+  const put = await reciter.ask({ ask: "MovePlace", ayah: { surah: 2, ayah: 257 } }, NOW + 4 * SECOND);
+  assert.ok(put.number > inside.number);
+  const orders = await placed();
+  assert.deepEqual(orders.map((order) => [order.room, order.who, order.word]), [[live, seat, null]]);
+  assert.match(orders[0].place as string, /^1 2:257 reciting \d+$/);
+  assert.equal(await heard(0, "2:256", NOW + 5 * SECOND), orders[0].place, "it is answered how the live stands");
+  assert.deepEqual((await listener.see(NOW + 5 * SECOND)).view.place, { surah: 2, ayah: 257 });
+  // The same ayah put again is a person's word too.
+  await reciter.ask({ ask: "MovePlace", ayah: { surah: 2, ayah: 257 } }, NOW + 6 * SECOND);
+  assert.match((await placed())[0].place as string, /^2 2:257 reciting \d+$/);
+
+  // A break: its ayah is fixed, and the reciter carries that it is one.
+  assert.match((await heard(2, "2:258", NOW + 7 * SECOND)) as string, /^2 2:258 /);
+  await reciter.ask("StartBreak", NOW + 8 * SECOND);
+  assert.match((await placed())[0].place as string, /^2 2:258 break \d+$/);
+  // His pass brings the same to a room that has nothing of it.
+  const pass = (await call("voicePass", reciter.who.token, { ask: "live", live, phone: reciter.name })).result?.done as { pass: string };
+  const carried = JSON.parse(Buffer.from(pass.pass.split(".")[1], "base64url").toString()).attributes as Record<string, string>;
+  assert.equal(carried.portion, "Hizb 3");
+  assert.match(carried.set, /^2 2:258 break \d+$/);
+
+  await reciter.ask(END, NOW + 9 * SECOND);
+  assert.equal(await heard(2, "2:259", NOW + 10 * SECOND), null, "a live that is over has no place");
+  for (const wrong of [{ count: 1 }, { count: -1, ayah: "2:255" }, { count: 1, ayah: "2-255" }, { count: 1.5, ayah: "2:255" }]) {
+    assert.equal((await call("voiceProgram", null, { ask: "place", word: WORD, live, heard: wrong })).error?.status, "INVALID_ARGUMENT");
+  }
+  assert.equal((await call("voiceProgram", null, { ask: "place", word: "x", live })).error?.message, "Word");
 });
 
 test("a removed person is put out of the room, told so, and does not come back", async () => {

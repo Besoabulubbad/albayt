@@ -15,6 +15,8 @@ export interface Ordered {
   room: string;
   who: string | null;
   word: number | null;
+  /** What the service says of the place, where the order carries it. */
+  place?: string;
 }
 
 export class Mac {
@@ -63,7 +65,8 @@ export class Mac {
         this.met.add(number);
         const order = fromFields(document.fields) as unknown as Ordered & { answer: string | null };
         if (order.answer !== null) continue;
-        const said = { kind: order.kind, room: order.room, who: order.who, word: order.word };
+        const { kind, room, who, word, place } = order;
+        const said: Ordered = { kind, room, who, word, ...(place === undefined ? {} : { place }) };
         this.orders.push(said);
         const answer = this.answer(said);
         if (answer === null) continue;

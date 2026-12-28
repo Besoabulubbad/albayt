@@ -16,7 +16,8 @@
  *
  * **What an order holds:** its kind, the room and the person by the names the pass uses (`token.ts`, `identity`),
  * the state's number where it has one, the ayah of the place where it has one, and the moment it was written. Never an
- * account, a name, or anything said in a live. A caller names a person by their account's id, and it is turned into the room's name for them here.
+ * account, a name, or anything said in a live. A caller names a person by their account's id, and it is turned into the
+ * room's name for them here.
  *
  * **What is kept:** nothing. An order is deleted as soon as its answer was read, or given up; one a function left
  * behind, or could not delete, goes with the next minute's `tick` ([forgetOrders]). That an order's note could not

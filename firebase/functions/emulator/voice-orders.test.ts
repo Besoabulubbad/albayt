@@ -175,15 +175,16 @@ test("an order names the room and the person as the pass does, and holds no acco
   await empty();
   const [who, live] = [await member(), "live-of-this-test"];
   personal(live);
-  const asking = call("trialVoice", null, { ask: "carryOut", room: live, orders: [{ kind: "GiveLeave", person: who.id }, { kind: "SetWord", number: 7 }] });
+  const asking = call("trialVoice", null, { ask: "carryOut", room: live, orders: [{ kind: "GiveLeave", person: who.id }, { kind: "SetPlace", person: who.id, place: "1 2:255 reciting 7" }, { kind: "SetWord", number: 7 }] });
   let written: [string, Record<string, unknown>][] = [];
-  for (const until = Date.now() + 3000; written.length < 2 && Date.now() < until; ) {
+  for (const until = Date.now() + 3000; written.length < 3 && Date.now() < until; ) {
     written = [...(await everything()).entries()].filter(([path]) => path.startsWith("voiceOrders/")).sort(([a], [b]) => (a < b ? -1 : 1));
   }
-  assert.deepEqual(written.map(([, order]) => [order.kind, order.word, order.answer]), [["GiveLeave", null, null], ["SetWord", 7, null]]);
+  assert.deepEqual(written.map(([, order]) => [order.kind, order.word, order.answer]), [["GiveLeave", null, null], ["SetPlace", null, null], ["SetWord", 7, null]]);
   for (const [path, order] of written) {
     assert.match(path, /^voiceOrders\/\d{23}$/);
-    assert.deepEqual(Object.keys(order).sort(), ["answer", "at", "kind", "room", "who", "word"]);
+    const place = order.kind === "SetPlace" ? ["place"] : [];
+    assert.deepEqual(Object.keys(order).sort(), ["answer", "at", "kind", ...place, "room", "who", "word"]);
     assert.ok(!JSON.stringify([path, order]).includes(who.id), "no account's id is in an order");
   }
   // Nobody is there to answer: it is not said to be done, and what was asked for is taken away with the leave undone.

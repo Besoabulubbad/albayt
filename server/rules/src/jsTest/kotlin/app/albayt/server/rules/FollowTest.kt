@@ -47,6 +47,19 @@ class FollowTest {
     }
 
     @Test
+    fun a_persons_word_is_the_place_at_once_and_what_follows_goes_on_from_it() {
+        finds()
+        shows(JSON.parse(follow.puts(1, 3, now)), "Following", "1:3")
+        follow.begins(now)
+        shows(locked(1, 3, 1, 0.9), "Following", "1:3")
+        (1..2).forEach { locked(2, 1, it, 0.9) }
+        shows(JSON.parse(follow.said()), "Following", "2:1")
+        // The same ayah said again is a word like any other, and an ayah the Quran does not have moves nothing.
+        shows(JSON.parse(follow.puts(2, 1, now)), "Following", "2:1")
+        shows(JSON.parse(follow.puts(2, 3, now)), "Following", "2:1")
+    }
+
+    @Test
     fun in_a_break_nothing_it_hears_moves_the_place_and_after_it_the_engine_begins_again() {
         finds()
         follow.recites(false, now)

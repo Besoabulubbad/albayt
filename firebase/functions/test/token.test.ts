@@ -31,6 +31,14 @@ test("leave to speak is the microphone alone, and never data", () => {
   assert.equal(made.video.canPublishData, false);
 });
 
+test("what a person carries in the room is said by the pass, and a pass that carries nothing does not speak of it", () => {
+  const carries = { portion: "Surah 67", set: "8 67:5 reciting 214" };
+  const made = claims(key, "room", "person", true, 1, carries) as { attributes: object; video: Record<string, unknown> };
+  assert.deepEqual(made.attributes, carries);
+  assert.ok(!("canUpdateOwnMetadata" in made.video), "he is given no leave to write them");
+  assert.ok(!("attributes" in claims(key, "room", "person", true, 1)));
+});
+
 test("who a person is to the voice server is not their id, and differs from room to room", () => {
   const one = identity("the-account-id", "room-1");
   assert.ok(!one.includes("the-account-id"));
