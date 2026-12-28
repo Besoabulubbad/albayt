@@ -100,6 +100,28 @@ class TrackingRulesTest {
     }
 
     @Test
+    fun `an engine that began and named no place yet is finding it and has not lost it`() {
+        val drive = Drive(opened())
+        drive.hear(LOST)
+        assertEquals(Head.Finding, drive.head, "at the start of a live")
+        drive.hear(locked(2, 2, 1))
+        drive.hear(LOST)
+        assertEquals(Head.Stopped, drive.head)
+        // A person puts the ayah, and the engine begins again there, in the middle of it.
+        drive.act(Act.Here(Ayah(2, 3)))
+        drive.hear(LOST)
+        assertEquals(ListenerSees(Place(Ayah(2, 3)), Head.Finding), drive.listener)
+        assertFalse(drive.runner.lost, "nobody is told that it stopped")
+        drive.hear(ACQUIRING)
+        drive.hear(locked(9, 99, 1))
+        drive.hear(LOST)
+        assertEquals(Head.Finding, drive.head, "a place that is not in the Quran is none")
+        drive.hear(ambiguous(candidate(2, 3, 1), candidate(2, 1, 1)))
+        drive.hear(LOST)
+        assertEquals(ListenerSees(Place(Ayah(2, 3)), Head.Stopped), drive.listener)
+    }
+
+    @Test
     fun `the next words are taken at the lower bar and a jump is not`() {
         val drive = Drive(opened())
         drive.hear(locked(2, 1, 1))

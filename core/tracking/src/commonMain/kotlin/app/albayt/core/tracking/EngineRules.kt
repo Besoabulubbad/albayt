@@ -36,17 +36,18 @@ private class Judge(val state: TrackingState, val numbers: TrackingNumbers, val 
         return when (report.hearing.state) {
             // «يستمع ليجد الموضع».
             EngineState.Acquiring -> heard.copy(head = Head.Finding)
-            // «التتبّع متوقف ، آخر آية».
-            EngineState.Lost -> heard.copy(head = Head.Stopped)
+            // «التتبّع متوقف ، آخر آية». An engine that began and has named no place yet is still finding it.
+            EngineState.Lost -> heard.copy(head = if (from.named) Head.Stopped else Head.Finding)
             // "Hold the last sure ayah, candidates go to the moderator." A place that is not in the Quran is none.
-            EngineState.Ambiguous -> heard.copy(
-                head = Head.Unsure,
-                candidates = named.filter { quran.has(it.ayah, it.word) }.distinct(),
-            )
+            EngineState.Ambiguous -> {
+                val places = named.filter { quran.has(it.ayah, it.word) }.distinct()
+                heard.copy(head = Head.Unsure, candidates = places, named = from.named || places.isNotEmpty())
+            }
             EngineState.Locked -> {
                 // A place that is not in the Quran is none.
                 val lock = named.maxByOrNull { it.confidence }?.takeIf { quran.has(it.ayah, it.word) }
-                locked(heard.copy(run = after(from.run, lock)), from.pending, lock)
+                val now = heard.copy(run = after(from.run, lock), named = from.named || lock != null)
+                locked(now, from.pending, lock)
             }
         }
     }

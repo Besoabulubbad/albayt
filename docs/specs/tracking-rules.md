@@ -28,10 +28,10 @@ A place, and what the wheel's head says of it (`ListenerSees`). The type has no 
 
 | The head | The board's words | When |
 |---|---|---|
-| Finding | «يستمع ليجد الموضع» | The engine is listened to and has said nothing sure yet: at the start, after a break, when the mode comes back from يدوي, when the engine begins again, and when it reports that it is acquiring |
+| Finding | «يستمع ليجد الموضع» | The engine is listened to and has said nothing sure yet: at the start, after a break, when the mode comes back from يدوي, when the engine begins again, and when it reports that it is acquiring; also when it reports that it is lost before it has named any place since it last began |
 | Following | «يتبع القارئ» | The last thing that happened is a lock the rules took, or a person's act |
 | Unsure | «نتأكد من الموضع» | The engine said something the rules did not take: an ambiguous report, or a lock that was not proven, was outside the range, or was not in the Quran. The place is where it was last sure |
-| Stopped | «التتبّع متوقف ، آخر آية» | The engine reports that it lost the place, or has said nothing for too long |
+| Stopped | «التتبّع متوقف ، آخر آية» | The engine reports that it lost the place it had named, or has said nothing for too long |
 | By hand | Not drawn (the map's point 47) | The mode is يدوي. What the head says then is the screen's |
 
 In a break the wheel is not drawn; the place is held where the recitation left it (the live's rules).
@@ -61,7 +61,9 @@ The engine reports one of four states, with the places it names: surah, ayah, wo
 | Acquiring | Does not move | Finding | |
 | Locked | Moves only if the lock is taken, below | Following if taken; Unsure if not | The line about the range, below |
 | Ambiguous | Does not move | Unsure | Are offered the places it named |
-| Lost | Does not move | Stopped | Are offered «ضعها يدويًا» |
+| Lost | Does not move | Stopped; Finding while it has named no place since it last began | Are offered «ضعها يدويًا» while the head is Stopped |
+
+**An engine that has just begun has nothing to lose.** After a person puts the ayah it begins again, in the middle of what he recites, and may call itself lost before it has found him. Seen on 28 December 2026 in the app: the listeners read for a third of a second, right after his press, that the tracking had stopped. To name a place is to lock on one, or to offer one among several, that is in the Quran.
 
 ### A lock, and when it is taken
 
@@ -263,7 +265,7 @@ The numbers refuse to be made unless a jump needs more than the next word: a hig
 
 Layer 2 of [testing/verse-tracking.md](../testing/verse-tracking.md), which names the test for each of its lines. In short:
 
-- **Each rule on its own:** 75 named cases over a small Quran made of counts, 24 of them the run's, and what reads the same over words made up for the test.
+- **Each rule on its own:** 76 named cases over a small Quran made of counts, 24 of them the run's, and what reads the same over words made up for the test.
 - **The promises, after every event of every sequence of a small case:** 512,000 sequences of three events (forty kinds of event, from eight starts: each mode, cold and with a place, in the recitation and in a break, and with a run's numbers).
 - **The same promises through generated sequences:** 300 sequences of 200 events, each over a generated Quran with generated numbers, half of them with a run's, with time, breaks, late and repeated reports and repeated presses in them. The test counts each run for itself, from everything the engine was heard to say, and holds the rules to its own count.
 - **Order:** every row of four reports of eight kinds, in every one of its 24 orders of arrival, with repeats, gives exactly what it gives in order (294,912 arrivals); and through 300 shuffled streams, at every moment what was taken is what the reports up to there give in order.
@@ -299,6 +301,7 @@ Each is built and tested as written, and is the owner's to change. They are also
 23. **"Lost" in the middle does not end a run,** nor does any other report that names no place. The head still says it.
 24. **What reads the same elsewhere counts the whole Quran,** also when the live is held to a range that has only one of the two places. It asks for more there than it must.
 25. **A person's word holds until the engine has agreed once** (28 December 2026): what counts as agreeing, that the first place of a live is not held, and that time alone never ends it.
+26. **"Lost" before the engine has named a place is "finding"** (28 December 2026): a person who puts the ayah must not read that the tracking stopped.
 
 ## Left for the pieces that follow
 

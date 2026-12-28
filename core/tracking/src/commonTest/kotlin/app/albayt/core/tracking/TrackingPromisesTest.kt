@@ -407,6 +407,7 @@ class TrackingPromisesTest {
         }
         hold(runner.candidates.filter { it.taken }.map { it.ayah }.distinct().size <= 1) { "two candidates taken" }
         hold(runner.lost == (sees.head == Head.Stopped)) { "lost and the head disagree" }
+        hold(!runner.lost || next.quiet || next.followed.named) { "it lost a place it never named" }
         val outside = runner.heardOutside
         hold(outside == null || next.mode == Mode.Locked && next.tellOutside && !next.holds(outside)) {
             "$outside is offered as heard outside the range, and is not"

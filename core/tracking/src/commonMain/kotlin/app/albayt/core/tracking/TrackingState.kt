@@ -52,6 +52,8 @@ data class Followed(
     val elsewhere: Ayah? = null,
     /** The number of the last report taken since the last resume, or [NOTHING_HEARD]. */
     val heardUpTo: Long = NOTHING_HEARD,
+    /** The engine has named a place since the last resume. Before that it has none to lose. */
+    val named: Boolean = false,
 ) {
     companion object {
         const val NOTHING_HEARD = -1L

@@ -80,7 +80,7 @@ Rules that must hold for every sequence of inputs (property tests with generated
 | The line | The property, after every event | Named cases |
 |---|---|---|
 | The place changes only on a lock, or by a person's act | `checkThePlace`, `checkALockMovedIt` | "a lock inside the range is shown with its word and the head follows" |
-| In `acquiring`, `ambiguous` and `lost` it does not move | The same two | "acquiring ambiguous and lost each say so and never move the place" |
+| In `acquiring`, `ambiguous` and `lost` it does not move | The same two | "acquiring ambiguous and lost each say so and never move the place"; "an engine that began and named no place yet is finding it and has not lost it" |
 | In مقفل a lock outside the range never moves the wheel; one line, once | `checkALockMovedIt` (the wheel never leaves the range), `checkWhoIsTold` (the line, once, to those who run the live only) | "in locked a lock outside the range never moves the wheel and tells those who run it once"; over the real Quran, "locked to each hizb in turn the wheel never leaves it" |
 | In يدوي, engine events change nothing | `checkByHand` | "by hand the engine changes nothing and the word goes"; "with no numbers nothing an engine says ever changes anything" |
 | The shown word exists in the shown ayah | `checkWhatIsShown` | "a place that is not in the Quran is never shown"; over the real Quran, "every word of the Quran is shown when it is locked on and a word past an ayah's end never is" |

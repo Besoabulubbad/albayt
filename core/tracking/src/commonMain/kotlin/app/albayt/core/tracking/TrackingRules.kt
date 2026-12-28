@@ -101,7 +101,7 @@ private fun TrackingState.tells(next: TrackingState): List<TrackingTell> {
 /** The engine is told where to resume from: what it heard before counts for nothing, and its count starts again. */
 internal fun TrackingState.resumed(followed: Followed): TrackingState = copy(
     resumes = resumes + 1,
-    followed = followed.copy(heardUpTo = Followed.NOTHING_HEARD),
+    followed = followed.copy(heardUpTo = Followed.NOTHING_HEARD, named = false),
     waiting = emptyList(),
     quietSince = asOf,
 )
