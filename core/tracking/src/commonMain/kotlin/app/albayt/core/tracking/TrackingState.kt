@@ -29,6 +29,8 @@ data class Followed(
     /** The confidence of the lock that was last taken, while the place is being followed. */
     val confidence: Double? = null,
     val pending: Pending? = null,
+    /** The words named one after another that read on, up to the last lock; null while they are not weighed. */
+    val run: Run? = null,
     /** The places an ambiguous report named, while it is the last thing heard. For those who run the live only. */
     val candidates: List<Candidate> = emptyList(),
     /** The ayah last heard from outside the range and not gone to. For those who run the live only. */

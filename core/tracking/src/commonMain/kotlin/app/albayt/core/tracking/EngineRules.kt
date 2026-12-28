@@ -43,24 +43,31 @@ private class Judge(val state: TrackingState, val numbers: TrackingNumbers, val 
                 head = Head.Unsure,
                 candidates = named.filter { quran.has(it.ayah, it.word) }.distinct(),
             )
-            EngineState.Locked -> locked(heard, from.pending, named.maxByOrNull { it.confidence })
+            EngineState.Locked -> {
+                // A place that is not in the Quran is none.
+                val lock = named.maxByOrNull { it.confidence }?.takeIf { quran.has(it.ayah, it.word) }
+                val run = numbers.run?.let { if (lock == null) from.run else quran.readOn(from.run, lock, numbers, it.confidence) }
+                locked(heard.copy(run = run), from.pending, lock)
+            }
         }
     }
 
     /**
      * The one event that can move the place. [lock] is the place the engine is surest of. It is taken when it is a
      * place of the Quran, inside the range in مقفل, and proven: by its confidence when it follows on from the shown
-     * place, and by more when it is a jump. Otherwise the place is held, and the head says so.
+     * place, and by more when it is a jump; or, however sure each word of it is, by the run of words it ends
+     * ([bearsOut]). Otherwise the place is held, and the head says so.
      */
     private fun locked(heard: Followed, pending: Pending?, lock: Candidate?): Followed {
         val held = heard.copy(head = Head.Unsure)
         val shown = heard.place
         return when {
-            lock == null || !quran.has(lock.ayah, lock.word) -> held
+            lock == null -> held
             // "A lock outside the range never moves the wheel. It produces one line for the moderator, once."
             // The ayah a person put the wheel on is not news to anyone, also when it is outside the range.
             !state.holds(lock.ayah) ->
                 if (state.tellOutside && lock.ayah != shown?.ayah) held.copy(outside = lock.ayah) else held
+            bornOut(heard.run, shown, lock) -> taken(heard, lock)
             shown != null && followsOn(shown, lock) -> goesOn(heard, shown, pending, lock)
             lock.confidence >= numbers.jumpConfidence ->
                 agreed(heard, held, pending, lock, numbers.jumpLocks, numbers.jumpConfidence)
@@ -104,6 +111,13 @@ private class Judge(val state: TrackingState, val numbers: TrackingNumbers, val 
         } else {
             waits.copy(pending = Pending(lock.ayah, lock.word, now, least))
         }
+    }
+
+    /** The words up to [lock] read on for long enough, whether from the [shown] place or somewhere else. */
+    private fun bornOut(run: Run?, shown: Place?, lock: Candidate): Boolean {
+        val asked = numbers.run
+        val elsewhere = shown == null || !followsOn(shown, lock)
+        return asked != null && run != null && quran.bearsOut(run, lock, elsewhere, asked)
     }
 
     private fun followsOn(shown: Place, lock: Candidate): Boolean =

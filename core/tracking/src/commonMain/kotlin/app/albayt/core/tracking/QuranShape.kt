@@ -23,6 +23,12 @@ interface QuranShape {
      */
     fun wordsIn(ayah: Ayah): Int
 
+    /**
+     * How many words in a row, up to and with word [word] of [ayah], are read the same at another place of the Quran, and
+     * 0 when that word is nowhere else ([wordsReadAlike]). By so many words nobody can tell the two places apart.
+     */
+    fun alike(ayah: Ayah, word: Int): Int
+
     /** The first and the last ayah of hizb [number], or null when there is no such hizb. */
     fun hizb(number: Int): Span?
 }

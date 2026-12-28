@@ -104,7 +104,7 @@ internal fun TrackingState.resumed(followed: Followed): TrackingState = copy(
 
 /** What only a report of the engine keeps alive: forgotten when the engine starts over or is not listened to. */
 internal fun Followed.forgetting(): Followed =
-    copy(confidence = null, pending = null, candidates = emptyList(), outside = null)
+    copy(confidence = null, pending = null, run = null, candidates = emptyList(), outside = null)
 
 /** The engine began to listen, or began again: its reports count from here, and the head says it is finding. */
 private fun TrackingState.listening(mark: Mark): Verdict = when {

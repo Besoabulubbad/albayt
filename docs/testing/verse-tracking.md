@@ -70,6 +70,7 @@ Rules that must hold for every sequence of inputs (property tests with generated
 - In يدوي, engine events change nothing.
 - The shown word always exists in the shown ayah.
 - A far jump needs more evidence than the next word: the thresholds are set from the replays, not guessed.
+- Words that read on are proof only as many as the numbers ask, each of them locked on, each a later word than the one before, and enough of them of the ayah itself; and a place elsewhere only when they are more than read the same at another place.
 - Two candidates that both fit: the one inside the range is taken, the other is offered to the moderator only.
 - Events that arrive twice, late or out of order give the same result as events in order.
 - A moderator's or reciter's correction («أنا هنا», «السابقة», «التالية») always wins, and the engine resumes from it.
@@ -84,6 +85,7 @@ Rules that must hold for every sequence of inputs (property tests with generated
 | In يدوي, engine events change nothing | `checkByHand` | "by hand the engine changes nothing and the word goes"; "with no numbers nothing an engine says ever changes anything" |
 | The shown word exists in the shown ayah | `checkWhatIsShown` | "a place that is not in the Quran is never shown"; over the real Quran, "every word of the Quran is shown when it is locked on and a word past an ayah's end never is" |
 | A far jump needs more evidence than the next word | `checkTheEvidence` | "the next words are taken at the lower bar and a jump is not"; "a jump is taken when enough locks in a row agree on it"; "the numbers refuse a jump that needs no more than the next word" |
+| A run of words is proof by its count alone | `checkTheRun`: the run is counted a second time by the test, from every lock since the engine last began, and a place that no sure words prove is taken only when that count allows it | @@NAMED@@; over the real Quran, "what reads the same elsewhere is what another count of it gives" |
 | Two candidates: the one inside the range is taken, the other offered to the moderator only | `checkWhatRunnersSee`; and what a listener is sent has no field for a candidate | "of two candidates the one inside the range is marked taken and listeners are shown neither" |
 | Twice, late or out of order give the same result as in order | "reports that arrive twice late or out of order give what they give in order"; "at every moment what was taken is what the reports up to there give in order"; `checkWhatArrivesAgain`; and every event of every sequence is sent a second time | "a report that arrives before an earlier one waits for it and both are taken in order"; "a press that arrives twice is one press" |
 | A correction always wins, and the engine resumes from it | `checkThePlace` (the place is where the act put it), `checkWhatArrivesAgain` (what was heard before it is refused), `checkWhoIsTold` (the engine is told) | "a correction wins in every mode is not held to the range and tells the engine where to resume"; "what the engine heard before a correction counts for nothing" |
