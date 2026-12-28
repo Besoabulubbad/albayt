@@ -26,10 +26,12 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -83,12 +85,17 @@ class RoomVoiceTest {
     /** A phone in the room, as a listener or with leave to speak. */
     private suspend fun TestScope.inRoom(hasLeave: Boolean = false, word: String? = null): RoomVoice {
         val voice = voice()
-        val joining = async { voice.join(pass) }
+        joins(voice, hasLeave, word)
+        asked.clear()
+        return voice
+    }
+
+    /** The phone goes into the room, or back into it, with a pass of its own. */
+    private suspend fun TestScope.joins(voice: RoomVoice, hasLeave: Boolean = true, word: String? = null) {
+        val joining = async { voice.join(VoicePass(room, "pass-${engines.size}", Moment(600_000))) }
         runCurrent()
         engines.last().lets(hasLeave = hasLeave, word = word)
         assertEquals(Answer.Done(Unit), joining.await())
-        asked.clear()
-        return voice
     }
 
     private fun RoomVoice.now(): InVoice = assertIs<VoiceState.In>(state.value).now
@@ -114,14 +121,22 @@ class RoomVoiceTest {
         assertFalse("the-word-of-the-pass" in voice.state.value.toString())
     }
 
+    /** Back on a network, a phone calls it good a second or two after it is: nobody waits for that word. */
     @Test
-    fun with_no_connection_nothing_is_asked_and_the_cause_is_said() = runTest {
+    fun a_phone_that_says_it_has_no_connection_tries_all_the_same_and_then_says_so() = runTest {
         online = false
         val voice = voice()
-        assertEquals(Answer.Failed(Cause.Offline), voice.join(pass))
+        val joining = async { voice.join(pass) }
+        runCurrent()
+        engines.single().joining.complete(JoinResult.Not(NotJoined.Unreachable))
+        assertEquals(Answer.Failed(Cause.Offline), joining.await())
         assertEquals(VoiceState.Failed(room, Cause.Offline), voice.state.value)
-        assertTrue(engines.isEmpty())
         assertNull(hold.speaks)
+
+        val again = async { voice.join(pass) }
+        runCurrent()
+        engines.last().lets()
+        assertEquals(Answer.Done(Unit), again.await())
     }
 
     @Test
@@ -216,24 +231,33 @@ class RoomVoiceTest {
         assertEquals(Answer.Done(Unit), voice.openMicrophone())
         // What the owner's phone showed on 26 December 2026: held as playback alone, the microphone was cut when
         // the screen went off. The hold names the microphone first, and only then is the microphone opened.
-        assertEquals(listOf("hold speaker", "engine1 open"), asked)
+        assertEquals(listOf("hold speaker", "engine1 open", "engine1 lets through"), asked)
         assertEquals(true, hold.speaks)
         assertTrue(voice.now().microphoneOpen)
         // Asked again, it is open already.
         assertEquals(Answer.Done(Unit), voice.openMicrophone())
-        assertEquals(listOf("hold speaker", "engine1 open"), asked)
+        assertEquals(1, asked.count { it == "engine1 open" })
     }
 
+    /** Its kind is kept for a moment, since it may open again with the screen off; nothing says that it is open. */
     @Test
-    fun closing_the_microphone_lets_it_go_and_holds_the_sound_as_a_listener_s_again() = runTest {
+    fun closing_the_microphone_lets_it_go_and_holds_the_sound_as_a_listener_s_a_moment_later() = runTest {
         val voice = inRoom(hasLeave = true)
         voice.openMicrophone()
         asked.clear()
         voice.closeMicrophone()
-        assertEquals(listOf("engine1 close", "hold listener"), asked)
+        assertEquals(listOf("engine1 close", "hold speaker away"), asked)
         assertFalse(voice.now().microphoneOpen)
         assertTrue(voice.now().hasLeave)
         assertEquals(false, hold.speaks)
+        advanceTimeBy(14.seconds)
+        assertEquals(Held.SpeakerAway, hold.whose)
+        advanceTimeBy(2.seconds)
+        assertEquals(Held.Listener, hold.whose)
+        // Closed again, there is nothing to close.
+        asked.clear()
+        voice.closeMicrophone()
+        assertEquals(listOf("engine1 close"), asked)
     }
 
     @Test
@@ -271,10 +295,12 @@ class RoomVoiceTest {
         runCurrent()
         assertFalse(voice.now().microphoneOpen)
         assertTrue(voice.now().hasLeave)
-        assertEquals(listOf("engine1 close", "hold listener"), asked)
+        assertEquals(listOf("engine1 close", "hold speaker away"), asked)
         assertEquals(Answer.Done(Unit), voice.openMicrophone())
         assertTrue(voice.now().microphoneOpen)
         assertEquals(true, hold.speaks)
+        advanceTimeBy(20.seconds)
+        assertEquals(true, hold.speaks, "one that is open again is held for as long as it is")
     }
 
     @Test
@@ -378,26 +404,76 @@ class RoomVoiceTest {
         assertEquals(0L, RoomVoice.stateNumber("0"))
     }
 
+    /** Whoever joined comes back with a fresh pass; the state says that the phone is on its way until one is taken. */
     @Test
-    fun a_dropped_connection_is_said_with_the_room_as_it_last_was_until_the_phone_is_back() = runTest {
+    fun a_dropped_connection_is_let_go_of_and_the_phone_is_on_its_way_until_a_joining_is_done() = runTest {
         val voice = inRoom(hasLeave = true, word = "3")
-        val engine = engines.single()
-        engine.says(EngineEvent.Reconnecting)
+        val away = voice.now()
+        engines.single().says(EngineEvent.Cut)
         runCurrent()
-        val away = assertIs<VoiceState.Reconnecting>(voice.state.value)
-        assertEquals(3L, away.last.number)
+        assertEquals(VoiceState.Reconnecting(room, away), voice.state.value)
+        assertTrue(engines.single().closed, "nothing is waited for on a connection that is gone")
         assertEquals(Answer.Failed(Cause.Lost), voice.openMicrophone())
-        // What changes meanwhile is kept.
-        engine.says(EngineEvent.Word("4"))
-        engine.says(EngineEvent.Reconnected)
+
+        // Two tries that come to nothing: the phone is on its way still, and the sound is held for it.
+        val offline = async { voice.join(pass) }
         runCurrent()
+        assertEquals(VoiceState.Reconnecting(room, away), voice.state.value, "it is not said to be joining")
+        online = false
+        engines.last().joining.complete(JoinResult.Not(NotJoined.Unreachable))
+        assertEquals(Answer.Failed(Cause.Offline), offline.await())
+        val refused = async { voice.join(pass) }
+        runCurrent()
+        engines.last().joining.complete(JoinResult.Not(NotJoined.PassRefused))
+        assertEquals(Answer.Refused(JoinRefusal.PassNotTaken), refused.await())
+        assertEquals(VoiceState.Reconnecting(room, away), voice.state.value)
+        advanceTimeBy(20.seconds)
+        assertEquals(Held.Listener, hold.whose)
+        assertFalse("release" in asked, "$asked")
+
+        online = true
+        joins(voice, word = "4")
         assertEquals(4L, voice.now().number)
-        assertTrue(voice.now().hasLeave)
+        assertTrue(engines.dropLast(1).all { it.closed })
     }
 
-    /** The library sends again, after a connection it made anew, whatever it sent before (LiveKitEngine). */
     @Test
-    fun a_microphone_closed_while_the_connection_was_dropped_is_not_opened_by_its_return() = runTest {
+    fun a_phone_on_its_way_back_that_leaves_or_goes_to_another_room_is_on_its_way_no_more() = runTest {
+        val voice = inRoom()
+        engines.last().says(EngineEvent.Cut)
+        runCurrent()
+        voice.leave()
+        assertEquals(VoiceState.Left, voice.state.value)
+        assertNull(hold.whose)
+
+        joins(voice)
+        engines.last().says(EngineEvent.Cut)
+        runCurrent()
+        val other = VoiceRoom.OfRequest(PersonId("nour"))
+        val joining = async { voice.join(VoicePass(other, "another-pass", Moment(600_000))) }
+        runCurrent()
+        assertEquals(VoiceState.Joining(other), voice.state.value)
+        engines.last().joining.complete(JoinResult.Not(NotJoined.NoSuchRoom))
+        assertEquals(Answer.Failed(Cause.Gone), joining.await())
+        assertEquals(VoiceState.Failed(other, Cause.Gone), voice.state.value)
+    }
+
+    @Test
+    fun a_try_to_come_back_that_is_given_up_leaves_the_phone_on_its_way() = runTest {
+        val voice = inRoom()
+        engines.last().says(EngineEvent.Cut)
+        runCurrent()
+        val away = voice.state.value
+        val joining = async { voice.join(pass) }
+        runCurrent()
+        joining.cancelAndJoin()
+        assertEquals(away, voice.state.value)
+        assertTrue(engines.last().closed)
+        assertEquals(Held.Listener, hold.whose)
+    }
+
+    @Test
+    fun a_microphone_the_library_sends_by_itself_is_taken_back() = runTest {
         val voice = inRoom(hasLeave = true)
         voice.openMicrophone()
         val engine = engines.single()
@@ -405,13 +481,7 @@ class RoomVoiceTest {
         runCurrent()
         assertTrue(engine.microphoneOpen && voice.now().microphoneOpen, "what was asked for stays open")
 
-        engine.says(EngineEvent.Reconnecting)
-        runCurrent()
         voice.closeMicrophone()
-        assertFalse(assertIs<VoiceState.Reconnecting>(voice.state.value).last.microphoneOpen)
-
-        engine.says(EngineEvent.Reconnected)
-        runCurrent()
         engine.microphoneOpen = true
         engine.says(EngineEvent.MicrophoneSent)
         runCurrent()
@@ -423,6 +493,274 @@ class RoomVoiceTest {
         engine.says(EngineEvent.MicrophoneSent)
         runCurrent()
         assertTrue(engine.microphoneOpen && voice.now().microphoneOpen)
+    }
+
+    /** Nobody hears whoever is cut off, and the page says so: nothing of them may be heard on the way back. */
+    @Test
+    fun a_connection_that_drops_closes_the_microphone_and_coming_back_does_not_open_it() = runTest {
+        val voice = inRoom(hasLeave = true)
+        voice.openMicrophone()
+        asked.clear()
+        engines.single().says(EngineEvent.Cut)
+        runCurrent()
+        assertFalse(engines.single().isThrough)
+        assertFalse(assertIs<VoiceState.Reconnecting>(voice.state.value).last.microphoneOpen)
+        // The phone's leave for it is kept for the way back, which may come with the screen off.
+        assertEquals(listOf("engine1 close", "hold speaker away", "engine1 leave"), asked)
+
+        advanceTimeBy(5.seconds)
+        joins(voice)
+        assertFalse(voice.now().microphoneOpen)
+        assertFalse(engines.last().isThrough)
+        assertEquals(Held.SpeakerAway, hold.whose)
+        assertEquals(Answer.Done(Unit), voice.openMicrophone())
+        assertTrue(engines.last().isThrough && voice.now().microphoneOpen)
+        advanceTimeBy(20.seconds)
+        assertEquals(Held.Speaker, hold.whose)
+    }
+
+    @Test
+    fun a_cut_in_the_middle_of_an_opening_ends_it() = runTest {
+        val voice = inRoom(hasLeave = true)
+        val engine = engines.single()
+        engine.opening = CompletableDeferred()
+        val opening = async { voice.openMicrophone() }
+        runCurrent()
+        engine.says(EngineEvent.Cut)
+        runCurrent()
+        joins(voice)
+        engine.opening.complete(MicrophoneSending.Sent)
+        assertIs<Answer.Failed>(opening.await())
+        assertFalse(voice.now().microphoneOpen)
+        assertFalse(engines.any { it.isThrough || it.microphoneOpen })
+        assertEquals(Held.SpeakerAway, hold.whose)
+    }
+
+    @Test
+    fun a_room_joined_anew_is_never_let_go_of_in_between() = runTest {
+        val voice = inRoom(hasLeave = true)
+        voice.openMicrophone()
+        asked.clear()
+        joins(voice)
+        assertTrue(engines.first().closed)
+        assertFalse("release" in asked, "$asked")
+        assertEquals(Held.SpeakerAway, hold.whose)
+        assertEquals(Answer.Done(Unit), voice.openMicrophone())
+        assertEquals(Held.Speaker, hold.whose)
+    }
+
+    @Test
+    fun a_microphone_that_is_closed_while_it_opens_does_not_open() = runTest {
+        val voice = inRoom(hasLeave = true)
+        val engine = engines.single()
+        engine.opening = CompletableDeferred()
+        val opening = async { voice.openMicrophone() }
+        runCurrent()
+        voice.closeMicrophone()
+        engine.opening.complete(MicrophoneSending.Sent)
+        assertIs<Answer.Failed>(opening.await())
+        assertFalse(voice.now().microphoneOpen)
+        assertFalse(engine.isThrough || engine.microphoneOpen)
+        assertEquals(false, hold.speaks)
+    }
+
+    // ---- A microphone is what it is said to be, whatever the library does
+
+    /** The fault of 28 December 2026 in one: the connection sends no more, and the library says nothing of it. */
+    @Test
+    fun a_microphone_nothing_leaves_any_more_is_said_to_be_closed_and_the_connection_is_made_anew() = runTest {
+        val voice = inRoom(hasLeave = true)
+        voice.openMicrophone()
+        val engine = engines.single()
+        advanceTimeBy(60.seconds)
+        assertTrue(voice.now().microphoneOpen, "what leaves bears it out, for as long as it does")
+        engine.leaving.clear()
+        advanceTimeBy(1.6.seconds)
+        assertIs<VoiceState.Reconnecting>(voice.state.value)
+        assertEquals(Doubt.NothingLeaves, engine.doubt)
+        assertTrue(engine.closed)
+        assertEquals(Held.SpeakerAway, hold.whose, "it opens again on the new connection, perhaps with the screen off")
+    }
+
+    /** The other half of it: he was heard for twenty seconds under a page that said that he was not. */
+    @Test
+    fun a_microphone_that_is_sent_though_it_is_said_to_be_closed_ends_the_connection() = runTest {
+        val voice = inRoom(hasLeave = true)
+        voice.openMicrophone()
+        val engine = engines.single()
+        engine.doesNotStop = true
+        voice.closeMicrophone()
+        assertFalse(engine.isThrough, "nothing of the person, from the first moment")
+        assertFalse(voice.now().microphoneOpen)
+        assertEquals(1, engine.leaving.size, "and the library sends on")
+        advanceTimeBy(2.1.seconds)
+        assertTrue(engine.closed)
+        assertIs<VoiceState.Reconnecting>(voice.state.value)
+        assertEquals(Held.SpeakerAway, hold.whose, "as for any microphone that closed a moment ago")
+        assertEquals(Doubt.LeavesWhileClosed, engine.doubt)
+    }
+
+    @Test
+    fun two_microphones_are_one_too_many() = runTest {
+        val voice = inRoom(hasLeave = true)
+        voice.openMicrophone()
+        val engine = engines.single()
+        engine.leaving += "one the library had kept"
+        advanceTimeBy(2.1.seconds)
+        assertTrue(engine.closed)
+        assertIs<VoiceState.Reconnecting>(voice.state.value)
+        assertEquals(Doubt.MoreThanOne, engine.doubt)
+    }
+
+    @Test
+    fun an_open_microphone_that_cannot_be_counted_is_closed_and_a_closed_one_is_left_alone() = runTest {
+        val voice = inRoom(hasLeave = true)
+        voice.openMicrophone()
+        val engine = engines.single()
+        voice.closeMicrophone()
+        engine.canBeCounted = false
+        advanceTimeBy(60.seconds)
+        assertFalse(voice.now().microphoneOpen, "still in the room: it was shut on the phone itself")
+
+        engine.canBeCounted = true
+        voice.openMicrophone()
+        advanceTimeBy(3.seconds)
+        engine.canBeCounted = false
+        advanceTimeBy(400.milliseconds)
+        assertTrue(voice.now().microphoneOpen, "one count that is not to be had says nothing")
+        advanceTimeBy(1.2.seconds)
+        assertTrue(engine.closed)
+        assertIs<VoiceState.Reconnecting>(voice.state.value)
+        assertEquals(Doubt.NotCounted, engine.doubt)
+    }
+
+    /** So that the phone's log tells a network that dropped from a count that was not to be had. */
+    @Test
+    fun a_connection_that_dropped_is_no_doubt_of_the_count() = runTest {
+        val voice = inRoom(hasLeave = true)
+        voice.openMicrophone()
+        advanceTimeBy(5.seconds)
+        val engine = engines.single()
+        engine.says(EngineEvent.Cut)
+        runCurrent()
+        assertTrue(engine.closed)
+        assertEquals(null, engine.doubt)
+    }
+
+    @Test
+    fun whoever_only_listens_has_nothing_to_count_and_whoever_spoke_is_counted_until_they_leave_the_room() = runTest {
+        val voice = inRoom(hasLeave = true)
+        val engine = engines.single()
+        advanceTimeBy(60.seconds)
+        assertEquals(0, engine.counted)
+        voice.openMicrophone()
+        advanceTimeBy(10.seconds)
+        assertTrue(engine.counted in 20..22, "twice a second: ${engine.counted}")
+        voice.closeMicrophone()
+        advanceTimeBy(60.seconds)
+        assertEquals(VoiceState.In(room, voice.now()), voice.state.value)
+        // Long after it closed the library begins again by itself, and says nothing of it.
+        engine.leaving += "one it held aside"
+        advanceTimeBy(1.6.seconds)
+        assertTrue(engine.closed)
+        val then = engine.counted
+        advanceTimeBy(60.seconds)
+        assertEquals(then, engine.counted)
+    }
+
+    /**
+     * The rule over a library that does as it likes, and a person who presses at any moment: three hundred stories of
+     * sixty steps, the same on every run. At every moment of them nothing of the person is let through unless they
+     * are told that it is; and once two seconds pass, what is said of the microphone is what leaves the phone.
+     */
+    @Test
+    fun whatever_the_library_does_the_person_is_told_what_leaves_their_phone() = runTest {
+        repeat(STORIES) { nth -> LibraryAtWill(this, nth).runs() }
+        assertTrue(engines.size > STORIES * 2, "the connection was made anew many times")
+    }
+
+    private inner class LibraryAtWill(private val test: TestScope, private val nth: Int) {
+        private val chance = Random(nth)
+        private val told = mutableListOf<String>()
+        private val wrong = mutableListOf<String>()
+        private val before = engines.size
+        private val voice = test.voice()
+        private val engine get() = engines.last()
+        private val isOpen get() = (voice.state.value as? VoiceState.In)?.now?.microphoneOpen == true
+
+        /** What the person and the library may do next, each as often as it is named. */
+        private val acts: List<Pair<String, suspend () -> Unit>> = listOf(
+            "opens" to { asks { voice.openMicrophone() } },
+            "opens" to { asks { voice.openMicrophone() } },
+            "opens" to { asks { voice.openMicrophone() } },
+            "closes" to { asks { voice.closeMicrophone() } },
+            "comes back in" to { if (voice.state.value !is VoiceState.In) joins() },
+            "comes back in" to { if (voice.state.value !is VoiceState.In) joins() },
+            "comes back in" to { if (voice.state.value !is VoiceState.In) joins() },
+            "joins anew" to { joins() },
+            "is cut" to { engine.says(EngineEvent.Cut) },
+            "is lost" to { engine.says(EngineEvent.Ended(RoomEnd.Lost)) },
+            "is put out" to { engine.says(EngineEvent.Ended(RoomEnd.Removed)) },
+            "sends no more" to { engine.leaving.clear() },
+            "sends by itself" to {
+                if (!engine.closed && engine.hadAMicrophone) engine.leaving += "by itself ${chance.nextInt(2)}"
+            },
+            "says that it sends" to { engine.says(EngineEvent.MicrophoneSent) },
+            "is closed from outside" to { engine.says(EngineEvent.MicrophoneClosed) },
+            "has leave, or none" to { engine.says(EngineEvent.Leave(has = chance.nextInt(4) != 0)) },
+            "stops, or does not" to { engine.doesNotStop = !engine.doesNotStop },
+            "can be counted, or not" to { engine.canBeCounted = !engine.canBeCounted },
+            "answers" to { answers(MicrophoneSending.Sent) },
+            "answers as it likes" to { answers(MicrophoneSending.entries.random(chance)) },
+            "keeps them waiting" to { answers(null) },
+        )
+
+        private fun asks(what: suspend () -> Unit) {
+            test.backgroundScope.launch { what() }
+        }
+
+        /** Whoever waits is answered; whoever asks next is told [next], or nothing until the next answer. */
+        private fun answers(next: MicrophoneSending?) {
+            engine.opening.complete(MicrophoneSending.Sent)
+            engine.opening = next?.let { CompletableDeferred(it) } ?: CompletableDeferred()
+        }
+
+        private suspend fun joins() {
+            val joining = test.backgroundScope.launch { voice.join(pass) }
+            test.runCurrent()
+            engine.whenLetThrough = { if (!isOpen) wrong += "let through before it was said" }
+            engine.lets(hasLeave = true)
+            joining.join()
+        }
+
+        suspend fun runs() {
+            val watching = test.backgroundScope.launch(UnconfinedTestDispatcher(test.testScheduler)) {
+                voice.state.collect {
+                    if (!isOpen && engines.drop(before).any { it.isThrough }) wrong += "said closed, and let through"
+                }
+            }
+            joins()
+            repeat(STEPS) {
+                val (what, act) = acts.random(chance)
+                told += what
+                act()
+                test.runCurrent()
+                test.advanceTimeBy(chance.nextInt(700).milliseconds)
+                test.runCurrent()
+            }
+            // Left alone, with an answer to whatever was asked, for the two seconds of the rule.
+            engine.opening.complete(MicrophoneSending.Sent)
+            test.advanceTimeBy(2.1.seconds)
+            test.runCurrent()
+            if (isOpen != engine.isThrough) wrong += "said open: $isOpen, let through: ${engine.isThrough}"
+            if (isOpen && !engine.canBeCounted) wrong += "open, and nobody can say whether it is sent"
+            val isKnown = voice.state.value is VoiceState.In && engine.canBeCounted
+            val leaves = engine.leaving.size
+            if (isKnown && leaves != if (isOpen) 1 else 0) wrong += "said open: $isOpen, and $leaves leave"
+            assertEquals(emptyList(), wrong, "story $nth, which ends: ${told.takeLast(12).joinToString(" , ")}")
+            watching.cancelAndJoin()
+            voice.leave()
+        }
     }
 
     @Test
@@ -450,7 +788,7 @@ class RoomVoiceTest {
             assertEquals(VoiceState.Out(room, SentOut.Removed), voice.state.value)
             assertTrue(engines.single().closed)
             // Held still, and as a listener's: the microphone is no longer named.
-            assertEquals(false, hold.speaks)
+            assertEquals(Held.Listener, hold.whose)
             assertFalse("release" in asked)
 
             // The fresh pass, perhaps with the screen off: the hold was never let go, so it needs no new leave.
@@ -467,32 +805,26 @@ class RoomVoiceTest {
             assertFalse("release" in asked)
         }
 
-    /** The page would say "open" over silence: the connection is made anew, by the same way back as after a removal. */
+    /** The page would say "open" over silence: the connection is made anew, by the same way back as after a cut. */
     @Test
     fun a_microphone_nothing_leaves_is_not_open_and_the_dead_connection_is_made_anew_once() = runTest {
         val voice = inRoom(hasLeave = true)
-        suspend fun back() {
-            val joining = async { voice.join(VoicePass(room, "a-fresh-pass", Moment(1_200_000))) }
-            runCurrent()
-            engines.last().lets(hasLeave = true)
-            assertEquals(Answer.Done(Unit), joining.await())
-        }
         engines.last().opening = CompletableDeferred(MicrophoneSending.NothingLeaves)
         assertEquals(Answer.Failed(Cause.Lost), voice.openMicrophone())
-        assertEquals(VoiceState.Out(room, SentOut.Removed), voice.state.value)
+        assertIs<VoiceState.Reconnecting>(voice.state.value)
         assertTrue(engines.last().closed)
         assertFalse(engines.last().microphoneOpen)
-        assertEquals(false, hold.speaks, "held still, as a listener's")
+        assertEquals(Held.SpeakerAway, hold.whose, "held still, for the microphone that opens on the new one")
 
         // The new one is dead too: said, and not made anew over and over. The next press tries once more.
-        back()
+        joins(voice)
         engines.last().opening = CompletableDeferred(MicrophoneSending.NothingLeaves)
         assertEquals(Answer.Failed(Cause.Lost), voice.openMicrophone())
         assertFalse(voice.now().microphoneOpen)
         assertEquals(Answer.Failed(Cause.Lost), voice.openMicrophone())
-        assertEquals(VoiceState.Out(room, SentOut.Removed), voice.state.value)
+        assertIs<VoiceState.Reconnecting>(voice.state.value)
 
-        back()
+        joins(voice)
         assertEquals(Answer.Done(Unit), voice.openMicrophone())
         assertTrue(voice.now().microphoneOpen)
     }
@@ -523,21 +855,40 @@ class RoomVoiceTest {
 
     @Test
     fun each_way_a_room_ends_is_said_as_what_it_was() = runTest {
-        suspend fun ending(how: RoomEnd, onlineThen: Boolean = true): VoiceState {
-            online = true
+        suspend fun ending(how: RoomEnd): VoiceState {
             val voice = inRoom()
-            online = onlineThen
             engines.last().says(EngineEvent.Ended(how))
             runCurrent()
             assertTrue(engines.last().closed)
-            assertNull(hold.speaks, "nothing holds the sound of a room that is over ($how)")
             return voice.state.value
         }
         assertEquals(VoiceState.Out(room, SentOut.Closed), ending(RoomEnd.RoomClosed))
+        assertNull(hold.whose, "nothing holds the sound of a room that is over")
         assertEquals(VoiceState.Out(room, SentOut.Elsewhere), ending(RoomEnd.Elsewhere))
-        assertEquals(VoiceState.Failed(room, Cause.Service), ending(RoomEnd.ServerStopped))
-        assertEquals(VoiceState.Failed(room, Cause.Lost), ending(RoomEnd.Lost))
-        assertEquals(VoiceState.Failed(room, Cause.Offline), ending(RoomEnd.Lost, onlineThen = false))
+        assertNull(hold.whose)
+        // A server that stopped may be started again, and a connection that was lost be found: there is a way back.
+        listOf(RoomEnd.ServerStopped, RoomEnd.Lost).forEach { how ->
+            assertIs<VoiceState.Reconnecting>(ending(how), "$how")
+            assertEquals(Held.Listener, hold.whose, "$how")
+        }
+    }
+
+    @Test
+    fun a_room_that_is_lost_before_it_was_entered_is_said_with_its_cause() = runTest {
+        suspend fun failing(how: RoomEnd, onlineThen: Boolean = true): VoiceState {
+            online = onlineThen
+            val voice = voice()
+            val joining = async { voice.join(pass) }
+            runCurrent()
+            engines.last().says(EngineEvent.Ended(how))
+            runCurrent()
+            joining.await()
+            assertNull(hold.whose)
+            return voice.state.value
+        }
+        assertEquals(VoiceState.Failed(room, Cause.Service), failing(RoomEnd.ServerStopped))
+        assertEquals(VoiceState.Failed(room, Cause.Lost), failing(RoomEnd.Lost))
+        assertEquals(VoiceState.Failed(room, Cause.Offline), failing(RoomEnd.Lost, onlineThen = false))
     }
 
     @Test
@@ -694,10 +1045,11 @@ class RoomVoiceTest {
         runCurrent()
         assertEquals(setOf(VoiceName("reciter-in-fajr")), seen?.keys, "the same collector, once in the room")
 
-        engine.says(EngineEvent.Reconnecting)
+        engine.says(EngineEvent.Cut)
         runCurrent()
         assertEquals(emptyMap(), seen, "nothing is heard until it is back")
-        engine.says(EngineEvent.Reconnected)
+        joins(voice)
+        engines.last().levels.value = mapOf("reciter-in-fajr" to 0.5f)
         runCurrent()
         assertEquals(setOf(VoiceName("reciter-in-fajr")), seen?.keys)
 
@@ -771,5 +1123,7 @@ class RoomVoiceTest {
 
     private companion object {
         val LETS_GO_IN = 300.milliseconds
+        const val STORIES = 300
+        const val STEPS = 60
     }
 }

@@ -271,6 +271,9 @@ sealed interface ReciteIntent : UiIntent {
     /** The page is on screen, opened or come back to: a sound that failed meanwhile is asked for again. */
     data object InFront : ReciteIntent
 
+    /** The page left the front: another app came over it, or the screen went off. */
+    data object Hidden : ReciteIntent
+
     /** The page of the Mushaf on screen changed. */
     data class Shown(val page: Int) : ReciteIntent
 

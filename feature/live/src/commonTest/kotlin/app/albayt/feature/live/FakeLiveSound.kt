@@ -43,8 +43,8 @@ class FakeLiveSound(first: SoundState = SoundState.Off) : LiveSound {
     /** When set, the phone takes this long to let its microphone go. */
     var closingWaits: CompletableDeferred<Unit>? = null
 
-    /** Whether this phone's microphone is sent now. */
-    val isSent: Boolean get() = (state.value as? SoundState.On)?.microphoneOpen == true
+    /** Whether what this phone's microphone gives is on its way to whoever listens now. */
+    val isSent: Boolean get() = (state.value as? SoundState.On)?.isSent == true
 
     /** The service gives or takes this phone's leave to speak: taken, an open microphone closes. */
     fun leave(has: Boolean) {

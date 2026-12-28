@@ -74,15 +74,18 @@ class FakeVoice(private val self: VoiceName = VoiceName("this-phone-in-the-room"
 
     override suspend fun join(pass: VoicePass): Answer<Unit, JoinRefusal> {
         passes += pass
-        state.value = VoiceState.Joining(pass.room)
+        // On the way back into a room it is that until it is there, whatever a try comes to.
+        val wayBack = (state.value as? VoiceState.Reconnecting)?.takeIf { it.room == pass.room }
+        val onItsWay = wayBack ?: VoiceState.Joining(pass.room)
+        state.value = onItsWay
         joinWaits?.await()
         // The phone left, or joined again, while this joining waited.
-        if (state.value != VoiceState.Joining(pass.room)) return Answer.Refused(JoinRefusal.Left)
+        if (state.value != onItsWay) return Answer.Refused(JoinRefusal.Left)
         val answer = joins
         state.value = when (answer) {
             is Answer.Done -> VoiceState.In(pass.room, InVoice(self, emptySet(), joinsWithLeave, false, null))
-            is Answer.Refused -> VoiceState.Left
-            is Answer.Failed -> VoiceState.Failed(pass.room, answer.cause)
+            is Answer.Refused -> wayBack ?: VoiceState.Left
+            is Answer.Failed -> wayBack ?: VoiceState.Failed(pass.room, answer.cause)
         }
         return answer
     }
@@ -123,14 +126,11 @@ class FakeVoice(private val self: VoiceName = VoiceName("this-phone-in-the-room"
     /** The service writes the state's number into the room. Like the real one, it only ever rises. */
     fun number(number: Long) = change { now -> now.copy(number = maxOf(now.number ?: number, number)) }
 
-    /** The connection drops, and the phone tries again by itself. */
+    /** The connection drops, and an open microphone closes with it. The way back is another [join]. */
     fun dropped() {
-        (state.value as? VoiceState.In)?.let { state.value = VoiceState.Reconnecting(it.room, it.now) }
-    }
-
-    /** The phone is back in the room. */
-    fun back() {
-        (state.value as? VoiceState.Reconnecting)?.let { state.value = VoiceState.In(it.room, it.last) }
+        (state.value as? VoiceState.In)?.let {
+            state.value = VoiceState.Reconnecting(it.room, it.now.copy(microphoneOpen = false))
+        }
     }
 
     /** The voice server lets this phone go. */

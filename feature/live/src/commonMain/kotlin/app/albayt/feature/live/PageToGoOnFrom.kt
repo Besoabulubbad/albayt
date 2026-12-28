@@ -14,6 +14,9 @@ internal class PageToGoOnFrom {
     private val shownOf = mutableSetOf<Int>()
     private var recites = false
 
+    /** The page before him: where his Mushaf opens again when it had to leave the screen. Null before the first. */
+    val at: Int? get() = open
+
     /** This is a break of a recitation that was seen here. One who came in during a break has no page of his own. */
     val isKnown: Boolean get() = stoppedAt != null
 

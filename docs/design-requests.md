@@ -108,6 +108,12 @@ H4 and H4b are built (24 December 2026). The board gives one evening in one city
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **What a reciter is told of his voice after a cut, and how long his phone tries** (the answers, point 13; the rules, "Ruled" 2; engineering, 28 December 2026; `docs/specs/screens/live.md`, "Never unheard without knowing it", and `docs/specs/realtime.md`, "The way back"). No frame shows a connection that drops while he speaks in a break, nor one that is half there. Decided, not asked:
+  - **"Heard" is said exactly while his microphone is sent,** and nothing else is said over an open one, not even «انقطع الاتصال»: in the moment in which something is closing it, it is still open. Where his phone cannot tell, it closes the microphone and says «انقطع الاتصال ، فلا يسمعك أحد. نعيد المحاولة.»
+  - **His phone tries by itself for thirty seconds** and says that it does, as it does for the live itself; then the reason and «أعد المحاولة». The same for whoever listens. Nothing of the single tries is shown.
+  - **After more than ten seconds his microphone is closed, also in a break in which he had opened it.** The ruling says so of a break that begins; this is one that goes on. A person who has been told for ten seconds that nobody hears him must not be heard by surprise.
+  - **When he returns by «أعد المحاولة» his Mushaf stands at the page he was at,** and not where the live began.
+  - **Not decided here:** a cut of one second may be over before anybody is told of it, and costs whoever listens two or three.
 - **Listening to a live without entering** (W2d, W2e, L7; engineering, 28 December 2026; [its page](specs/live-heard-beside.md), written before it is built). Decided, not asked:
   - **Back from the live's page goes on listening,** with the dock, where the live is heard. Every other sound of the app goes on after its page. «أوقف» on the card or the dock's square leaves wholly.
   - **Back asks first of a person who has a seat,** with the seat's own sheet, «تغادر المنصة؟». A seat is one of nine, and Back is pressed by mistake.

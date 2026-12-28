@@ -73,19 +73,20 @@ sealed interface EngineEvent {
      */
     data object MicrophoneClosed : EngineEvent
 
-    /**
-     * This phone's microphone is sent now: opened as it was asked, or sent again by the library itself, which does so
-     * with what was sent before it made a dropped connection anew.
-     */
+    /** This phone's microphone is sent now: opened as it was asked, or sent by the library itself. */
     data object MicrophoneSent : EngineEvent
-    data object Reconnecting : EngineEvent
-    data object Reconnected : EngineEvent
+
+    /**
+     * The connection is gone: the library says so, or nothing has come back on it for a while. It is the last word of
+     * this connection. What the library would do to take it up again is not waited for ([RoomVoice]).
+     */
+    data object Cut : EngineEvent
     data class Ended(val how: RoomEnd) : EngineEvent
 }
 
 /** What came of asking the library to send the microphone. */
 enum class MicrophoneSending {
-    /** Its sound leaves the phone. */
+    /** It is on its way to the server: silence leaves the phone, until it is let through. */
     Sent,
 
     /** The library or the server did not take it. */
@@ -93,6 +94,21 @@ enum class MicrophoneSending {
 
     /** Both took it, and nothing leaves the phone: the connection is dead, and says nothing of it. */
     NothingLeaves,
+}
+
+/** What the count of what leaves the phone says against what the person is told of their microphone. */
+enum class Doubt {
+    /** It is said to be open, and what leaves could not be counted. */
+    NotCounted,
+
+    /** It is said to be open, and nothing leaves. */
+    NothingLeaves,
+
+    /** It is said to be open, and more than one is sent. */
+    MoreThanOne,
+
+    /** It is said to be closed, and something leaves. */
+    LeavesWhileClosed,
 }
 
 /**
@@ -113,14 +129,52 @@ interface VoiceEngine {
     /** Joins the room [word] is the pass into, at the voice server [address]. It does not throw: it answers. */
     suspend fun join(address: VoiceAddress, word: String): JoinResult
 
-    /** Opens the phone's microphone and sends it. Answers once its sound leaves the phone, or why none does. */
+    /**
+     * Opens the phone's microphone and sends it, **with nothing of the person on it:** what leaves is silence until
+     * [letThrough]. Answers once that leaves the phone, or why nothing does. One microphone at most is ever sent: one
+     * that was sent before is closed first.
+     */
     suspend fun openMicrophone(): MicrophoneSending
 
-    /** Stops sending the microphone and lets the phone's microphone go. Safe to ask twice. */
+    /** From now on what the microphone gives is sent. Nothing where none is open. */
+    fun letThrough()
+
+    /**
+     * Nothing of the person leaves the phone from the moment this is asked, whatever state the connection is in; then
+     * the microphone is taken back from the server and the phone's own let go. Safe to ask twice.
+     */
     suspend fun closeMicrophone()
+
+    /**
+     * How many packets of sound have left this phone so far, on each way it has sent any, by the connection's own
+     * count and never by what the library says of itself. Null when it cannot be counted now.
+     */
+    suspend fun sent(): Map<String, Long>?
+
+    /**
+     * This connection is let go of for [why], and not because it dropped. It is written in the phone's own log by its
+     * kind alone, so that the one can be told from the other afterwards.
+     */
+    fun doubted(why: Doubt)
 
     /** Leaves the room and lets go of everything the library holds. Safe to ask twice. */
     fun close()
+}
+
+/** As whose the sound is held while the app is off the screen. */
+enum class Held {
+    /** A person who listens. */
+    Listener,
+
+    /** A person who speaks: their microphone is open. */
+    Speaker,
+
+    /**
+     * A person whose microphone closed a moment ago, by a cut or by their own hand, and may open again. Nothing of
+     * them is sent, and they are told that nothing is; the phone's leave for the microphone is kept, since with the
+     * screen off it could not be taken again.
+     */
+    SpeakerAway,
 }
 
 /**
@@ -131,10 +185,10 @@ interface VoiceEngine {
  */
 interface VoiceHold {
     /**
-     * Holds the sound, as a listener's or, with [speaks], as a speaker's. Asked again when that changes. False
-     * when the phone does not allow it: nothing then holds the sound, and the voice says so as its cause.
+     * Holds the sound as [whose]. Asked again when that changes. False when the phone does not allow it: nothing then
+     * holds the sound, and the voice says so as its cause.
      */
-    fun hold(speaks: Boolean): Boolean
+    fun hold(whose: Held): Boolean
 
     /** Lets it go. Safe to ask twice. */
     fun release()

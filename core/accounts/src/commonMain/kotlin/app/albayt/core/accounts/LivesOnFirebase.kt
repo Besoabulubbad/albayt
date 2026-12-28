@@ -159,9 +159,10 @@ internal class LivesOnFirebase(
         var heardAt: ComparableTimeMark = now
         var stirs = 0
 
-        /** When the connection was first missed, and how often it was since. */
+        /** When the connection was first missed, how often it was since, and how often since the last word to look. */
         var missedAt: ComparableTimeMark? = null
         var missed = 0
+        var missedLately = 0
         var watching: Job? = null
     }
 
@@ -386,6 +387,7 @@ internal class LivesOnFirebase(
     private fun took(mine: Following, got: Got, order: Long): LiveView? {
         mine.missedAt = null
         mine.missed = 0
+        mine.missedLately = 0
         mine.lookedAt = clock.markNow()
         if (got !is Got.Chat) mine.heardAt = mine.lookedAt
         val before = mine.held.view
@@ -489,8 +491,9 @@ internal class LivesOnFirebase(
             val left = periodOf(mine, inRoom) - since.elapsedNow()
             due = when {
                 left <= Duration.ZERO -> true
-                // While the service is not reached, the room's word cannot be asked about any sooner.
-                mine.missed > 0 -> true.also { delay(left) }
+                // While the service is not reached, the room's word cannot be asked about any sooner. The phone's word
+                // that it has a network again can.
+                mine.missed > 0 -> true.also { withTimeoutOrNull(left) { stirred.first { it != mine.stirs } } }
                 else -> withTimeoutOrNull(left) { changeOf(mine, inRoom) } ?: true
             }
         }
@@ -499,8 +502,8 @@ internal class LivesOnFirebase(
     }
 
     private fun periodOf(mine: Following, inRoom: Boolean): Duration = when {
-        mine.missed == 1 -> AT_ONCE
-        mine.missed > 1 -> RETRY
+        mine.missedLately == 1 -> AT_ONCE
+        mine.missed > 0 -> RETRY
         else -> if (inRoom) mine.every else mine.apartEvery
     }
 
@@ -528,6 +531,7 @@ internal class LivesOnFirebase(
     private suspend fun look(mine: Following, whole: Boolean = false) {
         val order = nextAsk()
         mine.lookedAt = clock.markNow()
+        if (mine.stirs != stirred.value) mine.missedLately = 0
         mine.stirs = stirred.value
         val word = mine.wordOfTheChat().takeIf { !whole }
         if (word == null) mine.heardAt = mine.lookedAt
@@ -594,6 +598,7 @@ internal class LivesOnFirebase(
         if (following !== mine) return@withLock
         val since = mine.missedAt ?: clock.markNow().also { mine.missedAt = it }
         mine.missed += 1
+        mine.missedLately += 1
         when {
             since.elapsedNow() >= GIVES_UP -> stop(LiveLink.Lost(mine.live, cause))
             mine.missed > 1 -> shown.value = LiveLink.Returning(mine.held)

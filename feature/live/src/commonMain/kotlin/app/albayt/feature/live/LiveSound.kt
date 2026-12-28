@@ -27,15 +27,19 @@ sealed interface SoundState {
      *
      * - [maySpeak]: the voice server lets this phone send its microphone now. The service gives and takes it; the
      *   app only shows it. Taken, an open microphone closes by itself.
-     * - [microphoneOpen]: this phone's microphone is open and sent. Never true without [maySpeak].
+     * - [microphoneOpen]: this phone's microphone is open and sent: true exactly while what it gives leaves the phone.
+     *   Never true without [maySpeak].
      * - [returning]: the connection to the voice server dropped and the phone tries again by itself. Nothing is
-     *   heard or sent until it is back; the two above are as they last were.
+     *   heard or sent until it is back, and the microphone closed with it; [maySpeak] is as it last was.
      */
     data class On(
         val maySpeak: Boolean = false,
         val microphoneOpen: Boolean = false,
         val returning: Boolean = false,
-    ) : SoundState
+    ) : SoundState {
+        /** What this phone's microphone gives is on its way to whoever listens. */
+        val isSent: Boolean get() = microphoneOpen && !returning
+    }
 
     /**
      * The voice server is on the phone's own network, and the person has not let the app reach devices there
@@ -131,7 +135,10 @@ interface LiveSound {
      */
     suspend fun openMicrophone(): MicrophoneOpening
 
-    /** Closes this phone's microphone: nothing is sent, and the phone's microphone is let go. Safe to ask twice. */
+    /**
+     * Closes this phone's microphone, also one that is still opening: nothing is sent, and the phone's microphone is
+     * let go. Safe to ask twice.
+     */
     suspend fun closeMicrophone()
 }
 

@@ -7,9 +7,10 @@
  *   ./gradlew :core:voice:assembleAndroidDeviceTest
  *   tooling/voice-trial/server.sh --alone            in another window
  *   node --experimental-strip-types tooling/voice-trial/module.ts [parts]
- *       parts: listener speaker removed refused servers, or all five
+ *       parts: listener speaker removed refused servers, or all five; and only by name: closing silence
  *
- * It needs one emulator running, `emulator-5554`, and touches no other device and no other app on it. This script is
+ * It needs one emulator running, `emulator-5554` or the one that DEVICE names, and touches no other device and no other
+ * app on it. (`closing` has the emulator's networks go and come.) This script is
  * the room's other side: it makes the room, stands a reciter in it who sends the reciter's pitch, listens for the
  * phone's own, and is the service that gives and takes the phone's leave, removes it, and writes the room's word.
  * A number measured on an emulator shows that a thing works; it is never a bar (docs/testing/README.md).
@@ -22,10 +23,13 @@ import { fileURLToPath } from "node:url";
 import { PORT, Phone, aRoom, asService, identity, key, makeRoom, now, passFor, people, record, remove, setLeave, sleep, until } from "./world.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const DEVICE = "emulator-5554";
+const DEVICE = process.env.DEVICE ?? "emulator-5554";
+if (!/^emulator-\d+$/.test(DEVICE)) throw new Error("an emulator, and never a person's phone");
 const ADB = join(homedir(), "Library/Android/sdk/platform-tools/adb");
 const APP = "app.albayt.core.voice.test";
 const TEST = "app.albayt.core.voice.VoiceOnADeviceTest";
+const CLOSING = "app.albayt.core.voice.ClosingOnADeviceTest";
+const SILENCE = "app.albayt.core.voice.SilenceOnADeviceTest";
 const APKS = join(HERE, "../../core/voice/build/outputs/apk/androidTest");
 /** This Mac as its emulator sees it. */
 const FROM_PHONE = `ws://10.0.2.2:${PORT}`;
@@ -47,18 +51,20 @@ function ready(): void {
   const devices = execFileSync(ADB, ["devices"], { encoding: "utf8" });
   if (!new RegExp(`^${DEVICE}\\s+device$`, "m").test(devices)) throw new Error(`${DEVICE} is not running`);
   adb("install", "-r", "-t", apk());
-  // The third is Android 17's: without it an app's packets to this Mac, a device of the local network, are dropped.
-  for (const permission of ["RECORD_AUDIO", "POST_NOTIFICATIONS", "ACCESS_LOCAL_NETWORK"]) shell("pm", "grant", APP, `android.permission.${permission}`);
+  // The third is Android 17's, and no older one knows it: without it an app's packets to this Mac, a device of the
+  // local network, are dropped.
+  const isSeventeen = Number(shell("getprop", "ro.build.version.sdk")) >= 37;
+  for (const permission of ["RECORD_AUDIO", "POST_NOTIFICATIONS", ...(isSeventeen ? ["ACCESS_LOCAL_NETWORK"] : [])]) shell("pm", "grant", APP, `android.permission.${permission}`);
 }
 
 /** One test of the module, with what it reported. Passes are handed to it and never printed. */
-function runTest(name: string, given: Record<string, string>, passes: string[]): Promise<{ passed: boolean; said: Record<string, string>; raw: string }> {
+function runTest(name: string, given: Record<string, string>, passes: string[], of = TEST, timeout = 180_000): Promise<{ passed: boolean; said: Record<string, string>; raw: string }> {
   const args = Object.entries({ url: FROM_PHONE, ...given }).flatMap(([what, value]) => ["-e", what, value]);
   return new Promise((resolve) => {
     execFile(
       ADB,
-      ["-s", DEVICE, "shell", "am", "instrument", "-w", "-r", ...args, "-e", "class", `${TEST}#${name}`, `${APP}/androidx.test.runner.AndroidJUnitRunner`],
-      { encoding: "utf8", timeout: 180_000 },
+      ["-s", DEVICE, "shell", "am", "instrument", "-w", "-r", ...args, "-e", "class", `${of}#${name}`, `${APP}/androidx.test.runner.AndroidJUnitRunner`],
+      { encoding: "utf8", timeout },
       (_error, out) => {
         const said: Record<string, string> = {};
         for (const line of out.matchAll(/INSTRUMENTATION_STATUS: trial=([a-z_]+)=(.*)/g)) said[line[1]] = line[2];
@@ -204,6 +210,53 @@ async function refused(): Promise<void> {
   show("the module, refused by the server", done);
 }
 
+/**
+ * A room closed just as the library, taking its connection up again, was answered: [TIMES] times. It ends the app now
+ * and then (docs/specs/realtime.md, "The way back"); a run that ended is begun again, until all the times are done.
+ */
+async function closing(): Promise<void> {
+  const times = Number(process.env.TIMES ?? 96);
+  let closed = 0;
+  let met = 0;
+  const where: string[] = [];
+  adb("logcat", "-b", "crash", "-c");
+  while (closed + where.length < times) {
+    const room = aRoom("module-closing");
+    await makeRoom(room);
+    // Somebody is heard in it, so that the phone has a way to hear by, and the server takes that one up too.
+    const reciter = await Phone.join(passFor(room, "reciter", true));
+    await reciter.speak(RECITER);
+    const pass = passFor(room, "android-closing", true);
+    // A pass is good for ten minutes, and each time takes some four seconds.
+    const some = Math.min(times - closed - where.length, 100);
+    const done = await runTest("aRoomClosedJustAsTheServerAnsweredEndsNothing", { pass, times: String(some) }, [pass], CLOSING, 600_000);
+    await reciter.leave();
+    closed += Number(done.said.closed ?? 0);
+    met += Number(done.said.just_then ?? 0);
+    if (done.passed) continue;
+    if (!/Process crashed|shortMsg|INSTRUMENTATION_ABORTED/.test(done.raw)) throw new Error(done.raw.split("\n").slice(-30).join("\n"));
+    // Its place in the library, and nothing else of the trace.
+    const trace = adb("logcat", "-d", "-b", "crash", "-v", "raw");
+    where.push(/Java_livekit_org_webrtc_(\w+)/.exec(trace)?.[1] ?? /in tid \d+ \(([^)]*)\)/.exec(trace)?.[1] ?? "unknown");
+    adb("logcat", "-b", "crash", "-c");
+  }
+  record("a room closed just as it was answered", { times: closed + where.length, theAppEnded: where.length, where, closedJustThen: met });
+}
+/** What comes to a phone in a room in which somebody was heard and nobody speaks any more, for SECONDS. */
+async function silence(): Promise<void> {
+  const room = aRoom("module-silence");
+  await makeRoom(room);
+  const reciter = await Phone.join(passFor(room, "reciter", true));
+  const spoken = await reciter.speak(RECITER);
+  const pass = passFor(room, "android-silence", false);
+  const test = runTest("aRoomInWhichNobodySpeaksStillAnswers", { pass, seconds: process.env.SECONDS ?? "120" }, [pass], SILENCE, 600_000);
+  await waitInRoom(room, identity("android-silence", room));
+  await sleep(3000);
+  await reciter.room.localParticipant!.unpublishTrack(spoken.sid!);
+  show("what comes in a room in which nobody speaks: how often each count rose, and its longest pause", await test);
+  await reciter.leave();
+}
+
 const parts = process.argv.slice(2);
 const asked = (part: string): boolean => parts.length === 0 || parts.includes(part);
 ready();
@@ -212,4 +265,6 @@ if (asked("speaker")) await speaker();
 if (asked("removed")) await removed();
 if (asked("refused")) await refused();
 if (asked("servers")) await servers();
+if (parts.includes("silence")) await silence();
+if (parts.includes("closing")) await closing();
 process.exit(0);

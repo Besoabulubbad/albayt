@@ -5,6 +5,7 @@ import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.common.net
 import app.albayt.core.domain.LiveTurn
 import app.albayt.core.live.LiveId
+import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.Refusal
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.InVoice
@@ -13,7 +14,6 @@ import app.albayt.core.realtime.PassRefusal
 import app.albayt.core.realtime.SentOut
 import app.albayt.core.realtime.Voice
 import app.albayt.core.realtime.VoiceDoor
-import app.albayt.core.realtime.VoicePass
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
 import app.albayt.core.realtime.refusalOrNull
@@ -32,7 +32,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -49,6 +51,10 @@ import kotlin.time.Duration.Companion.seconds
  *   the microphone ... and they come back in with a fresh listener's pass" (ADR 0058). Whether they may is the
  *   rules' answer to the new pass: a person a moderator removed is refused it. The pass is asked for [comesBackAfter]
  *   the removal, because the voice server takes none that was made in the moment of the removal itself.
+ * - **A connection that drops is made anew by this,** and by nothing else (docs/specs/realtime.md, "The way back"):
+ *   with a pass of its own each time, since one is good for ten minutes and is taken back from a reciter who was away,
+ *   and tried for [comesBackWithin], the rules' own time for a phone that lost its live. Until then it says that the
+ *   sound is returning; after it, why it is not back. The page's own word is not waited for.
  * - **One sound** ([LiveTurn]): a recitation or the radio is stopped when a live's sound is asked for; when one of
  *   them is asked for, this leaves the live's sound at once and says so. Nothing comes back by itself.
  * - **The sound goes on without its page's screen:** with the screen off, or with another app in front, for as long
@@ -63,6 +69,7 @@ internal class VoiceLiveSound(
     private val turn: LiveTurn,
     dispatchers: DispatcherProvider,
     private val comesBackAfter: Duration = COMES_BACK_AFTER,
+    private val comesBackWithin: Duration = LiveNumbers().connectionGivesUpAfter,
 ) : LiveSound {
 
     private val said = MutableStateFlow<SoundState>(SoundState.Off)
@@ -134,41 +141,66 @@ internal class VoiceLiveSound(
     }
 
     private suspend fun hear(room: VoiceRoom, answered: CompletableJob) {
-        // Whatever room the phone was in or was refused: this is a new joining, and nothing of the old one is left.
-        leaveRoom()
+        // Whatever room the phone was in or was refused: this is a new joining, and nothing of the old one is left. The
+        // room it is in now is joined anew by the joining itself, which keeps the phone's hold on the sound.
+        val now = voice.state.value
+        val isThere = (now as? VoiceState.In)?.room == room || (now as? VoiceState.Reconnecting)?.room == room
+        if (!isThere) leaveRoom()
         turn.take(givesWay = { out(SoundState.Stopped(SoundStop.OtherSound)) })
-        while (enter(room)) {
+        var whyNot = enter(room)
+        while (whyNot == null) {
             val end = follow(room) { answered.complete() }
-            if (end != VoiceState.Out(room, SentOut.Removed)) return over(end)
-            said.value = SoundState.Joining
-            delay(comesBackAfter)
+            whyNot = when (end) {
+                VoiceState.Out(room, SentOut.Removed) -> {
+                    said.value = SoundState.Joining
+                    delay(comesBackAfter)
+                    enter(room)
+                }
+                is VoiceState.Reconnecting -> comeBack(room, end.last)
+                else -> over(end)
+            }
         }
+        // Of a room it was on its way back into nothing is held any more.
+        if (voice.state.value is VoiceState.Reconnecting) leaveRoom()
+        said.value = whyNot
     }
 
-    /** Asks for the pass and joins with it. False when the phone is not in the room; [state] then says why. */
-    private suspend fun enter(room: VoiceRoom): Boolean {
+    /** Asks for the pass and joins with it. Null once the phone is in the room; else what there is to say of it. */
+    private suspend fun enter(room: VoiceRoom): SoundState? {
         var passes = 0
         while (true) {
-            val pass = pass(room) ?: return false
+            val pass = when (val given = door.ask(room)) {
+                is Answer.Done -> given.value
+                is Answer.Refused -> return notGiven(given.why)
+                is Answer.Failed -> return SoundState.Failed(given.cause)
+            }
             val answer = withContext(offMain) { voice.join(pass) }
             passes++
             if (answer.refusalOrNull() == JoinRefusal.PassNotTaken && passes < PASSES) continue
-            return joined(answer)
+            return notJoined(answer)
         }
     }
 
-    /** The pass into [room], or null when none was given; [state] then says why. */
-    private suspend fun pass(room: VoiceRoom): VoicePass? = when (val answer = door.ask(room)) {
-        is Answer.Done -> answer.value
-        is Answer.Refused -> {
-            said.value = notGiven(answer.why)
-            null
+    /**
+     * The connection dropped, with the room as it [last] was. A failure is tried again, sooner where the service was
+     * not reached (which costs nobody anything) than where it answered; whatever else is said is said at once. Null
+     * once the phone is back in the room; else what there is to say of it.
+     */
+    private suspend fun comeBack(room: VoiceRoom, last: InVoice): SoundState? {
+        said.value = on(last, returning = true)
+        var whyNot: SoundState? = SoundState.Failed(Cause.Lost)
+        withTimeoutOrNull(comesBackWithin) {
+            while (whyNot is SoundState.Failed) {
+                withTimeoutOrNull(TRIED_FOR) { whyNot = enter(room) }
+                val cause = (whyNot as? SoundState.Failed)?.cause?.takeUnless { isIn(room) } ?: break
+                delay(if (cause == Cause.Offline || cause == Cause.Lost) AGAIN_SOON else AGAIN)
+            }
         }
-        is Answer.Failed -> {
-            said.value = SoundState.Failed(answer.cause)
-            null
-        }
+        // A time can be over in the very moment in which the phone is in again, before that is answered. Then it is in.
+        return whyNot.takeUnless { isIn(room) }
     }
+
+    private fun isIn(room: VoiceRoom): Boolean = (voice.state.value as? VoiceState.In)?.room == room
 
     /**
      * Why the rules gave no pass. Three of the reasons are the live's own state, which its page shows. Any other is
@@ -179,45 +211,37 @@ internal class VoiceLiveSound(
         else -> SoundState.Failed(Cause.Unexpected)
     }
 
-    private fun joined(answer: Answer<Unit, JoinRefusal>): Boolean {
-        said.value = when (answer) {
-            // The room's own state says more, and is followed from here.
-            is Answer.Done -> return true
-            is Answer.Failed -> SoundState.Failed(answer.cause)
-            is Answer.Refused -> when (answer.why) {
-                JoinRefusal.PassNotTaken -> SoundState.Failed(Cause.Service)
-                JoinRefusal.LocalNetworkNotAllowed -> SoundState.NeedsLocalNetwork
-                JoinRefusal.Left -> SoundState.Off
-            }
+    /** Why the phone is not in the room; null when it is, and the room's own state, which is followed, says more. */
+    private fun notJoined(answer: Answer<Unit, JoinRefusal>): SoundState? = when (answer) {
+        is Answer.Done -> null
+        is Answer.Failed -> SoundState.Failed(answer.cause)
+        is Answer.Refused -> when (answer.why) {
+            JoinRefusal.PassNotTaken -> SoundState.Failed(Cause.Service)
+            JoinRefusal.LocalNetworkNotAllowed -> SoundState.NeedsLocalNetwork
+            JoinRefusal.Left -> SoundState.Off
         }
-        return false
     }
 
-    /** Says the room's sound as it changes, until the phone is out of it. Answers how that came. */
+    /** Says the room's sound as it changes, until the phone is in it no more. Answers how that came. */
     private suspend fun follow(room: VoiceRoom, isIn: () -> Unit): VoiceState = voice.state
         .onEach { now ->
-            when {
-                now is VoiceState.In && now.room == room -> said.value = on(now.now, returning = false)
-                now is VoiceState.Reconnecting && now.room == room -> said.value = on(now.last, returning = true)
-            }
+            if (now is VoiceState.In && now.room == room) said.value = on(now.now, returning = false)
             isIn()
         }
-        .first { now -> now !is VoiceState.In && now !is VoiceState.Reconnecting }
+        .first { now -> now !is VoiceState.In }
 
     private fun on(now: InVoice, returning: Boolean) = SoundState.On(now.hasLeave, now.microphoneOpen, returning)
 
-    /** The phone is out of the room, and does not come back in by itself. */
-    private fun over(end: VoiceState) {
-        said.value = when (end) {
-            is VoiceState.Failed -> SoundState.Failed(end.cause)
-            is VoiceState.Out -> when (end.why) {
-                SentOut.Closed -> SoundState.Stopped(SoundStop.RoomClosed)
-                SentOut.Elsewhere -> SoundState.Stopped(SoundStop.OtherPhone)
-                SentOut.Removed -> SoundState.Off
-            }
-            // The room was left by something that is not this.
-            VoiceState.Left, is VoiceState.Joining, is VoiceState.In, is VoiceState.Reconnecting -> SoundState.Off
+    /** What there is to say of a room the phone is out of and does not come back into by itself. */
+    private fun over(end: VoiceState): SoundState = when (end) {
+        is VoiceState.Failed -> SoundState.Failed(end.cause)
+        is VoiceState.Out -> when (end.why) {
+            SentOut.Closed -> SoundState.Stopped(SoundStop.RoomClosed)
+            SentOut.Elsewhere -> SoundState.Stopped(SoundStop.OtherPhone)
+            SentOut.Removed -> SoundState.Off
         }
+        // The room was left by something that is not this.
+        VoiceState.Left, is VoiceState.Joining, is VoiceState.In, is VoiceState.Reconnecting -> SoundState.Off
     }
 
     /** What nothing caught, once: a room that cannot be left either is not left again and again. */
@@ -235,5 +259,12 @@ internal class VoiceLiveSound(
          * sound stays held for a removed person for fifteen (docs/specs/realtime.md, "A person the service removed").
          */
         val COMES_BACK_AFTER = 2.seconds
+
+        /** How long one try to come back is waited for: as the live's own asking is. */
+        val TRIED_FOR = 5.seconds
+
+        /** After a try that did not reach the service, and after one that did. */
+        val AGAIN_SOON = 500.milliseconds
+        val AGAIN = 2.seconds
     }
 }

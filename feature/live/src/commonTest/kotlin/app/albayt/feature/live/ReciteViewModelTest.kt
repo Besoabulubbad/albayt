@@ -29,12 +29,15 @@ import app.albayt.core.realtime.standin.StandInPhone
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.ui.ScreenState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.withTimeoutOrNull
@@ -578,6 +581,102 @@ class ReciteViewModelTest {
 
     // ---- Never unheard without knowing it
 
+    /**
+     * The fault of 28 December 2026: after a cut he was heard for twenty seconds under a page that said that he was
+     * not. Whatever his live, his connection and his sound are, his page says "heard" exactly while his microphone is
+     * sent: also while something is still closing it or opening it for him.
+     */
+    @Test
+    fun his_page_says_that_he_is_heard_exactly_while_his_microphone_is_sent() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        var read = 0
+        fun isTrue(where: String) {
+            assertEquals(sound.isSent, page.on.heard == Heard.Yes, "$where , ${sound.state.value} , ${page.on.heard}")
+            read++
+        }
+        fun withEachSound(where: String) = everySound().forEach { said ->
+            sound.closingWaits = CompletableDeferred()
+            sound.openingWaits = CompletableDeferred()
+            sound.state.value = said
+            runCurrent()
+            isTrue("$where, on its way")
+            sound.closingWaits?.complete(Unit)
+            sound.openingWaits?.complete(Unit)
+            runCurrent()
+            isTrue(where)
+        }
+        withEachSound("he recites")
+        does(page, ReciteIntent.Microphone)
+        withEachSound("he recites with his microphone closed")
+        phone.dropConnection()
+        withEachSound("cut off from his live")
+        phone.comeBack()
+        withEachSound("back")
+        does(page, ReciteIntent.StartBreak)
+        assertEquals(Phase.Break, page.on.phase)
+        withEachSound("a break")
+        does(page, ReciteIntent.Microphone)
+        withEachSound("a break in which he speaks")
+        assertEquals(6 * 2 * everySound().size, read)
+    }
+
+    /** Each thing the sound can say of itself. */
+    private fun everySound(): List<SoundState> =
+        listOf(SoundState.Off, SoundState.Joining, SoundState.NeedsLocalNetwork) +
+            SoundStop.entries.map(SoundState::Stopped) +
+            Cause.entries.map(SoundState::Failed) +
+            listOf(false, true).flatMap { returning ->
+                listOf(false to false, true to false, true to true).map { (maySpeak, open) ->
+                    SoundState.On(maySpeak, open, returning)
+                }
+            }
+
+    @Test
+    fun what_he_closes_while_it_opens_is_closed_at_once_and_never_opens() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        does(page, ReciteIntent.Microphone)
+        val waits = CompletableDeferred<Unit>()
+        sound.openingWaits = waits
+        does(page, ReciteIntent.Microphone)
+        assertEquals(Heard.Joining, page.on.heard)
+        does(page, ReciteIntent.Microphone)
+        assertEquals(Heard.ClosedByHim, page.on.heard)
+        waits.complete(Unit)
+        runCurrent()
+        assertFalse(sound.isSent)
+        assertEquals(Heard.ClosedByHim, page.on.heard)
+        sound.openingWaits = null
+        does(page, ReciteIntent.Microphone)
+        assertEquals(Heard.Yes, page.on.heard, "and the next press opens it")
+    }
+
+    /** He is shown it as open for the moment it is; whoever listens is told of none that opens in a break. */
+    @Test
+    fun a_microphone_the_break_is_closing_is_not_told_to_the_live_as_one_he_opened() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        listener.enters()
+        val told = watch(listener)
+        val waits = CompletableDeferred<Unit>()
+        sound.closingWaits = waits
+        does(page, ReciteIntent.StartBreak)
+        assertEquals(Heard.Yes, page.on.heard, "it is not closed yet, and nothing says that it is")
+        waits.complete(Unit)
+        runCurrent()
+        assertEquals(Heard.InBreak, page.on.heard)
+        assertEquals(listOf(false), told.filter { it.phase == Phase.Break }.map { it.himOpen }.distinct())
+    }
+
+    private val LiveView.himOpen get() = stage.single { it.person == Cast.reciter.id }.micOpen
+
+    /** Everything [listener] is sent of the live from now on. */
+    private fun TestScope.watch(listener: StandInPhone): List<LiveView> {
+        val sent = mutableListOf<LiveView>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            listener.lives.state.collect { link -> (link as? LiveLink.In)?.let { sent += it.seen.view } }
+        }
+        return sent
+    }
+
     @Test
     fun the_moment_he_is_first_heard_is_said_and_felt_once() = runAppTest { dispatchers ->
         val page = page(dispatchers)
@@ -913,6 +1012,86 @@ class ReciteViewModelTest {
         assertEquals(ReciteSaid.Returned(inBreak = true), page.state.value.said)
         does(page, ReciteIntent.Resume)
         assertEquals(Heard.Yes, page.on.heard)
+    }
+
+    /** He put the phone down and the screen went off: that he was cut off is not said to a dark screen. */
+    @Test
+    fun what_is_said_while_the_page_is_not_in_front_waits_for_him() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        does(page, ReciteIntent.Hidden)
+        phone.dropConnection()
+        runCurrent()
+        house.pass(20.seconds)
+        phone.comeBack()
+        runCurrent()
+        pass(1.minutes)
+        assertEquals(ReciteSaid.Returned(inBreak = true), page.state.value.said)
+        does(page, ReciteIntent.InFront)
+        pass(3.seconds)
+        assertEquals(ReciteSaid.Returned(inBreak = true), page.state.value.said)
+        pass(2.seconds)
+        assertNull(page.state.value.said)
+    }
+
+    /** "Back within ten seconds of a cut he finds it as he left it. Later ... it is closed" (Ruled, 2). */
+    @Test
+    fun a_microphone_he_opened_in_a_break_is_open_after_a_short_cut_and_closed_after_a_longer_one() =
+        runAppTest { dispatchers ->
+            val page = reciting(dispatchers)
+            listener.enters()
+            does(page, ReciteIntent.StartBreak)
+            does(page, ReciteIntent.Microphone)
+            assertTrue(listener.seesHimOpen())
+            phone.dropConnection()
+            runCurrent()
+            assertEquals(Heard.Cut, page.on.heard)
+            assertFalse(sound.isSent)
+            house.pass(5.seconds)
+            phone.comeBack()
+            runCurrent()
+            assertEquals(Heard.Yes, page.on.heard, "as he left it")
+
+            for (isTold in listOf(true, false)) {
+                phone.dropConnection()
+                // Also where the phone never learned that it was away.
+                if (isTold) runCurrent()
+                house.pass(20.seconds)
+                phone.comeBack()
+                runCurrent()
+                assertEquals(Phase.Break, page.on.phase)
+                assertEquals(Heard.InBreak, page.on.heard, "nobody is heard by surprise: he opens it himself ($isTold)")
+                assertFalse(sound.isSent)
+                assertFalse(listener.seesHimOpen())
+                does(page, ReciteIntent.Microphone)
+                assertEquals(Heard.Yes, page.on.heard)
+            }
+            // His own two presses in a row are his: the last one counts.
+            page.onIntent(ReciteIntent.Microphone)
+            does(page, ReciteIntent.Microphone)
+            assertEquals(Heard.Yes, page.on.heard)
+            assertTrue(listener.seesHimOpen())
+        }
+
+    /** The page leaves the screen for «تعذّر الاتصال», and with it the place his Mushaf was turned to. */
+    @Test
+    fun a_live_he_lost_and_returns_to_has_his_mushaf_at_the_page_he_was_at() = runAppTest { dispatchers ->
+        // A phone stops trying after thirty seconds; the stand-in's does so only once its live is over.
+        val lives = object : Lives by phone.lives {
+            override val state = MutableStateFlow(phone.lives.state.value)
+            override suspend fun ask(live: LiveId, ask: Ask) =
+                phone.lives.ask(live, ask).also { state.value = phone.lives.state.value }
+        }
+        val page = page(dispatchers, lives = lives)
+        does(page, ReciteIntent.Begin)
+        assertEquals(142, page.state.value.mushaf.opening)
+        does(page, ReciteIntent.Shown(144))
+        lives.state.value = LiveLink.Lost(live, Cause.Offline)
+        runCurrent()
+        assertIs<RecitePage.Lost>(page.now)
+        does(page, ReciteIntent.Return)
+        assertEquals(144, page.state.value.mushaf.opening)
+        assertEquals(live, assertIs<LiveLink.In>(lives.state.value).seen.view.id)
+        assertIs<RecitePage.OnAir>(page.now)
     }
 
     @Test

@@ -44,6 +44,16 @@ object Connections {
     }
 
     /**
+     * Whether the phone has no network at all now. It is not the opposite of [connected]: a network is there a moment
+     * before it was seen to reach the internet, and a house's Wi-Fi may never reach it. False when Android cannot be
+     * asked.
+     */
+    fun none(context: Context): Boolean {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        return connectivity.activeNetwork == null
+    }
+
+    /**
      * The rule itself, over what Android says of the network in use ([active]) and of every network the phone is
      * connected to ([connected], asked only for a VPN).
      */
