@@ -25,6 +25,9 @@ export class Mac {
   private going = false;
   private round: Promise<void> = Promise.resolve();
   private readonly met = new Set<string>();
+  /** The looks at the orders: how many were begun, and which was the last to read and answer them all. */
+  private begun = 0;
+  private ended = 0;
 
   /** The program starts: it is heard from, and answers from now on. */
   async start(): Promise<void> {
@@ -48,8 +51,22 @@ export class Mac {
     return this.orders.splice(0);
   }
 
+  /**
+   * Waits until everything that is ordered by now was met and answered: for one whole look that begins after this. The
+   * service writes an order before it answers a phone, so what [take] does not hold then was never ordered, however
+   * slow this computer is. A fixed wait takes an order that is late for one that was never made. Fails after [within].
+   */
+  async settled(within = 10_000): Promise<void> {
+    const [next, from] = [this.begun + 1, performance.now()];
+    while (this.ended < next) {
+      if (performance.now() - from > within) throw new Error(`the Mac's stand-in did not look at the orders within ${within} ms`);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+  }
+
   private async run(): Promise<void> {
     while (this.going) {
+      this.begun += 1;
       const asked = await fetch(`${DOCS}:runQuery`, {
         method: "POST",
         headers: ADMIN,
@@ -73,6 +90,7 @@ export class Mac {
           body: JSON.stringify({ fields: toFields({ answer }) }),
         });
       }
+      if (asked.ok) this.ended = this.begun;
       await new Promise((resolve) => setTimeout(resolve, EVERY_MS));
     }
   }

@@ -34,6 +34,7 @@ before(async () => {
 beforeEach(async () => {
   await mac.alive();
   mac.answer = () => "Done";
+  await mac.settled();
   mac.take();
 });
 
@@ -129,8 +130,8 @@ const maySpeak = async (phone: Phone): Promise<boolean> => {
 /** Who a pass says its person is, to the voice server. */
 const named = ({ pass }: { pass: string }): string => JSON.parse(Buffer.from(pass.split(".")[1], "base64url").toString()).sub as string;
 
-/** Waits until the program has answered what was written without waiting for it. */
-const settled = () => new Promise((resolve) => setTimeout(resolve, 150));
+/** Waits until the program has met all that was ordered by now. What it does not hold then was never ordered. */
+const settled = () => mac.settled();
 
 test("no live begins while the program beside the voice server is not heard from, and its reciter is told so", async () => {
   const live = await set(as("Reciter"), NOW);
@@ -648,6 +649,7 @@ test("a role taken in the middle of a live takes its tools at once, and a recite
   assert.deepEqual([after.view.me.moderates, after.view.me.role, after.view.running], [false, "Member", null]);
   assert.equal(await moderator.no({ ask: "MovePlace", ayah: AYAH }, NOW + 3 * SECOND), "NotAModerator");
   assert.equal(await maySpeak(reciter), true, "the reciter of a live as the service keeps it");
+  // By the time he holds his pass the order for his room is written, so that his phone's next try can find it.
   await settled();
   assert.deepEqual(acts(mac.take()), ["MakeRoom"], "the pass of the live's reciter has its room made");
   await give(reciting, "Member", NOW + 4 * SECOND);

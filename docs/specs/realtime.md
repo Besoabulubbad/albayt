@@ -289,7 +289,9 @@ server/follow.sh --times <file>   # the same, and writes down the places it hear
 
 ### What a changed app could do
 
-The service never believes an app: who hears and who is heard is held by the pass and the voice server. Two ways past that were found on 28 December 2026, while the room made again was built. Each was tried, with the real functions in the emulator and, for the first, a real voice server. Both are closed by the change that brought this section: on the real project, from the moment the program on the Mac was started again with it and `voicePass` deployed. **No published version of the app carries the voice;** only a build made for one house does. The app itself does neither of the two: each needs an app changed for it.
+The service never believes an app: who hears and who is heard is held by the pass and the voice server. Two ways past that were found on 28 December 2026, while the room made again was built. Each was tried, with the real functions in the emulator and, for the first, a real voice server. Both are closed by the change that brought this section: on the real project, from the moment the program on the Mac was started again with it and `voicePass` deployed.
+
+**Who could have used them:** somebody signed in, on the Wi-Fi of the house the voice server is in, since it is reached from nowhere else, with an app changed for it; ours does neither of the two. Only builds made for that house carried the voice until 28 December 2026. Since that day the early versions do, from 0.21.2 on, and no version for everyone (ADR 0059, amended).
 
 | What was so, since a live first had its sound (27 December 2026) | What a changed app could do | What holds now |
 |---|---|---|
