@@ -74,7 +74,6 @@ import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.domain.LiveVerse
 import app.albayt.core.domain.SoundState
 import app.albayt.core.domain.SoundStop
-import app.albayt.core.live.Ayah
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
@@ -257,7 +256,7 @@ internal fun LiveScreen(
     }
 }
 
-/** M5, and over it what may be done about one person of the stage: for whoever runs the live. */
+/** M5, and over it what may be done about one person of the stage; M3, M7 and M8: for whoever runs the live. */
 @Composable
 private fun RunningSheets(
     state: LiveUiState,
@@ -290,6 +289,9 @@ private fun RunningSheets(
         format = format,
         still = still,
     )
+    GoToAyahSheet(state, format, onIntent, still)
+    ReportedSheet(state, format, onIntent, still)
+    EndForHimSheet(state, onIntent, still)
 }
 
 /** The reciter while he recites, and in a break whoever speaks: as the strip has it. */
@@ -462,6 +464,7 @@ private fun ColumnScope.OnAir(
     if (tools == null) {
         LiveFoot(state.standing, ask, enabled, voices.ofMe(live), onIntent, chat)
     } else {
+        if (!reciting && !inTheField) BreakTools(state, enabled, format, onIntent)
         val room = ToolsRoom(reciting, short, enabled, hasTheHand = !inTheField)
         ToolsFoot(tools, state.standing, ask, room, voices.ofMe(live), format, onIntent, chat)
     }
@@ -483,6 +486,8 @@ private fun BreakWithChat(
     voices: Voices,
 ) {
     val writes = isWrittenOnNow()
+    // They stand with the hand, and wait like the page's foot until the keyboard has gone.
+    val hasTheTools = state.tools != null && hasHandInTheField(state) && !writes
     Column(Modifier.fillMaxSize()) {
         if (writes && !tight) WhileWriting(page, state, format, voices, onIntent)
         ChatOfTheLive(
@@ -491,6 +496,7 @@ private fun BreakWithChat(
             onChat = { onIntent(LiveIntent.InChat(it)) },
             modifier = Modifier.weight(1f).fillMaxWidth(),
             over = if (writes) null else ({ OverTheChat(page, state, format, short, onIntent, voices) }),
+            above = if (hasTheTools) ({ BreakTools(state, page.takesPresses, format, onIntent) }) else null,
             start = if (hasHandInTheField(state)) {
                 { HandInTheField(state, enabled = page.takesPresses, format, onIntent) }
             } else {
@@ -742,7 +748,7 @@ private fun OnAirLive.voiceOf(person: OnStage, heard: Boolean, voices: Voices): 
 }
 
 /** A verse as the design system draws it: its words, its page and that page's font, and what is said of it. */
-private fun LiveVerse.drawn(pageFonts: Map<Int, PageFont>, format: AppFormatter): WheelVerse =
+internal fun LiveVerse.drawn(pageFonts: Map<Int, PageFont>, format: AppFormatter): WheelVerse =
     WheelVerse(ayah.words, ayah.page, pageFonts[ayah.page] ?: PageFont.Fallback, verseSaid(this, format))
 
 /**
@@ -833,7 +839,7 @@ private fun wordOf(
     onIntent: (LiveIntent) -> Unit,
 ): WheelWord? {
     val tools = state.tools ?: return null
-    val ayah = Ayah(reciter.key.surah, reciter.key.ayah)
+    val ayah = reciter.address
     val nudged = (state.said as? LiveSaid.Nudged)?.takeIf { it.ayah == ayah }?.word
     val marked = tools.marked?.takeIf { it.ayah == ayah }?.word ?: nudged
     val word = reciter.ayah.words.firstOrNull { it.position == marked && !it.isAyahEnd }?.text

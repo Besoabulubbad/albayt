@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -50,6 +51,7 @@ import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
+import app.albayt.core.designsystem.tokens.Shares
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
@@ -138,12 +140,16 @@ sealed interface RowTrailing {
     /** A badge, e.g. a waiting count. */
     data class Badge(val text: String) : RowTrailing
 
-    /** A [Switch]; the row's title is its label. */
+    /**
+     * A [Switch]; the row's title is its label. One that cannot be turned now ([enabled] is false) stands faded, as it
+     * was left, and says that it is off.
+     */
     data class Toggle(
         val checked: Boolean,
         val onCheckedChange: (Boolean) -> Unit,
         val onLabel: String,
         val offLabel: String,
+        val enabled: Boolean = true,
     ) : RowTrailing
 
     /**
@@ -169,7 +175,7 @@ sealed interface RowTrailing {
 @Composable
 internal fun Modifier.toggles(toggle: RowTrailing.Toggle, shape: Shape): Modifier = this
     .semantics { stateDescription = if (toggle.checked) toggle.onLabel else toggle.offLabel }
-    .tappable(shape, Role.Switch, { toggle.onCheckedChange(!toggle.checked) }, ringInside = true)
+    .tappable(shape, Role.Switch, { toggle.onCheckedChange(!toggle.checked) }, toggle.enabled, ringInside = true)
 
 /** What a press on the whole row does: turns its switch or its bell, or opens what it leads to, or nothing. */
 @Composable
@@ -274,7 +280,9 @@ internal fun RowEnd(trailing: RowTrailing) {
         is RowTrailing.Busy -> TurningRing(still = trailing.still)
         is RowTrailing.Value -> BasicText(trailing.text, style = AppTheme.text.meta.copy(color = colors.textMuted))
         is RowTrailing.Badge -> Badge(trailing.text)
-        is RowTrailing.Toggle -> TouchTarget { SwitchTrack(trailing.checked) }
+        is RowTrailing.Toggle -> TouchTarget(if (trailing.enabled) Modifier else Modifier.alpha(Shares.faded)) {
+            SwitchTrack(trailing.checked)
+        }
         is RowTrailing.Action -> IconButton(
             icon = trailing.icon,
             label = trailing.label,

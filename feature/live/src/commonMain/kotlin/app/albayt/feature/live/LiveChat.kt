@@ -174,10 +174,10 @@ internal class LiveChat(
     private fun linesOf(now: SeenLive): List<ChatLine> {
         val me = now.view.me.person
         val said: List<ChatLine> = now.view.messages.filter { it.by !in hidden }.map {
-            ChatLine.Message(it.id, writer(it.by, now), it.text, it.at, mine = it.by == me, reported = it.reportedByMe)
+            ChatLine.Message(it.id, now.writer(it.by), it.text, it.at, mine = it.by == me, reported = it.reportedByMe)
         }
         val own = typed.unsent.map {
-            ChatLine.Message(it.id, writer(me, now), it.text, it.at, mine = true, sending = it.sending)
+            ChatLine.Message(it.id, now.writer(me), it.text, it.at, mine = true, sending = it.sending)
         }
         val woven = openings.fold(said) { all, opened ->
             val at = all.indexOfLast { it is ChatLine.Message && it.id in opened.after } + 1
@@ -185,16 +185,6 @@ internal class LiveChat(
             all.take(at) + opened.line + all.drop(at).dropWhile { it is ChatLine.Opened }
         }
         return woven + own
-    }
-
-    private fun writer(person: PersonId, now: SeenLive): Writer {
-        val face = now.faces[person]
-        val part = when (person) {
-            now.view.reciter -> LivePart.Reciter
-            in now.view.moderators -> LivePart.Moderator
-            else -> null
-        }
-        return Writer(person, face?.name, face?.picture, part)
     }
 
     private fun message(id: MessageId): ChatLine.Message? =
@@ -411,8 +401,9 @@ internal class LiveChat(
                     page.say(ChatSaid.NotDone(Problem.of(answer.cause)))
                 }
                 is Answer.Refused -> when (answer.why) {
-                    // It is so already: the press arrived twice, or somebody else did it first.
-                    Refusal.AlreadySo, Refusal.NoSuchMessage, Refusal.NothingThere -> Unit
+                    // It is so already: the press arrived twice, or somebody else did it first. Or the reciter came
+                    // back, and the switch is his again.
+                    Refusal.AlreadySo, Refusal.NoSuchMessage, Refusal.NothingThere, Refusal.ReciterIsHere -> Unit
                     Refusal.NeedsAccount -> {
                         undone()
                         page.signIn()

@@ -48,10 +48,7 @@ fun ToolRow(
     modifier: Modifier = Modifier,
     reports: ToolAct? = null,
 ) = FirstThatFits(forms = 2, modifier.fillMaxWidth().padding(horizontal = Space.s10)) { nth, atItsWidest ->
-    val flag = @Composable {
-        val shown = if (atItsWidest) ToolAct(TWO_DIGITS, TWO_DIGITS, onPress = {}) else reports
-        if (shown != null) ReportsChip(shown)
-    }
+    val flag = @Composable { if (atItsWidest) ToolFlagAtItsWidest() else reports?.let { ToolFlag(it) } }
     if (nth == 0) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s4)) {
             ToolChip(goTo)
@@ -80,7 +77,7 @@ fun ToolRow(
 fun ReportsRow(reports: ToolAct, modifier: Modifier = Modifier) = Row(
     modifier.fillMaxWidth().padding(horizontal = Space.s10),
     horizontalArrangement = Arrangement.End,
-) { ReportsChip(reports) }
+) { ToolFlag(reports) }
 
 /**
  * The [goTo] of a [ToolRow] by itself, for a line that holds more than it: a chip, or without [inWords] a glass alone
@@ -91,7 +88,11 @@ fun ToolGoTo(goTo: ToolAct, inWords: Boolean) = if (inWords) ToolChip(goTo) else
 
 /** The flag of a [ToolRow] by itself, for a line that holds more than it. */
 @Composable
-fun ToolFlag(reports: ToolAct) = ReportsChip(reports)
+fun ToolFlag(reports: ToolAct) = ToolChip(reports, icon = AppIcon.Report)
+
+/** The room the flag takes at its widest, for the measure of a line in which it comes and goes. It is never shown. */
+@Composable
+fun ToolFlagAtItsWidest() = ToolFlag(ToolAct(TWO_DIGITS, TWO_DIGITS, onPress = {}))
 
 /**
  * The two steps of a [ToolRow] by themselves, for a line that holds more than them: each a chip, or without [inWords]
@@ -128,9 +129,6 @@ private fun StepChip(step: ToolAct, before: Boolean) = ToolChip(
     icon = AppIcon.Collapse.takeIf { before },
     trailing = AppIcon.Expand.takeIf { !before },
 )
-
-@Composable
-private fun ReportsChip(reports: ToolAct) = ToolChip(reports, icon = AppIcon.Report)
 
 /** An act as its chip: [tight] where several stand in one line, and in the danger's colour where it is a [danger]. */
 @Composable
@@ -182,5 +180,5 @@ private fun MaybeOff(act: ToolAct, look: @Composable (press: () -> Unit) -> Unit
     look(press)
 }
 
-/** The flag's room is kept for as many reports as this: a measure, which is neither shown nor heard. */
+/** The flag's room is kept for as many reports as this. */
 private const val TWO_DIGITS = "٩٩"

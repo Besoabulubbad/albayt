@@ -2,6 +2,7 @@ package app.albayt.core.domain
 
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.DispatcherProvider
+import app.albayt.core.common.map
 import app.albayt.core.common.net
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.PresenceAsk
@@ -53,6 +54,12 @@ class LiveVerses(
     suspend fun last(): AppResult<Int> {
         val surahs = quran.surahs().orReturn { return it }
         return AppResult.Success(surahs.sumOf { it.ayahCount } - 1)
+    }
+
+    /** The ayah at the address [key], whole; null where the Quran has none there. */
+    suspend fun verse(key: AyahKey): AppResult<LiveVerse?> {
+        val place = placeOf(key.surah, key.ayah).orReturn { return it } ?: return AppResult.Success(null)
+        return at(place..place).map { it.firstOrNull() }
     }
 
     /** The ayahs at [places], in the Mushaf's order; a place the Quran does not have gives none. */

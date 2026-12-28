@@ -1,5 +1,6 @@
 package app.albayt.feature.live
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -52,9 +53,10 @@ import kotlin.time.Instant
 /**
  * The chat of a live in the room a page gives it (design v10 L4a, L3j, S3d, S5; docs/specs/screens/live.md, "The
  * chat"): what was said, or why there is nothing to read, and under it what a person writes in, or what stands in its
- * place. [start] stands beside the field: the hand, a microphone. A page that only reads has no field ([writes]).
- * What else the page has [over] it is scrolled with it where there is not room for both. [his]: it is the reciter's own
- * page, whose words for a chat that is off are to the one who turns it on.
+ * place. [start] stands beside the field: the hand, a microphone; and [above] over it, whatever is in the field (M8).
+ * A page that only reads has no field ([writes]). What else the page has [over] it is scrolled with it where there is
+ * not room for both. [his]: it is the reciter's own page, whose words for a chat that is off are to the one who turns
+ * it on.
  *
  * While it is on the page, what it shows is read ([ChatIntent.InSight]).
  */
@@ -67,6 +69,7 @@ internal fun ChatOfTheLive(
     writes: Boolean = true,
     his: Boolean = false,
     over: (@Composable () -> Unit)? = null,
+    above: (@Composable () -> Unit)? = null,
     start: (@Composable () -> Unit)? = null,
     line: (@Composable () -> Unit)? = null,
 ) {
@@ -75,9 +78,13 @@ internal fun ChatOfTheLive(
         tells(ChatIntent.InSight(true))
         onDispose { tells(ChatIntent.InSight(false)) }
     }
-    ChatFrame(over, modifier, field = { if (writes) Field(chat, format, onChat, his, start) }, line = line) {
-        Read(chat, format, onChat, his)
+    val field = @Composable {
+        Column {
+            above?.invoke()
+            if (writes) Field(chat, format, onChat, his, start)
+        }
     }
+    ChatFrame(over, modifier, field, line) { Read(chat, format, onChat, his) }
 }
 
 /** What was said, or why there is nothing to read. */
@@ -174,11 +181,7 @@ private fun ChatWords.entry(line: ChatLine.Message, time: String, marked: Boolea
         key = line.id.value,
         name = line.by.name ?: unnamed,
         picture = line.by.picture,
-        role = when (line.by.part) {
-            LivePart.Reciter -> PersonRole.Reciter
-            LivePart.Moderator -> PersonRole.Moderator
-            null -> null
-        },
+        role = line.by.part?.role,
         time = time,
         words = line.text,
         menu = menu.takeIf { !onItsWay },
@@ -190,6 +193,13 @@ private fun ChatWords.entry(line: ChatLine.Message, time: String, marked: Boolea
         marked = marked,
     )
 }
+
+/** The word beside a name: what a person does in this live, and nothing more of what they are in the house. */
+internal val LivePart.role: PersonRole
+    get() = when (this) {
+        LivePart.Reciter -> PersonRole.Reciter
+        LivePart.Moderator -> PersonRole.Moderator
+    }
 
 private fun Moment.hour(format: AppFormatter, zone: TimeZone): String =
     Instant.fromEpochMilliseconds(ms).toLocalDateTime(zone).let { format.hour(it.hour, it.minute) }

@@ -2,6 +2,9 @@ package app.albayt.feature.live
 
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.domain.AyahByName
+import app.albayt.core.domain.LiveVerse
+import app.albayt.core.domain.LiveVerses
 import app.albayt.core.live.Ask
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
@@ -21,9 +24,11 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 /**
- * What a moderator does in a live from the listener's page (design v10 M1, M2, M2b, M5;
- * docs/specs/screens/live.md, "The moderator's tools"): the place moved by hand, the nudge, and the stage. Whether they
- * may is the live's to say ([app.albayt.core.live.Self.moderates]): for anybody else there are no tools.
+ * What a moderator does in a live from the listener's page (design v10 M1, M2, M2b, M3, M5, M7, M8;
+ * docs/specs/screens/live.md, "The moderator's tools"): the place moved by hand, the nudge and the stage; and with
+ * parts of their own the ayah that is gone to by its name ([OwnGoTo]), the reports ([OwnReports]), and the end of a
+ * live whose reciter is away ([OwnEnd]). Whether they may is the live's to say
+ * ([app.albayt.core.live.Self.moderates]): for anybody else there are no tools.
  *
  * - **The place goes by one ayah for each press,** counted from where the last press left it, so that quick presses
  *   are each an ayah; only the last of them is told to the live, as the reciter's own presses are ([GoingTo]).
@@ -37,6 +42,8 @@ import kotlin.time.TimeSource
 internal class OwnTools(
     private val live: LiveId,
     private val lives: Lives,
+    verses: LiveVerses,
+    ayahs: AyahByName,
     private val page: Page,
     private val time: TimeSource,
 ) {
@@ -46,7 +53,7 @@ internal class OwnTools(
         val reciterAt: Int?
 
         /** The ayah at [place] in the Mushaf's order, where it is on hand. */
-        fun verse(place: Int): Ayah?
+        fun verse(place: Int): LiveVerse?
         fun launch(work: suspend () -> Unit): Job
         fun changed()
         fun say(said: LiveSaid)
@@ -65,12 +72,20 @@ internal class OwnTools(
     private var stage = false
     private var about: AboutPerson? = null
     private var busy = false
+    private val press = OnePress(time)
+
+    /** The parts that have a sheet of their own. */
+    private val parts = Parts()
+    private val goTo = OwnGoTo(verses, ayahs, parts)
+    private val reports = OwnReports(live, lives, parts, time)
+    private val end = OwnEnd(live, lives, parts)
 
     /** Where the presses have taken the place, until the live is there. */
     private var goal: Int? = null
     private val going = GoingTo(live, lives, { page.launch(it) }, page::changed) { problem ->
         goal = null
-        page.say(LiveSaid.NotDone(Pressed.MovePlace, problem ?: Problem.of(Cause.Unexpected)))
+        val why = problem ?: Problem.of(Cause.Unexpected)
+        if (!goTo.failed(why)) page.say(LiveSaid.NotDone(Pressed.MovePlace, why))
     }
 
     /** When the last nudge that the live took was pressed. */
@@ -87,13 +102,18 @@ internal class OwnTools(
             return ToolsAre(
                 requests = requests,
                 seats = view.numbers.stageSeats,
+                place = at?.let(page::verse),
                 goesBack = reciting && at != null && page.verse(at - 1) != null,
                 goesOn = reciting && at != null && page.verse(at + 1) != null,
                 nudges = reciting && view.place != null,
                 marked = marked,
+                goTo = goTo.sheet,
                 stage = stage,
                 about = about,
                 busy = busy,
+                reports = reports.reports,
+                reportsSheet = reports.sheet,
+                away = end.away,
             )
         }
 
@@ -105,11 +125,18 @@ internal class OwnTools(
         this.returning = returning
         requests = now.view.asking(now.faces, Duration.ZERO)
         going.isAt(now.view.place)
-        if (going.ayah == null) goal = null
+        if (going.ayah == null) {
+            goal = null
+            goTo.arrived()
+        }
         if (now.view.phase != Phase.Reciting) {
             going.over()
             goal = null
+            // In a break the place is held.
+            goTo.close()
         }
+        reports.seen(now)
+        end.seen(now)
         if (marked?.ayah != now.view.place || now.view.phase != Phase.Reciting) marked = null
         if (now.view.stage.none { it.person == about?.person }) about = null
         page.changed()
@@ -125,6 +152,9 @@ internal class OwnTools(
         marked = null
         stage = false
         about = null
+        goTo.close()
+        reports.gone()
+        end.gone()
         page.theNudgeIsGone()
         page.changed()
     }
@@ -154,6 +184,9 @@ internal class OwnTools(
             is ToolIntent.TakeDown -> ask(StageAsk.TakeDown(intent.person), soAlready = Refusal.NoSuchPerson)
             ToolIntent.AskRemove -> about = about?.copy(removing = true)
             is ToolIntent.Remove -> ask(StageAsk.Remove(intent.person), soAlready = Refusal.NoSuchPerson)
+            is GoToIntent -> if (reciting || !intent.needsTheRecitation) goTo.does(intent)
+            is ReportsIntent -> reports.does(intent)
+            is EndIntent -> end.does(intent)
         }
         page.changed()
     }
@@ -163,11 +196,26 @@ internal class OwnTools(
     private fun moves(by: Int) {
         val from = goal ?: page.reciterAt ?: return
         val to = page.verse(from + by) ?: return
-        if (!reciting) return
+        if (reciting) movesTo(to)
+    }
+
+    private fun movesTo(verse: LiveVerse) {
         marked = null
-        goal = from + by
+        goal = verse.place
         page.backToTheReciter()
-        going.to(to, last?.view?.place)
+        going.to(verse.address, last?.view?.place)
+    }
+
+    /** What can be asked for only while the live is recited: a break holds the place, and so does a lost connection. */
+    private val GoToIntent.needsTheRecitation: Boolean get() = this == GoToIntent.Open || this is GoToIntent.Go
+
+    /** What the parts need of these tools and of the page. */
+    private inner class Parts : OwnGoTo.Tools, OwnReports.Page, OwnEnd.Page {
+        override val place: Ayah? get() = last?.view?.place
+        override fun launch(work: suspend () -> Unit): Job = page.launch(work)
+        override fun changed() = page.changed()
+        override fun say(said: LiveSaid) = page.say(said)
+        override fun movesTo(verse: LiveVerse) = this@OwnTools.movesTo(verse)
     }
 
     // The nudge.
@@ -223,7 +271,7 @@ internal class OwnTools(
     // The stage.
 
     private fun ask(ask: Ask, soAlready: Refusal) {
-        if (busy) return
+        if (busy || !press.isAnother()) return
         busy = true
         page.launch {
             val answer = lives.ask(live, ask)

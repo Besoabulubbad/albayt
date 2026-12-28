@@ -14,8 +14,11 @@ import app.albayt.core.designsystem.component.FirstThatFits
 import app.albayt.core.designsystem.component.RoundAct
 import app.albayt.core.designsystem.component.RoundMark
 import app.albayt.core.designsystem.component.SteadyRoom
+import app.albayt.core.designsystem.component.ToolAct
+import app.albayt.core.designsystem.component.ToolFlag
+import app.albayt.core.designsystem.component.ToolFlagAtItsWidest
+import app.albayt.core.designsystem.component.ToolGoTo
 import app.albayt.core.designsystem.component.ToolRow
-import app.albayt.core.designsystem.component.ToolStep
 import app.albayt.core.designsystem.component.ToolSteps
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
@@ -23,6 +26,7 @@ import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.localization.AppFormatter
 import app.albayt.feature.live.resources.Res
 import app.albayt.feature.live.resources.live_ask_short
+import app.albayt.feature.live.resources.live_goto
 import app.albayt.feature.live.resources.live_nudge
 import app.albayt.feature.live.resources.live_nudge_word
 import app.albayt.feature.live.resources.live_tool_back
@@ -33,14 +37,15 @@ import app.albayt.feature.live.resources.live_tool_stage
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The foot of the page for whoever runs the live (design v10 M1): under the wheel the two that move its place, and in
- * the bottom row the hand with how many ask to join, which opens the stage (M5), «اسأل», and «نكز القارئ», the wide
- * one. [chat] is the chat's button, which joins the hand while the live is recited and its chat is on, as it joins a
- * listener's (L3i). In a break nothing is recited: it is the listener's own foot ([LiveFoot]), with the stage in the
- * hand's place.
+ * The foot of the page for whoever runs the live (design v10 M1): under the wheel the way to an ayah by its name (M3),
+ * the flag while something was reported (M7) and the two that move the place by one ayah; and in the bottom row the
+ * hand with how many ask to join, which opens the stage (M5), «اسأل», and «نكز القارئ», the wide one. [chat] is the
+ * chat's button, which joins the hand while the live is recited and its chat is on, as it joins a listener's (L3i). In
+ * a break nothing is recited: it is the listener's own foot ([LiveFoot]), with the stage in the hand's place, and what
+ * else they have there is over it ([BreakTools]).
  *
  * On a short screen all of them stand in one line, or the wheel would have less than a line of the ayah: the two steps
- * as their arrows where their words have no room, and then without «اسأل».
+ * as their arrows where their words have no room, then the way to an ayah as its glass, and then without «اسأل».
  *
  * Somebody on the stage has their own microphone under it, as anyone does.
  */
@@ -63,29 +68,47 @@ internal fun ToolsFoot(
         return@Column
     }
     val onAsk = { onIntent(LiveIntent.Ask) }
-    val back = ToolStep(
-        stringResource(Res.string.live_tool_back),
-        stringResource(Res.string.live_tool_back_said),
-        { does(ToolIntent.Back) }.takeIf { enabled && tools.goesBack },
-    )
-    val on = ToolStep(
-        stringResource(Res.string.live_tool_on),
-        stringResource(Res.string.live_tool_on_said),
-        { does(ToolIntent.On) }.takeIf { enabled && tools.goesOn },
-    )
-    if (!room.short) ToolRow(back, on)
+    val row = placeActs(tools, enabled, format, does)
+    if (!room.short) ToolRow(row.goTo, row.back, row.on, reports = row.reports)
     FootRow(
         hand = stage,
         chat = chat,
         wide = {
             if (room.short) {
-                InOneLine(tools, ask, enabled, back, on, does, onAsk)
+                InOneLine(tools, ask, enabled, row, does, onAsk)
             } else {
                 NudgeAndAsk(tools, ask, enabled, does, onAsk)
             }
         },
     )
     if (standing is Standing.Seated) LiveFoot(standing, ask = null, enabled, level, onIntent)
+}
+
+/** The row under the wheel, whichever way it is laid out: the way to an ayah, the flag, and the two steps. */
+private class PlaceActs(val goTo: ToolAct, val back: ToolAct, val on: ToolAct, val reports: ToolAct?)
+
+@Composable
+private fun placeActs(
+    tools: ToolsAre,
+    enabled: Boolean,
+    format: AppFormatter,
+    does: (ToolIntent) -> Unit,
+): PlaceActs {
+    val goTo = stringResource(Res.string.live_goto)
+    return PlaceActs(
+        goTo = ToolAct(goTo, goTo, { does(GoToIntent.Open) }.takeIf { enabled }),
+        back = ToolAct(
+            stringResource(Res.string.live_tool_back),
+            stringResource(Res.string.live_tool_back_said),
+            { does(ToolIntent.Back) }.takeIf { enabled && tools.goesBack },
+        ),
+        on = ToolAct(
+            stringResource(Res.string.live_tool_on),
+            stringResource(Res.string.live_tool_on_said),
+            { does(ToolIntent.On) }.takeIf { enabled && tools.goesOn },
+        ),
+        reports = flagOf(tools, enabled, format, does),
+    )
 }
 
 /** The hand with its number: «٣ طلبات انضمام», and the way to the stage. */
@@ -138,24 +161,28 @@ private fun NudgeByItself(tools: ToolsAre, enabled: Boolean, does: (ToolIntent) 
     tallest = { Nudge(tools, enabled, does, Modifier.fillMaxWidth(), atAWord = true) },
 ) { Nudge(tools, enabled, does, Modifier.fillMaxWidth()) }
 
-/** Everything beside the hand on a short screen, in the fullest form that stands in one line. */
+/**
+ * Everything beside the hand on a short screen, in the fullest form that stands in one line. The flag is measured in it
+ * whether it is there or not, and takes its room from the nudge when it comes: nothing else of the line moves.
+ */
 @Composable
 private fun InOneLine(
     tools: ToolsAre,
     ask: String?,
     enabled: Boolean,
-    back: ToolStep,
-    on: ToolStep,
+    row: PlaceActs,
     does: (ToolIntent) -> Unit,
     onAsk: () -> Unit,
-) = FirstThatFits(forms = 3) { nth, atItsWidest ->
+) = FirstThatFits(forms = 4) { nth, atItsWidest ->
     Row(
         horizontalArrangement = Arrangement.spacedBy(Space.s8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (ask != null && nth < 2) ShortAsk(ask, enabled, onAsk)
+        if (ask != null && nth < 3) ShortAsk(ask, enabled, onAsk)
         Nudge(tools, enabled, does, Modifier.weight(1f), atAWord = atItsWidest || tools.marked != null)
-        ToolSteps(back, on, inWords = nth == 0)
+        if (atItsWidest) ToolFlagAtItsWidest() else row.reports?.let { ToolFlag(it) }
+        ToolGoTo(row.goTo, inWords = nth < 2)
+        ToolSteps(row.back, row.on, inWords = nth == 0)
     }
 }
 

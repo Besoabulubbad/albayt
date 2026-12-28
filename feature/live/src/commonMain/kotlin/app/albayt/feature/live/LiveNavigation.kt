@@ -2,6 +2,8 @@ package app.albayt.feature.live
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import app.albayt.core.domain.FirstAyahOfAPlace
+import app.albayt.core.domain.PlaceWords
 import app.albayt.core.live.LiveId
 import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.Navigator
@@ -20,15 +22,18 @@ fun EntryProviderScope<NavKey>.liveEntries(navigator: Navigator) {
 }
 
 /**
- * Koin module: [LiveViewModel] and [ReciteViewModel], each given the live whose page it is. What is typed in a live's
- * chat and has not arrived is held once for the app ([ChatMemory]), so that it outlives the page it was typed on.
+ * Koin module: [LiveViewModel] and [ReciteViewModel], each given the live whose page it is; the first also the app's
+ * own words for a page, a juz, a hizb and a surah, by which whoever runs the live names an ayah to go to. What is typed
+ * in a live's chat and has not arrived is held once for the app ([ChatMemory]), so that it outlives the page it was
+ * typed on.
  */
 val liveModule: Module = module {
     single { WhatTakesAMicrophone(get(), get()) }
     single { ChatMemory() }
     // Two pages, one kind of argument: each is asked for by its own type.
-    viewModel { (live: String) ->
-        LiveViewModel(LiveId(live), get(), get(), get(), get(), get(), get(), get(), get(), get())
+    viewModel { (live: String, words: PlaceWords) ->
+        val ayahs = FirstAyahOfAPlace(words, get(), get(), get(), get())
+        LiveViewModel(LiveId(live), get(), get(), get(), get(), ayahs, get(), get(), get(), get(), get())
     }
     viewModel { (live: String) ->
         ReciteViewModel(LiveId(live), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())

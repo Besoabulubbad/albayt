@@ -56,17 +56,23 @@ internal fun barChat(state: ReciteUiState, format: AppFormatter, onIntent: (Reci
 
 /** The chat's switch in his room (S5), in one line: «المحادثة مفتوحة للجميع». */
 @Composable
-internal fun ChatSwitch(chat: ChatIs, onIntent: (ReciteIntent) -> Unit) {
-    val title = if (chat.isTurnedOn) Res.string.recite_chat_open else Res.string.recite_chat_closed
-    RowList { ListRow(stringResource(title), trailing = switch(chat, onIntent)) }
+internal fun ChatSwitch(chat: ChatIs, onIntent: (ReciteIntent) -> Unit) = RowList {
+    ListRow(howTheChatStands(chat.isTurnedOn), trailing = chatToggle(chat) { onIntent(ReciteIntent.InChat(it)) })
 }
 
+/** «المحادثة مفتوحة للجميع», or that it is closed. */
 @Composable
-private fun switch(chat: ChatIs, onIntent: (ReciteIntent) -> Unit) = RowTrailing.Toggle(
+internal fun howTheChatStands(isOn: Boolean): String =
+    stringResource(if (isOn) Res.string.recite_chat_open else Res.string.recite_chat_closed)
+
+/** The switch itself, for whoever holds it: the reciter, and while he is away whoever runs the live. */
+@Composable
+internal fun chatToggle(chat: ChatIs, enabled: Boolean = true, onChat: (ChatIntent) -> Unit) = RowTrailing.Toggle(
     checked = chat.isTurnedOn,
-    onCheckedChange = { onIntent(ReciteIntent.InChat(ChatIntent.Turn(it))) },
+    onCheckedChange = { onChat(ChatIntent.Turn(it)) },
     onLabel = stringResource(Res.string.recite_chat_on),
     offLabel = stringResource(Res.string.recite_chat_off),
+    enabled = enabled,
 )
 
 /**
@@ -86,7 +92,10 @@ internal fun ChatSheet(
     scrolls = false,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.s6)) {
-        SheetSwitch(stringResource(Res.string.recite_chat), switch(state.chat, onIntent))
+        SheetSwitch(
+            stringResource(Res.string.recite_chat),
+            chatToggle(state.chat) { onIntent(ReciteIntent.InChat(it)) },
+        )
         ChatOfTheLive(
             chat = state.chat,
             format = format,
