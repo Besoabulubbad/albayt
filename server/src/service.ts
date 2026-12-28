@@ -84,6 +84,15 @@ export class Service {
   }
 
   /**
+   * Tells the ayah the reciter of [live] was heard at, or asks only how the live stands. It is answered with what he is
+   * to carry of the place, or with null for a live that does not run.
+   */
+  async place(live: string, heard: { count: number; ayah: string } | null): Promise<string | null> {
+    const { set } = await this.ask({ ask: "place", live, heard });
+    return typeof set === "string" ? set : null;
+  }
+
+  /**
    * One connection to the orders, with a sign-in of its own: [told] is handed each order that has no answer yet, and
    * its answer is written back. It returns once the database has answered, so that a line is only used when it hears.
    */

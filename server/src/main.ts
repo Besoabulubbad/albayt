@@ -1,14 +1,16 @@
 /**
  * The program beside the voice server (ADR 0059; docs/specs/realtime.md, "The program on the Mac"). It keeps one
  * outgoing connection to the service's orders, carries each out on the voice server of this Mac, writes back what
- * that server answered, and says at the rules' interval that both are there. It is started with the voice server by
+ * that server answered, and says at the rules' interval that both are there. Beside that it hands the service the ayah
+ * a live's reciter was heard at (`places.ts`), when another program hears him (`follow.ts`). It is started with the voice server by
  * `server/start.sh`, which hands it its settings and stops the one when the other ends.
  *
  * What it prints is for whoever stands at the Mac: the kind of each order and its answer, and what it cannot reach.
  * Never a room, a person, a key or its word.
  */
 import { join } from "node:path";
-import { Journal, Orders } from "./orders.ts";
+import { type Hands, Journal, Orders } from "./orders.ts";
+import { Places } from "./places.ts";
 import { NUMBERS } from "./rules.ts";
 import { type Line, NotTaken, type Place, Service } from "./service.ts";
 import { VoiceServer } from "./voice-server.ts";
@@ -49,7 +51,12 @@ const voice = new VoiceServer(
   () => service.now(),
 );
 const since = Date.now();
-const orders = new Orders(voice, new Journal(join(need("VOICE_KEPT"), "orders-done.txt"), since), () => service.now(), said);
+const places = new Places(voice, (live, heard) => service.place(live, heard));
+const hands: Hands = {
+  carryOut: (order) => (order.kind === "SetPlace" ? places.carryOut(order) : voice.carryOut(order)),
+  missed: (order) => order.kind === "SetPlace" && places.missed(order.room),
+};
+const orders = new Orders(hands, new Journal(join(need("VOICE_KEPT"), "orders-done.txt"), since), () => service.now(), said);
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 let line: Line | null = null;
@@ -113,4 +120,15 @@ process.on("SIGINT", () => void end());
 process.on("SIGTERM", () => void end());
 
 setInterval(() => void sayAlive(), NUMBERS.aliveEvery);
+
+/** The place of each live, once a second and never two looks at once. Without the service there is nobody to tell. */
+const LOOK_EVERY_MS = 1000;
+let looking = false;
+setInterval(() => {
+  if (looking || line === null || !line.listening) return;
+  looking = true;
+  void places.look().catch(() => {}).then(() => {
+    looking = false;
+  });
+}, LOOK_EVERY_MS);
 await keepListening();
