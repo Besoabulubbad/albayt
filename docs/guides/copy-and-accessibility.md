@@ -14,8 +14,13 @@ The work is for Allah. So the owner asked of whatever speaks for it, on 27 Decem
 
 - **Nobody is praised, neither the app, nor its makers, nor a person.** A page says what a thing does and how, and not how good it is. No names, no counts put up to impress ("no counts"), no comparison with another app.
 - **The voice is a business's and an engineer's:** what it is, whom it serves, how it is run, how it is built, where it stands. Plain words, true today.
-- **The only ornament belongs to the Book.** The Mushaf's pages are shown whole, with nothing over them and nothing cut. What is ours is ink on the page: no frames of phones, no blocks of colour.
-- **The app's own screens are shown as they are:** still, whole, photographed in the running app in its light and its dark look, with nothing drawn over them and no phone around them (`docs/face/app`). No films (the owner, 27 December 2026: "no films", "keep it simple calm as we are"). A page of the Mushaf on them is a whole page. The live's screens join them when the live is ready, and not before.
+- **The only ornament belongs to the Book.** The Mushaf's pages are shown whole, with nothing over them and nothing cut. What is ours is ink on the page: no blocks of colour, and no frame of a phone but around the live's two (below).
+- **The app's own screens are shown as they are:** still, whole, photographed in the running app in its light and its dark look, with nothing drawn over them and no phone around them (`docs/face/app`). A page of the Mushaf on them is a whole page.
+- **One picture moves: the live, on two phones side by side** (`docs/face/live.webp`). A live is what one person does and another sees, and no still shows that. The owner asked for no films on 27 December 2026 ("no films", "keep it simple calm as we are"), and the next day for this one: "two phones beside each other guys with features movements to explain what we have in a nice way".
+  - It is the app's own two pages, moved by the app's own code as a real live moves them (`TwoPhones.kt` in `feature/live`; `tooling/face/film.sh` draws it). Nothing in it is drawn by hand but the phones' edge, the touch of a finger and the line under them.
+  - It has no sound and is slow enough to be read, and its end goes over into its beginning. Whoever asked their device for less movement is given one moment of it, still.
+  - The people in it are made up, and their pictures are the app's own from nature. What they write is as short and as plain as what people write.
+  - It shows what a published version does today, an early one's included, and is drawn again when those pages change.
 - **Nobody is called an owner.** The role is «المشرف العام» ([ADR 0040](../adr/0040-roles-and-access.md), as amended).
 - **An ayah stands in our documents where the page speaks of what the ayah speaks of,** and only there; few are better than many. The owner: "use verses in it's write place if needed. not neccery".
   - It is asked for by its place and drawn whole from the app's own data, in the printed page's letters (`tooling/face`). It is never typed, and its picture is described by its place alone.

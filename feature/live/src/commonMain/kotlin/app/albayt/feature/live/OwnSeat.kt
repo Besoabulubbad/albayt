@@ -18,6 +18,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 
@@ -102,9 +104,12 @@ internal class OwnSeat(
     /** The live was recited since its last break: the next one is a pause. */
     private var recited = false
 
-    /** The sound as it last was; and whether this phone was put out of the room in the middle of a break. */
+    /** The sound as it last was; and this phone put out of the room in a break, while it is not known what for. */
     private var soundWas: SoundState = sound.state.value
-    private var putOut = false
+    private var putOut: Job? = null
+
+    /** What this phone asks of its microphone is asked one thing after another, and arrives in that order. */
+    private val microphoneAsks = Mutex()
 
     /** The moment has come, and the sound of the live is not there yet: it is put out of the room by every play. */
     private var coming: Moment? = null
@@ -117,7 +122,10 @@ internal class OwnSeat(
     /** It is asked of the live and of the voice, and not answered yet. */
     private var opening = false
     private var openingJob: Job? = null
-    private var telling = false
+
+    /** The live is being told that it is closed; and it is still given the time to say why it closed it. */
+    private var telling: Job? = null
+    private var givesTime = false
 
     /** It was open, and something closed it that has not said yet what it was: the live says so a moment later. */
     private var closedUnsaid = false
@@ -185,6 +193,7 @@ internal class OwnSeat(
         if (lost) cut() else had = null
         // A cut is nobody's wish: the seat may still be theirs when they enter again.
         if (!lost) comesOpen = false
+        knowsWhatFor()
         asked = null
         view = null
         returning = false
@@ -231,23 +240,35 @@ internal class OwnSeat(
         val now = sound.state.value
         soundWas = now
         when (now) {
-            SoundState.Joining ->
-                if (was is SoundState.On && !was.returning) putOut = sits && view?.phase == Phase.Break
-            is SoundState.On -> if (putOut) takenBack()
-            else -> putOut = false
+            SoundState.Joining -> if (was is SoundState.On && !was.returning) isPutOut()
+            is SoundState.On -> Unit
+            else -> knowsWhatFor()
         }
         settle()
     }
 
     /**
-     * Put out of the room in a break and taken back into the same one: it was a recitation too short for this phone to
-     * have been told of, since the service puts nobody with a seat out for anything but a play. Or the connection was
+     * Put out of the room in a break: it is a play, since the service puts nobody with a seat out for anything else,
+     * and its word is on its way. This phone is back in the room before that word, and opens nothing for being back.
+     * With no word in its time it was a recitation too short for this phone to have been told of; or the connection was
      * dead and was made anew, before anything of theirs was heard over it. Either way the pause is now.
      */
-    private fun takenBack() {
-        putOut = false
-        recited = recited || view?.phase == Phase.Break
-        pauses(missed = returning)
+    private fun isPutOut() {
+        knowsWhatFor()
+        if (!sits || view?.phase != Phase.Break) return
+        putOut = page.launch {
+            delay(SAYS_WHY_WITHIN)
+            sound.state.first { it is SoundState.On && !it.returning }
+            putOut = null
+            recited = recited || view?.phase == Phase.Break
+            pauses(missed = returning)
+            settle()
+        }
+    }
+
+    private fun knowsWhatFor() {
+        putOut?.cancel()
+        putOut = null
     }
 
     /** Accepted onto the stage: the phone's own question comes now, if it must, and never before (X2). */
@@ -271,7 +292,7 @@ internal class OwnSeat(
 
     private fun recitationGoesOn() {
         closedByCut = false
-        putOut = false
+        knowsWhatFor()
         val wasOpen = wanted || closedUnsaid
         asked = null
         stop()
@@ -489,12 +510,16 @@ internal class OwnSeat(
 
     /** Asks the live for it, waits for the voice server's leave, and opens it. Answers what stood in the way. */
     private suspend fun opened(said: LiveSaid?): Problem? {
-        var answer = lives.ask(live, StageAsk.OpenMic)
-        if (answer == Answer.Refused(Refusal.AlreadySo) && on?.maySpeak != true) {
-            // The live has it open from before a cut, and this phone's leave went with its place in the room: leave is
-            // given only to a microphone that opens.
-            lives.ask(live, StageAsk.CloseMic)
-            answer = lives.ask(live, StageAsk.OpenMic)
+        val answer = microphoneAsks.withLock {
+            val asked = lives.ask(live, StageAsk.OpenMic)
+            if (asked == Answer.Refused(Refusal.AlreadySo) && on?.maySpeak != true) {
+                // The live has it open from before a cut, and this phone's leave went with its place in the room: leave
+                // is given only to a microphone that opens.
+                lives.ask(live, StageAsk.CloseMic)
+                lives.ask(live, StageAsk.OpenMic)
+            } else {
+                asked
+            }
         }
         return when (answer) {
             is Answer.Failed -> Problem.of(answer.cause)
@@ -607,13 +632,21 @@ internal class OwnSeat(
      * given the time to say so first, so that the two do not meet at the service.
      */
     private fun tellTheLive() {
-        if (!isSaidOpen || goingDown || telling) return
-        telling = true
-        page.launch {
-            if (closedUnsaid) delay(SAYS_WHY_WITHIN)
-            while (isSaidOpen && lives.ask(live, StageAsk.CloseMic) is Answer.Failed) delay(TELL_AGAIN_AFTER)
-            telling = false
+        if (!isSaidOpen || goingDown) return
+        // Said since, or closed now by something else that is known: there is nothing more to give time for.
+        val isKnown = givesTime && !closedUnsaid
+        if (telling != null && !isKnown) return
+        telling?.cancel()
+        givesTime = closedUnsaid
+        val tells = page.launch {
+            if (givesTime) delay(SAYS_WHY_WITHIN)
+            givesTime = false
+            while (microphoneAsks.withLock { isSaidOpen && lives.ask(live, StageAsk.CloseMic) is Answer.Failed }) {
+                delay(TELL_AGAIN_AFTER)
+            }
         }
+        telling = tells
+        tells.invokeOnCompletion { if (telling == tells) telling = null }
     }
 
     private companion object {
@@ -623,9 +656,11 @@ internal class OwnSeat(
          */
         val LEAVE_ARRIVES_WITHIN = 5.seconds
 
-        /** A phone that was put out of the room by a play is back in it some three seconds later. */
+        /** A phone that was put out of the room by a play is back in it at once, or after a pass or two more. */
         val SOUND_IS_BACK_WITHIN = 5.seconds
         val TELL_AGAIN_AFTER = 5.seconds
+
+        /** What the voice server did for the live is said by the live a moment after it, and is given this long. */
         val SAYS_WHY_WITHIN = 2.seconds
     }
 }

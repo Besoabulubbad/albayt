@@ -45,6 +45,18 @@ class FakeVoiceTest {
     }
 
     @Test
+    fun `a person put out a moment before is that still when the pass is not taken`() = runTest {
+        val voice = FakeVoice()
+        voice.join(pass)
+        voice.sentOut(SentOut.Removed)
+        voice.joins = Answer.Refused(JoinRefusal.PassNotTaken)
+        assertEquals(Answer.Refused(JoinRefusal.PassNotTaken), voice.join(pass))
+        assertEquals(VoiceState.Out(room, SentOut.Removed), voice.state.value)
+        voice.joins = Answer.Done(Unit)
+        assertEquals(Answer.Done(Unit), voice.join(pass))
+    }
+
+    @Test
     fun `a joining that waits shows it and leaving meanwhile ends it`() = runTest {
         val voice = FakeVoice()
         voice.joinWaits = CompletableDeferred()

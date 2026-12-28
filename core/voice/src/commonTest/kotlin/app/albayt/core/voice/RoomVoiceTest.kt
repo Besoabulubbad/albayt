@@ -832,6 +832,47 @@ class RoomVoiceTest {
         assertTrue(voice.now().microphoneOpen)
     }
 
+    /** The first pass may have been made too soon. With the screen off a hold let go could not be taken again. */
+    @Test
+    fun a_pass_not_taken_after_the_removal_leaves_the_sound_held_for_the_next_and_no_longer_than_the_wait() = runTest {
+        val voice = inRoom(hasLeave = true)
+        voice.openMicrophone()
+        engines.single().says(EngineEvent.Ended(RoomEnd.Removed))
+        runCurrent()
+        asked.clear()
+        suspend fun comes(how: JoinResult?): Answer<Unit, JoinRefusal> {
+            val joining = async { voice.join(VoicePass(room, "a-fresh-pass", Moment(1_200_000))) }
+            runCurrent()
+            if (how != null) engines.last().joining.complete(how) else engines.last().lets(hasLeave = false)
+            return joining.await()
+        }
+        val refused = JoinResult.Not(NotJoined.PassRefused)
+        assertEquals(Answer.Refused(JoinRefusal.PassNotTaken), comes(refused))
+        assertEquals(VoiceState.Out(room, SentOut.Removed), voice.state.value, "as it was before it tried")
+        assertEquals(Held.Listener, hold.whose)
+        assertFalse("release" in asked)
+
+        // The next is taken, and the sound was held all along.
+        advanceTimeBy(1.seconds)
+        assertEquals(Answer.Done(Unit), comes(null))
+        assertFalse("release" in asked)
+
+        // Put out again, and no pass is ever taken: held as long as the wait, counted from the removal.
+        engines.last().says(EngineEvent.Ended(RoomEnd.Removed))
+        runCurrent()
+        advanceTimeBy(10.seconds)
+        assertEquals(Answer.Refused(JoinRefusal.PassNotTaken), comes(refused))
+        advanceTimeBy(4.seconds)
+        assertEquals(Held.Listener, hold.whose)
+        advanceTimeBy(2.seconds)
+        runCurrent()
+        assertNull(hold.speaks)
+
+        // The wait over, a try holds the sound anew, and lets it go when it comes to nothing.
+        assertEquals(Answer.Refused(JoinRefusal.PassNotTaken), comes(refused))
+        assertNull(hold.speaks)
+    }
+
     @Test
     fun a_removed_person_who_does_not_come_back_is_held_no_longer_than_the_wait() = runTest {
         val voice = inRoom()
