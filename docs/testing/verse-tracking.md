@@ -117,7 +117,7 @@ The engine gives the same events for the same audio, so accuracy can be measured
 - An ayah repeated; going back three ayahs; an ayah skipped.
 - A jump to another surah, inside and outside the range.
 - An ayah quoted from elsewhere during an explanation, then a return.
-- **A reciter who stops to explain for minutes, quoting pieces of ayahs inside ordinary speech, and then goes on** (the owner, 27 December 2026). While he talks and quotes, the wheel holds the ayah he stopped at: any other ayah on it is a wrong ayah, however short, and counts as a false jump. It is scored by itself, not only as part of a recording: the talk is part of the ayah before it, and the first ayah after it is timed as a return.
+- **A reciter who stops to explain for minutes, quoting pieces of ayahs inside ordinary speech, and then goes on** (the owner, 27 December 2026). While he talks and quotes, the wheel holds the ayah he stopped at: any other ayah on it is a wrong ayah, however short, and counts as a false jump. It is scored by itself, not only as part of a recording: the talk is part of the ayah before it, and the first ayah after it is timed as a return. **It is tried in twelve talks and not in one** (28 December 2026): what the engine makes of the first words of a talk differs with every talk, and one that went well hid a fault ([the result](../research/verse-tracking.md#3-how-well-it-follows)).
 - Similar ayahs (المتشابهات) taken from our related-verses data; refrains (الرحمن, المرسلات); الكافرون; the opening letters.
 - The basmala, الاستعاذة, التكبير, the closing words said after a recitation, a long silence, ordinary speech in Arabic, a cough, two voices at once.
 - The start of a live in the middle of a page.
@@ -175,6 +175,21 @@ Under the changed conditions the wrong-ayah bars stay the same: the engine may h
 - **A long live:** 90 minutes with memory steady, and the processing time for each second of sound written down.
 - **Failure:** if the listening process stops, the live goes on, listeners see the wheel holding, and it starts again by itself.
 
+**Built, for a trial on the Mac** (28 December 2026: [the program that hears the reciter](../specs/realtime.md#the-program-that-hears-the-reciter); [its numbers](../research/verse-tracking.md#the-first-request-as-built)). Its tests:
+
+| What must hold | Held by |
+|---|---|
+| Nothing of a voice is written, and nothing leaves the Mac | `server/test/lock.test.ts`. Under the very lock the program runs under, a program that tries eleven ways to write a file, to reach another program and to read the voice server's key is refused by macOS each time. The same program without the lock succeeds each time, so the trying works |
+| It hears nobody when the lock is not in force | The same file: the ear says so and ends before it loads the engine |
+| The part that hears him can hand on words and numbers alone | `server/test/ear.test.ts` |
+| Only the reciter is ever heard; in a break nobody is | `tooling/voice-trial/follow.test.ts`, over a real room. In the engine's place stands one that names each pitch as an ayah, so another's voice would show itself in the window |
+| He is heard from the first moment, also when the ear goes in while he is still opening his microphone | The same file: every live in it begins so. Until 28 December 2026 the ear asked for his sound before its own connection stood; of nine such joins six were late and two of those never heard him. After it was mended, ten lives of ten were heard |
+| Nobody in the room sees or counts it, and by its pass nothing can be sent | The same file |
+| Killed, frozen or too slow, the voice goes on, and it comes back to the present ayah | The same file, at a listener's ear |
+| It keeps no abandoned room open, and has none closed on a reciter who comes late | The same file |
+| Its counts are off, and Microsoft's under them | The same file: the stand-in refuses to start otherwise. The lock holds it whatever the settings say |
+| It does not slow the voice | `tooling/voice-trial/follow-load.ts`, by hand: one live with fifty listeners, in turns with it and without |
+
 **If on the reciter's phone**
 
 - **Same result:** a fixed set of recordings gives the same events on the phone as in the replay.
@@ -213,8 +228,8 @@ Until then the live ships with tracking by hand, and the reason is written in `d
 
 ## Privacy and safety checks
 
-- The library is created with its usage reporting off; a test reads the setting, and a network check during a session shows no request to any host but ours.
-- Its report feature (which sends a sound clip) is never called; a lint rule forbids the call.
+- The library is created with its usage reporting off, and ONNX Runtime under it with its own; a test holds both settings. The system's lock refuses every connection but the voice server's, which a test tries from outside. A watch inside Node is not enough: it does not see what native code sends ([the correction](../research/verse-tracking.md#1-may-we-use-it)).
+- Its report feature (which sends a sound clip) is never called; a test reads that nothing names it.
 - The model and the reference are verified by checksum after download.
 - A test stops the tracking mid-live and checks that the voice goes on.
 
