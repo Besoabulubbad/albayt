@@ -296,7 +296,7 @@ Files are under `core/designsystem/src/commonMain/kotlin/app/albayt/core/designs
 | Buttons (`.btn`, `.btn2`, `.btnd`) and the disabled look (K2) | everywhere; S7 | Matches (`ButtonKind.Danger` exists) | `component/ButtonKind.kt` |
 | A plain line under a bar, and a card that says something is not known | L4a («فتح القارئ المحادثة»), E3 | Matches (`SystemLine`, `NoticeCard`) | `component/Radio.kt` |
 | An empty page | E4, L4d | Matches for E4. L4d is plain words with no circle | `component/Containers.kt` |
-| The dock with stop (`.mp`) | W2e | Near: `OnAirDock` is the radio's, with the dot in its line. W2e draws the stop as a square | `component/OnAirDock.kt` |
+| The dock with stop (`.mp`) | W2e | Built 28 December 2026: `OnAirDock`, the radio's, with the square in the place of the two bars (`stopIcon`) | `component/OnAirDock.kt` |
 | A verse outside the page, in its printed shape, with lit words | the wheel, the fixed ayah, S6b, M2 | The engine exists (`PrintedVerse`, `DrawnWord`, `PageFontFamilies`); the search results and the shelf use it | `component/PrintedVerse.kt`, `component/ResultRow.kt` |
 | The Mushaf page with an ayah lit | S3 to S6b | Exists (`PrintedPage`). A marked word, an outlined ayah and a wavy line under a word are not there | `component/PrintedLine.kt` |
 | The bar over a tapped ayah | S3b | Exists (`AyahBar`, `AyahBarPopup`), for the reader's five acts | `component/AyahBar.kt` |

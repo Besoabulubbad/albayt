@@ -1,6 +1,6 @@
 # A live heard beside the rest of the app
 
-*Written 28 December 2026, engineering's, before it was built. Built since: the card on ذِكر ([dhikr.md](screens/dhikr.md), "ذِكر's live part"), and the way between it and the live's page. Still to come: the dock, and what is outside the app. Each part says so on its page's own spec once it is there.*
+*Written 28 December 2026, engineering's, before it was built. Built since, the same day: the card on ذِكر ([dhikr.md](screens/dhikr.md), "ذِكر's live part"), the way between it and the live's page, and the dock. Still to come: what is outside the app, and «الصوت مكتوم» with it. Each part says so on its page's own spec once it is there.*
 
 The board: W2d (ذِكر, listening without entering), W2e (elsewhere in the app), L7 (outside the app). The answers: point 1, "One dock, one sound", and point 15. The rules: [live-rules.md](live-rules.md), "A phone listening from the card". The last piece of version 11 of [the map](stage-5-map.md).
 
@@ -43,9 +43,10 @@ In a build with a sound for a live. In one without it the card is as it is today
 ## The dock (W2e)
 
 - **Where** ([ADR 0051](../adr/0051-the-player-closes-from-its-corner-and-the-dock-keeps-to-its-place.md)): the main page; «مواعيد البث»; the radio's own page, with its settings; and the reader, which draws it itself in the slot of its player bar, as it draws the radio's. A person who hears a live with their own Mushaf open is who this is for. Not on ذِكر, whose card has the control, nor on the live's page or the reciter's.
-- **What:** the radio's frame (`OnAirDock`). The live's title; under it the dot and «مباشر ، تلاوة ، البقرة ١٥٢», «مباشر ، تلاوة», «مباشر ، استراحة», or without the dot «انقطع اتصال القارئ», «جارٍ وصل الصوت», «انقطع الاتصال ، نعيد المحاولة.», «الصوت مكتوم».
-- **Its one control, at its end,** as the radio's: the square, «أوقف البث». While silenced it is «أعد الصوت» in the same place, since a person who comes back to a silent live wants to hear it.
-- **A press on the words** opens the live's page. **It goes** when the live ends, when it is stopped, and when it fails; the card on ذِكر then says why.
+- **What:** the radio's frame (`OnAirDock`). The live's title («البث المباشر» until it is known); under it the dot and «مباشر ، تلاوة ، البقرة ١٥٢», «مباشر ، تلاوة», «مباشر ، استراحة», or without the dot «انقطع اتصال القارئ», «جارٍ وصل الصوت», «انقطع الاتصال ، نعيد المحاولة.», «الصوت مكتوم».
+- **Its one control, at its end,** as the radio's: the square, «أوقف البث». W2e draws the square at the dock's start and a chevron at its end; what ends the sound is at the end of every dock (ADR 0051), so that a hand finds it in one place whichever sound plays. While silenced it is «أعد الصوت» in the same place, since a person who comes back to a silent live wants to hear it.
+- **A press on the words** opens the live's page. **It goes** when the live ends, when it is stopped, and when it fails; the card on ذِكر then says why. **In the reader a sound that stopped by itself is also said,** in the line at the page's foot: «توقّف صوت البث.» Whoever reads does not see a dock go. One that the reciter ended, or the person, is not said.
+- **The reader is the person's own page.** The ayah that is recited is neither lit on it nor turned to, as the radio's is: that is what the live's own page is for, with its wheel, and somebody who reads beside a live may be reading elsewhere.
 
 ## Back from the live's page
 
@@ -82,11 +83,11 @@ As on the live's page: «استمع» stops a recitation or the radio, stopped a
 - **To go beside is to change the way and not to leave and enter.** An answer that does not come leaves the phone inside as the service knows it, which is a listener all the same; the next asking says it again.
 - **`Voice` learns to be silent:** `silence(on)`, and the state says so. Nothing is played; the room is not left. It ends with the room.
 - **`VoiceService` is told what to show,** a title, a line, and which buttons, by a port of `:core:voice`. The module still knows no live and no place. On Android it is a media session of its own, active only while a live is heard, so the phone never shows two.
-- **The dock** gets its lines in `dockShowsOn(Sound.Live, …)`, one for each page.
+- **The dock** has its lines in `dockShowsOn(Sound.Live, …)`, one for each page: the shell's `SoundDock` draws it, and the reader's `LiveDock` on the Mushaf page.
 
 ## Decided, not asked
 
-That Back goes on beside; that a seat asks first; «ادخل البث»; the dock in the reader; what each of the phone's own events does to the sound; the reciter's notice without buttons; that starting another sound beside leaves the live. With their reasons in [design-requests.md](../design-requests.md), "Listening to a live without entering".
+That Back goes on beside; that a seat asks first; «ادخل البث»; the dock in the reader, with nothing lit there; the square at the dock's end; what each of the phone's own events does to the sound; the reciter's notice without buttons; that starting another sound beside leaves the live. With their reasons in [design-requests.md](../design-requests.md), "Listening to a live without entering".
 
 ## Not in it
 
