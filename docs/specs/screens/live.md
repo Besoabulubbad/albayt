@@ -49,7 +49,7 @@ Built 26 December 2026 in `core:designsystem` (stage 5, version 9 of [its map](.
 - ~~**The verse wheel** (`.lv`) and **the fixed ayah's card** (`.vs`).~~ Built 27 December 2026 with the listener's page (the table above, and "The listener's page" below), on the engine that draws a verse outside the page (`PrintedVerse`, which gained a colour for the whole verse and a cut to its first or last lines). **Left of the wheel:** the three states of a word, which need a word from the service, and it sends none while the place is set by hand (the map's point 47); the fixed ayah's two-line form.
 - ~~**A message, the composer** and the menu's titled form.~~ Built 27 December 2026 ([the chat](#the-chat-its-pieces-and-its-presenter)).
 - ~~**The reciter's foot.**~~ Built 27 December 2026 with [his page](#the-reciters-page-s2-s3-s3b-s4-s7): his bar (`ReciterTopBar`, S3's `.top`), the foot (`ReciterFoot`, `.dock2` and `.bigb`), the line that he is not heard (`NotHeardNotice`), the line over the page bar (`PageCaption`, `.pgc`), the shown ayah's outline on the page (`.shw`), and the icon `headphones`; pictured through his page. **Left:** the card over the foot (S6b) and the grid of five (S5), with the questions and the room.
-- **A candidate and a reported message**: with the rest of the moderator (version 15) and automatic tracking (version 17). The moderator's row, the count on a round button, the row of a person of the stage and the wavy line are built ([the moderator's tools](#the-moderators-tools-m1-m2-m2b-m5)).
+- **A candidate and a reported message**: with the rest of the moderator (version 15) and automatic tracking (version 17). The moderator's row, the count on a round button, the row of a person of the stage and the wavy line are built ([the moderator's tools](#the-moderators-tools-m1-m2-m2b-m3-by-hand-m5-m7-m8)).
 - **Z3, Z4, Z7 and Z8 as named cases** come with the screens they are forms of. The pieces that exist are pictured at 320 dp and at the three text sizes.
 
 ### The listener's page (L3a, with L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2)
@@ -345,9 +345,9 @@ Built 27 December 2026 (L3i, L3j, L4a, L4b, L4e, L6c), on [the pieces and the pr
 
 **Checked by** `ListenerChatTest` (over the stand-in's real rules, with the reciter and another listener on phones of their own), `ListenerChatScreenTest` (the page laid out and pressed: the keyboard up, on its side, and at 200% on 320 dp), and the pictures of `ListenerChatSnapshots`.
 
-### The moderator's tools (M1, M2, M2b, M5)
+### The moderator's tools (M1, M2, M2b, M3 by hand, M5, M7, M8)
 
-Built 28 December 2026: the first part of version 15 of [the map](../stage-5-map.md). A moderator is in the live on [the listener's own page](#the-listeners-page-l3a-with-l3c-l3d-l3g-l3h-l4c-l5-l6-l6a-l6b-l6d-x2), and everything of that page holds for them; this is what they have besides ("same screen as the listener, plus one row and two buttons", M1). Who runs the live is the service's to say, and what they may do is [the rules'](../live-rules.md#what-each-state-allows-whom): the page only shows it. Whoever loses the role in the middle of a live has a listener's page from that moment, with nothing of this left open; whoever is given it has the tools at once. The reciter's own second phone has none: he runs his live from his own page.
+Built 28 December 2026: version 15 of [the map](../stage-5-map.md); what is left of it comes with the tracking (below, "Not built"). A moderator is in the live on [the listener's own page](#the-listeners-page-l3a-with-l3c-l3d-l3g-l3h-l4c-l5-l6-l6a-l6b-l6d-x2), and everything of that page holds for them; this is what they have besides ("same screen as the listener, plus one row and two buttons", M1). Who runs the live is the service's to say, and what they may do is [the rules'](../live-rules.md#what-each-state-allows-whom): the page only shows it. Whoever loses the role in the middle of a live has a listener's page from that moment, with nothing of this left open; whoever is given it has the tools at once. The reciter's own second phone has none: he runs his live from his own page.
 
 **While he recites**
 
@@ -374,32 +374,36 @@ Built 28 December 2026: the first part of version 15 of [the map](../stage-5-map
 
 **A message's ⋮ is M6 for them,** the reciter's own sheet: «احذف الرسالة», «أوقف الكتابة حتى نهاية البث» and «أخرِج من البث», asked once more. What was done to a person is said in the page's line with the name after a colon, as on his page. «بلّغ» and «احجب» are not offered: they act.
 
-- **On a phone on its side** the tools are one line, so that at least one whole line of the ayah is read at every text size: the hand, the chat's button, «اسأل», the nudge and the two steps; the steps as their arrows alone where their words have no room, and then without «اسأل».
+- **On a phone on its side** the tools are one line, so that at least one whole line of the ayah is read at every text size: the hand, the chat's button, «اسأل», the nudge, the flag, «اذهب إلى آية» and the two steps. Where they have no room in words the steps are their arrows alone, then «اذهب إلى آية» is its glass, and then «اسأل» is not there. The flag takes its room from the nudge when it comes, and nothing else of the line moves.
 - **A phone that lost the live** shows all of it off until it is back.
-- **A screen reader** hears of each step what it moves («انقل الموضع إلى الآية التالية»); of the hand «طلبات الانضمام والمنصة», with «٣ طلبات انضمام»; of each act about a person whom it is about («اكتم الميكروفون: سارة»); and every line by itself. It cannot press a word, so the band offers «علّم الكلمة التالية» and «أزل العلامة» by name while it holds the recited ayah, and says which word is marked.
+- **A screen reader** hears of each step what it moves («انقل الموضع إلى الآية التالية»); of the hand «طلبات الانضمام والمنصة», with «٣ طلبات انضمام»; of the flag «البلاغات ، ٣»; of each act about a person or a message whom it is about («اكتم الميكروفون: سارة», «احذف: سارة»); and every line by itself. It cannot press a word, so the band offers «علّم الكلمة التالية» and «أزل العلامة» by name while it holds the recited ayah, and says which word is marked.
 - **Counted:** nothing. Whoever holds a role is never counted.
 
 #### Going to an ayah (M3, by hand)
 
 M3 is the sheet of the tracking. Until something listens there is no mode to choose, no range to follow in and no confidence to say; what is left of it is what a moderator needs when the reciter goes on somewhere else: «اذهب إلى: اكتب سورة وآية».
 
-- **«اذهب إلى آية»** stands at the start of the tools' row, where M1 has the tracking's state, and opens the sheet. With the tracking it becomes M1's chip and the sheet becomes M3 as drawn.
-- **The field reads what the search reads** as a place ([search-rules.md](../search-rules.md), section 8): «البقرة ١٥٣», «2:153», and also a surah, a page, a juz or a hizb by itself, which is its first ayah. While the words name nothing the sheet says so in one line, and there is nothing to press.
-- **What is typed moves nothing.** The ayah it names stands under the field, whole and in its printed shape, and one button moves the live's place to it: «انقل الموضع إلى هذه الآية». Everyone sees that at once, so whoever does it sees it first. The place the live is at already is said to be so, and has no button.
-- **Then the sheet closes and the wheel is back at the recitation,** as after a step. What did not come through is said on the sheet, which stays open with what was typed.
-- **«السابقة» and «التالية»** are in the sheet too, as M3 draws them, since it covers the row.
+- **«اذهب إلى آية»** stands at the start of the tools' row, where M1 has the tracking's state, and opens the sheet with its field in use and the keyboard up. With the tracking it becomes M1's chip and the sheet becomes M3 as drawn.
+- **The field reads what the search reads** as a place ([search-rules.md](../search-rules.md), section 8): «البقرة ١٥٣», «2:153», and also a surah, a page, a juz or a hizb by itself, which is its first ayah.
+  - **A number by itself is an ayah of the surah that is recited:** «١٥٣» while البقرة is recited is its hundred and fifty-third, which is what somebody means who follows a recitation. In the search a number alone is a page. Where that surah has no such ayah, the number names nothing.
+  - **It is read with every letter.** An ayah that is named is shown at once, and stays until the next one was read. That the words name no place is said in one line, once they have rested for a third of a second: nobody in the middle of a name is told that it is none. Nothing near it is offered in its stead.
+- **What is typed moves nothing.** The ayah it names stands under the field, whole and in its printed shape, and one button at the sheet's bottom, over the keyboard, moves the live's place to it: «انقل الموضع إلى هذه الآية». Everyone sees that at once, so whoever does it sees it first; and it goes to the ayah that stood there as they pressed, never to one that came under the finger since. The ayah the live is at already says so beside its name, «الموضع هنا الآن», and has no button. The keyboard's own button only puts the keyboard away.
+- **Then the sheet closes and the wheel is back at the recitation,** as after a step. What did not come through is said on the sheet, over its button, and what was typed stays. What somebody goes on typing while the live is on its way there is not taken from them: the sheet stays, and what then fails is said in the page's own line.
+- **«السابقة» and «التالية»** are in the sheet too, as M3 draws them, since it covers the row: while nothing is typed, with «الموضع الآن: البقرة ١٤٣» under them, since the sheet covers the wheel as well.
 - **In a break** the place is held (the rules), so neither the button nor the sheet is there; a sheet that is open as a break begins closes.
 
 #### The reports (M7)
 
 - **The flag, with how many wait,** stands before «السابقة» while he recites. In a break it stands in a row of its own over the foot, where the live has one for who runs it. It is there only while something is reported, and nothing else of the row moves when it comes.
-- **«البلاغات»** is a sheet, a row each, what was reported most at the top and the older first of two alike: who wrote it, «٣ بلاغات» or «بلاغ واحد», «مخفية» beside it once the third hid it from everyone, the message as it was written, and four acts, one press each:
+- **«البلاغات»** is a sheet, a row each, what was reported most at the top and the older first of two alike. While it is open its rows keep their places and what comes joins them at the end: a row that moved would put another person under the finger. In a row: who wrote it, «٣ بلاغات» or «بلاغ واحد», «مخفية» beside it once the third hid it from everyone, the message as it was written, and four acts, one press each:
   - **«أبقِها»** clears its reports, and a hidden message shows again;
   - **«احذف»** takes it away from everyone;
-  - **«أوقف الكتابة»** stops its writer until the live ends, and «أخرِج» puts them out of it, asked once more. The message goes with either: it was judged by the same press.
-- **A person who was reported without a message** has a row too, «بلاغ عن الشخص», with «لا شيء», which clears it, and the last two acts.
-- **Who reported is never said,** not here either: the rules send how many.
+  - **«أوقف الكتابة»** stops its writer until the live ends, and «أخرِج» puts them out of it, asked once more. The message goes with either: it was judged by the same press. The person comes first and the message after, so that what did not come through leaves the row there; and what was done is said in the page's line, as from the message itself (M6).
+- **Each act only where it can be done:** nobody stops or removes the reciter, and somebody who was stopped already has no «أوقف الكتابة».
+- **A person who was reported without a message** has a row too, after the messages: «بلاغ واحد ، عن الشخص», with «لا شيء», which clears it, and the last two acts.
+- **Who reported is never said,** not here either: the rules send how many. **And nobody judges what was reported of themselves:** it is not in their own list, nor in the number on their flag. Another who runs the live has it, and the third report hides a message by itself.
 - What another moderator answered first is gone from the list, and nothing is said of it. With the last one answered the sheet says «لا بلاغات الآن.»
+- **A double tap is one press,** here and on the stage's requests: the row goes with its answer, and by the second tap the next person's button is under the finger. A second press within a third of a second is not taken.
 - **The reciter's own page has no such list:** M7 is a moderator's, and he recites. In a live with no moderator in it the third report still hides a message by itself, and he acts on any message from its ⋮ (M6).
 
 #### The reciter is away (M8)
@@ -408,6 +412,8 @@ The page of a listener whose reciter is away (L6b), with his two switches over t
 
 - **The chat's,** «المحادثة مفتوحة للجميع» with the switch his own break has (S5): it follows the finger at once, goes back if it did not come through, and is for everyone. The rules give it to a moderator only while the reciter is away.
 - **«أنهِ البث»,** asked once more with the reciter's own question: «أنهِ البث؟». It ends for everyone and keeps no chat (the rules). Whoever listens is told what they are told of any end; he finds «أنهاه المشرف وأنت منقطع عنه.» when he is back.
+- **With the chat on they stand over its field,** and with the flag, where something was reported; while somebody writes they give the chat their room, as the page's foot does.
+- **While the moderator's own phone finds its way back** both stand off, as they were left.
 - Both go as he returns, with whatever is open of them; a press that was on its way then is refused by the rules, and nothing is said but that he is back.
 
 *Not built:* the tracking's modes, its confidence and its range (M3 as drawn, M3b, M4), which come with the tracking itself. *Not drawn as the board has it:* the choices under "Decided, not asked" in [design-requests.md](../../design-requests.md), "The moderator's tools and the nudge".

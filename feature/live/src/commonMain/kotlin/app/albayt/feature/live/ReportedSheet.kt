@@ -60,8 +60,9 @@ internal fun ReportedSheet(
 ) {
     val page = state.page as? LivePage.OnAir
     val isOpen = page != null && state.tools?.reportsSheet != null
-    val tools = lastOf(state.tools?.takeIf { isOpen }) ?: return
-    val removing = tools.reportsSheet?.removing
+    // What it showed stays in it while it leaves, each row in its place.
+    val tools = lastOf(state.tools?.takeIf { isOpen })
+    val removing = tools?.reportsSheet?.removing
     val enabled = page?.takesPresses == true
     val does = { act: ReportsIntent -> onIntent(LiveIntent.Tool(act)) }
     ModalSheet(
@@ -80,6 +81,7 @@ internal fun ReportedSheet(
             }
         },
     ) {
+        if (tools == null) return@ModalSheet
         if (removing != null) {
             SheetText(
                 title = stringResource(Res.string.recite_remove_title),

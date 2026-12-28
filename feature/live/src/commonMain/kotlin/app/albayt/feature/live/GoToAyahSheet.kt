@@ -61,40 +61,48 @@ internal fun GoToAyahSheet(
 ) {
     val page = state.page as? LivePage.OnAir
     val asking = page != null && state.tools?.goTo != null
-    val tools = lastOf(state.tools?.takeIf { asking }) ?: return
-    val now = tools.goTo ?: return
-    val enabled = page?.takesPresses == true && !now.going
+    // What it showed stays in it while it leaves.
+    val tools = lastOf(state.tools?.takeIf { asking })
+    val now = tools?.goTo
+    val enabled = page?.takesPresses == true && now?.going == false
     val does = { act: ToolIntent -> onIntent(LiveIntent.Tool(act)) }
-    val named = (now.names as? Named.An)?.takeIf { now.typed.isNotBlank() }
     ModalSheet(
         visible = asking,
         onDismiss = { does(GoToIntent.Close) },
         reducedMotion = still || LocalReducedMotion.current,
-        actions = {
-            if (now.problem != null) {
-                WarningLine(
-                    stringResource(Res.string.live_place_not_moved, now.problem.words()?.body.orEmpty()),
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-            if (named != null && !named.isThere) {
-                Button(
-                    stringResource(Res.string.live_goto_go),
-                    { does(GoToIntent.Go(named.verse.address)) },
-                    Modifier.fillMaxWidth(),
-                    enabled = enabled,
-                )
-            }
-        },
+        actions = { if (now != null) TheWayThere(now, enabled, does) },
     ) {
+        if (tools == null || now == null) return@ModalSheet
         SheetTitle(stringResource(Res.string.live_goto))
         PlaceField(now.typed, asking) { does(GoToIntent.Type(it)) }
+        val named = now.named
         when {
             now.typed.isBlank() -> Steps(tools, enabled, format, does)
             named != null -> NamedAyah(named, format)
             else -> Unnamed(now.names)
         }
     }
+}
+
+/** The ayah that stands under the field. */
+private val GoToSheet.named: Named.An? get() = (names as? Named.An)?.takeIf { typed.isNotBlank() }
+
+/** At the sheet's bottom: the button that takes the live to the ayah over it, and why it did not get there. */
+@Composable
+private fun TheWayThere(now: GoToSheet, enabled: Boolean, does: (ToolIntent) -> Unit) {
+    if (now.problem != null) {
+        WarningLine(
+            stringResource(Res.string.live_place_not_moved, now.problem.words()?.body.orEmpty()),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+    val to = now.named?.takeIf { !it.isThere } ?: return
+    Button(
+        stringResource(Res.string.live_goto_go),
+        { does(GoToIntent.Go(to.verse.address)) },
+        Modifier.fillMaxWidth(),
+        enabled = enabled,
+    )
 }
 
 /** The field, in use as soon as the sheet opens; its keyboard goes before the sheet has left. */
