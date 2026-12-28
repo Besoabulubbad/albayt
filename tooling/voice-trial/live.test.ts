@@ -78,22 +78,11 @@ test("a live is begun, heard, paused, spoken in, resumed and ended, and only who
     assert.ok(last - resumed < 250, `heard ${Math.round(last - resumed)} ms after`);
     assert.ok((listener.sound.lastHeard(reciter.name, RECITER) as number) > resumed, "and the reciter goes on");
     // Back with a new pass, as a listener: an app made to publish is refused by the server itself.
-    // The leave is taken with every pass made up to a second after, so the first new one may be too early: it is
-    // asked for again, as the app must.
     await speaker.sound.leave();
-    let again = "";
-    for (;;) {
-      again = await speaker.pass();
-      const answer = await askToPublish(again);
-      if (answer.opened) {
-        assert.equal(answer.reason, "NOT_ALLOWED");
-        break;
-      }
-      assert.equal(answer.status, 401);
-      assert.ok(now() - resumed < 5000, "no new pass was taken for five seconds");
-      await sleep(200);
-    }
-    record("a new pass was taken, after the reciter was told that he recites, ms (700 of them waited)", Math.round(now() - resumed));
+    const again = await speaker.pass();
+    const answer = await askToPublish(again);
+    assert.ok(answer.opened, "the first new pass is taken");
+    assert.equal(answer.reason, "NOT_ALLOWED");
     await speaker.hears();
     await until("the speaker hears again", () => speaker.sound.lastHeard(reciter.name, RECITER) !== undefined);
 

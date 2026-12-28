@@ -56,8 +56,8 @@ fun liveSound(voice: Voice, door: VoiceDoor, turn: LiveTurn, dispatchers: Dispat
  *   removed) leaves the sound off with no word of its own: the page says why, from the live.
  * - **Removed by the service, this comes back in by itself.** "At 'play' [the service] removes each person who held
  *   the microphone ... and they come back in with a fresh listener's pass" (ADR 0058). Whether they may is the
- *   rules' answer to the new pass: a person a moderator removed is refused it. The pass is asked for [comesBackAfter]
- *   the removal, because the voice server takes none that was made in the moment of the removal itself.
+ *   rules' answer to the new pass: a person a moderator removed is refused it. The pass is asked for at once, so that
+ *   whoever spoke hears the recitation from its first words ([NEXT_PASS_AFTER] says when that is too soon).
  * - **A connection that drops is made anew by this,** and by nothing else (docs/specs/realtime.md, "The way back"):
  *   with a pass of its own each time, since one is good for ten minutes and is taken back from a reciter who was away,
  *   and tried for [comesBackWithin], the rules' own time for a phone that lost its live. Until then it says that the
@@ -75,7 +75,6 @@ internal class VoiceLiveSound(
     private val door: VoiceDoor,
     private val turn: LiveTurn,
     dispatchers: DispatcherProvider,
-    private val comesBackAfter: Duration = COMES_BACK_AFTER,
     private val comesBackWithin: Duration = LiveNumbers().connectionGivesUpAfter,
 ) : LiveSound {
 
@@ -165,15 +164,15 @@ internal class VoiceLiveSound(
             whyNot = when (end) {
                 VoiceState.Out(room, SentOut.Removed) -> {
                     said.value = SoundState.Joining
-                    delay(comesBackAfter)
-                    enter(room, back = true)
+                    enter(room, back = true, letDown = true)
                 }
                 is VoiceState.Reconnecting -> comeBack(room, end.last)
                 else -> over(end)
             }
         }
         // Of a room it was on its way back into nothing is held any more.
-        if (voice.state.value is VoiceState.Reconnecting) leaveRoom()
+        val last = voice.state.value
+        if (last is VoiceState.Reconnecting || last == VoiceState.Out(room, SentOut.Removed)) leaveRoom()
         said.value = whyNot
     }
 
@@ -181,18 +180,19 @@ internal class VoiceLiveSound(
      * Asks for the pass and joins with it. Null once the phone is in the room; else what there is to say of it.
      *
      * On the way [back] a room that was left meanwhile stays left. It was not left by this: the app was swiped away,
-     * and nobody is there to hear it.
+     * and nobody is there to hear it. For whoever was just [letDown] from speaking a pass that is not taken may have
+     * been made too soon, so the next is asked for a moment later.
      */
-    private suspend fun enter(room: VoiceRoom, back: Boolean = false): SoundState? {
-        var passes = 0
+    private suspend fun enter(room: VoiceRoom, back: Boolean = false, letDown: Boolean = false): SoundState? {
+        var left = if (letDown) PASSES_ONCE_LET_DOWN else PASSES
         while (true) {
             val given = door.ask(room)
             val pass = given.valueOrNull() ?: return notGiven(given)
-            if (back && passes == 0 && voice.state.value == VoiceState.Left) return SoundState.Off
+            if (back && voice.state.value == VoiceState.Left) return SoundState.Off
             val answer = withContext(offMain) { voice.join(pass) }
-            passes++
-            if (answer.refusalOrNull() == JoinRefusal.PassNotTaken && passes < PASSES) continue
-            return notJoined(answer)
+            left--
+            if (answer.refusalOrNull() != JoinRefusal.PassNotTaken || left == 0) return notJoined(answer)
+            if (letDown) delay(NEXT_PASS_AFTER)
         }
     }
 
@@ -270,11 +270,15 @@ internal class VoiceLiveSound(
         const val PASSES = 2
 
         /**
-         * How long after its removal by the service a phone asks for the pass that brings it back. The removal takes
-         * back every pass made until the second after it (`revoke_token_ts`, tooling/voice-trial/world.ts), and the
-         * sound stays held for a removed person for fifteen (docs/specs/realtime.md, "A person the service removed").
+         * Whoever was let down from speaking asks at once for the pass that brings them back. The taking of their leave
+         * refuses every pass dated before the second after it (server/src/voice-server.ts), and a listener's pass is
+         * dated past that second (firebase/functions/src/accounts/token.ts). Where one is refused all the same, since
+         * two clocks are apart or the service is an older one, the next is asked for this much later, and one more
+         * after it. All of it is well within the time the sound stays held for them (docs/specs/realtime.md, "A person
+         * the service removed").
          */
-        val COMES_BACK_AFTER = 2.seconds
+        val NEXT_PASS_AFTER = 1.seconds
+        const val PASSES_ONCE_LET_DOWN = 3
 
         /** How long one try to come back is waited for: as the live's own asking is. */
         val TRIED_FOR = 5.seconds

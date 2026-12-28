@@ -76,6 +76,8 @@ class FakeVoice(private val self: VoiceName = VoiceName("this-phone-in-the-room"
         passes += pass
         // On the way back into a room it is that until it is there, whatever a try comes to.
         val wayBack = (state.value as? VoiceState.Reconnecting)?.takeIf { it.room == pass.room }
+        // Put out of it a moment before, it is that still when the pass is not taken: another may follow.
+        val letDown = (state.value as? VoiceState.Out)?.takeIf { it.room == pass.room && it.why == SentOut.Removed }
         val onItsWay = wayBack ?: VoiceState.Joining(pass.room)
         state.value = onItsWay
         joinWaits?.await()
@@ -84,7 +86,7 @@ class FakeVoice(private val self: VoiceName = VoiceName("this-phone-in-the-room"
         val answer = joins
         state.value = when (answer) {
             is Answer.Done -> VoiceState.In(pass.room, InVoice(self, emptySet(), joinsWithLeave, false, null))
-            is Answer.Refused -> wayBack ?: VoiceState.Left
+            is Answer.Refused -> wayBack ?: letDown ?: VoiceState.Left
             is Answer.Failed -> wayBack ?: VoiceState.Failed(pass.room, answer.cause)
         }
         return answer

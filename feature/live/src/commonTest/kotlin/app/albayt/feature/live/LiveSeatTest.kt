@@ -828,10 +828,61 @@ class LiveSeatTest {
         isClosed(page, "the moment is over")
     }
 
+    /** A play takes their leave first and is said after it, and they are back in the room between the two. */
+    @Test
+    fun whoever_is_back_in_the_room_before_the_play_is_said_opens_nothing() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        listOf(0.seconds, 500.milliseconds, 1900.milliseconds).forEach { later ->
+            sound.state.value = SoundState.Joining
+            runCurrent()
+            sound.state.value = SoundState.On()
+            runCurrent()
+            pass(later)
+            assertFalse(sound.isSent, "$later")
+            assertEquals(OwnMicrophoneIs.Closed, page.microphone, "$later: and it is not on its way to open")
+            reciterAsks(StateAsk.Resume)
+            assertEquals<LiveSaid?>(LiveSaid.ClosedForRecitation, page.said, "$later")
+            pass(5.seconds)
+            assertFalse(sound.isSent || seenOpen(), "$later")
+            assertEquals(OwnMicrophoneIs.HeldClosed, page.microphone, "$later")
+            // It was the recitation that closed it: the next pause opens it as they left it.
+            reciterAsks(StateAsk.StartBreak)
+            isHeard(page)
+        }
+    }
+
+    /** The live is given two seconds to say why it closed a microphone, and no moment of them once that is known. */
+    @Test
+    fun a_microphone_closed_right_after_a_play_and_a_pause_is_told_to_the_live_at_once() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        sound.state.value = SoundState.Joining
+        runCurrent()
+        sound.state.value = SoundState.On()
+        runCurrent()
+        assertTrue(seenOpen(), "the live is given its time to say what it closed it for")
+        reciterAsks(StateAsk.Resume)
+        reciterAsks(StateAsk.StartBreak)
+        isHeard(page)
+        does(page, LiveIntent.Hidden)
+        assertFalse(sound.isSent || seenOpen())
+    }
+
     /** A play and a pause while this phone was not told of either: it was put out of the room, and is back in it. */
     @Test
     fun a_recitation_too_short_to_be_seen_ends_in_a_pause_all_the_same() = runAppTest { dispatchers ->
         val page = speaking(dispatchers)
+        sound.state.value = SoundState.Joining
+        runCurrent()
+        assertFalse(sound.isSent)
+        sound.state.value = SoundState.On()
+        runCurrent()
+        pass(1900.milliseconds)
+        assertFalse(sound.isSent, "the word of a play may still be on its way")
+        pass(200.milliseconds)
+        isHeard(page)
+        assertEquals<LiveSaid?>(LiveSaid.NowOpen, page.said)
+
+        // And a phone that is back only after that time.
         sound.state.value = SoundState.Joining
         runCurrent()
         assertFalse(sound.isSent)

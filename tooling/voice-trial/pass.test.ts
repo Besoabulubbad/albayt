@@ -13,7 +13,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { type Person, call, change, empty, member, put } from "../../firebase/functions/emulator/world.ts";
-import { Phone, askToPublish, identity, key, makeRoom, now, people, read, record, remove, setLeave, sleep, spread, until } from "./world.ts";
+import { Phone, REMOVED_AHEAD_S, askToPublish, identity, key, makeRoom, now, people, read, record, remove, setLeave, sleep, spread, until } from "./world.ts";
 
 const RECITER = 400;
 const MEMBER = 700;
@@ -153,7 +153,7 @@ test("a person removed in the middle: the old pass is refused by the server and 
   const phone = await Phone.join(given.pass);
   phones.push(phone);
   await put(`liveStates/${room}`, live("Reciting"));
-  assert.equal((await remove(room, identity(removed.id, room))).status, 200);
+  assert.equal((await remove(room, identity(removed.id, room), REMOVED_AHEAD_S)).status, 200);
   await until("the phone is put out", () => phone.events.some((event) => event.what.startsWith("disconnected")));
   const again = await askToPublish(given.pass, "MICROPHONE", 300);
   assert.equal(again.opened, false);
