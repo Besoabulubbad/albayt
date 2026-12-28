@@ -250,6 +250,10 @@ internal fun LiveScreen(
             }
         }
         Sheets(state, format, short, onIntent, voices, still)
+        // As on the reciter's page: over the sheets, or what did not come through would be said behind them.
+        if (state.tools?.hasSheet == true) {
+            SaidLine(state, format, onIntent, Modifier.align(Alignment.TopCenter).padding(top = Space.s6))
+        }
     }
 }
 
@@ -438,7 +442,9 @@ private fun ColumnScope.OnAir(
         } else {
             Middle(page, state, format, short, onIntent, voices, still)
             // With the chat open over the page it is said there, where they are looking.
-            if (!state.chatSheet) SaidLine(state, format, onIntent, Modifier.align(Alignment.BottomCenter))
+            if (!state.chatSheet && state.tools?.hasSheet != true) {
+                SaidLine(state, format, onIntent, Modifier.align(Alignment.BottomCenter))
+            }
         }
     }
     // While they write the keyboard has a third of the screen, and the foot waits. With the chat on the hand is beside
@@ -490,7 +496,7 @@ private fun BreakWithChat(
             } else {
                 null
             },
-            line = { SaidLine(state, format, onIntent) },
+            line = { if (state.tools?.hasSheet != true) SaidLine(state, format, onIntent) },
         )
     }
 }

@@ -368,7 +368,7 @@ Built 28 December 2026: the first part of version 15 of [the map](../stage-5-map
 - **Whoever is let down listens on.** Their phone goes out of the voice's room and comes back into it by itself, two to three seconds later ([realtime.md](../realtime.md), "A person the service removed"); for that long they hear nothing. Muted, a person stays in the room and misses nothing.
 - **At its end a moderator asks to join as anybody does,** «اطلب الانضمام», and somebody else who runs the live answers: nobody answers their own (the rules).
 - **From 130% of the text size** the two buttons of a row go under its words.
-- **What was so already is nothing to be told of:** a hand that was taken back or that another moderator answered first, and a person who left the stage. What did not come through is said with its cause.
+- **What was so already is nothing to be told of:** a hand that was taken back or that another moderator answered first, and a person who left the stage. What did not come through is said with its cause, in a line over the sheet it was pressed in and not behind it, as on the reciter's page.
 
 **In a break** nothing moves the place and nobody is nudged: the foot is a listener's, with the hand and its number in their hand's place. With the chat on, that hand is beside its field (L4a).
 

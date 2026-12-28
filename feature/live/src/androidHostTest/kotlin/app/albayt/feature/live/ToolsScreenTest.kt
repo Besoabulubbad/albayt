@@ -309,6 +309,30 @@ class ToolsScreenTest {
         named("أخرِج").assertIsNotEnabled()
     }
 
+    /** One line, over the sheet that stands in front: never under it, and never twice. */
+    @Test
+    fun what_did_not_come_through_is_said_over_the_sheet_it_was_pressed_in() {
+        val stage = TOOLS.copy(stage = true)
+        val sheets = listOf(stage to "في البث", stage.copy(about = AboutPerson(SARA)) to "أخرِج من البث")
+        val states = listOf(
+            Phase.Reciting to LiveSamples.wheel(1),
+            Phase.Break to LiveSamples.wheel(1, fixed = FixedWhy.Chosen),
+        )
+        for ((phase, place) in states) {
+            for ((open, itsWords) in sheets) {
+                show(open, place, phase, said = LiveSaid.NotDone(Pressed.OnTheStage, SERVICE))
+                val line = compose.onNodeWithText("تعذّر ذلك", substring = true).getBoundsInRoot()
+                val sheet = compose.onNodeWithText(itsWords).getBoundsInRoot()
+                assertTrue(line.top >= 0.dp && line.bottom <= sheet.top, "$phase, $itsWords: $line over $sheet")
+            }
+        }
+        // Without a sheet it has its own place over the foot.
+        show(TOOLS, said = LiveSaid.NotDone(Pressed.MovePlace, SERVICE))
+        val line = compose.onNodeWithText("تعذّر نقل الموضع", substring = true).getBoundsInRoot()
+        val hand = named(STAGE_NAME).getBoundsInRoot()
+        assertTrue(line.bottom <= hand.top && line.top > hand.top / 2, "$line over $hand")
+    }
+
     /** The bar says it on every other screen, and M5's own head is as drawn there. */
     @Test
     @Config(sdk = [36], qualifiers = "w640dp-h360dp-land-xxhdpi")
