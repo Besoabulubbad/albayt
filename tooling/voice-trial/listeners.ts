@@ -24,7 +24,7 @@
  *   /about?who=0&surah=1&ayah=2&subject=0    asks about an ayah
  *   /state                                   what each of them is sent: the state, the chat, and what was done to them
  *   /voice?port=18556                        a voice counts in the emulator's microphone from now on (`EmulatorMicrophone`):
- *                                            asked for only while the app has that microphone open
+ *                                            asked for only while the app has that microphone open; from=178000 begins so far into it
  *   /sound?ms=10000                          what reached the first of them of the app's sound: how many packets, how many
  *                                            were lost on the way, and the longest wait between two looks with a new one
  *   /kept?text=...                           whether the service holds these words anywhere, in any document
@@ -33,7 +33,8 @@
  *
  * With ENGINE=<the engine's folder> the program that hears her runs too (`server/follow.sh --wheel`), and RECORD names
  * the file of its record. RECITES=<a recitation, one channel of 48,000 samples a second> is then what /voice gives the
- * microphone, in the place of the voice that counts. The first of them writes each move of the wheel down.
+ * microphone, in the place of the voice that counts. The first of them writes each move of the wheel down, and /wheel
+ * says where it is and what its head says.
  *
  * What the first of them is told and hears is written here as it changes, each line with its hour: the state, the
  * place, the ayah that is shown, the stage, the chat, and every second in which nothing came of the app's sound. So a
@@ -184,9 +185,10 @@ const does: Record<string, (url: URL) => Promise<object>> = {
       return { name: NAMES[n], phase, chatOpen, stopped: me.stoppedWriting, removed: me.removed, messages: messages.length, last: messages.slice(-5).map(({ text }) => text) };
     })),
   }),
+  "/wheel": async () => ({ ayah: wheel?.now.ayah ?? null, head: wheel?.now.head ?? null }),
   "/voice": async (url) => {
     voice ??= new EmulatorMicrophone(number(url, "port", 18_556), process.env.RECITES);
-    await voice.speak();
+    await voice.speak(number(url, "from", 0));
     return {};
   },
   "/sound": async (url) => {

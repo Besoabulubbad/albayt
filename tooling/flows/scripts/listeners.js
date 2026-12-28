@@ -5,6 +5,7 @@
 //   stopped:<who>                       that person is told that they may not write any more
 //   refused:<why> <address>             the rules say no, with that word
 //   gone:<words>                        no document of the service holds them
+//   wheel:<surah>:<ayah>                the wheel of the first of them is on that ayah, or comes to it at once
 function ask(path) {
   var answer = http.get(LISTENERS + path)
   if (!answer.ok) throw new Error(path + ': ' + answer.body)
@@ -27,6 +28,14 @@ if (kind === '') {
   holds('the rules said ' + said.refused, said.refused === about.substring(0, about.indexOf(' ')))
 } else if (kind === 'gone') {
   holds('the service still holds them', ask('/kept?text=' + encodeURIComponent(about)).kept === false)
+} else if (kind === 'wheel') {
+  var wheel
+  for (var looks = 0; looks < 20 && !(wheel && wheel.ayah === about); looks++) {
+    wheel = ask('/wheel')
+    var next = Date.now() + 200
+    while (wheel.ayah !== about && Date.now() < next) {}
+  }
+  holds(JSON.stringify(wheel), wheel.ayah === about)
 } else {
   // What a phone is sent is on its way for a moment after the press.
   var each

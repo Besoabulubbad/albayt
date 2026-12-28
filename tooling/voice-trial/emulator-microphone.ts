@@ -64,11 +64,13 @@ export class EmulatorMicrophone {
    * open:** the emulator (37.2.13) ends when a voice begins that nobody takes. So nothing here begins one by itself,
    * not even after one that ended. **And only on an emulator started with `-no-audio`:** on any other this turns the
    * Mac's own microphone on with it, and the room it stands in is heard.
+   *
+   * [fromMs]: how far into the voice it begins.
    */
-  async speak(): Promise<void> {
+  async speak(fromMs = 0): Promise<void> {
     this.quiet();
     await new Promise((resolve) => setTimeout(resolve, 300));
-    void this.send();
+    void this.send(Math.round(fromMs / 20));
   }
 
   /** The microphone is given nothing more. */
@@ -79,7 +81,7 @@ export class EmulatorMicrophone {
   }
 
   /** The emulator takes packets as its microphone is read, and holds three tenths of a second. */
-  private async send(): Promise<void> {
+  private async send(first: number): Promise<void> {
     const format = { samplingRate: RATE, channels: "Mono", format: "AUD_FMT_S16", mode: "MODE_REAL_TIME" };
     const way = this.client.injectAudio((error) => {
       if (this.way !== way) return;
@@ -91,7 +93,7 @@ export class EmulatorMicrophone {
     for (let sent = 0; this.way === way; sent += 1) {
       const ahead = sent * 20 - (performance.now() - began);
       if (ahead > 60) await new Promise((resolve) => setTimeout(resolve, ahead - 40));
-      const at = (sent * PACKET) % (this.sound.length - PACKET);
+      const at = ((first + sent) * PACKET) % (this.sound.length - PACKET);
       if (this.way === way) way.write({ format, timestamp: Date.now() * 1000, audio: this.sound.subarray(at - (at % 2), at - (at % 2) + PACKET) });
     }
   }
