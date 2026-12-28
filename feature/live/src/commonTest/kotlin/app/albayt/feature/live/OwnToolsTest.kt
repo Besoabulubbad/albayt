@@ -412,8 +412,10 @@ class OwnToolsTest {
         does(page, LiveIntent.OpenPeople)
         assertTrue(page.tools.stage)
         assertFalse(page.state.value.people)
+        assertTrue(page.state.value.isCovered, "Back closes the sheet, and asks nobody on the stage whether they leave")
         does(page, ToolIntent.CloseStage)
         assertFalse(page.tools.stage)
+        assertFalse(page.state.value.isCovered)
 
         phone.session.signOut()
         phone.signInAs(Cast.layla)

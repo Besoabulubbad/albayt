@@ -219,7 +219,7 @@ data class LiveUiState(
     /** Whether a sheet or a menu is over the page, which Back closes first. */
     val isCovered: Boolean
         get() = people || chatSheet || askingNetwork || seatSheet != null || askSheet != null || person != null ||
-            chat.menu != null
+            chat.menu != null || tools?.hasSheet == true
 
     /**
      * Whether there is a recitation to follow with the eye: the phone's screen is held lit for it, as it is for a
