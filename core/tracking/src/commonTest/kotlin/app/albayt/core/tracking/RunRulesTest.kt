@@ -112,9 +112,12 @@ class RunRulesTest {
             read = listOf(0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 8, 9, 10, 11, 12),
         )
         val near = numbers.copy(followsAhead = 8)
+        // The wheel follows him to the end of the first: its last word is heard surely.
         fun begun() = Drive(opened(TrackingRange.Anywhere, near, quran = refrains), refrains).also {
             it.act(Act.GoTo(Ayah(1, 1)))
-            it.faintly(1, 1, 1..4)
+            it.faintly(1, 1, 1..3)
+            assertEquals(Place(Ayah(1, 1)), it.place, "a refrain alone does not say which of the two it is")
+            it.hear(locked(1, 1, 4, 1.0))
         }
         val again = begun()
         again.faintly(1, 2, 1..1)

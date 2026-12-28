@@ -212,7 +212,8 @@ class RealQuranTrackingTest {
         var state = start(TrackingRange.Anywhere, Mode.Open, byItsRun)
         state = state.decide(TrackingEvent.Acted(Mark("here"), Act.GoTo(Ayah(1, 1)), now), quran).state
         var number = 0L
-        val passed = quran.ayahs.drop(1).filter { ayah ->
+        // From the Quran's first word: 1:2 stands word for word in other surahs too, and is known by coming after 1:1.
+        val passed = quran.ayahs.filter { ayah ->
             for (word in 1..quran.wordsIn(ayah)) state = state.locked(number++, ayah, word, confidence = 0.2)
             state.forListeners().place?.ayah != ayah
         }
