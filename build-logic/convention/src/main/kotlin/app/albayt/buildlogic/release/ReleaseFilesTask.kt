@@ -47,6 +47,10 @@ abstract class ReleaseFilesTask : DefaultTask() {
     @get:Input
     abstract val notes: Property<String>
 
+    /** Whether the version stays in the earlier place: it holds the live of one house (ADR 0059). */
+    @get:Input
+    abstract val earlyOnly: Property<Boolean>
+
     /** Where this version's files will be fetched from, without the file's name. */
     @get:Input
     abstract val downloadFrom: Property<String>
@@ -74,6 +78,7 @@ abstract class ReleaseFilesTask : DefaultTask() {
                 notes = notes.get(),
                 lowestAllowed = ReleaseVersion.parse(lowestAllowed.get()),
                 minSdk = minSdk.get(),
+                earlyOnly = earlyOnly.get(),
             ),
         )
         logger.lifecycle("البيت ${release.name} (${release.code}): ${published.length()} bytes, in $folder")

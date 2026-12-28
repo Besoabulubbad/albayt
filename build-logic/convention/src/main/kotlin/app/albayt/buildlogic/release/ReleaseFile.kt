@@ -9,11 +9,22 @@ import java.security.MessageDigest
  * Writes `latest.json`, the small file published beside the app file (ADR 0041). The app reads it to learn of a
  * newer version, fetches the file at [url], and installs it only if its size and SHA-256 are the ones written here.
  * The shape is the one `core:update`'s `ReleaseFile` reads; a field is only ever added, never changed.
+ *
+ * A version that holds the live of one house says `earlyOnly` (ADR 0059). The app passes that over; `promote.sh`
+ * reads it, and keeps such a version in the earlier place. Every other version's file is without it.
  */
 object ReleaseFile {
 
     @Suppress("LongParameterList") // one value for each field of the file
-    fun write(version: ReleaseVersion, url: String, app: File, notes: String, lowestAllowed: ReleaseVersion, minSdk: Int): String {
+    fun write(
+        version: ReleaseVersion,
+        url: String,
+        app: File,
+        notes: String,
+        lowestAllowed: ReleaseVersion,
+        minSdk: Int,
+        earlyOnly: Boolean = false,
+    ): String {
         require(url.startsWith("https://")) { "The app file is fetched over HTTPS only: $url" }
         require(lowestAllowed.code <= version.code) {
             "The lowest version still allowed (${lowestAllowed.name}) is later than the version itself (${version.name})"
@@ -27,6 +38,7 @@ object ReleaseFile {
             put("notes", notes)
             put("lowestAllowed", lowestAllowed.code)
             put("minSdk", minSdk)
+            if (earlyOnly) put("earlyOnly", true)
         }.toString()
     }
 

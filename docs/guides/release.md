@@ -7,7 +7,9 @@ How a version of the app that is handed out as a file reaches people (ADR 0010, 
 1. A version tag (`v0.1.1`) starts the release workflow on GitHub. It builds the `direct` release, signs it, and publishes it as a **candidate**: a GitHub Release marked as a pre-release.
 2. The candidate is tried on the emulator: an older signed version finds it, fetches it, checks it and installs it.
 3. The candidate goes to **the earlier place**. From then on it is offered to whoever turned on «النسخ المبكرة» in الإعدادات (ADR 0043).
-4. About once a week the newest early version is promoted **for everyone**. From then on it is the newest version, and every handed-out app is offered it.
+4. About once a week a version is promoted **for everyone**. From then on it is the newest version, and every handed-out app is offered it.
+
+While the live is on trial in one house, early versions have it and a version for everyone does not: [they are two files of the same code](#a-version-with-the-live-of-one-house).
 
 Nobody is offered a version that was not tried first.
 
@@ -16,7 +18,7 @@ Nobody is offered a version that was not tried first.
 | File | What it is |
 |---|---|
 | `albayt.apk` | The signed app file. Its name never changes, so one link always gives the newest: `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk` |
-| `latest.json` | The small file the app reads: the version, the address of this version's own app file, its size and SHA-256, one line of notes, the lowest version still allowed, and the lowest Android it runs on |
+| `latest.json` | The small file the app reads: the version, the address of this version's own app file, its size and SHA-256, one line of notes, the lowest version still allowed, and the lowest Android it runs on. A version with the live of one house also says `earlyOnly`, which the app passes over |
 
 The page of the release itself carries the words a person needs to install the first time (`tooling/release/release-page.md`). That page is the link to send: `https://github.com/Besoabulubbad/albayt/releases/latest`.
 
@@ -47,7 +49,7 @@ Then try it and move it on:
 ```bash
 tooling/release/trial.sh v0.1.1             # on a running emulator; see below
 tooling/release/promote.sh v0.1.1 --early   # to whoever chose early versions
-tooling/release/promote.sh v0.1.1           # about weekly: the newest version for everyone
+tooling/release/promote.sh v0.1.1           # about weekly, on the owner's word: the newest version for everyone
 ```
 
 - `--early` copies the candidate's small file into the earlier place. It only moves that place forward: a version older than the one there changes nothing.
@@ -61,6 +63,24 @@ gh release delete v0.1.1 --repo Besoabulubbad/albayt --cleanup-tag --yes
 ```
 
 A version that has reached the earlier place is never deleted and never taken back: a phone that heard of it keeps offering it, and what a phone offers only moves forward. Its fix is the next number.
+
+## A version with the live of one house
+
+The live's sound is on trial on one house's Wi-Fi ([ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md), as amended on 28 December 2026). Until it can be heard everywhere there are two kinds of version, made from the same code:
+
+| | Its tag | What it holds | Where it goes |
+|---|---|---|---|
+| For everyone | as above | Nothing of the voice: no library, no microphone, no plain address | Candidate, trial, everyone |
+| For early versions | its message has a line of its own, `live: house` | The live's sound, the microphone, and the address of that house's voice server | Candidate, trial, the earlier place, and no further |
+
+```bash
+git tag -a v0.21.2 -m "صوت البث في النسخ المبكرة" -m "live: house"
+```
+
+- **The address** is the repository's secret `ALBAYT_VOICE_SERVER` (`ws://…:7880`). A tag that asks for the live fails without it. When the machine's address on the network changes, the secret changes and a new version is made.
+- **Its small file says `"earlyOnly":true`,** and `promote.sh` refuses to make such a version the newest for everyone.
+- **The version with the live always has the higher number.** A phone on early versions asks both places and takes the newer version, so one without the live and with a higher number would take the live off it. For a version for everyone, two tags are put on the same commit: the one for everyone, then the one with the live above it (`v0.22.0`, `v0.22.1`). Both are tried, and the one with the live is promoted first. `promote.sh` refuses the other order.
+- **The file is larger** by the voice library, 34 MB where the other is 11 ([ADR 0058](../adr/0058-the-voice-server-and-its-library.md)).
 
 ## The trial
 
@@ -166,6 +186,8 @@ Without the key a release build is unsigned and cannot be installed.
 | The version's shape and its number | `ReleaseVersionTest` (build logic) |
 | The small file's fields, as the app reads them | `ReleaseVersionTest`, and `ReleaseFileTest` in `core:update` |
 | The app file is signed by our key and no other | the workflow, against the committed fingerprint |
+| What a version holds of the live's sound: nothing, or what its tag asked for | the workflow (`checkDirectReleaseVoiceRules`), on what was built |
+| A version with the live stays in the earlier place, and none without it passes its number there | `promote.sh`, by the small files; `ReleaseVersionTest` and `VoiceBuildCheckTest` (build logic) hold what it reads |
 | An older version updates itself to the candidate | the trial, on the emulator, before it is promoted |
 | A version says over the screen that its update is done, and a tap opens it | the trial's fifth step (`notice.sh`) |
 | What a real phone does with an update | `follow-update.sh`, on that phone, while a person updates it |

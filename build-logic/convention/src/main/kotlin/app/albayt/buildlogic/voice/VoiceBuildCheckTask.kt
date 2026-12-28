@@ -26,7 +26,7 @@ import org.gradle.api.tasks.TaskAction
  *
  * **A build that was given no voice server holds nothing of the voice:** not the module, not LiveKit's library or
  * the WebRTC and the other library it brings, not the microphone's permission or its kind of service, not the
- * service that holds the sound. That is every build published today, which is so exactly as it was before the
+ * service that holds the sound. That is every version for everyone, which is so exactly as it was before the
  * library came.
  *
  * **A build that was given one holds the module, and of what the library adds only this:**
@@ -38,8 +38,8 @@ import org.gradle.api.tasks.TaskAction
  * - **Plain traffic to one host at most:** the voice server of the build's own setting, when that is a plain address
  *   on the house's Wi-Fi, and never plain traffic at large. A build with no such setting allows none.
  * - **The leave to reach the local network only for a voice server that is there.**
- * - **For one house, no published place to take its next version from.** No published version has the voice: an update
- *   from there would take the live off that house's phones.
+ * - **For one house, the earlier place among those it asks for its next version.** Only there is a version with the
+ *   live: a phone that asked the others alone would lose the live with its next update.
  */
 @CacheableTask
 abstract class VoiceBuildCheckTask : DefaultTask() {
@@ -108,6 +108,9 @@ abstract class VoiceBuildCheckTask : DefaultTask() {
         /** LiveKit's libraries, the WebRTC they bring, and the one library fetched from JitPack. */
         private val LIBRARIES = listOf("io.livekit:", "io.github.webrtc-sdk:", "com.github.davidliu:")
         private const val SERVICE = "app.albayt.core.voice.VoiceService"
+
+        /** The standing release `early`, in the address of its small file (ADR 0043). */
+        private const val EARLIER_PLACE = "/releases/download/early/"
         private val REMOVED = listOf(
             "android.permission.CAMERA" to "its manifest asks for the camera",
             "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" to "its manifest asks to share the screen",
@@ -131,14 +134,18 @@ abstract class VoiceBuildCheckTask : DefaultTask() {
             (if (setting == null) nothing(merged, held) else carried(held) + library(merged)) +
                 network(merged, setting, config)
 
-        /** What is wrong in the places [asked] for the next version by a build given [setting]: each as one line. */
-        fun versions(setting: VoiceSetting?, asked: List<String>): List<String> =
-            if (setting?.plainHost == null) {
+        /**
+         * What is wrong in the places [asked] for the next version by a build given [setting]: each as one line. A
+         * build that asks nowhere, a developer's, has nothing wrong in it.
+         */
+        fun versions(setting: VoiceSetting?, asked: List<String>): List<String> {
+            val places = asked.filter { it.isNotEmpty() }
+            return if (setting?.plainHost == null || places.isEmpty() || places.any { EARLIER_PLACE in it }) {
                 emptyList()
             } else {
-                asked.filter { it.startsWith("https://") }
-                    .map { "it is for one house and takes its next version from $it, where none has the voice" }
+                listOf("it is for one house and does not ask the earlier place, which alone has versions with the live: $places")
             }
+        }
 
         /** A build that was given no voice server: nothing of the voice is in it. */
         private fun nothing(merged: String, held: Set<String>): List<String> {
