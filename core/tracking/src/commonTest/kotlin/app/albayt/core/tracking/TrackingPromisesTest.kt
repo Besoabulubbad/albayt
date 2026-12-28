@@ -27,6 +27,9 @@ class TrackingPromisesTest {
 
         /** The marks of the acts and of the starts that were taken. */
         val marks = mutableSetOf<Mark>()
+
+        /** Every word of the Quran the engine locked on since it was last begun with, in order. */
+        val row = mutableListOf<Candidate>()
     }
 
     private inline fun hold(holds: Boolean, what: () -> String) {
@@ -57,6 +60,9 @@ class TrackingPromisesTest {
         val act = (event as? TrackingEvent.Acted)?.act
         val target = (act as? Act.Puts)?.let { quran.target(it) }
         if (done && target != null) seen.put += target
+        if (done && sent?.state == EngineState.Locked) {
+            sent.surest()?.takeIf { quran.has(it.ayah, it.word) }?.let { seen.row += it }
+        }
         checkWhatArrivesAgain(state, event, outcome, seen)
 
         // A refusal changes nothing but the moment, and what the moment itself brought.
@@ -65,6 +71,12 @@ class TrackingPromisesTest {
         ) { "a refused event changed the state: $event" }
 
         checkThePlace(quran, state, event, next, done, target, seen)
+        if (done && event is TrackingEvent.Heard) {
+            checkTheRun(quran, event, next, seen)
+            checkNothingProvenIsHeld(quran, state, event, next, seen)
+        }
+        // Whatever a person does, a break and a new beginning are the end of every run.
+        if (done && event !is TrackingEvent.Heard && event !is TrackingEvent.TimePassed) seen.row.clear()
         checkByHand(state, event, outcome)
         checkWhatIsShown(quran, next, seen)
         checkWhoIsTold(state, outcome)
@@ -117,10 +129,72 @@ class TrackingPromisesTest {
         return at - last in 0..numbers.followsAhead || first - at in 0..numbers.followsBack
     }
 
-    /** A far jump needs more evidence than the next word: the jump's own confidence, and its locks in a row. */
-    private fun checkTheEvidence(quran: Shape, state: TrackingState, event: TrackingEvent.Heard, after: Place) {
+    /** What the test counts of a run: its words, those of its last ayah, and those right after one another. */
+    private data class Counted(val words: Int, val own: Int, val unbroken: Int)
+
+    /**
+     * The different words the engine named one after another that read on, up to the last of [row]: by the words' own
+     * numbers in the whole Quran, and from everything it said. None when the last of them is not the furthest, or was
+     * not heard well enough.
+     */
+    private fun Shape.run(row: List<Candidate>, numbers: TrackingNumbers, least: Double): Counted? {
+        val furthest = mutableListOf<Int>()
+        val borne = mutableSetOf<Int>()
+        for (lock in row) {
+            val at = places.indexOf(Place(lock.ayah, lock.word))
+            val last = furthest.lastOrNull()
+            if (last == null || at > last + numbers.followsAhead || at < last - numbers.followsBack) {
+                furthest.clear()
+                borne.clear()
+            }
+            if (at > (furthest.lastOrNull() ?: -1)) furthest += at
+            if (at == furthest.last() && lock.confidence >= least) borne += at
+        }
+        val lock = row.lastOrNull() ?: return null
+        val at = places.indexOf(Place(lock.ayah, lock.word))
+        if (at != furthest.last() || lock.confidence < least) return null
+        val own = borne.count { places[it].ayah == lock.ayah }
+        return Counted(borne.size, own, unbroken = generateSequence(at) { it - 1 }.takeWhile { it in borne }.count())
+    }
+
+    /** Whether the words up to the last of [row] prove its place, by the test's own count, [from] the shown place. */
+    private fun Shape.provenByItsRun(row: List<Candidate>, from: Place?, numbers: TrackingNumbers): Boolean {
+        val asked = numbers.run ?: return false
+        val lock = row.lastOrNull() ?: return false
+        val counted = run(row, numbers, asked.confidence) ?: return false
+        val follows = followsOn(from, Place(lock.ayah, lock.word), numbers)
+        val alike = alike(lock.ayah, lock.word)
+        return counted.own >= 2 && counted.own >= minOf(asked.words, wordsIn(lock.ayah)) &&
+            counted.unbroken > alike && (follows || counted.words - alike >= asked.elsewhere)
+    }
+
+    /** What the state keeps of the run is what the test counts, and without numbers for it nothing is kept. */
+    private fun checkTheRun(quran: Shape, event: TrackingEvent.Heard, next: TrackingState, seen: Seen) {
+        val numbers = next.automatic ?: return
+        val run = next.followed.run
+        val asked = numbers.run
+        if (asked == null) return hold(run == null) { "a run is kept that no number asks for, after $event" }
+        // Reports that wait are not yet heard by the rules.
+        if (numbers.lateWithin > 0) return
+        hold((run == null) == seen.row.isEmpty()) { "the run is $run after ${seen.row}" }
+        val counted = quran.run(seen.row, numbers, asked.confidence) ?: return
+        hold(run != null && counted == Counted(run.words, run.own, run.unbroken)) { "$run is $counted" }
+    }
+
+    /**
+     * A far jump needs more evidence than the next word: the jump's own confidence, and its locks in a row; or a run
+     * of words that is long enough.
+     */
+    private fun checkTheEvidence(
+        quran: Shape,
+        state: TrackingState,
+        event: TrackingEvent.Heard,
+        after: Place,
+        seen: Seen,
+    ) {
         val numbers = state.automatic ?: return fail("a lock was taken with no numbers")
         val lock = event.hearing.surest() ?: return fail("a lock that names nothing was taken")
+        if (quran.provenByItsRun(seen.row, state.followed.place, numbers)) return
         val waited = state.followed.pending
         val again = waited != null && waited.ayah == lock.ayah && waited.word == lock.word
         hold(lock.confidence >= numbers.followsConfidence) { "$lock is too faint to be taken at all" }
@@ -190,8 +264,26 @@ class TrackingPromisesTest {
                 "the place moved on $event"
             }
             hold(next.head == Head.Following) { "a lock was taken, and the head does not follow" }
-            checkTheEvidence(quran, state, event, after)
+            checkTheEvidence(quran, state, event, after, seen)
         }
+    }
+
+    /** A lock its run proves is taken, whatever it was before: nothing that is proven is held back. */
+    private fun checkNothingProvenIsHeld(
+        quran: Shape,
+        state: TrackingState,
+        event: TrackingEvent.Heard,
+        next: TrackingState,
+        seen: Seen,
+    ) {
+        val numbers = state.automatic ?: return
+        if (numbers.lateWithin > 0 || event.hearing.state != EngineState.Locked) return
+        val lock = event.hearing.surest()?.takeIf { quran.has(it.ayah, it.word) && next.holds(it.ayah) } ?: return
+        if (!quran.provenByItsRun(seen.row, state.followed.place, numbers)) return
+        hold(next.followed.place == Place(lock.ayah, lock.word) && next.head == Head.Following) {
+            "$lock is proven by its run, and the wheel is at ${next.followed.place}"
+        }
+        hold(next.forThoseWhoRun().confidence == lock.confidence) { "a confidence the engine did not say, for $lock" }
     }
 
     /** In يدوي, and with the automatic mode not switched on, nothing of the engine changes anything. */
@@ -337,6 +429,7 @@ class TrackingPromisesTest {
             opened(mode = Mode.Open, automatic = testNumbers(lateWithin = 1)).after(first),
             opened(mode = Mode.ByHand),
             opened(automatic = null),
+            opened(automatic = testNumbers().copy(run = RunNumbers(FAINT, words = 2, elsewhere = 3))).after(first),
         )
     }
 
@@ -347,6 +440,7 @@ class TrackingPromisesTest {
             val after = Seen().also {
                 it.locks += seen.locks
                 it.put += seen.put
+                it.row += seen.row
             }
             walked += walk(step(TINY, state, event, after), after, depth - 1)
         }
@@ -360,9 +454,10 @@ class TrackingPromisesTest {
             // What was locked on or put before the walk began is the start's own.
             val seen = Seen()
             start.followed.place?.let { seen.locks += it }
+            start.followed.run?.let { seen.row += Candidate(it.ayah, it.word, SURE) }
             walked += walk(start, seen, DEPTH)
         }
-        assertEquals(WALKED, walked, "forty kinds of event, three deep, from seven starts")
+        assertEquals(WALKED, walked, "forty kinds of event, three deep, from eight starts")
     }
 
     // Generated sequences over generated Qurans.
@@ -372,7 +467,13 @@ class TrackingPromisesTest {
         val ayahs = words.flatMapIndexed { surah, counts -> counts.indices.map { Ayah(surah + 1, it + 1) } }
         // Two hizbs, cut anywhere: one juz.
         val cut = nextInt(1, ayahs.size)
-        return Shape(words, listOf(Span(ayahs.first(), ayahs[cut - 1]), Span(ayahs[cut], ayahs.last())))
+        // Few enough kinds of word that several in a row are read the same at two places.
+        val kinds = nextInt(2, 12)
+        return Shape(
+            words,
+            listOf(Span(ayahs.first(), ayahs[cut - 1]), Span(ayahs[cut], ayahs.last())),
+            read = List(words.sumOf { it.sum() }) { nextInt(kinds) },
+        )
     }
 
     private fun Random.numbers(): TrackingNumbers {
@@ -385,9 +486,13 @@ class TrackingPromisesTest {
             jumpConfidence = if (locks > 1 && nextBoolean()) follows else follows + 0.2,
             jumpLocks = locks,
             quietAfter = nextInt(5, 30).seconds,
-            lateWithin = nextInt(0, 4),
+            // Half of them wait for no report: there the evidence for each lock is checked by itself.
+            lateWithin = if (nextBoolean()) 0 else nextInt(1, 4),
             newAyahLocks = nextInt(1, 4),
             newAyahConfidence = if (nextBoolean()) follows else follows + 0.1,
+            run = nextInt(2, 4).takeIf { nextBoolean() }?.let { words ->
+                RunNumbers(listOf(0.05, 0.2, 0.6).random(this), words, elsewhere = words + nextInt(1, 4))
+            },
         )
     }
 
@@ -407,9 +512,14 @@ class TrackingPromisesTest {
         else -> quran.places.random(this).let { Candidate(it.ayah, it.word ?: 1, nextDouble()) }
     }
 
-    /** What an engine that mostly follows would say next: a word or two on from the shown place, or anything. */
+    /**
+     * What an engine that mostly follows would say next: a word or two on from the shown place, or from the last word
+     * it named wherever that was, sure of it or not; or anything.
+     */
     private fun Random.hearing(quran: Shape, state: TrackingState): Hearing {
-        val shown = state.followed.place
+        val run = state.followed.run?.takeIf { nextInt(4) != 0 }
+        val shown = run?.let { Place(it.ayah, it.word) } ?: state.followed.place
+        val least = if (run == null) 0.4 else 0.0
         val on = if (shown == null) -1 else quran.places.indexOf(Place(shown.ayah, shown.word ?: 1))
         val next = quran.places.getOrNull(on + nextInt(0, 3))?.takeIf { on >= 0 }
         return when (nextInt(10)) {
@@ -420,7 +530,7 @@ class TrackingPromisesTest {
             else -> if (next == null) {
                 Hearing(EngineState.Locked, listOf(anyPlace(quran)))
             } else {
-                Hearing(EngineState.Locked, listOf(Candidate(next.ayah, next.word ?: 1, 0.4 + nextDouble() * 0.6)))
+                Hearing(EngineState.Locked, listOf(Candidate(next.ayah, next.word ?: 1, nextDouble(least, 1.0))))
             }
         }
     }
@@ -510,9 +620,11 @@ class TrackingPromisesTest {
             ambiguous(candidate(2, 2, 1), candidate(1, 1, 1)),
         )
         val orders = permutations(List(ROW) { it })
+        val byItsRun = testNumbers(lateWithin = ROW).copy(run = RunNumbers(NEAR_ENOUGH, words = 2, elsewhere = 3))
         val starts = listOf(
             opened(automatic = testNumbers(lateWithin = ROW)),
             opened(automatic = testNumbers(jumpLocks = 2, lateWithin = ROW), mode = Mode.Open),
+            opened(automatic = byItsRun),
         )
         // Every row of four reports of the eight kinds, in every order of arrival.
         val rows = starts.sumOf { start ->
@@ -616,11 +728,11 @@ class TrackingPromisesTest {
 
     private companion object {
         const val DEPTH = 3
-        const val WALKED = 448_000
+        const val WALKED = 512_000
         const val SEQUENCES = 300
         const val LENGTH = 200
         const val ROW = 4
         const val STREAM = 60
-        const val ROWS = 196_608
+        const val ROWS = 294_912
     }
 }

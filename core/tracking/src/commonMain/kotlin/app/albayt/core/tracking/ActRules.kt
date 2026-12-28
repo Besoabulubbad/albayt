@@ -60,8 +60,8 @@ private fun TrackingState.setMode(to: Mode): Verdict = when {
     )
     // From يدوي: the engine is listened to again, from where a person left the place.
     !mode.follows -> Verdict.Yes(copy(mode = to).resumed(followed.forgetting().copy(head = Head.Finding)))
-    // Between مقفل and مفتوح the engine goes on; a jump half proven, and what was heard outside the range, do not.
-    else -> Verdict.Yes(copy(mode = to, followed = followed.copy(pending = null, outside = null)))
+    // Between مقفل and مفتوح the engine goes on; what was half proven, and what was heard outside the range, do not.
+    else -> Verdict.Yes(copy(mode = to, followed = followed.copy(pending = null, run = null, outside = null)))
 }
 
 /** "It applies at once." The place stays where it is, also when the new range does not hold it. */
@@ -78,7 +78,7 @@ private fun TrackingState.setRange(to: TrackingRange, tell: Boolean, quran: Qura
                 range = to,
                 span = ayahs,
                 tellOutside = tell,
-                followed = followed.copy(pending = null, outside = null),
+                followed = followed.copy(pending = null, run = null, outside = null),
             ),
         )
     }

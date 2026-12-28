@@ -19,7 +19,7 @@ import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-import { Follow } from "../tracking/albayt-tracking.mjs";
+import { Follow, readAlike } from "../tracking/albayt-tracking.mjs";
 import { earPass } from "./ear/pass.ts";
 import { type Mushaf, type Span, portionOf } from "./ear/portion.ts";
 import { type Said, type Told, saidBy } from "./ear/report.ts";
@@ -51,10 +51,12 @@ const voice = new VoiceServer(`http://127.0.0.1:${port}`, key, Date.now);
 const quran = new DatabaseSync(need("QURAN_DB"), { readOnly: true });
 const surahs = quran.prepare("SELECT name, ayahs FROM surah ORDER BY number").all() as { name: string; ayahs: number }[];
 const words = quran.prepare("SELECT SUM(is_end = 0) AS words FROM word GROUP BY surah, ayah ORDER BY surah, ayah").all() as { words: number }[];
+const texts = quran.prepare("SELECT text FROM word WHERE is_end = 0 ORDER BY surah, ayah, position").all() as { text: string }[];
 const quarters = quran.prepare("SELECT surah, ayah FROM quarter ORDER BY number").all() as Mushaf["quarters"];
 quran.close();
 const names = surahs.map(({ name }) => name);
-const newFollow = (): Follow => new Follow(surahs.map(({ ayahs }) => ayahs), words.map((ayah) => ayah.words), Date.now());
+const alike = readAlike(texts.map(({ text }) => text));
+const newFollow = (): Follow => new Follow(surahs.map(({ ayahs }) => ayahs), words.map((ayah) => ayah.words), alike, Date.now());
 
 // The window.
 

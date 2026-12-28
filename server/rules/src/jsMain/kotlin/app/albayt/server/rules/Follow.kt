@@ -43,13 +43,13 @@ internal val TRIED = TrackingNumbers(
 /**
  * One live, followed by the app's own rules over what the engine reports. It begins with no place and no range: the
  * program knows neither the ayah the reciter set by hand nor the portion he announced, until somebody tells it that
- * portion ([holdsTo]). [ayahs] is how many ayahs each
- * surah has and [words] how many words each ayah has, in the Mushaf's order, both from the verse data. Every moment is
- * the program's own, in milliseconds. What each act answers is what is shown after it ([said]).
+ * portion ([holdsTo]). [ayahs] is how many ayahs each surah has, [words] how many words each ayah has and [alike] what
+ * [readAlike] says of each word, in the Mushaf's order, all from the verse data. Every moment is the program's own, in
+ * milliseconds. What each act answers is what is shown after it ([said]).
  */
 @JsExport
-class Follow(ayahs: Array<Int>, words: Array<Int>, at: Double) {
-    private val quran = Counts(ayahs, words)
+class Follow(ayahs: Array<Int>, words: Array<Int>, alike: Array<Int>, at: Double) {
+    private val quran = Counts(ayahs, words, alike)
     private var state: TrackingState = run {
         val opened = startTracking(TrackingRange.Anywhere, quran, moment(at), TRIED, mode = Mode.Open)
         (opened as TrackingOpening.Opened).state

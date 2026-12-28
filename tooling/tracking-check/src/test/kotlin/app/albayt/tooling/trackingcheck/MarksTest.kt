@@ -10,6 +10,7 @@ import app.albayt.core.tracking.ListenerSees
 import app.albayt.core.tracking.Mode
 import app.albayt.core.tracking.Place
 import app.albayt.core.tracking.QuranShape
+import app.albayt.core.tracking.RunNumbers
 import app.albayt.core.tracking.Span
 import app.albayt.core.tracking.TrackingRange
 import kotlin.test.Test
@@ -98,6 +99,7 @@ class MarksTest {
     private object Small : QuranShape {
         override fun ayahsIn(surah: Int) = if (surah == 1) 100 else 0
         override fun wordsIn(ayah: Ayah) = if (ayah.surah == 1 && ayah.ayah in 1..100) 10 else 0
+        override fun alike(ayah: Ayah, word: Int) = 0
         override fun hizb(number: Int): Span? = null
     }
 
@@ -119,5 +121,11 @@ class MarksTest {
         val open = marks(recited, shown(reports, range, Mode.Open, numbers("10,3,0.5,0.8,2,60"), Small, 42_000))
         assertEquals(listOf(Ayah(1, 50)), open.falseJumps.map { it.second })
         assertTrue(open.wrong > 0)
+    }
+
+    @Test
+    fun numbers_are_read_with_a_run_of_words_or_without() {
+        assertEquals(null, numbers("8,3,0.5,0.8,4,15,2,0.6").run)
+        assertEquals(RunNumbers(0.05, words = 3, elsewhere = 5), numbers("8,3,0.5,0.8,4,15,2,0.6,0.05,3,5").run)
     }
 }
