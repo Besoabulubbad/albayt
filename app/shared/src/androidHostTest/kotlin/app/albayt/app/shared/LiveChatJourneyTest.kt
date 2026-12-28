@@ -186,7 +186,8 @@ class LiveChatJourneyTest {
 
     private fun letsThemGoInTheSettings() {
         tap("رجوع")
-        see("ادخل البث")
+        // The live goes on beside the app, and its card opens it again.
+        see("افتح البث")
         tap("رجوع")
         tap("حسابي")
         tap("الإعدادات")
