@@ -7,8 +7,8 @@ import type { InRoom } from "../src/voice-server.ts";
 const LIVE = "a-live";
 
 function trial(words: Record<string, string> = { set: "1 67:1 reciting 10" }) {
-  const him: InRoom = { name: "him", coming: "one", maySpeak: true, words: { portion: "Surah 67", ...words } };
-  const room: InRoom[] = [{ name: "a listener", coming: "l", maySpeak: false, words: {} }, him];
+  const him: InRoom = { name: "him", coming: "one", maySpeak: true, recites: true, words: { portion: "Surah 67", ...words } };
+  const room: InRoom[] = [{ name: "a listener", coming: "l", maySpeak: false, recites: false, words: {} }, him];
   const service = { says: "1 67:1 reciting 10" as string | null, there: true };
   const told: ({ count: number; ayah: string } | null)[] = [];
   const clock = { now: 1_700_000_000_000 };

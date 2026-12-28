@@ -325,7 +325,7 @@ A program on the Mac hears the reciter in the live's own room. Our rules judge t
 
 - **A third program in `server/`,** beside the voice server and the program of the orders. `start.sh` stops everything when one of those two ends; this one may end alone.
 - **As whom:** with a pass the Mac signs itself, hidden, allowed to send neither sound nor data. Listeners are counted by the service and not by the room, so it is not counted. A test from outside, by a phone in the room, shows both.
-- **Whose voice:** the reciter's microphone alone, asked for by his name in the room, from his play to his break. In a break it takes nothing.
+- **Whose voice:** the reciter's microphone alone, from his play to his break. Who he is, his pass says. In a break it takes nothing.
 - **Nothing is kept.** The sound is in memory while it is heard. The system denies the program every file, and every connection but the voice server's on this Mac; the counts are off, the engine's and those of the library under it. Its report, which holds sound, is never called, nor is what it says of a reciter's mistakes: the app corrects nobody.
 - **Missing or dead,** the live goes on by hand, the head says «التتبّع متوقف ، آخر آية», those who run the live are told once, and the program tries again by itself. **More than three seconds behind** the sound (*a proposal*), it drops what waits and begins from the present.
 
@@ -366,6 +366,7 @@ A program on the Mac hears the reciter in the live's own room. Our rules judge t
 - **The ayah in the room, and not through the service:** agreed in principle for the room's word, and decided with request 2 as a word on the reciter. The room's word is then written by one program alone and stays one number, which the apps of today read ([realtime.md](../specs/realtime.md#the-wheel-that-follows-him)).
 - **A person's word holds until the engine has agreed once.** It is the rule a reciter would expect. It changes `:core:tracking` with request 2; what counts as agreeing is [on the rules' page](../specs/tracking-rules.md#a-persons-word-holds-until-the-engine-has-agreed-once).
 - **"Resume from here" is a new session of the engine,** since it cannot be moved to an ayah.
+- **Who the reciter is, his pass says.** The first build took for him the first who held the leave to speak, in a room it had seen from its beginning, so that nothing had to be deployed. A room that is made again in the middle of a break has no such first: a person of the stage can be back before him. So `voicePass` says it, in one word, and the program goes by nothing else. Pressing Enter in a live that was open before went with the guess.
 
 ### The first request, as built
 

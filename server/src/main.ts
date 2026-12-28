@@ -11,6 +11,7 @@
 import { join } from "node:path";
 import { type Hands, Journal, Orders } from "./orders.ts";
 import { Places } from "./places.ts";
+import { Refusals } from "./refusals.ts";
 import { NUMBERS } from "./rules.ts";
 import { type Line, NotTaken, type Place, Service } from "./service.ts";
 import { VoiceServer } from "./voice-server.ts";
@@ -51,9 +52,10 @@ const voice = new VoiceServer(
   () => service.now(),
 );
 const since = Date.now();
+const refusals = new Refusals(voice, join(need("VOICE_KEPT"), "refused.txt"));
 const places = new Places(voice, (live, heard) => service.place(live, heard));
 const hands: Hands = {
-  carryOut: (order) => (order.kind === "SetPlace" ? places.carryOut(order) : voice.carryOut(order)),
+  carryOut: (order) => (order.kind === "SetPlace" ? places.carryOut(order) : refusals.carryOut(order)),
   missed: (order) => order.kind === "SetPlace" && places.missed(order.room),
 };
 const orders = new Orders(hands, new Journal(join(need("VOICE_KEPT"), "orders-done.txt"), since), () => service.now(), said);
@@ -119,7 +121,22 @@ async function end(): Promise<void> {
 process.on("SIGINT", () => void end());
 process.on("SIGTERM", () => void end());
 
-setInterval(() => void sayAlive(), NUMBERS.aliveEvery);
+/**
+ * A voice server that was started again has forgotten whom it refuses. Until it took every one again no order is heard,
+ * and so no room is made: that would be open to whoever saved a pass or a leave (`refusals.ts`).
+ */
+async function tellAgain(): Promise<void> {
+  for (let wait = 250; !ending; wait = Math.min(wait * 2, 5000)) {
+    if (await refusals.tellAgain()) return;
+    saidOnce("Not listening: the voice server did not take again whom it refuses. Trying again.");
+    await sleep(wait);
+  }
+}
+
+setInterval(() => {
+  refusals.forget();
+  void sayAlive();
+}, NUMBERS.aliveEvery);
 
 /** The place of each live, once a second and never two looks at once. Without the service there is nobody to tell. */
 const LOOK_EVERY_MS = 1000;
@@ -131,4 +148,6 @@ setInterval(() => {
     looking = false;
   });
 }, LOOK_EVERY_MS);
+
+await tellAgain();
 await keepListening();

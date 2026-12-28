@@ -67,7 +67,7 @@ private fun fromJs(value: dynamic): Any? = when {
 
 private fun treeOf(said: String): Tree = fromJs(read(said)).unsafeCast<Tree>()
 
-private fun whole(live: String): LiveState =
+internal fun whole(live: String): LiveState =
     liveStateFrom(treeOf(live)) ?: throw IllegalArgumentException("not a live as it is kept")
 
 internal fun tells(tell: List<Tell>): Array<dynamic> =

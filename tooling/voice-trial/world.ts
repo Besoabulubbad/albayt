@@ -16,11 +16,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   AddTrackRequest,
+  JoinRequest,
   RequestResponse_Reason,
   SignalRequest,
   SignalResponse,
   TrackSource as WireSource,
   TrackType,
+  UpdateParticipantMetadata,
+  WrappedJoinRequest,
 } from "@livekit/protocol";
 import {
   AudioFrame,
@@ -69,9 +72,9 @@ export const aRoom = (what: string): string => `${what}-${process.pid}-${(rooms 
 
 // The pass.
 
-/** The pass as `voicePass` makes it: for one room and one person, a listener's or a speaker's. */
-export const passFor = (room: string, person: string, speaks: boolean, at = nowS(), with_: VoiceKey = key()): string =>
-  signed(claims(with_, room, person, speaks, at), with_.secret);
+/** The pass into a live as `voicePass` makes it: for one room and one person, its reciter's or a listener's. */
+export const passFor = (room: string, person: string, recites: boolean, at = nowS(), with_: VoiceKey = key()): string =>
+  signed(claims(with_, room, person, recites ? "recites" : "listens", at), with_.secret);
 
 // The service.
 
@@ -440,6 +443,17 @@ export interface Refusal {
 }
 
 /**
+ * How a changed app asks to join: as LiveKit's clients do, or by the server's newer way, whose ask has a place for what
+ * the phone [says] of its person.
+ */
+function askToJoin(pass: string, says: string | null): { path: string; query: string } {
+  if (says === null) return { path: "/rtc", query: `access_token=${pass}&auto_subscribe=1&sdk=js&version=2.15.0&protocol=16` };
+  const ask = new WrappedJoinRequest({ joinRequest: new JoinRequest({ metadata: says }).toBinary() });
+  const written = Buffer.from(ask.toBinary()).toString("base64").replaceAll("+", "-").replaceAll("/", "_");
+  return { path: "/rtc/v1", query: `access_token=${pass}&join_request=${encodeURIComponent(written)}` };
+}
+
+/**
  * A changed app: a bare socket that joins with a pass and asks whatever it likes. It checks nothing itself, so
  * every answer is the server's. It keeps each token the server sends it, as an app made to cheat would.
  */
@@ -449,15 +463,17 @@ export class ChangedApp {
   readonly tokens: string[] = [];
   private socket: WebSocket | null = null;
 
-  static async join(pass: string): Promise<ChangedApp> {
+  /** Joins with [pass], and with what it [says] of its person when that is given. */
+  static async join(pass: string, says: string | null = null): Promise<ChangedApp> {
     const app = new ChangedApp();
-    await app.open(pass);
+    await app.open(pass, says);
     return app;
   }
 
-  private async open(pass: string): Promise<void> {
+  private async open(pass: string, says: string | null): Promise<void> {
     const out = this.answer;
-    const socket = new WebSocket(`${SOCKET}/rtc?access_token=${pass}&auto_subscribe=1&sdk=js&version=2.15.0&protocol=16`);
+    const { path, query } = askToJoin(pass, says);
+    const socket = new WebSocket(`${SOCKET}${path}?${query}`);
     socket.binaryType = "arraybuffer";
     this.socket = socket;
     await new Promise<void>((resolve) => {
@@ -486,7 +502,7 @@ export class ChangedApp {
     });
     if (!out.opened) {
       // A socket says nothing of why it was not taken; the same ask over HTTP gives the server's status and words.
-      const asked = await fetch(`${HTTP}/rtc/validate?access_token=${pass}`);
+      const asked = await fetch(`${HTTP}${path}/validate?${query}`);
       out.status = asked.status;
       out.message = clean(await asked.text());
     }
@@ -511,6 +527,16 @@ export class ChangedApp {
       },
     });
     this.socket.send(ask.toBinary());
+    await sleep(waitMs);
+    return this.answer;
+  }
+
+  /** Asks the server to tell the room [words] of its person from now on, whatever the pass allows. */
+  async askToBeCalled(words: string, waitMs = 600): Promise<Refusal> {
+    if (!this.answer.opened || this.socket === null) return this.answer;
+    this.answer.reason = undefined;
+    const value = new UpdateParticipantMetadata({ metadata: words, requestId: 1 });
+    this.socket.send(new SignalRequest({ message: { case: "updateMetadata", value } }).toBinary());
     await sleep(waitMs);
     return this.answer;
   }

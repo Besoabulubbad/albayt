@@ -1,9 +1,12 @@
 /**
  * `voicePass`: the pass into the voice server (ADR 0054, ADR 0059). Who is given one is the
  * rules' `voiceRefusal`. The pass is a LiveKit token: a JWT signed with the voice server's secret, for one room, one
- * person and ten minutes. It is made with Node's own `crypto`; no library of the voice server is here.
+ * person and ten minutes. It is made with Node's own `crypto`; no library of the voice server is here. The live's own
+ * reciter has its room made with his pass, where the voice server has forgotten it (`onair.ts`, `roomForItsReciter`);
+ * and his pass alone says that he is the reciter (`token.ts`, `RECITER`).
  */
 import { type AccountRecord, type Answer, type House, Failed, accountOf, done, refused } from "./house.js";
+import { roomForItsReciter } from "./onair.js";
 import * as rules from "./rules.js";
 import { type VoiceKey, PASS_LIVES_S, claims, signed } from "./token.js";
 
@@ -28,12 +31,15 @@ export async function pass(
     return refused(phase === "Scheduled" || phase === "AboutToBegin" ? "NotBegun" : "LiveEnded");
   }
   const state = { id: live, ...kept.data() };
-  const refusal = rules.voiceRefusal(state, { id: by, role: asker.role }, phone);
+  const holder = { id: by, role: asker.role };
+  const refusal = rules.voiceRefusal(state, holder, phone);
   if (refusal !== null) return refused(refusal);
+  const recites = rules.isReciter(state, holder);
   const nowS = Math.floor(at / 1000);
-  // The live's reciter carries its place in the room: his portion, and what a person put (docs/specs/realtime.md).
-  const speaks = rules.isReciter(state, by);
-  const token = signed(claims(key(), live, by, speaks, nowS, speaks ? rules.placeWords(kept.data() as rules.WholeLive) : undefined), key().secret);
+  // He carries the live's place in the room: his portion, and what a person put (docs/specs/realtime.md).
+  const carries = recites ? rules.placeWords(kept.data() as rules.WholeLive) : undefined;
+  const token = signed(claims(key(), live, by, recites ? "recites" : "listens", nowS, carries), key().secret);
+  if (recites) await roomForItsReciter(house, live, holder);
   return done({ pass: token, room: live, until: (nowS + PASS_LIVES_S) * 1000 });
 }
 
@@ -66,5 +72,5 @@ export async function passToARequest(
   if ("refused" in answer) return refused(answer.refused);
   const room = roomOfARequest(whose);
   const nowS = Math.floor(at / 1000);
-  return done({ pass: signed(claims(key(), room, by, true, nowS), key().secret), room, until: (nowS + PASS_LIVES_S) * 1000 });
+  return done({ pass: signed(claims(key(), room, by, "speaks", nowS), key().secret), room, until: (nowS + PASS_LIVES_S) * 1000 });
 }

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { after, before, test } from "node:test";
 import * as rules from "../rules/albayt-rules.mjs";
-import { type Person, call, did, empty, member, put, refusal, voiceKey } from "./world.ts";
+import { type Person, call, change, did, empty, member, put, refusal, voiceKey } from "./world.ts";
 
 let listener: Person;
 let reciter: Person;
@@ -27,7 +27,9 @@ const live = (phase: string) => ({
   ...{ number: 5, reciterHolds: true, subjects: [], stage: [], hands: [], place: null, placeCount: 0, chosen: null, shown: null },
   ...{ everShown: [], questions: [], nudges: [], chat: { open: false, messages: [], stopped: [], reportedPeople: {}, lately: {} } },
   phase,
+  number: 1,
   reciter: reciter.id,
+  reciterHolds: true,
   removed: [removed.id],
   people: {
     [listener.id]: { role: "Member", phones: { "phone-a": { way: "Inside", ...there }, "phone-b": { way: "Card", ...gone } } },
@@ -45,6 +47,7 @@ const ask = async (who: Person, room: string, phone: string) => {
 before(async () => {
   await empty();
   [listener, reciter, removed, outside] = await Promise.all([member(), member(), member(), member()]);
+  await change(`accounts/${reciter.id}`, { role: "Reciter" });
   for (const phase of ["Scheduled", "AboutToBegin", "Reciting", "Break", "ReciterAway", "AfterChat", "Ended"]) {
     await put(`liveStates/room-${phase}`, live(phase));
   }
@@ -67,7 +70,14 @@ test("a listener's pass is for one room, one person and ten minutes, and says ou
   assert.deepEqual(header, { alg: "HS256", typ: "JWT" });
   assert.equal(signature, createHmac("sha256", key.secret).update(body).digest("base64url"), "signed with the voice server's secret");
   assert.equal(claims.iss, key.name, "its issuer is the key's name");
-  assert.deepEqual(claims.video, { room: "room-Reciting", roomJoin: true, canSubscribe: true, canPublish: false, canPublishData: false });
+  assert.deepEqual(claims.video, {
+    room: "room-Reciting",
+    roomJoin: true,
+    canSubscribe: true,
+    canPublish: false,
+    canPublishData: false,
+    canUpdateOwnMetadata: false,
+  });
   assert.equal((claims.exp as number) - (claims.nbf as number), 600);
   assert.ok((claims.nbf as number) >= before && (claims.nbf as number) <= before + 5);
   assert.equal(given.until, (claims.exp as number) * 1000);
@@ -79,16 +89,21 @@ test("a listener's pass is for one room, one person and ten minutes, and says ou
   assert.equal((other.claims.video as { room: string }).room, "room-Break");
 });
 
-test("only the live's reciter is given leave to speak by the pass itself", async () => {
+test("only the live's reciter is given leave to speak by the pass itself, and only his says that he is the reciter", async () => {
   const given = (await ask(reciter, "room-Reciting", "phone-r")).result?.done as { pass: string };
-  assert.deepEqual(opened(given.pass).claims.video, {
+  const { claims } = opened(given.pass);
+  assert.deepEqual(claims.video, {
     room: "room-Reciting",
     roomJoin: true,
     canSubscribe: true,
     canPublish: true,
     canPublishData: false,
+    canUpdateOwnMetadata: false,
     canPublishSources: ["microphone"],
   });
+  assert.deepEqual(Object.keys(claims).sort(), ["attributes", "exp", "iss", "metadata", "nbf", "sub", "video"]);
+  assert.equal(claims.metadata, "reciter", "one word of who he is");
+  assert.ok(!JSON.stringify(claims).includes(reciter.id));
   // And he alone carries the live's place in the room, for everybody in it to read; no leave to write it is his.
   assert.deepEqual(opened(given.pass).claims.attributes, { portion: "Surah 67", set: "0 - reciting 5" });
   const listens = (await ask(listener, "room-Reciting", "phone-a")).result?.done as { pass: string };
@@ -155,8 +170,10 @@ test("the room of a request to recite is entered by its person and those who ans
       canSubscribe: true,
       canPublish: true,
       canPublishData: false,
+      canUpdateOwnMetadata: false,
       canPublishSources: ["microphone"],
     });
+    assert.deepEqual(Object.keys(claims).sort(), ["exp", "iss", "nbf", "sub", "video"], "nobody there is a live's reciter");
   }
   assert.equal((await room(moderator)).result?.refused, "NotYours");
   assert.equal((await room(listener)).result?.refused, "NotYours");

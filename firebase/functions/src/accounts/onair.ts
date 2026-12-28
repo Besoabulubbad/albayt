@@ -41,7 +41,7 @@ import * as chats from "./chat.js";
 import { type Answer, type House, Failed, accountOf, done, refused } from "./house.js";
 import { type KeptLive, type Told, after, remindedOf, scheduleMoved } from "./lives.js";
 import { onceMore } from "./once-more.js";
-import { type Order, carryOut, mustCarryOut, say, voiceIsThere } from "./orders.js";
+import { type Order, carryOut, makeAgain, mustCarryOut, say, voiceIsThere } from "./orders.js";
 import * as rules from "./rules.js";
 import { subjectsKept } from "./subjects.js";
 import { identity } from "./token.js";
@@ -508,6 +508,24 @@ async function followed(house: House, id: string, step: Happened, at: number): P
 async function closeRoom(house: House, id: string, over: boolean): Promise<void> {
   const closed = (await carryOut(house, id, [{ kind: "CloseRoom" }])).carried;
   if (closed && over) await onAir(house.db, id).update({ roomClosed: true }).catch(() => {});
+}
+
+/**
+ * The reciter of the live [id] is given a pass into its sound: its room is ordered made, since the voice server may have
+ * forgotten it (docs/specs/realtime.md, "The room made again"). That the live runs, and that [by] recites it, is asked of
+ * it as it is in that very moment. It never fails: nearly always the room is there, and the pass is what he needs.
+ */
+export async function roomForItsReciter(house: House, id: string, by: rules.Holder): Promise<void> {
+  try {
+    await house.db.runTransaction(async (tx) => {
+      const live = (await tx.get(onAir(house.db, id))).data() as OnAir | Over | undefined;
+      if (live === undefined || !running(live.phase) || !rules.isReciter({ ...live, id }, by)) return;
+      makeAgain(tx, house, id, numberOf(live.number));
+    });
+  } catch {
+    // A fixed word: no room, no person, nothing the database said.
+    logger.warn("orders", { ask: "makeAgain", failed: "NotWritten" });
+  }
 }
 
 /**

@@ -90,8 +90,7 @@ export class Places {
 
   private async lookAt(room: string): Promise<void> {
     const people = (await this.voice.people(room)) ?? [];
-    // Nobody but a live's reciter carries it, and no pass but the service's gives it.
-    const him = people.find(({ words }) => placeSet(words.set) !== null);
+    const him = people.find(({ recites }) => recites);
     const set = placeSet(him?.words.set);
     if (him === undefined || set === null) return;
     const known = this.known.get(room) ?? { coming: null, told: null, breakSince: null, asking: false, wait: FIRST_WAIT_MS, notBefore: 0 };

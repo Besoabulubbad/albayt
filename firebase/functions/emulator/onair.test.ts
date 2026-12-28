@@ -37,6 +37,7 @@ before(async () => {
 beforeEach(async () => {
   await mac.alive();
   mac.answer = () => "Done";
+  await mac.settled();
   mac.take();
 });
 
@@ -129,11 +130,16 @@ const FOLLOWS = ["SetWord", "SetPlace"];
 const acted = (orders: Ordered[]): Ordered[] => orders.filter((order) => !FOLLOWS.includes(order.kind));
 const acts = (orders: Ordered[]): string[] => acted(orders).map((order) => order.kind);
 
+/** What [phone]'s pass into the sound says of it: whether it may speak from its first moment. */
+const maySpeak = async (phone: Phone): Promise<boolean> => {
+  const { pass } = (await did("voicePass", phone.who.token, { ask: "live", live: phone.live, phone: phone.name })) as { pass: string };
+  return (JSON.parse(Buffer.from(pass.split(".")[1], "base64url").toString()).video as { canPublish: boolean }).canPublish;
+};
 /** Who a pass says its person is, to the voice server. */
 const named = ({ pass }: { pass: string }): string => JSON.parse(Buffer.from(pass.split(".")[1], "base64url").toString()).sub as string;
 
-/** Waits until the program has answered what was written without waiting for it. */
-const settled = () => new Promise((resolve) => setTimeout(resolve, 150));
+/** Waits until the program has met all that was ordered by now. What it does not hold then was never ordered. */
+const settled = () => mac.settled();
 
 test("no live begins while the program beside the voice server is not heard from, and its reciter is told so", async () => {
   const live = await set(as("Reciter"), NOW);
@@ -217,7 +223,8 @@ test("a live from its beginning to its end: each phone is sent its own cut, and 
   assert.deepEqual([plays.view.phase, plays.view.chatOpen], ["Reciting", false]);
   await settled();
   const spoken = mac.take();
-  assert.deepEqual(acts(spoken), [], "nobody but the reciter ever held a microphone, and nothing was asked for one");
+  // Each of the reciter's two passes had its room made, where it is not there any more; the listener's had none.
+  assert.deepEqual(acts(spoken), ["MakeRoom", "MakeRoom"], "nobody but the reciter ever held a microphone, and nothing was asked for one");
   assert.deepEqual(words(spoken), [...words(spoken)].sort((a, b) => a - b), "the word only rises");
   // The word of a press says nothing of the chat; the state a phone is sent counts its one message too.
   assert.equal(words(spoken).at(-1), plays.number - 1);
@@ -700,11 +707,22 @@ test("a role taken in the middle of a live takes its tools at once, and a recite
   const after = await moderator.see(NOW + 3 * SECOND);
   assert.deepEqual([after.view.me.moderates, after.view.me.role, after.view.running], [false, "Member", null]);
   assert.equal(await moderator.no({ ask: "MovePlace", ayah: AYAH }, NOW + 3 * SECOND), "NotAModerator");
-  mac.take();
+  assert.equal(await maySpeak(reciter), true, "the reciter of a live as the service keeps it");
+  // By the time he holds his pass the order for his room is written, so that his phone's next try can find it.
+  await settled();
+  assert.deepEqual(acts(mac.take()), ["MakeRoom"], "the pass of the live's reciter has its room made");
   await give(reciting, "Member", NOW + 4 * SECOND);
   assert.equal((await watcher.see(NOW + 5 * SECOND)).view.phase, "ReciterAway");
   assert.equal((await reciter.see(NOW + 5 * SECOND)).view.me.isReciter, false);
   assert.deepEqual(acts(mac.take()), ["TakeLeave"]);
+  // The voice server put his phone out with that, and it comes back with a new pass: to listen, as everybody else, and
+  // with no room made for him.
+  assert.equal(await maySpeak(reciter), false);
+  await settled();
+  assert.deepEqual(acts(mac.take()), []);
+  // Nor when the role comes back: this live is his no more.
+  await give(reciting, "Reciter", NOW + 6 * SECOND);
+  assert.equal(await maySpeak(reciter), false);
   await clock("tick", NOW + 20 * MINUTE);
   wire.take();
 });

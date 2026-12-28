@@ -98,7 +98,7 @@ test("in a break nobody is heard, and a person of the stage is never heard at al
   await program.tells("يتبع القارئ ، الفاتحة ٢", inTheBreak);
   assert.equal(program.says("الفاتحة ٧"), false, "the guest was heard");
 
-  // His phone is lost and he comes back: he is known again by his name.
+  // His phone is lost and he comes back: he is known again by his pass.
   const beforeHeLeft = program.lines.length;
   await reciter.leave();
   await remove(room, him);
@@ -107,6 +107,39 @@ test("in a break nobody is heard, and a person of the stage is never heard at al
   const back = await join_(passFor(room, "reciter", true));
   await back.speak(FIRST);
   await program.tells("يتبع القارئ ، الفاتحة ١", beforeHeLeft);
+  await ends(room);
+});
+
+test("in a room made again in the middle of a break, a guest who is back before the reciter is never taken for him", async () => {
+  const { room, reciter, since } = await aLive("made-again");
+  const member = await join_(passFor(room, "member", false));
+  const guest = identity("member", room);
+  await program.tells("الفاتحة ١", since);
+  await setLeave(room, guest, true);
+  await program.tells("استراحة", since);
+
+  // The voice server was stopped and started: everyone is out, the room is gone, and an order makes it again. The
+  // guest's phone finds it first, and he presses his microphone: he alone holds the leave to speak.
+  const stopped = program.lines.length;
+  await Promise.all([reciter.leave(), member.leave()]);
+  await ends(room);
+  await program.tells("The live ended", stopped);
+  const again = program.lines.length;
+  await makeRoom(room, { metadata: "2" });
+  const alone = await join_(passFor(room, "member", false));
+  await setLeave(room, guest, true);
+  await alone.speakOnceGiven(SEVENTH);
+  await program.tells("استراحة ، لا نسمع أحدًا", again);
+  await sleep(4000);
+  // He is back, and it is still the break.
+  const back = await join_(passFor(room, "reciter", true));
+  await back.speak(SECOND);
+  await sleep(2500);
+  assert.equal(program.says("الفاتحة", again), false, "somebody was heard");
+  // He presses play.
+  await remove(room, guest);
+  await program.tells("يتبع القارئ ، الفاتحة ٢", again);
+  assert.equal(program.says("الفاتحة ٧", again), false, "the guest was heard");
   await ends(room);
 });
 
@@ -195,26 +228,21 @@ test("its pass opens the room for listening, and nothing can be sent by it", asy
   await ends(room);
 });
 
-test("in a live that was open before the program nobody is heard until Enter is pressed while he recites", async () => {
+test("in a live that was open before the program he is known all the same, and the guest who speaks is not heard", async () => {
   const room = aRoom("before");
   await makeRoom(room, { metadata: "1" });
-  const reciter = await join_(passFor(room, "reciter", true));
   const member = await join_(passFor(room, "member", false));
   const guest = identity("member", room);
-  await reciter.speak(FIRST);
   await setLeave(room, guest, true);
   await member.speakOnceGiven(SEVENTH);
-  await sleep(6000);
+  const reciter = await join_(passFor(room, "reciter", true));
+  await reciter.speak(FIRST);
   program = new Program(ear);
-  await program.tells("This live began before I did");
   await program.tells("locked in and ready");
-  // In a break Enter is no answer: he is not the only one who may be heard.
-  program.enter();
-  await program.tells("More than one may be heard now, so he is not reciting.");
-  await remove(room, guest);
+  await program.tells("استراحة ، لا نسمع أحدًا");
   await sleep(2500);
-  assert.equal(program.says("الفاتحة"), false, "nobody is heard yet");
-  program.enter();
+  assert.equal(program.says("الفاتحة"), false, "somebody was heard in the break");
+  await remove(room, guest);
   await program.tells("يتبع القارئ ، الفاتحة ١");
   assert.equal(program.says("الفاتحة ٧"), false, "the guest was heard");
   await ends(room);

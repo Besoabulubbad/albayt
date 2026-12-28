@@ -12,7 +12,7 @@
  */
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { type Person, call, empty, member, put } from "../../firebase/functions/emulator/world.ts";
+import { type Person, call, change, empty, member, put } from "../../firebase/functions/emulator/world.ts";
 import { Phone, askToPublish, identity, key, makeRoom, now, people, read, record, remove, setLeave, sleep, spread, until } from "./world.ts";
 
 const RECITER = 400;
@@ -29,7 +29,9 @@ const before_ = `scheduled-${process.pid}`;
 /** A live as the service keeps it (live-rules.md): the test writes it, since the live itself is not built yet. */
 const live = (phase: string) => ({
   phase,
+  number: 1,
   reciter: reciter.id,
+  reciterHolds: true,
   removed: [removed.id],
   people: {
     [listener.id]: { role: "Member", phones: { "phone-a": { way: "Inside", lost: false } } },
@@ -55,6 +57,7 @@ async function ask(who: Person, of: string, phone: string): Promise<{ given?: Gi
 before(async () => {
   await empty();
   [listener, reciter, onStage, removed, stranger] = await Promise.all([member(), member(), member(), member(), member()]);
+  await change(`accounts/${reciter.id}`, { role: "Reciter" });
   await put(`liveStates/${room}`, live("Reciting"));
   await put(`liveStates/${before_}`, live("Scheduled"));
   // The service makes the voice server's room when a live begins; the server makes none for the asking.
@@ -94,11 +97,14 @@ test("the reciter's pass opens the room and his microphone; a listener's opens t
   await sleep(1000);
   assert.deepEqual(listens.hears(now() - 800), { [who]: [RECITER] });
 
-  // What the voice server knows of the two: a name that is not the account's, and nothing else of them.
+  // What the voice server knows of the two, and so everyone in the room: a name that is not the account's, of the
+  // reciter that he is the one, and nothing else of either.
   const inRoom = (await people(room)).body.participants as { identity: string; name?: string; metadata?: string }[];
   const said = JSON.stringify(inRoom);
   for (const person of [listener, reciter]) assert.ok(!said.includes(person.id), "no account's id reaches the voice server");
-  assert.ok(inRoom.every((person) => !person.name && !person.metadata));
+  assert.ok(inRoom.every((person) => !person.name));
+  const words = Object.fromEntries(inRoom.map((person) => [person.identity, person.metadata ?? ""]));
+  assert.deepEqual(words, { [who]: "reciter", [identity(listener.id, room)]: "" });
 
   // The same pass on a second connection, by a changed app: refused the microphone too. One person is one
   // connection to the server, so the second takes the first one's place; a listener is given another phone.

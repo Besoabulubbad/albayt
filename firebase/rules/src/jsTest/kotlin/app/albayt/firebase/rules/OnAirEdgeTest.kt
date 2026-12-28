@@ -1,5 +1,6 @@
 package app.albayt.firebase.rules
 
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Role
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -8,6 +9,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.albayt.core.live.voiceRefusal as ruleOfTheVoice
 
 /** A live that runs crosses the edge whole, is moved by the rules alone, and says what the voice server is owed. */
 class OnAirEdgeTest {
@@ -231,6 +233,44 @@ class OnAirEdgeTest {
             assertNull(readPlaceSet(word), word)
             assertNull(readPlaceHeard(word), word)
         }
+    }
+
+    @Test
+    fun `the pass into the voice reads a live in every state as it is read whole`() {
+        fun moved(said: dynamic) = Kept(said.live, said.held.unsafeCast<Array<String>>())
+        fun Kept.role(role: Role, at: Double) =
+            moved(read(onAirRole(text(live), holders, "[]", "reciter", role.name, at)))
+        val silent = text(arrayOf(json("person" to "reciter", "phone" to "phone-of-reciter", "at" to NOW)))
+        val rested = onBreak()
+        val taken = rested.role(Role.Member, NOW + 1)
+        val lives = mapOf(
+            "not begun" to set(),
+            "a break" to rested,
+            "he recites" to rested.did("reciter", Role.Reciter, asked("Resume")),
+            "he dropped" to moved(read(onAirAt(text(rested.live), rested.holders, silent, NOW + 10_000))),
+            "one is removed" to rested.did("moderator", Role.Moderator, asked("Remove", "person" to "speaker")),
+            "his role was taken" to taken,
+            "his role came back" to taken.role(Role.Reciter, NOW + 2),
+            "its chat stays" to rested.did("reciter", Role.Reciter, asked("End", "keepChat" to true)),
+        )
+        for ((name, kept) in lives) {
+            val live = text(kept.live)
+            for (who in listOf("reciter", "speaker", "moderator", "nobody")) {
+                for (role in Role.entries) {
+                    val his = role.recites && whole(live).isReciter(PersonId(who))
+                    assertEquals(his, isReciter(live, who, role.name), "$name: $who, $role")
+                }
+                for (phone in listOf("phone-of-$who", "another")) {
+                    val read = whole(live).ruleOfTheVoice(asker(who, "Member", phone))?.name
+                    assertEquals(read, voiceRefusal(live, who, "Member", phone), "$name: $who, $phone")
+                }
+            }
+        }
+        // Whom a pass lets speak from its first moment: the reciter of any live as it is kept, and never one whose
+        // role was taken while it ran, though it came back. He may still listen.
+        val his = lives.filterValues { isReciter(text(it.live), "reciter", "Reciter") }.keys
+        assertEquals(lives.keys - "his role was taken" - "his role came back", his)
+        assertNull(voiceRefusal(text(taken.live), "reciter", "Member", "phone-of-reciter"))
     }
 
     @Test

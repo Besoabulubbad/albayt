@@ -81,13 +81,14 @@ For the orders:
 - **The sign-in is no person's,** and every function a person asks refuses it.
 - **An order that opens something and gets no answer is undone,** so that a microphone the service told nobody of is not left open.
 - **A removed person's tokens are refused fifty seconds ahead,** so that a pass asked for between the removal and the moment the service keeps it opens nothing.
+- **The program keeps whom the voice server refuses, and tells it again when it begins** (28 December 2026). The voice server has that in its memory alone, so after it was stopped and started a removed person's saved pass was good again ([realtime.md](../specs/realtime.md), "What a changed app could do").
 - **`voicePass` and `voiceProgram` need secrets, and nothing else waits for them:** `account`, `house` and `tick` are deployed whether or not those exist ([firebase/README.md](../../firebase/README.md)).
 - **Not yet:** the server's settings and start script stay in `tooling/voice-trial`, and `server/start.sh` calls them.
 
 ### Confirmation
 
 - Against the emulator suite and a voice server on the same machine: an order written is carried out and answered; one fetched twice is carried out once; an old one is refused; the program's sign-in can read no account and write no order (the rules' own tests, denied for every other collection). *Held, 27 December 2026:* `tooling/voice-trial/orders.test.ts` ("a room an order made …"; "an order fetched again …", also after a restart; "an order that is too old …"), and `firebase/functions/emulator/voice-orders.test.ts` ("the program reads the orders …", "the program's sign-in reads no account …", "nobody else reads an order …", "the program is no person to any function …").
-- `voice.test.ts`'s promises hold when every act goes by an order: nobody is heard without leave, leave taken closes a saved token, a removed person stays out. *Held:* `orders.test.ts` ("a room an order made …" for the first; "leave given by an order …"; "a mute by an order …"; "a removed person stays out …").
+- `voice.test.ts`'s promises hold when every act goes by an order: nobody is heard without leave, leave taken closes a saved token, a removed person stays out. *Held:* `orders.test.ts` ("a room an order made …" for the first; "leave given by an order …"; "a mute by an order …"; "a removed person stays out …"). *And over a stop and a start of both, since 28 December 2026:* `again.test.ts`.
 - A test reads the manifests: plain traffic is allowed to the one host of the build setting in `direct` and nowhere in `play`. *Written with `:core:voice`, 26 December 2026:* `check…VoiceRules` reads every `direct` build's merged manifest and its network configuration against the setting it was given, `check…StoreRules` every `play` build's, and `VoiceBuildCheckTest` holds both readings ([realtime.md](../specs/realtime.md), "The address, and the house's Wi-Fi").
 - Measured on the real project, written in [the research page](../research/voice-server.md): from a moderator's press to silence on a listener's phone. *Not measured yet.* In the emulator, on one Mac, the page has what the program and the voice server add.
 

@@ -26,7 +26,7 @@ import { type Span, portionOf } from "./ear/portion.ts";
 import { quranIn } from "./ear/quran.ts";
 import { type Rule, ayahWord, headOf } from "./ear/record.ts";
 import { type Said, type Told, saidBy } from "./ear/report.ts";
-import { Reciter, type Whom } from "./ear/who.ts";
+import { type Whom, whomToHear } from "./ear/who.ts";
 import { type Him, Wheel } from "./ear/wheel.ts";
 import { type Shown, awayLine, breakLine, clock, differs, lineOf } from "./ear/window.ts";
 import { type PlaceSet, placeHeard, placeSet, portionTyped } from "./ear/words.ts";
@@ -41,8 +41,6 @@ const need = (name: string): string => {
   return value;
 };
 
-/** How long after it was made a room is still seen from its beginning: before anyone but its reciter can be given a voice. */
-const BEGINNING_MS = 5000;
 const LOOK_EVERY_MS = 1000;
 const LONGEST_WAIT_MS = 30_000;
 
@@ -118,7 +116,6 @@ if (kept) writeSync(TIMES, `${headOf(rule)}\n`);
 
 interface Live {
   room: string;
-  reciter: Reciter;
   follow: Follow;
   whom: Whom["kind"];
   taken: string | null;
@@ -288,10 +285,9 @@ async function look(): Promise<void> {
     }
   }
   if (live === null && newest !== undefined) {
-    const fromItsBeginning = Date.now() - newest.madeAt < BEGINNING_MS;
     const wheel = wheels ? new Wheel(newest.name, turnedTo) : null;
     const none = { whom: "wait", taken: null, shown: null, inside: false, him: null, set: null, held: false, written: null } as const;
-    live = { ...none, room: newest.name, reciter: new Reciter(fromItsBeginning), follow: newFollow(), wheel };
+    live = { ...none, room: newest.name, follow: newFollow(), wheel };
     row("live");
     holdsTo(live, portion);
     window.say(`A live. Waiting for its reciter.${portion.length === 0 ? ` ${ASKS}` : ` It is held to ${asTyped(portion)}, as before.`}`);
@@ -299,13 +295,13 @@ async function look(): Promise<void> {
   if (live === null) return;
   const people = await voice.people(live.room);
   if (people === null || live === null) return;
-  const said = people.map((one) => ({ ...one, set: placeSet(one.words.set) }));
-  const him = said.find(({ set }) => set !== null);
-  if (him !== undefined && him.set !== null) announced(live, him);
+  const said = people.map((one) => ({ ...one, set: one.recites ? placeSet(one.words.set) : null }));
+  const him = said.find(({ recites }) => recites);
+  if (him !== undefined) announced(live, him);
   const put = him === undefined || him.set === null ? null : putAnew(live, him, him.set);
   // Put in the moments before a break, the place is there before the break holds it; and after one, once he recites.
   if (put !== null && live.whom === "take") puts(live, put);
-  follows(live, live.reciter.whom(said.map(({ name, maySpeak, set }) => ({ name, maySpeak, ...(set === null ? {} : { recites: set.reciting }) }))));
+  follows(live, whomToHear(said));
   if (put !== null && live.set !== put) puts(live, put);
   if (ready && live.taken !== null && !live.inside) enter(live);
   if (live.inside && people.length === 0) {
@@ -381,29 +377,22 @@ function follows(live: Live, whom: Whom): void {
   const shown = live.shown ?? { head: "Finding", ayah: null, confidence: null, maybe: [], outside: null };
   if (whom.kind === "break") window.recitation(breakLine(shown, names));
   if (whom.kind === "wait") window.recitation(awayLine(shown, names));
-  if (whom.kind === "say") window.say("This live began before I did, so I cannot tell who its reciter is. Press Enter while he recites.");
 }
 
 const ASKS = "Type the portion he recites and press Enter (67, or 67:1-15, or juz 29, or hizb 57); until then an ayah he quotes from elsewhere moves the place.";
 const asTyped = ([from, first, to, last]: number[]): string => `${from}:${first}-${to}:${last}`;
 
-// What is typed at the Mac: a portion; or Enter alone, that he recites now.
+// What is typed at the Mac: a portion.
 createInterface({ input: process.stdin }).on("line", (typed) => {
-  if (typed.trim() !== "") {
-    const span = portionOf(typed, { surahs, quarters });
-    if (span === null) return window.say("That is no portion of the Quran as I read it. For example: 67, or 67:1-15, or juz 29, or hizb 57.");
-    portion = span;
-    if (live !== null) {
-      live.held = true;
-      holdsTo(live, span);
-    }
-    return window.say(span.length === 0 ? "Held to nothing: the whole Quran." : `Held to ${asTyped(span)}. What he quotes from elsewhere is named, and moves nothing.`);
+  if (typed.trim() === "") return;
+  const span = portionOf(typed, { surahs, quarters });
+  if (span === null) return window.say("That is no portion of the Quran as I read it. For example: 67, or 67:1-15, or juz 29, or hizb 57.");
+  portion = span;
+  if (live !== null) {
+    live.held = true;
+    holdsTo(live, span);
   }
-  if (live?.whom !== "say") return;
-  const { room, reciter } = live;
-  void voice.people(room).then((people) => {
-    if (people !== null && !reciter.recitesNow(people)) window.say("More than one may be heard now, so he is not reciting. Press Enter while he recites.");
-  });
+  window.say(span.length === 0 ? "Held to nothing: the whole Quran." : `Held to ${asTyped(span)}. What he quotes from elsewhere is named, and moves nothing.`);
 });
 
 window.say(`Hears a live's reciter and says the ayah here, ${wheels ? "and on the wheel of every phone in the live" : "and nowhere else"}. Ctrl-C ends it.${rule === "run" ? " It also follows a run of words none of which is sure (--run), a rule that did not pass its trial." : ""}${!kept ? "" : " The places and their times are written down, and nothing else."}`);
