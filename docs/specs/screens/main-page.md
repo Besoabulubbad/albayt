@@ -48,7 +48,12 @@ Built 27 December 2026 (stage 5, version 8 of [its map](../stage-5-map.md)).
 - **The notification** of a role given is [the account's](account.md), as before: shown to a phone that allows it, also while this line stands.
 - **Checked by** `RoleNewsTest` (6: every role at a first sight, a role given and not read over several starts, taken, given back unread, another person, a sign-out, words that cannot be read, a build with no service), in the real shell `OwnersPageJourneyTest`, and pictures in light and dark, at 320 dp, on a phone on its side and on a tablet.
 
-**Not built yet:** the live's dock on this page (W2e), which comes with listening.
+### The live's dock (W2e)
+
+Built 28 December 2026, in a build that has a sound for a live ([live-heard-beside.md](../live-heard-beside.md), "The dock").
+
+- **While a live is heard beside the app** its dock stands at the foot of this page, where the radio's and the recitation's stand: the live's title, what is heard of it («مباشر ، تلاوة ، البقرة ١٥٢»), and the square that stops it. A press on the words opens the live's page, and Back from there returns here with the live still heard.
+- **Checked by** `DockJourneyTest`, `LiveSoundJourneyTest` and the design system's picture `liveDock`.
 
 ### One history
 

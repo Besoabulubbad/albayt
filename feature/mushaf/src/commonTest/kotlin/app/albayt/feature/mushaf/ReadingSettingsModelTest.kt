@@ -181,5 +181,6 @@ class ReadingSettingsModelTest {
         notes(quran),
         Analytics(sent),
         silentRadio(),
+        noLive(),
     )
 }

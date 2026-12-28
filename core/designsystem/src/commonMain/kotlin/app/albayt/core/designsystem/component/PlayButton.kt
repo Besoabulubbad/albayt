@@ -27,7 +27,7 @@ internal data class PlayColors(val fill: Color, val ink: Color)
 /**
  * The round button that plays or pauses, in the player bar and in the dock (the board's `.pc.on` and `.mp`): a disc
  * of [diameter] (40 in the player bar, 36 in the dock) inside a touch target of 48. Its icon is what a press does,
- * so it is the pause while the wish is to play.
+ * so it is the pause while the wish is to play; or [ends], the square of a sound that is stopped and has no pause.
  *
  * While the sound is being fetched ([loading]) a ring turns around the circle, a gap away from it, and a screen
  * reader hears [PlayLabels.loading] as the button's state (owner, 2026-12-23; the board does not draw this state
@@ -42,6 +42,7 @@ internal fun PlayButton(
     onClick: () -> Unit,
     still: Boolean = false,
     diameter: Dp = Measure.dockButton,
+    ends: AppIcon = AppIcon.Pause,
 ) {
     val pause = playing || loading
     TouchTarget(
@@ -56,7 +57,7 @@ internal fun PlayButton(
             }
             Box(Modifier.size(diameter).background(colors.fill, CircleShape), Alignment.Center) {
                 Icon(
-                    if (pause) AppIcon.Pause else AppIcon.Play,
+                    if (pause) ends else AppIcon.Play,
                     if (pause) labels.pause else labels.play,
                     colors.ink,
                     Size.iconMedium,

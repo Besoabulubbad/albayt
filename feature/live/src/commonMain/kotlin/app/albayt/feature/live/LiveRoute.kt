@@ -10,6 +10,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import app.albayt.core.domain.SoundState
 import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.Navigator
@@ -27,7 +31,8 @@ import org.koin.core.parameter.parametersOf
 
 /**
  * The listener's page of the live with the id [live], with its ViewModel and navigation; [LiveScreen] is the
- * stateless part. Closing the page, by its arrow or by the phone's own way back, leaves the live.
+ * stateless part. The live goes on beside the app when the page is closed, by its arrow or by the phone's own way back,
+ * which both ask a person on the stage first.
  *
  * Three of the phone's questions are asked from here: devices on its network, after the sheet that says why;
  * notifications, once, when the live is first heard, for the notice that stands while it is heard with the screen
@@ -60,6 +65,12 @@ fun LiveRoute(
             LiveEffect.SignIn -> navigator.goTo(SignInKey)
         }
     }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        // An open sheet has its own way back.
+        isBackEnabled = state.sitsHere && !state.isCovered,
+        onBackCompleted = { viewModel.onIntent(LiveIntent.Back) },
+    )
     val isMadeAgain = rememberScreenIsMadeAgain()
     LifecycleResumeEffect(viewModel) {
         viewModel.onIntent(LiveIntent.Shown)

@@ -3,7 +3,6 @@ package app.albayt.feature.live
 import androidx.lifecycle.ViewModelStore
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
-import app.albayt.core.domain.LiveLeaving
 import app.albayt.core.domain.LiveVerses
 import app.albayt.core.domain.VerseFonts
 import app.albayt.core.live.Ask
@@ -58,6 +57,7 @@ class OwnQuestionTest {
 
     private val house = StandInHouse()
     private val phone = house.phone("this-phone")
+    private val sound = FakeLiveSound()
     private val reciter = house.phone("his-phone")
     private val pages = ViewModelStore()
     private val live get() = house.scriptedLive
@@ -78,8 +78,8 @@ class OwnQuestionTest {
             phone.schedule,
             phone.session,
             verses,
-            LiveLeaving(phone.lives, dispatchers),
-            FakeLiveSound(),
+            beside(phone.lives, sound, phone.session, dispatchers),
+            sound,
             WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo()),
             ChatMemory(),
             HouseClock(house),

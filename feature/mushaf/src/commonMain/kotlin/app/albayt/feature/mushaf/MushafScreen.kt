@@ -240,11 +240,14 @@ private fun Reader(
                         Pages(state, opening, format, onIntent, PageShape(margin, scrolled))
                     }
                     // The player bar stands on the paper, between the page and its page bar: the page's side too.
-                    // While the radio plays its dock has that slot (one sound: never the two).
+                    // While the radio plays its dock has that slot, and a live's while one is heard (one sound:
+                    // never two of them).
                     val radio = state.radio
+                    val live = state.live
                     when {
                         state.playback.active -> OnPaper { Player(state, format, onIntent, reducedMotion) }
                         radio != null -> OnPaper { RadioDock(radio, onIntent, reducedMotion) }
+                        live != null -> OnPaper { LiveDock(live, format, onIntent, reducedMotion) }
                     }
                     if (!wide) MushafPageNumber(state.current ?: opening, format, margin)
                     FontsLine(state, format)

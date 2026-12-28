@@ -115,7 +115,7 @@ tags:
 - assertVisible: "الحزب ٣"
 - assertVisible: "الاستماع من هنا يأتي في إصدار قادم."
 - assertNotVisible: "استمع"
-- assertVisible: "انضم للبث"
+- assertVisible: "ادخل البث"
 - assertVisible: "القادم"
 - assertVisible: "تلاوة الفجر"
 - takeScreenshot: shots/live-on-air

@@ -126,21 +126,9 @@
 
     <!-- Ours: a build with no voice of a live says so in one line -->
     <string name="live_sound_later">الاستماع يأتي في إصدار قادم ، وهذه الصفحة تتابع موضع التلاوة.</string>
-    <!-- Ours: a build that has it. Being joined, or joined again after its connection dropped; failed, with the cause's own line -->
-    <string name="live_sound_joining">جارٍ وصل الصوت</string>
-    <string name="live_sound_failed">تعذّر وصل الصوت ، %1$s</string>
-    <!-- Ours: the sound stopped and nothing failed: another sound of the app began; the person listens on another phone; the voice server closed the room. The button of the first two is W2's word -->
+    <!-- Ours: the sound stopped because another sound of the app began; every other line of the sound is core:ui's, shared with the card and the dock. The button is W2's word -->
     <string name="live_sound_other">توقّف صوت البث لأن صوتًا آخر بدأ.</string>
-    <string name="live_sound_elsewhere">يُسمع هذا البث من هاتف آخر لك.</string>
-    <string name="live_sound_closed">توقّف صوت البث.</string>
     <string name="live_listen">استمع</string>
-    <!-- Before the phone's question about devices on its network, in the manner of X1: the voice server is on this Wi-Fi (ADR 0059). The line is the one decided with the voice; the title is ours; the two answers are X1's -->
-    <string name="live_network_title">ليصلك صوت البث</string>
-    <string name="live_network_text">صوت البث يأتي من جهاز على شبكة Wi-Fi هذه ، ويحتاج هاتفك إذنك ليصل إليه.</string>
-    <string name="live_network_allow">اسمح</string>
-    <string name="live_network_later">ليس الآن</string>
-    <!-- Ours: what to do when it was refused. «الأجهزة المجاورة» is Android's own name for that leave in its settings -->
-    <string name="live_network_refused">لا يصل صوت البث إلا بإذن «الأجهزة المجاورة» في هاتفك.</string>
 
     <!-- Everyone in the live (L3c) -->
     <string name="live_people_title">في البث</string>

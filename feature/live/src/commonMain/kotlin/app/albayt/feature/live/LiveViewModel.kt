@@ -4,16 +4,17 @@ import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
-import app.albayt.core.domain.LiveLeaving
+import app.albayt.core.domain.LiveBeside
+import app.albayt.core.domain.LiveSound
 import app.albayt.core.domain.LiveVerse
 import app.albayt.core.domain.LiveVerses
+import app.albayt.core.domain.SoundState
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.Notice
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
-import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Reported
 import app.albayt.core.live.Way
@@ -57,18 +58,21 @@ import kotlin.time.TimeSource
  *   and nothing on it can be moved; when it stops trying the page offers to enter again or to leave.
  * - **A live that has not begun is entered when it begins,** as the schedule says it: the page asks the schedule
  *   again with each minute's beat while it waits.
- * - **Closing the page leaves the live,** whichever way it is closed ([LiveLeaving]).
+ * - **Closing the page does not end a live that is heard:** it goes on beside the app ([LiveBeside]), whichever way
+ *   the page is closed. One that is not heard is left. Back asks a person on the stage first, because beside the live
+ *   nobody has a seat. Opened over a live that is heard beside, the page shows it at once, with no gap in its sound;
+ *   its buttons are off until the service has the phone inside.
  * - **The sound is not this page's** ([LiveSound]): it is told when the phone is in the live and when it has left,
- *   whether the person left it, it ended, they were removed, or the phone stopped trying. A sound that failed is
- *   asked for again by itself when the phone's connection to the live returns and when the page comes back on
- *   screen, and by a press at any time. Where the phone needs its person's leave to reach the voice server, a sheet
- *   says why before the phone's own question.
+ *   whether it ended, they were removed, or the phone stopped trying. A sound that failed is asked for again by itself
+ *   when the phone's connection to the live returns and when the page comes back on screen, and by a press at any
+ *   time. Where the phone needs its person's leave to reach the voice server, a sheet says why before the phone's own
+ *   question.
  * - **The hand, the seat and the microphone** are [OwnSeat]'s, whole: this page shows where the person stands and
  *   hands on what they press.
  *
  * Nothing is counted here yet: the live's events wait for the tracking plan to say when each is sent.
  */
-// The live it is, the three areas of the seam it shows, the verses, leaving after the page, the sound, and the phone.
+// The live it is, the three areas of the seam it shows, the verses, the live after the page, the sound, and the phone.
 @Suppress("LongParameterList", "TooManyFunctions") // one small step for each thing the seam can say
 class LiveViewModel(
     private val live: LiveId,
@@ -76,7 +80,7 @@ class LiveViewModel(
     private val schedule: Schedule,
     session: Session,
     private val verses: LiveVerses,
-    private val leaving: LiveLeaving,
+    beside: LiveBeside,
     private val sound: LiveSound,
     taken: WhatTakesAMicrophone,
     memory: ChatMemory,
@@ -104,6 +108,8 @@ class LiveViewModel(
         data class Got(val place: Int) : Read
     }
 
+    /** The live as this page has it, until the page is closed. */
+    private val here = beside.page(live)
     private var numbers = LiveNumbers()
     private var entering: Job? = null
     private var failures = 0
@@ -126,6 +132,9 @@ class LiveViewModel(
     private var returning: Job? = null
     private var saying: Job? = null
     private var inFront = true
+
+    /** Back was pressed by a person on the stage: once they have said that they leave it, the page closes. */
+    private var goesAfterwards = false
 
     /** The person's own part: their hand, their seat and their microphone. */
     private val seat: OwnSeat = OwnSeat(
@@ -198,6 +207,7 @@ class LiveViewModel(
             }
         }
         launch { schedule.state.collect(::scheduled) }
+        launch { here.isStopped.collect { closesIfStopped() } }
         launch { session.state.collect { now -> setState { copy(signedIn = now is SessionState.SignedIn) } } }
         launch { sound.state.collect(::heard) }
         // A service that sends nothing by itself is asked again while the page waits for a live to begin.
@@ -207,7 +217,7 @@ class LiveViewModel(
     @Suppress("CyclomaticComplexMethod") // one line for each thing the page asks: the list is the point
     override fun handle(intent: LiveIntent) {
         when (intent) {
-            LiveIntent.Back -> sendEffect(LiveEffect.Back)
+            LiveIntent.Back -> back()
             LiveIntent.Retry -> enter()
             LiveIntent.OpenPeople -> if (currentState.page is LivePage.OnAir) setState { copy(people = true) }
             LiveIntent.ClosePeople -> setState { copy(people = false) }
@@ -216,6 +226,8 @@ class LiveViewModel(
             LiveIntent.OpenSchedule -> sendEffect(LiveEffect.OpenSchedule)
             LiveIntent.SaidRead -> setState { copy(said = null) }
             LiveIntent.Shown -> {
+                // While another page stood over this one, that one had the live, or what is beside the app did.
+                if (!here.hasTheLive && !here.isStopped.value) enter()
                 if (currentState.sound is SoundState.Failed) hear()
                 // Back from the way in with no account: what waited for one is let go.
                 if (!currentState.signedIn) awaitsAccount = null
@@ -244,17 +256,41 @@ class LiveViewModel(
             is LiveIntent.MicrophoneIs -> seat.microphoneIs(intent.leave)
             LiveIntent.AllowMicrophone -> seat.allow()
             LiveIntent.NotNowMicrophone -> seat.notNow()
-            LiveIntent.AskLeaveStage -> seat.askLeave()
-            LiveIntent.LeaveStage -> seat.comeDown()
-            LiveIntent.CloseSeatSheet -> seat.closeSheet()
+            LiveIntent.AskLeaveStage -> {
+                goesAfterwards = false
+                seat.askLeave()
+            }
+            LiveIntent.LeaveStage -> leaveStage()
+            LiveIntent.CloseSeatSheet -> {
+                goesAfterwards = false
+                seat.closeSheet()
+            }
         }
     }
 
-    /** The page is closed, by its arrow, the phone's Back or any other way: the live is left all the same. */
+    /** The page is closed, by its arrow, the phone's Back or any other way: a live that is heard goes on beside. */
     override fun onCleared() {
-        sound.leave()
-        leaving.leave(live)
+        here.closed()
         super.onCleared()
+    }
+
+    /** Back. A seat is one of nine, and is not lost to a press by mistake: whoever has one here is asked. */
+    private fun back() {
+        // It asks nobody whose phone is cut off from the live: nothing can be answered there.
+        if (currentState.sitsHere) seat.askLeave()
+        goesAfterwards = currentState.seatSheet == SeatSheet.LeaveStage
+        if (!goesAfterwards) sendEffect(LiveEffect.Back)
+    }
+
+    private fun leaveStage() {
+        seat.comeDown()
+        if (goesAfterwards) sendEffect(LiveEffect.Back)
+        goesAfterwards = false
+    }
+
+    /** The live was left from outside this page: it closes, or does as soon as it is in front. */
+    private fun closesIfStopped() {
+        if (inFront && here.isStopped.value) sendEffect(LiveEffect.Back)
     }
 
     // Entering.
@@ -263,11 +299,10 @@ class LiveViewModel(
         if (entering?.isActive == true) return
         val known = cardOf(schedule.state.value, live)?.phase?.takeIf { it.running }
         setState { copy(page = LivePage.Entering(known), people = false, said = null) }
+        // Heard beside the app until now: the live is on this phone already, and is shown as it is.
+        (lives.state.value as? LiveLink.In)?.let(::linked)
         entering = launch {
-            val answer = withTimeoutOrNull(numbers.joiningGivesUpAfter) {
-                lives.ask(live, PresenceAsk.Enter(Way.Inside))
-            }
-            when (answer) {
+            when (val answer = withTimeoutOrNull(numbers.joiningGivesUpAfter) { here.enter() }) {
                 null -> notEntered(null)
                 is Answer.Done -> entered()
                 is Answer.Refused -> refused(answer.why)
@@ -308,6 +343,7 @@ class LiveViewModel(
     private fun front(now: Boolean) {
         val was = inFront
         inFront = now
+        closesIfStopped()
         seat.inFront(now)
         val waits = currentState.said
         if (now && !was && waits != null) say(waits)
@@ -321,7 +357,7 @@ class LiveViewModel(
     private fun soundFollows(was: LivePage) {
         val now = currentState.page
         when {
-            now !is LivePage.OnAir -> if (was is LivePage.OnAir) sound.leave()
+            now !is LivePage.OnAir -> if (was is LivePage.OnAir) sound.leave(live)
             was !is LivePage.OnAir -> hear()
             was.returning && !now.returning && currentState.sound is SoundState.Failed -> hear()
         }
@@ -425,7 +461,8 @@ class LiveViewModel(
             chatOpen = view.chatOpen,
             place = shown(view.phase),
         )
-        setState { copy(title = view.title, page = LivePage.OnAir(live, returning), fonts = ahead.fonts) }
+        val page = LivePage.OnAir(live, returning, isInside = view.me.way == Way.Inside)
+        setState { copy(title = view.title, page = page, fonts = ahead.fonts) }
     }
 
     /** Who is on the stage, the reciter first, each with the face the service sent. */

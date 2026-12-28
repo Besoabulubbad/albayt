@@ -37,6 +37,7 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.CollectionNames
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.ui.Ayahs
+import app.albayt.core.ui.SoundLine
 import app.albayt.core.ui.pluralString
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_collect
@@ -97,13 +98,14 @@ private fun Notice.words(): StringResource = when (this) {
     Notice.ListeningUnavailable -> Res.string.reader_listening_unavailable
     Notice.RadioFailed -> Res.string.reader_radio_failed
     Notice.RadioNeedsConnection -> Res.string.reader_radio_needs_connection
+    Notice.LiveNotHeard -> SoundLine.Closed.line
 }
 
 /** The bookmark as Q3c draws it in the line, for the bookmark set and taken off. */
 private fun Notice.icon(): AppIcon = when (this) {
     Notice.Saved, Notice.Removed -> AppIcon.Save
     Notice.ListeningUnavailable -> AppIcon.Reciter
-    Notice.RadioFailed, Notice.RadioNeedsConnection -> AppIcon.OnAir
+    Notice.RadioFailed, Notice.RadioNeedsConnection, Notice.LiveNotHeard -> AppIcon.OnAir
     Notice.Copied, Notice.CopiedMany -> AppIcon.Done
 }
 

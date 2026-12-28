@@ -27,6 +27,6 @@ fun EntryProviderScope<NavKey>.mushafEntries(
 /** Koin module: the reader's ViewModel, keyed by where it opens. */
 val mushafModule: Module = module {
     viewModel { (key: MushafKey) ->
-        MushafViewModel(key, get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
+        MushafViewModel(key, get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
     }
 }
