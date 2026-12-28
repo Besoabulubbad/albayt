@@ -64,6 +64,13 @@ How it is made:
 One recites, and only the reciter is heard. The others follow on their own phones, ayah by ayah, and speak in the breaks.
 
 <picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme:dark)" srcset="docs/face/live-still-dark.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/face/live-still.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/face/live-dark.webp">
+  <img src="docs/face/live.webp" width="720" alt="A live on two phones side by side, moving. On one, the reciter's page of the Mushaf with the ayah being recited lit; on the other, a listener's, with the same ayah before it. The listener raises a hand. The reciter takes a break and lets them in, everyone hears them, and two others write. Then the recitation goes on, and the listener's microphone is closed.">
+</picture>
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/face/room-dark.webp">
   <img src="docs/face/room.webp" alt="How the live is made. The reciter's phone sends the voice to a voice server, LiveKit on our own machine, which carries it to the phones of those who listen and keeps none of it. All the phones ask the service, which holds accounts, roles, the schedule and the state of the live, and are told the state. The service tells the voice server who may speak. One set of rules in shared code runs on the phones and in the service.">
 </picture>
