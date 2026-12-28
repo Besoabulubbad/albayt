@@ -168,6 +168,33 @@ A person's act always wins: the place is where the person said, with no word, th
 - **From يدوي:** the engine is told the ayah to resume from, and the head says Finding until it speaks.
 - **Between مقفل and مفتوح:** the place stays and the engine goes on; a jump half proven, and an ayah heard outside the range, are forgotten.
 
+### A person's word holds until the engine has agreed once
+
+*Written 28 December 2026, before it is built: request 2 of [the plan](../research/verse-tracking.md#in-five-requests). The code does today what "today" says below.*
+
+Today a person's act wins, and the next jump the engine proves takes the place away again. A reciter who says «أنا هنا» because the engine took him to a like ayah would see the wheel go back there four words later. So:
+
+**From a person's act the place is held: no jump takes it, however sure, until the engine has agreed with the person once.** It has agreed when a lock is taken that goes on from the ayah the person named:
+
+1. **A word of that ayah,** or the start of the next, by the ordinary rules of what follows on.
+2. **Or an ayah he can have read on to since then.** An engine that has just begun again may need some ayahs before it is sure, and he does not wait for it. A jump forward, proven as every jump is, agrees when the words between the named ayah and the lock are no more than a person reads in the time since the act. Without this the wheel would stay behind for good while he recites on.
+
+From then on the engine is followed as always, and a jump needs what a jump needs.
+
+| While the place is held, the engine locks | The wheel | The head | Those who run the live |
+|---|---|---|---|
+| On what goes on from the ayah | Goes there, and is held no more | Following | |
+| Elsewhere inside the range, not yet proven | Stays | Unsure | |
+| Elsewhere inside the range, proven as a jump is | Stays | Unsure | Are offered the ayah heard, once, as one from outside the range is |
+| Outside the range | Stays | Unsure | The line about the range, as always |
+
+- **The offer** is the ayah heard, with «اذهب إليها». To take it is a person's act, and is held in its turn. It goes when the engine agrees, when a person puts the place, when the range or the mode changes, and when the break begins. Until request 3 brings it to a moderator's phone, it stands in the Mac's window.
+- **The first place of a live is not held.** His page names the ayah where his portion begins as he presses «ابدأ البث» ([live-rules.md](live-rules.md), "The place, the questions and the nudge"). It is where he means to begin and no correction of anything, so a proven jump may leave it. The same holds for a place the program finds in a live it came into late.
+- **Only a person's next act ends it otherwise.** Time does not: a wheel that is held while he recites elsewhere says that it is not sure, and never that it follows.
+- **In مفتوح it is the same,** and in يدوي the engine moves nothing anyway.
+
+*To be shown before it is kept:* over the trial's recordings, with a person's act put in at drawn moments, how long the engine takes to agree, how often it never does, and that no jump takes a held place. The words read in a second are set from the same recordings.
+
 ## The recitation and the break
 
 The tracking is told when the live goes into تلاوة and out of it (the service raises it from the live's own state).
@@ -224,6 +251,7 @@ Each is a field of one value (`TrackingNumbers`), as in the live's rules. **None
 | A run: the least confidence | A word the engine is less sure of than this counts for nothing in a run. More than none: at none the sound does not fit at all |
 | A run: words of the ayah | How many words of its own an ayah needs in the run; all of a shorter one; never fewer than two |
 | A run: more than elsewhere | Where the lock does not follow on: how many words longer the run must be than what is read the same at another place. More than the words of the ayah |
+| Words read on in a second | *Not built yet.* How far he can have come since a person's act, for a jump that agrees with it. Three is where the replays begin |
 | Quiet after | With no word from the engine for this long, the tracking is stopped |
 | Reports that may wait | How many reports may wait for one that was sent before them |
 
@@ -270,6 +298,7 @@ Each is built and tested as written, and is the owner's to change. They are also
 22. **Words that read on prove a place though none of them is sure,** as a rule beside the one of sure words and not in its place; no confidence is raised for it (28 December 2026). Whether the numbers ask for it goes to the owner with ADR 0060, with what it shows and what it gets wrong beside each other.
 23. **"Lost" in the middle does not end a run,** nor does any other report that names no place. The head still says it.
 24. **What reads the same elsewhere counts the whole Quran,** also when the live is held to a range that has only one of the two places. It asks for more there than it must.
+25. **A person's word holds until the engine has agreed once** (28 December 2026; not built yet): what counts as agreeing, that the first place of a live is not held, and that time alone never ends it.
 
 ## Left for the pieces that follow
 

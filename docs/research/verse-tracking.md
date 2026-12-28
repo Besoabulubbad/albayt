@@ -305,7 +305,7 @@ A program on the Mac hears the reciter in the live's own room. Our rules judge t
 ### From what it hears to what is shown
 
 - **`:core:tracking` runs on the Mac,** in Node, for which it is built already.
-- **The ayah travels in the room's word,** beside the state's number: at most 8 ms to fifty phones on one Mac ([voice-server.md](voice-server.md), part 7), and whoever joins is handed the present one. **Not through the service,** where every change makes every phone ask: at 254 ayahs an hour, as in set A, fifty listeners would ask 12,700 times an hour more, and a day's free writings would be gone in one hour instead of three. By the word it would be 157,000. *Arithmetic, not a measure.*
+- **The ayah travels in the live's room, as a word on the reciter** (*changed on 28 December 2026: the plan had put it in the room's word, beside the state's number;* [why](../specs/realtime.md#where-the-ayah-travels-on-the-reciter-beside-the-rooms-word)). A change of the room's word took at most 8 ms to fifty phones on one Mac ([voice-server.md](voice-server.md), part 7), and whoever joins is handed the present one. **Not through the service,** where every change makes every phone ask: at 254 ayahs an hour, as in set A, fifty listeners would ask 12,700 times an hour more, and a day's free writings would be gone in one hour instead of three. By the word it would be 157,000. *Arithmetic, not a measure.*
 - **The Mac tells the service each ayah besides,** which moves no phone: it is needed for the break, for whoever is in no room, and for where the next live begins.
 - **A person's word always wins.** «أنا هنا» and a moderator's hand raise a count at the service. The phones and the Mac are given it, and drop any ayah with an older one.
 - **For how long: until the engine has agreed once,** by following on from the ayah the person named. Until then it cannot jump away; if it hears elsewhere, the wheel holds and those who run the live are offered what was heard. *This changes the rules:* today two sure locks elsewhere could take the wheel back.
@@ -336,8 +336,8 @@ A program on the Mac hears the reciter in the live's own room. Our rules judge t
 
 ### Decided on the way (engineering's, 28 December 2026)
 
-- **The ayah in the room's word, and not through the service:** agreed in principle, and decided with request 2. Another change is under way in that same word, so that the chat's messages move nothing else: its number would become the live's number times a million, with the chat's count added, still one whole number that only rises. Request 2 is written to stand beside it.
-- **A person's word holds until the engine has agreed once.** It is the rule a reciter would expect. It changes `:core:tracking` with request 2.
+- **The ayah in the room, and not through the service:** agreed in principle for the room's word, and decided with request 2 as a word on the reciter. The room's word is then written by one program alone and stays one number, which the apps of today read ([realtime.md](../specs/realtime.md#the-wheel-that-follows-him)).
+- **A person's word holds until the engine has agreed once.** It is the rule a reciter would expect. It changes `:core:tracking` with request 2; what counts as agreeing is [on the rules' page](../specs/tracking-rules.md#a-persons-word-holds-until-the-engine-has-agreed-once).
 - **"Resume from here" is a new session of the engine,** since it cannot be moved to an ayah.
 
 ### The first request, as built
@@ -378,7 +378,7 @@ A program on the Mac hears the reciter in the live's own room. Our rules judge t
 ### In five requests
 
 1. **The Mac hears him and says the ayah in its own window.** The smallest thing the owner can try: he begins a live as he does today and recites. The app does not change and nothing is deployed, since while he recites nobody but him may be heard in the room. It does not know the ayah set by hand.
-2. **The wheel follows him** on the listeners' phones: by the ayah, locked to his portion, with the heads above and a person's word over it. Behind a switch on the Mac. Deploys `house`, `tick`, `account` and `voiceProgram`.
+2. **The wheel follows him** on the listeners' phones: by the ayah, locked to his portion, with the heads above and a person's word over it. Behind a switch on the Mac. Deploys `house`, `tick`, `account`, `voicePass` and `voiceProgram`. Its pages are written: [the ayah's way](../specs/realtime.md#the-wheel-that-follows-him) and [the rule](../specs/tracking-rules.md#a-persons-word-holds-until-the-engine-has-agreed-once).
 3. **Those who run it:** the modes, M3b, the range. On the moderators' own request, with M3 by hand.
 4. **The word** lit in the ayah, and «جرّب» in the check.
 5. **The switch:** the bars, five rehearsals, the public privacy page, and ADR 0060 as the owner answers it.
@@ -391,7 +391,7 @@ A program on the Mac hears the reciter in the live's own room. Our rules judge t
 
 ### What it changes in ADR 0060
 
-- **How the ayah travels** is added, and with it what ADR 0059 lets the room's word hold. An app built before request 2 reads only digits there and would learn of changes every thirty seconds, so the Mac writes the longer word only once the house's phones are updated.
-- **"Nothing is added to the app"** becomes: no model and no library, but the reading of that word.
+- **How the ayah travels** is added: as words on the reciter in the live's room, so that what ADR 0059 lets the room's word hold does not change.
+- **"Nothing is added to the app"** becomes: no model and no library, but the reading of those words.
 - **A person's word holds until the engine has agreed once.**
 - Its two questions stay the owner's. The path adds next to nothing to the 1.5 s of the second.

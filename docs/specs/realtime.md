@@ -284,6 +284,105 @@ server/follow.sh --times <file>   # the same, and writes down the places it hear
 
 **It leaves the room as it found it.** To the voice server the ear is one more person, who would keep an abandoned room open or, gone again before the reciter came, have it closed on him. So it goes in only when he is there, and out when the last person is.
 
+### The wheel that follows him
+
+*Written 28 December 2026, engineering's, before it is built: nothing of it is in the program, the service or the app yet.* It is request 2 of [the plan](../research/verse-tracking.md#in-five-requests). [ADR 0060](../adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md) is proposed, so it is behind a switch on the Mac and for a trial in the owner's house.
+
+```bash
+server/follow.sh           # as above: says the ayah in its own window, and nowhere else
+server/follow.sh --wheel   # the same, and the wheel of every phone in the live follows it. Ctrl-C ends both
+```
+
+**What a person gets.** The wheel moves by itself from ayah to ayah, held to the portion he announced, and its head says how sure that is. When the reciter or a moderator puts the place somewhere, it is there, and the Mac goes on from there. With the switch off, with the program not there, or with an app older than this, the live is as it is today.
+
+#### Where the ayah travels: on the reciter, beside the room's word
+
+The voice server holds a few words of each person in a room (LiveKit's *participant attributes*) and tells everybody in it when one changes. The place is three such words on **the reciter**. **The room's word stays what it is,** one number that only rises.
+
+| Word | Who writes it | What it holds | For example |
+|---|---|---|---|
+| `portion` | The service, in his pass | The portion he announced, by its first and last ayah | `67:1 67:30` |
+| `set` | The service: in his pass, and by an order whenever it changes | **The count** of times a person put the place; the ayah they put it on, or none; whether he recites or it is a break | `8 67:5 reciting` |
+| `heard` | The program on the Mac | The count it stands on; the ayah, or none; what the wheel's head says; and a number that rises each time it is said | `8 67:6 Following 41` |
+
+*Tried on the voice server of the trial, 28 December 2026, two phones on one Mac:* a word set was on both phones 1 to 3 ms later, of ten in a row all ten arrived and the last one last, one who joined later was handed the present ones, the room's word and his leave to speak were untouched, and what a phone tried to write on itself did not take. *Not tried yet:* fifty phones; the Android library, which has the event for it (`ParticipantAttributesChanged`, 2.32.0).
+
+**Why not in the room's word,** as the plan had it. Two programs would write one word, and each would have to know what the other wrote last. And an app of today drops a word that is not a number, so it would learn of nothing for up to thirty seconds until every phone was updated. This way an old app sees nothing new and misses nothing.
+
+- **A phone cannot write any of the three.** Only the voice server's key can, which the service and the Mac hold.
+- **They name nobody.** Not who put the place, as in the live's rules, and not the ayah he chose for the next break, which is his alone until then.
+- **`:core:live` writes and reads them,** one piece of code for the functions, the Mac and the app. A word it cannot read is none.
+
+#### The count: a person's word is never undone by an older ayah
+
+The live's state gains one number, which rises by one with every place a person puts. An ayah the Mac heard says which count it stands on.
+
+| A phone, while he recites | Shows |
+|---|---|
+| Was never told a `heard` in this live | The service's place, by hand, as today |
+| Has a `heard` with the service's count, or a higher one | Its ayah, and its head |
+| Has a `heard` with a lower count | The service's place. A person moved it, and the Mac has not said so yet |
+| Has a `heard`, and was told none for 25 seconds | Its last ayah, «التتبّع متوقف ، آخر آية» |
+| Was told that the program was ended by its own hand | The last ayah, by hand |
+
+- **In a break** `heard` is not read: the fixed ayah is the service's, as today.
+- **A higher count than the service's** is a phone that was told by the room before its own asking was answered: a moderator's press is on the wheels before the service's cut is.
+- **The seam does it** (`Lives`), by one rule of `:core:live`. The pages are given a place and a head and do not know where either came from. So the listener's wheel, the reciter's page and the card on ذِكر say the same ayah.
+- **Pressing the ayah that is set sets it again.** Today it is refused as already so. The Mac may have moved on in that second, and the service cannot know it; a reciter who says «أنا هنا» would not be heard.
+
+How long a person's word holds against the engine is the tracking's rule: [tracking-rules.md](tracking-rules.md#a-persons-word-holds-until-the-engine-has-agreed-once).
+
+#### The Mac tells the service, and no phone moves for it
+
+The service must know the ayah for three things: the fixed ayah of a break, a phone that is in no room, and the place a live that is entered again goes on from.
+
+- **The program of the orders tells it,** not the one that follows. That one is locked in and reaches nothing but the voice server, and it stays so. The program of the orders looks at the reciter's `heard` in the room once a second and hands a new ayah to `voiceProgram`, with its count. What leaves the Mac is what everybody in the room was told already.
+- **The live's number does not rise for it,** so nobody asks. A phone in no room, which asks every ten seconds, is given the ayah with the answer that nothing is newer.
+- **The service takes it when** he recites and its count is the live's. It is then the live's place, set by nobody.
+- **One that arrives just after his break began is still taken,** if the break rests on the last place and not on an ayah he chose: the fixed ayah is the one he ended with. This one raises the number, since phones show it.
+- **It is answered with the live's `set`.** Where the room has an older one (a pass made in the second before a press, an order that came too late) the program puts it right. So a lost order costs at most an ayah.
+
+**What it costs,** *on paper:* at an ayah every eight seconds, 450 calls, 450 readings and 450 writings an hour, whoever listens. The same ayahs set by hand are 22,500 calls with fifty listeners ([above](#a-live-on-firebase)).
+
+#### One order more
+
+`SetPlace`, the reciter's name in the room, and his `set`. It is written with each place a person puts, and when the break begins and ends. Nobody waits for its answer, as for `SetWord`, and nothing undoes it: he is in the room or his next pass brings it. An order holds an ayah then, which it did not before; still no account, no name and nothing said in a live.
+
+#### What the program does with the switch on
+
+- **It knows him by `set`,** which nobody else's pass has. In a live that was open before the program it needs no Enter any more, and it hears a break in which he gave nobody the microphone for what it is. Without `set` (a service older than this) it goes by who may speak, as now.
+- **The range is his `portion`.** What is typed in the window still wins, for that live.
+- **At a new count** the ear begins a new session and the rules are told the ayah. The Mac then says `heard` with that count at once.
+- **It says `heard`** when the ayah or the head changes, and every ten seconds though nothing did, so that a phone can tell a long ayah from a program that died. After the ear died, it says that the tracking stopped while it starts another.
+- **It never says more than the listeners may know:** the ayah that `ListenerSees` gives, never a candidate and never what was heard outside the range. Those stay in the window until request 3 brings M3b.
+
+#### The numbers
+
+All **proposed**, each a field of the rules:
+
+| Number | Start |
+|---|---|
+| `heard` is said again though nothing changed | every 10 seconds |
+| With none for this long, a phone says that the tracking stopped | 25 seconds |
+| The program of the orders looks at the room for a new ayah | every second |
+
+#### How it is proven before he tries it
+
+1. **The words and the count** by the rules' tests: every order of arrival of a press, its order, an ayah of the count before and one of the count after gives the same wheel.
+2. **Through the real functions:** the emulator suite, the voice server, the two programs and simulated phones. A trial's recording is played as the reciter; each phone writes down what it is shown and when, and `tooling/tracking-check` scores it against the same sound given to the engine.
+3. **A person's word in the middle of it:** the place put right and put wrong, at drawn moments; the press and the service's answer lost, late and twice; a break with the last ayah still on its way.
+4. **The program killed, frozen and starved** in the middle of an ayah: the voice goes on, no phone shows another ayah, and the head says so within 25 seconds.
+5. **An app of today beside a new one** in the same live: it learns of every change as fast as before.
+6. **Fifty phones,** and what it costs the Mac and the voice.
+
+#### What is deployed, and in which order
+
+`account`, `house`, `tick`, `voicePass` and `voiceProgram`; then the two programs on the Mac, together; then the app. Each works with the older ones beside it. Nothing of this is deployed with its request.
+
+#### Not in it
+
+M1's chip, M3 with its three modes, M3b's cards and M4's range (request 3); the word lit in the ayah and «جرّب: اقرأ أي آية» (request 4); an iPhone.
+
 ### Proven, and what is not
 
 `server/try.sh` runs `tooling/voice-trial/orders.test.ts` (9 tests): the Firebase emulator suite, the voice server on this Mac, and the program between them as a process of its own. `firebase/functions/emulator/voice-orders.test.ts` (6) holds the program's sign-in from outside. [ADR 0059's Confirmation](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md#confirmation) names the test of each line, and [the times](../research/voice-server.md#the-services-orders-27-december-2026).
