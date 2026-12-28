@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { after, before, test } from "node:test";
 import * as rules from "../rules/albayt-rules.mjs";
+import { LISTENS_AHEAD_S } from "../src/accounts/token.ts";
 import { type Person, call, change, did, empty, member, put, refusal, voiceKey } from "./world.ts";
 
 let listener: Person;
@@ -78,8 +79,9 @@ test("a listener's pass is for one room, one person and ten minutes, and says ou
     canPublishData: false,
     canUpdateOwnMetadata: false,
   });
-  assert.equal((claims.exp as number) - (claims.nbf as number), 600);
-  assert.ok((claims.nbf as number) >= before && (claims.nbf as number) <= before + 5);
+  const madeAt = (claims.exp as number) - 600;
+  assert.ok(madeAt >= before && madeAt <= before + 5);
+  assert.equal(claims.nbf, madeAt + LISTENS_AHEAD_S, "good from a moment ahead, so that whoever was let down from speaking is back at once");
   assert.equal(given.until, (claims.exp as number) * 1000);
   assert.deepEqual(Object.keys(claims).sort(), ["exp", "iss", "nbf", "sub", "video"]);
   // Who the person is to the voice server says nothing of them, and is not the same in another room.

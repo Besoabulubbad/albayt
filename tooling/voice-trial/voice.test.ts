@@ -17,6 +17,7 @@ import {
   ChangedApp,
   PORT,
   Phone,
+  REMOVED_AHEAD_S,
   aRoom,
   asService,
   askToPublish,
@@ -173,7 +174,9 @@ test("a removed person is out within a second and the old pass no longer opens t
   await until("the speaker is heard", () => listener.lastHeard(who, MEMBER) !== undefined);
   await sleep(300);
   const asked = now();
-  assert.equal((await remove(room, who)).status, 200);
+  assert.equal((await remove(room, who, REMOVED_AHEAD_S)).status, 200);
+  // One the service gave them in that same moment, before it had kept that they are removed, is refused as well.
+  assert.equal((await askToPublish(passFor(room, "speaker", false))).status, 401);
   await sleep(1500);
   const still = Math.max(0, listener.lastHeard(who, MEMBER)! - asked);
   record("milliseconds a removed person was still heard", Math.round(still));
@@ -210,24 +213,45 @@ test("leave taken away is not kept in a token the phone saved", async () => {
   back.close();
   record("the saved token, after the leave was taken with UpdateParticipant alone", { opened: plain.opened, status: plain.status, reason: plain.reason, published: plain.published });
 
-  // Play, so that it holds: the person is put out and every token of theirs up to this second is refused.
+  // Play, so that it holds: the person is put out and every token of the server's own up to this second is refused.
   assert.equal((await remove(room, who)).status, 200);
-  for (const old of [saved, pass, ...app.tokens]) {
+  assert.ok(app.tokens.includes(saved));
+  for (const old of app.tokens) {
     const tried = await askToPublish(old, "MICROPHONE", 300);
     assert.equal(tried.opened, false, "no token from before opens the room");
     assert.equal(tried.status, 401);
   }
-  // A pass made afterwards is a listener's: it opens the room and may not publish.
-  await sleep(2100);
+  // What the service gives them is a listener's pass: it opens the room at once and may not publish. So does the one
+  // they came with, where it was made a moment before.
   const fresh = await askToPublish(passFor(room, "cheat", false));
   assert.ok(fresh.opened);
   assert.equal(fresh.reason, "NOT_ALLOWED");
+  const first = await askToPublish(pass);
+  assert.ok(first.opened ? first.reason === "NOT_ALLOWED" : first.status === 401);
   const withTracks = ((await people(room)).body.participants as { identity: string; tracks?: unknown[] }[])
     .filter((person) => (person.tracks ?? []).length > 0)
     .map((person) => person.identity);
   assert.deepEqual(withTracks, [ids.reciter]);
   // What the plain way let through is written down as it was seen, so that a change in the server shows here.
   assert.equal(plain.published, PLAIN_WAY_LETS_A_SAVED_TOKEN_PUBLISH, "see docs/research/voice-server.md, question 2");
+});
+
+test("whoever is let down from speaking is back at once and hears the reciter, at any moment of a second", async () => {
+  const { room, listener, ids } = await aLive("let-down");
+  const back: number[] = [];
+  const who = ids.member;
+  for (let round = 0; round < 8; round += 1) {
+    // The second in which their leave is taken is what the voice server counts by, so the rounds fall across it.
+    await sleep((1000 - (Date.now() % 1000) + round * 125) % 1000);
+    const asked = now();
+    assert.equal((await remove(room, who)).status, 200);
+    const phone = await join(passFor(room, "member", false));
+    await until("the reciter is heard again", () => phone.lastHeard(ids.reciter, RECITER) !== undefined, 3000);
+    back.push(now() - asked);
+  }
+  record("milliseconds until whoever was let down heard the reciter again, their pass there at once", spread(back));
+  assert.ok(Math.max(...back) < 1000, `back within the second that is refused: ${JSON.stringify(spread(back))}`);
+  assert.deepEqual(listener.hears(now() - 400), { [ids.reciter]: [RECITER] });
 });
 
 test("a pass opens its own room for its own time, and nothing else", async () => {
@@ -330,7 +354,7 @@ test("who the reciter is his pass alone says: no phone can say it of itself, and
     await sleep(300);
     assert.deepEqual((await reciters()).sort(), [ids.reciter, identity("allowed", room)].sort());
     allowed.close();
-    await remove(room, identity("allowed", room), false);
+    await remove(room, identity("allowed", room), null);
   }
 });
 

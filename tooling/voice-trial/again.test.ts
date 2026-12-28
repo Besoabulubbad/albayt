@@ -158,10 +158,12 @@ test("a room that is there stays as it is, with everybody in it, however often i
 });
 
 test("a voice server that was stopped and started has the room again by its reciter's pass, and by nobody else's", async () => {
-  // One is removed, and one is on the stage no more: each has an app that kept what it was given.
-  saved.removed = await removed.pass();
+  // One is removed, and one is on the stage no more: each has an app that kept what it was given. The first's is made
+  // in the last moment, and is dated past the one in which they are removed.
   await removed.hears();
+  saved.removed = await removed.pass();
   await reciter.ask({ ask: "Remove", person: removed.who.id });
+  assert.ok(read(saved.removed).nbf > Date.now() / 1000, "dated ahead still, now that they are removed");
   await speaker.sound.leave();
   const cheat = await ChangedApp.join(await speaker.pass());
   await speaker.ask("CloseMic");

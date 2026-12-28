@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
 
-import { PASS_LIVES_S, type PassFor, RECITER, claims, identity, signed } from "../src/accounts/token.ts";
+import { LISTENS_AHEAD_S, PASS_LIVES_S, type PassFor, RECITER, claims, identity, signed } from "../src/accounts/token.ts";
 
 const key = { name: "trial-key", secret: "a-made-up-secret-of-the-test" };
 const open = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString()) as Record<string, unknown>;
@@ -21,8 +21,22 @@ test("a listener's pass says outright that it may not publish, and lasts ten min
   const video = { room: "room", roomJoin: true, canSubscribe: true, canPublish: false, canPublishData: false, canUpdateOwnMetadata: false };
   assert.deepEqual(made.video, video);
   assert.equal(made.iss, "trial-key");
-  assert.equal((made.exp as number) - (made.nbf as number), PASS_LIVES_S);
+  assert.equal(made.exp, 1_800_000_000 + PASS_LIVES_S);
   assert.equal(PASS_LIVES_S, 600);
+});
+
+test("only the pass that can do nothing but listen is dated ahead of its moment, and none is good for longer by it", () => {
+  const made = (what: PassFor, carries?: Record<string, string>) => {
+    const { nbf, exp } = claims(key, "room", "person", what, 1_800_000_000, carries) as { nbf: number; exp: number };
+    return [nbf - 1_800_000_000, exp - 1_800_000_000];
+  };
+  assert.deepEqual(made("listens"), [LISTENS_AHEAD_S, PASS_LIVES_S]);
+  // What the taking of a leave has to refuse is dated by the moment it was made.
+  assert.deepEqual(made("speaks"), [0, PASS_LIVES_S]);
+  assert.deepEqual(made("recites"), [0, PASS_LIVES_S]);
+  // Nor does what a person carries change it.
+  assert.deepEqual(made("recites", { set: "8 67:5 reciting 214" }), [0, PASS_LIVES_S]);
+  assert.deepEqual(made("listens", { set: "8 67:5 reciting 214" }), [LISTENS_AHEAD_S, PASS_LIVES_S]);
 });
 
 test("leave to speak is the microphone alone, and never data", () => {
