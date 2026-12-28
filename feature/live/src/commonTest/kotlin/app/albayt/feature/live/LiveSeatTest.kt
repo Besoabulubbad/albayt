@@ -3,7 +3,6 @@ package app.albayt.feature.live
 import androidx.lifecycle.ViewModelStore
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
-import app.albayt.core.domain.LiveLeaving
 import app.albayt.core.domain.LiveSound
 import app.albayt.core.domain.LiveVerses
 import app.albayt.core.domain.MicrophoneOpening
@@ -34,15 +33,6 @@ import app.albayt.core.testing.FakePhoneCalls
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.albayt.feature.live.LiveSaid.Pressed
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -52,6 +42,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The hand, the seat and the microphone of a person who listens (design v10 L3g, L4c, X2; docs/specs/screens/live.md,
@@ -106,7 +105,7 @@ class LiveSeatTest {
             phone.schedule,
             phone.session,
             verses,
-            LiveLeaving(phone.lives, dispatchers),
+            beside(phone.lives, sound, phone.session, dispatchers),
             sound,
             WhatTakesAMicrophone(calls, network),
             ChatMemory(),

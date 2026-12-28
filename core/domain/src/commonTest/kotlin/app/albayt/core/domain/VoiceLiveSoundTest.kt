@@ -5,28 +5,25 @@ import app.albayt.core.audio.EnginePosition
 import app.albayt.core.audio.OneSound
 import app.albayt.core.common.Cause
 import app.albayt.core.live.LiveId
-import app.albayt.core.live.Moment
 import app.albayt.core.live.Refusal
 import app.albayt.core.model.Sound
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.JoinRefusal
 import app.albayt.core.realtime.PassRefusal
-import app.albayt.core.realtime.PassState
 import app.albayt.core.realtime.SentOut
 import app.albayt.core.realtime.Voice
-import app.albayt.core.realtime.VoiceDoor
 import app.albayt.core.realtime.VoiceName
 import app.albayt.core.realtime.VoicePass
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
 import app.albayt.core.testing.FakeVoice
+import app.albayt.core.testing.FakeVoiceDoor
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -53,7 +50,7 @@ class VoiceLiveSoundTest {
     private val live = LiveId("evening")
     private val room = VoiceRoom.OfLive(live)
     private val voice = FakeVoice()
-    private val door = Door()
+    private val door = FakeVoiceDoor()
     private val sounds = OneSound()
     private val engine = Emptied()
 
@@ -544,7 +541,7 @@ class VoiceLiveSoundTest {
         assertEquals(SoundState.NotBuilt, NoLiveSound.state.value)
         assertEquals(MicrophoneOpening.Failed(Cause.Unexpected), NoLiveSound.openMicrophone())
         NoLiveSound.closeMicrophone()
-        NoLiveSound.leave()
+        NoLiveSound.leave(live)
         assertEquals(SoundState.NotBuilt, NoLiveSound.state.value)
     }
 
@@ -592,31 +589,6 @@ class VoiceLiveSoundTest {
             joining(sound)
             assertEquals(SoundState.On(), sound.state.value)
         }
-    }
-}
-
-/** The door a test answers for: it gives a pass of its own word each time, unless told what to answer. */
-internal class Door : VoiceDoor {
-    override val state = MutableStateFlow<PassState>(PassState.None)
-    val asked = mutableListOf<VoiceRoom>()
-    val given = mutableListOf<VoicePass>()
-    var handedBack = 0
-    var answers: Answer<VoicePass, PassRefusal>? = null
-    var waits: CompletableDeferred<Unit>? = null
-    var throws = false
-
-    override suspend fun ask(room: VoiceRoom): Answer<VoicePass, PassRefusal> {
-        asked += room
-        waits?.await()
-        check(!throws) { "a fault on purpose" }
-        answers?.let { return it }
-        val pass = VoicePass(room, "pass-${asked.size}-${given.size}", Moment(0))
-        given += pass
-        return Answer.Done(pass)
-    }
-
-    override fun handBack() {
-        handedBack++
     }
 }
 

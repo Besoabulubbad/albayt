@@ -15,6 +15,7 @@ import app.albayt.core.realtime.Voice
 import app.albayt.core.realtime.VoiceDoor
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
+import app.albayt.core.realtime.canBeHeard
 import app.albayt.core.realtime.refusalOrNull
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +36,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+
+/** The sound of a live, one for the app: by the voice server where this build and this phone have a voice, else none. */
+fun liveSound(voice: Voice, door: VoiceDoor, turn: LiveTurn, dispatchers: DispatcherProvider): LiveSound =
+    if (voice.canBeHeard) VoiceLiveSound(voice, door, turn, dispatchers) else NoLiveSound
 
 /**
  * The sound of a live by the voice server (docs/specs/screens/live.md, "The sound of a live"): the pass asked of

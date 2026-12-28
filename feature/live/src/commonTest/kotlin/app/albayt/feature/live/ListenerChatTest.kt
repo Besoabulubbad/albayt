@@ -3,7 +3,6 @@ package app.albayt.feature.live
 import androidx.lifecycle.ViewModelStore
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
-import app.albayt.core.domain.LiveLeaving
 import app.albayt.core.domain.LiveVerses
 import app.albayt.core.domain.VerseFonts
 import app.albayt.core.live.Ask
@@ -72,8 +71,8 @@ class ListenerChatTest {
             phone.schedule,
             phone.session,
             verses,
-            LiveLeaving(phone.lives, dispatchers),
-            FakeLiveSound(),
+            beside(phone.lives, sound, phone.session, dispatchers),
+            sound,
             WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo()),
             memory,
             HouseClock(house),

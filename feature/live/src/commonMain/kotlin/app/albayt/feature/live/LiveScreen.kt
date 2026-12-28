@@ -386,11 +386,11 @@ private fun ColumnScope.OnAir(
     LiveFoot(
         standing = state.standing,
         ask = askOf(state, live, short, format),
-        enabled = !page.returning,
+        enabled = page.takesPresses,
         level = voices.ofMe(live),
         onIntent = onIntent,
         chat = if (chatsBehind) {
-            { ChatRound(state.chat, format, !page.returning) { onIntent(LiveIntent.OpenChat) } }
+            { ChatRound(state.chat, format, page.takesPresses) { onIntent(LiveIntent.OpenChat) } }
         } else {
             null
         },
@@ -422,7 +422,7 @@ private fun BreakWithChat(
             onChat = { onIntent(LiveIntent.InChat(it)) },
             modifier = Modifier.weight(1f).fillMaxWidth(),
             over = if (writes) null else ({ OverTheChat(page, state, format, short, onIntent, voices) }),
-            start = hand?.let { { HandRound(it.hand, enabled = !page.returning) { onIntent(LiveIntent.Hand) } } },
+            start = hand?.let { { HandRound(it.hand, enabled = page.takesPresses) { onIntent(LiveIntent.Hand) } } },
             line = { SaidLine(state, format, onIntent) },
         )
     }

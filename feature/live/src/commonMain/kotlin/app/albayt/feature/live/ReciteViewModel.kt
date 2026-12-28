@@ -13,7 +13,6 @@ import app.albayt.core.domain.PlaceInMushaf
 import app.albayt.core.domain.ReadMushaf
 import app.albayt.core.domain.SoundState
 import app.albayt.core.domain.SoundStop
-import app.albayt.core.domain.VoiceLiveSound
 import app.albayt.core.live.Ask
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
@@ -44,10 +43,6 @@ import app.albayt.core.realtime.SessionState
 import app.albayt.core.realtime.Subject
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +55,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /**
  * A live as its reciter holds it (design v10 S2, S3, S3b, S4, S7; docs/specs/screens/live.md, "The reciter's page"):
@@ -693,7 +692,7 @@ class ReciteViewModel(
      * or that was left while the phone was away, is joined again; a microphone the phone did not allow is asked for
      * again, since its leave may have been given in the phone's settings meanwhile. A sound that stopped because
      * another began, or another phone of his took it, is his to bring back. One whose connection dropped comes back by
-     * itself ([VoiceLiveSound]), and his microphone is opened once it has.
+     * itself ([LiveSound]), and his microphone is opened once it has.
      */
     private fun mend() {
         val view = view ?: return

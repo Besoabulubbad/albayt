@@ -31,15 +31,15 @@ import app.albayt.core.domain.SoundState
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.feature.live.LiveSaid.Pressed
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * The foot of the listener's page (design v10 L3g, L4c, X2; docs/specs/screens/live.md, "The hand, and speaking"), laid

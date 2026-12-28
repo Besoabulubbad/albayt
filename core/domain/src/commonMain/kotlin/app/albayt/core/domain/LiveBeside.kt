@@ -1,5 +1,6 @@
 package app.albayt.core.domain
 
+import app.albayt.core.audio.SurahNames
 import app.albayt.core.common.Cause
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.common.net
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -132,7 +134,7 @@ class LiveBeside(
         }
 
         class Inside(override val live: LiveId, val page: Page) : Wish {
-            val answer = CompletableDeferred<Answer<Unit, Refusal>>()
+            val answer = CompletableDeferred<Answer<Unit, Refusal>?>()
         }
 
         /** To be in no live; [live] is the one to leave. */
@@ -182,9 +184,11 @@ class LiveBeside(
         wants(Wish.Beside(live, title))
     }
 
-    /** The live is left, wherever it is heard. */
+    /** The live is left, wherever it is heard. A page of its own that stands open is told ([Page.isStopped]). */
     fun stop() {
-        wish.value?.takeIf { it !is Wish.Out }?.let { over(it, null) }
+        val now = wish.value?.takeIf { it !is Wish.Out } ?: return
+        (now as? Wish.Inside)?.page?.stopped()
+        over(now, null)
     }
 
     /** The page of [live] is open: the live is its own from its first [Page.enter] until it is [Page.closed]. */
@@ -192,11 +196,25 @@ class LiveBeside(
 
     /** A live's own page, as this knows it. */
     inner class Page internal constructor(private val live: LiveId) {
+        private val left = MutableStateFlow(false)
+
+        /** The live was left from outside this page ([stop]): there is nothing more to show on it. */
+        val isStopped: StateFlow<Boolean> = left.asStateFlow()
+
+        /** The live is this page's, and nothing has taken it since: neither another live's page nor [listen]. */
+        val hasTheLive: Boolean get() = (wish.value as? Wish.Inside)?.page === this
+
+        internal fun stopped() {
+            left.value = true
+        }
+
         /**
-         * Enters the live, or comes inside from beside it, and answers what the rules said. Whoever waits here is let
-         * go without an answer once something asked for later has taken its place.
+         * Enters the live, or comes inside from beside it, and answers what the rules said: null where no answer came
+         * in their ten seconds. Whoever waits here is let go without an answer once something asked for later has
+         * taken its place.
          */
-        suspend fun enter(): Answer<Unit, Refusal> {
+        suspend fun enter(): Answer<Unit, Refusal>? {
+            left.value = false
             comingTo(live)
             val mine = Wish.Inside(live, this)
             wants(mine)
@@ -245,12 +263,12 @@ class LiveBeside(
         while (true) {
             val next = wish.value
             if (next == null || next === asked) return
-            val answer = when (next) {
+            val hasArrived = when (next) {
                 is Wish.Out -> leave(next.live)
                 is Wish.Beside -> beside(next)
                 is Wish.Inside -> inside(next)
             }
-            if (answer is Answer.Failed && seen(next.live, lives.state.value) != null) {
+            if (!hasArrived && seen(next.live, lives.state.value) != null) {
                 misses = minOf(misses + 1, MISSES)
                 withTimeoutOrNull(AGAIN * misses) { wish.first { it !== next } }
             } else {
@@ -261,26 +279,29 @@ class LiveBeside(
     }
 
     /** A leaving that does not reach the service is, to the service, a phone that dropped: it is asked once. */
-    private suspend fun leave(live: LiveId): Answer<Unit, Refusal> {
+    private suspend fun leave(live: LiveId): Boolean {
         withTimeoutOrNull(LEAVES_WITHIN) { lives.ask(live, PresenceAsk.Leave) }
-        return Answer.Done(Unit)
+        return true
     }
 
-    private suspend fun enter(live: LiveId, way: Way): Answer<Unit, Refusal> =
+    private suspend fun enter(live: LiveId, way: Way): Answer<Unit, Refusal>? =
         withTimeoutOrNull(NUMBERS.joiningGivesUpAfter) { lives.ask(live, PresenceAsk.Enter(way)) }
-            ?: Answer.Failed(Cause.Lost)
 
-    private suspend fun inside(next: Wish.Inside): Answer<Unit, Refusal> = try {
-        enter(next.live, Way.Inside).also(next.answer::complete)
+    /** Whether the rules answered it, as [beside] says of its own. */
+    private suspend fun inside(next: Wish.Inside): Boolean = try {
+        val answer = enter(next.live, Way.Inside)
+        next.answer.complete(answer)
+        answer.isAnswered
     } finally {
+        // What failed with nothing caught leaves nobody waiting.
         next.answer.complete(Answer.Failed(Cause.Unexpected))
     }
 
-    private suspend fun beside(next: Wish.Beside): Answer<Unit, Refusal> {
+    private suspend fun beside(next: Wish.Beside): Boolean {
         // Before the service takes the seat: its order to the voice server must find nothing open.
         sound.closeMicrophone()
         val answer = enter(next.live, Way.Card)
-        if (wish.value !== next) return answer
+        if (wish.value !== next) return answer.isAnswered
         when (answer) {
             is Answer.Done -> follow(next)
             is Answer.Refused -> when (answer.why) {
@@ -291,10 +312,11 @@ class LiveBeside(
                 else -> over(next, WhyNotHeard.Failed(Cause.Unexpected))
             }
             // Heard already, by a page that was open: it goes on, and the service is asked again.
-            is Answer.Failed ->
-                if (seen(next.live, lives.state.value) == null) over(next, WhyNotHeard.Failed(answer.cause))
+            is Answer.Failed, null -> if (seen(next.live, lives.state.value) == null) {
+                over(next, WhyNotHeard.Failed((answer as? Answer.Failed)?.cause ?: Cause.Lost))
+            }
         }
-        return answer
+        return answer.isAnswered
     }
 
     // What is heard beside.
@@ -452,6 +474,9 @@ class LiveBeside(
         /** The wait after an asking that did not arrive: once more as long after each that follows it, up to six. */
         val AGAIN = 5.seconds
         const val MISSES = 6
+
+        /** The rules answered, whatever they said. */
+        val Answer<Unit, Refusal>?.isAnswered: Boolean get() = this != null && this !is Answer.Failed
 
         /** [live] as this phone was last sent it, while it is in it or on its way back. */
         fun seen(live: LiveId, link: LiveLink): SeenLive? = when (link) {

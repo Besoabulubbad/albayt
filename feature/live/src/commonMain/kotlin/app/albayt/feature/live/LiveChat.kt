@@ -14,6 +14,7 @@ import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Reported
 import app.albayt.core.live.StageAsk
+import app.albayt.core.live.Way
 import app.albayt.core.live.characters
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveLink
@@ -98,8 +99,12 @@ internal class LiveChat(
                 unread = if (now.chatOpen) lines.count { it.isNew } else 0,
                 menu = menu?.let(::menuOf),
                 zone = clock.timeZone,
+                isComing = now.chatOpen && !isInside,
             )
         }
+
+    /** A phone beside the live is sent no message: what was said is not here yet, and nothing goes from here. */
+    private val isInside: Boolean get() = view?.me?.way == Way.Inside
 
     private val ChatLine.isNew: Boolean get() = this is ChatLine.Message && !mine && id !in read.orEmpty()
 
@@ -124,7 +129,11 @@ internal class LiveChat(
         if (was != null && !was.chatOpen && now.view.chatOpen) opened(was, now.view)
         val there = now.view.messages.mapTo(HashSet()) { it.id }
         typed.unsent = typed.unsent.filter { it.id !in there }.map { if (was == null) it.left() else it }
-        read = if (isInSight) there else read ?: there
+        read = when {
+            !isInside -> null
+            isInSight -> there
+            else -> read ?: there
+        }
         draw()
         send()
         page.changed()
@@ -220,7 +229,7 @@ internal class LiveChat(
 
     private fun inSight(now: Boolean) {
         isInSight = now
-        if (now) read = view?.messages?.mapTo(HashSet()) { it.id } ?: read
+        if (now && isInside) read = view?.messages?.mapTo(HashSet()) { it.id } ?: read
     }
 
     // Writing.
@@ -259,7 +268,7 @@ internal class LiveChat(
 
     /** The first message that waits to be sent. Nothing is sent by a phone that is cut off: it waits for the phone. */
     private fun waits(): ChatMemory.Unsent? =
-        typed.unsent.firstOrNull { it.sending == Sending.OnItsWay }.takeIf { last != null && !returning }
+        typed.unsent.firstOrNull { it.sending == Sending.OnItsWay }.takeIf { isInside && !returning }
 
     private fun answered(message: ChatMemory.Unsent, answer: Answer<Unit, Refusal>) {
         when (answer) {
