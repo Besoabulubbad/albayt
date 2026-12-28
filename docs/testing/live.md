@@ -136,7 +136,7 @@ A result says how long after the network was back, or after a press, the person 
 - **In a break his microphone opened by itself after any cut.** After more than ten seconds it is closed now, as the owner ruled.
 - **A live he had lost and returned to had his Mushaf at its first page,** and not where he was.
 - **What was said to a dark screen was gone when he looked at it.** It waits for him now.
-- **A voice server that is stopped and started again has forgotten the room, and nothing brings it back:** the service makes one only for a reciter who begins or returns. Not mended yet.
+- **A voice server that is stopped and started again has forgotten the room, and nothing brought it back:** the service made one only for a reciter who begins or returns. Now his pass has it made ([the room made again](../specs/realtime.md#the-room-made-again)). Not walked on a phone since.
 
 **Fifty cuts in one row,** on the build with all of this in it, the screen off while he recites, one, two and five seconds in turn: the app never ended, and he was heard again by himself after every one.
 
@@ -189,7 +189,7 @@ A result says how long after the network was back, or after a press, the person 
 | Reciter | The screen off for a minute, or another app in front for half of one | Recites, or in a break with his microphone open | He is heard without a gap | As it must, in all four | Not run yet |
 | Reciter | The voice server silent for 10 seconds, the network there | Recites | Told that nobody hears him, and heard again by himself. The live goes on | As it must. Told after four seconds; heard 1.1 s after the server answered | Not run yet |
 | Reciter | | In a break, his microphone open | The same | As it must; after 2.4 s | Not run yet |
-| Reciter | The voice server stopped for 10 seconds, and started again | Recites, or in a break | The same as silent | **Not so yet:** he is told, and nobody hears anybody again in that live | Not run yet |
+| Reciter | The voice server stopped for 10 seconds, and started again | Recites, or in a break | The same as silent | Not run since the mend. *Before it he was told, and nobody heard anybody again in that live* | Not run yet |
 
 ### 6. Load and time
 

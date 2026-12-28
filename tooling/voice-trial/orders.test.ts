@@ -339,6 +339,33 @@ test("a voice server that does not answer, and a program that is gone, are never
   assert.deepEqual(await orders(), []);
 });
 
+test("a program that begins takes no order before the voice server took again whom it refuses", async () => {
+  const room = aRoom("again");
+  await done(room, { kind: "MakeRoom", number: 1 });
+  await done(room, { kind: "Remove", person: "removed" });
+  await stop();
+  asked.length = 0;
+  deaf = true;
+  output = "";
+  start();
+  await until("it says why it does not listen", () => output.includes("did not take again whom it refuses"), 10_000);
+  // It is there, and the database holds an order for it: nothing is asked for that order, whatever is asked again and again.
+  const late = await carry(aRoom("not-yet"), { kind: "MakeRoom", number: 1 });
+  assert.deepEqual(late, { carried: false, why: "NotAnswered" });
+  assert.deepEqual([...new Set(asked)], ["RemoveParticipant"], "the refusals alone, and none of them was taken");
+  assert.ok(!output.includes("Listening"), output);
+  // As soon as the voice server answers it is told them, and only then is an order heard.
+  asked.length = 0;
+  deaf = false;
+  const next = aRoom("then");
+  const began = now();
+  while (!(await carry(next, { kind: "MakeRoom", number: 1 })).carried) assert.ok(now() - began < 30_000, output);
+  assert.ok(asked.includes("CreateRoom"));
+  const told = asked.slice(0, asked.indexOf("CreateRoom")).filter((method) => method === "RemoveParticipant").length;
+  assert.ok(told >= 1 && !asked.slice(asked.indexOf("CreateRoom")).includes("RemoveParticipant"), JSON.stringify(asked));
+  for (const never of [room, next, identity("removed", room)]) assert.ok(!output.includes(never), "nothing of them is printed");
+});
+
 test("a wrong word lets no program in, and the program prints no room, person, key or word", async () => {
   await stop();
   await change("private/voice", { heard: 0 });

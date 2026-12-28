@@ -498,6 +498,7 @@ An app that holds the chat by itself also says how far it has read (`chat`) and 
 | When | The order | If it is not done |
 |---|---|---|
 | A live begins; its reciter returns to it | Its room is made | It does not begin, or he does not return: "the voice server is not there" when the program was not heard from, else the ordinary failure |
+| Its reciter asks for his pass into the sound | Its room is made, where it is not there any more ([the room made again](#the-room-made-again)) | Nothing: he has his pass all the same, and his phone tries again |
 | A person of the stage opens their microphone | Leave is given | It is not open |
 | The reciter plays, and somebody holds leave | It is taken from each, a muted person too, before the recitation is said to go on | It is a break still |
 | A person leaves the stage or the live | Leave is taken | They have not left the stage |
@@ -507,6 +508,17 @@ An app that holds the chat by itself also says how far it has read (`chat`) and 
 | The live is over | Its room is closed | It is asked again ten minutes later |
 
 The reciter's own leave is in his pass, so none is ordered: when his live begins he is in no room yet.
+
+#### The room made again
+
+Since 28 December 2026. The voice server forgets a live's room when it is stopped and started, and closes one by itself twenty seconds after the last phone left it (`departure_timeout`). The live goes on all the while. Until then only a reciter who began it or returned to it had its room made, so after either nobody heard anybody in that live again. Now `voicePass` has it made whenever the live's own reciter asks for his pass:
+
+- **For him alone,** by the rules' own word on who recites, and only where they give him the pass. No other pass makes a room: whoever listens, stands on the stage or moderates finds it there once he has asked.
+- **Never for a live that is over.** The order is written in the same transaction that reads the live as running. An end that comes a moment later orders the closing after it, and one that came a moment before leaves nothing to order.
+- **A room that is there stays as it is:** the voice server answers with the one it has. Everybody stays in it, nobody's leave is touched, and its word is not set back. Two passes asked for at once make one room.
+- **It is not waited for.** Nearly always the room is there, and waiting for the Mac's answer would make every return of his later. Where it was gone, his phone finds none with the pass that had it made and is in it with its next, two seconds after.
+- **It is never undone,** as the room of a beginning is when nobody answered: that would put everybody out of a live that runs. And an order that could not be written keeps no pass from him.
+- **What the others' phones do.** Each asks for a pass every two seconds for thirty seconds ([the way back](#the-way-back)), so it finds the room by itself at most two seconds after it was made. After the thirty seconds a phone tries no more by itself, until its person looks at the page again or presses «أعد المحاولة».
 
 **With its sound, whole:** `tooling/voice-trial/live.test.ts` runs the functions in the emulator suite, the voice server on this Mac and the program between them, every pass `voicePass`'s and every order written by the live's own asks. The reciter is heard by those who entered; a place moved is the room's word on a listener's phone 35 to 62 ms after his press; a person of the stage is heard once the live says that their microphone is open, and not before; when the reciter is told that he recites again they had been silent for 31 and 45 ms; a removed person's kept pass opens nothing; and the end puts everyone out. **A new pass asked for right after leave was taken may be refused by the voice server for up to about two seconds,** since passes and what takes them back are dated by the second: whoever plays asks for another until one is taken (`JoinRefusal.PassNotTaken`).
 
@@ -805,7 +817,7 @@ Since 28 December 2026 one way for whoever recites and whoever listens, and it i
 - **The live's sound comes back in by itself** (`VoiceLiveSound`): it asks for a fresh pass and joins, on a connection made anew. A pass of its own each time, since one is good for ten minutes, and is taken back from a reciter who was away.
 - **Tried for thirty seconds,** the rules' own time for a phone that lost its live: twice a second while the service is not reached, which costs nobody anything, and every two seconds where it answers and the voice server is not there. One try is waited for five seconds. Nothing of a try is shown: the page says that the phone is returning, and after the thirty seconds why it is not back, with «أعد المحاولة».
 - **What only the live can say ends it at once:** that it is over, that the person was removed.
-- **A voice server that was stopped and started again is a cut like any other.** It has forgotten its rooms, and the service makes one only for a reciter who begins or returns; so until the room is there again each try finds none.
+- **A voice server that was stopped and started again is a cut like any other.** It has forgotten its rooms, so until the live's is there again each try finds none. The reciter's phone has it made by asking for its pass ([the room made again](#the-room-made-again)), and the others find it with their next try.
 
 **Why not the library's own.** LiveKit's library takes a lost connection up again by itself (2.32.0). On the walk, what a phone sent on such a connection was heard after 5 seconds, after 12, or not at all, and a listener heard again after 1.4 to 6. And a connection that is closed while the library is agreeing on it with the server can end the app, in native code. That is the moment in which a network comes back.
 
