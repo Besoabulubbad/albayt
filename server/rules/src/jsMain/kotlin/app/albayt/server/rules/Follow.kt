@@ -43,11 +43,11 @@ internal val TRIED = TrackingNumbers(
 )
 
 /**
- * One live, followed by the app's own rules over what the engine reports. It begins with no place and no range: the
- * program knows neither the ayah the reciter set by hand nor the portion he announced, until somebody tells it that
- * portion ([holdsTo]). [ayahs] is how many ayahs each surah has, [words] how many words each ayah has and [alike] what
- * [readAlike] says of each word, in the Mushaf's order, all from the verse data. Every moment is the program's own, in
- * milliseconds. What each act answers is what is shown after it ([said]).
+ * One live, followed by the app's own rules over what the engine reports. It begins with no place and no range, until
+ * it is told the ayah a person put ([puts]) and the portion the reciter announced ([holdsTo]). [ayahs] is how many
+ * ayahs each surah has, [words] how many words each ayah has and [alike] what [readAlike] says of each word, in the
+ * Mushaf's order, all from the verse data. Every moment is the program's own, in milliseconds. What each act answers is
+ * what is shown after it ([said]).
  */
 @JsExport
 class Follow(ayahs: Array<Int>, words: Array<Int>, alike: Array<Int>, at: Double) {
@@ -105,6 +105,12 @@ class Follow(ayahs: Array<Int>, words: Array<Int>, alike: Array<Int>, at: Double
         state = state.decide(act(Act.SetMode(mode), at), quran).state
         return true
     }
+
+    /**
+     * The reciter or a moderator put the place on an ayah. It is there at once, and the engine is to begin again: what
+     * it hears from now is judged from that ayah (docs/specs/tracking-rules.md, "A person's word holds").
+     */
+    fun puts(surah: Int, ayah: Int, at: Double): String = after(act(Act.GoTo(Ayah(surah, ayah)), at))
 
     private fun act(what: Act, at: Double): TrackingEvent {
         acts += 1

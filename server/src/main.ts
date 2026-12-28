@@ -2,8 +2,8 @@
  * The program beside the voice server (ADR 0059; docs/specs/realtime.md, "The program on the Mac"). It keeps one
  * outgoing connection to the service's orders, carries each out on the voice server of this Mac, writes back what
  * that server answered, and says at the rules' interval that both are there. Beside that it hands the service the ayah
- * a live's reciter was heard at (`places.ts`), when another program hears him (`follow.ts`). It is started with the voice server by
- * `server/start.sh`, which hands it its settings and stops the one when the other ends.
+ * a live's reciter was heard at (`places.ts`), when another program hears him (`follow.ts`). It is started with the
+ * voice server by `server/start.sh`, which hands it its settings and stops the one when the other ends.
  *
  * What it prints is for whoever stands at the Mac: the kind of each order and its answer, and what it cannot reach.
  * Never a room, a person, a key or its word.

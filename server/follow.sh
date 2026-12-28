@@ -5,6 +5,7 @@
 #
 #   server/follow.sh --setup          once: fetches the engine and the voice client, by number and SHA-256
 #   server/follow.sh                  beside server/start.sh, in another window; then begin a live as always
+#   server/follow.sh --wheel          the same, and the wheel of every phone in the live follows him
 #   server/follow.sh --times <file>   the same, and writes down the places and their times, and nothing else
 #
 # What it keeps is outside the repository, in ear/ of ~/albayt-voice (or $ALBAYT_VOICE_HOME): the engine, its two
@@ -76,13 +77,22 @@ set -a
 source "$kept/keys.env"
 set +a
 times=no
-if [[ "${1:-}" == "--times" ]]; then
-    [[ -n "${2:-}" && ! -e "$2" ]] || die "give a file that is not there yet: server/follow.sh --times <file>"
-    # Opened here, before the lock, and handed on: the program itself may open no file for writing.
-    umask 077
-    exec 3> "$2"
-    times=yes
-fi
-export EAR="$ear" KEPT="$kept" QURAN_DB="$quran" VOICE_PORT="${VOICE_PORT:-7880}" TIMES="$times"
+wheel=no
+while (($# > 0)); do
+    case "$1" in
+        --wheel) wheel=yes ;;
+        --times)
+            [[ -n "${2:-}" && ! -e "$2" ]] || die "give a file that is not there yet: server/follow.sh --times <file>"
+            # Opened here, before the lock, and handed on: the program itself may open no file for writing.
+            umask 077
+            exec 3> "$2"
+            times=yes
+            shift
+            ;;
+        *) die "not one of its words: $1 (--setup, --wheel, --times <file>)" ;;
+    esac
+    shift
+done
+export EAR="$ear" KEPT="$kept" QURAN_DB="$quran" VOICE_PORT="${VOICE_PORT:-7880}" TIMES="$times" WHEEL="$wheel"
 # The voice comes before the hearing of it: this gives way to the voice server whenever the Mac is busy.
 exec /usr/bin/nice -n 10 "$here/ear/in-lock.sh" "$here/src/follow.ts"
