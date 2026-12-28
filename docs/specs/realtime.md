@@ -186,6 +186,7 @@ Only its shape: a pass is asked for a room (a live, or the room of a request to 
 - **For a live:** to a phone the live holds, while it runs. Not before it begins, not to a removed person, not for the chat kept after it (`LiveState.voiceRefusal`).
 - **For a request's room:** to its person and those who answer, while the room is open.
 - **Who may speak by it:** a live's own reciter alone, while he holds a role that may recite: by his account as it is at that moment, and by the live. Everybody else's pass says outright that they may not, and a person of the stage is given leave by an order. One whose role was taken while he recited is given a listener's pass from then on, also when the role comes back (since 28 December 2026; [what a changed app could do](#what-a-changed-app-could-do)).
+- **From when it is good:** a pass that can do nothing but listen is dated three seconds past the moment it was made (since 28 December 2026), so that whoever was let down from speaking is [back at once](#a-person-the-service-removed). The voice server takes that, since it allows a clock a minute's difference. A pass that may speak keeps its own moment: the taking of a leave refuses by it. And none ends later for this; each is good until ten minutes after it was made.
 - **What the room is told of its person by it:** a name made for that room, which is not the account's id. Of a live's own reciter it is told one word more, that he is the reciter (since 28 December 2026), and the voice server hands that to everyone in the room, who know it already. Only his pass says it, and nobody can say it of themselves: no pass lets a phone change what is said of its person. The program that [hears the reciter](#the-program-that-hears-the-reciter) knows him by it.
 - **A pass is taken back** when the rules would no longer give it: its phone left, the room closed, its time passed.
 
@@ -804,10 +805,12 @@ The voice server carries sound, and one thing more ([the trial](../research/voic
 
 ### A person the service removed
 
-"At 'play', and whenever a person leaves the stage, [the service] removes each person who held the microphone ... and they come back in with a fresh listener's pass" (ADR 0058). The module says **out, removed** and joins nothing by itself: it has no door. Whoever plays asks the door for a new pass and joins again.
+"At 'play', and whenever a person leaves the stage, [the service] removes each person who held the microphone ... and they come back in with a fresh listener's pass" (ADR 0058). The module says **out, removed** and joins nothing by itself: it has no door. Whoever plays asks the door for a new pass at once, and joins again.
 
 - That may happen with the screen off, where Android lets no app start a foreground service. So **the hold on the sound is kept, as a listener's, for fifteen seconds** after a removal (**proposed**; `RoomVoice.REJOIN_WITHIN`), and a joining within them needs no new start. A person who is not let back in is held no longer than that; one who leaves is let go at once.
-- A person a moderator removed is refused a new pass by the rules (`voiceRefusal`), and stays out.
+- **They are back at once** (28 December 2026). The taking of a leave refuses every pass dated before the next second, so until that day the app waited two seconds before it asked for a new one, and whoever had spoken missed the recitation's first words. Now a listener's pass is [dated past that second](#the-pass-into-the-voice-voicedoor), and nothing is waited for (`VoiceLiveSound`). *Tried* with a real voice server on this Mac, at every eighth of a second: the reciter was heard again 50 to 87 ms after the leave was taken, with the new pass there at once. A phone's asking for its pass comes on top of that.
+- **A pass that is refused all the same,** where two clocks are apart or the service is one from before that day, is followed by another a second later, and by one more. The sound stays held meanwhile, and no longer than the fifteen seconds in all.
+- A person a moderator removed is refused a new pass by the rules (`voiceRefusal`), and stays out. One made in the moment of the removal, before the rules knew of it, is refused by the voice server for fifty seconds.
 
 ### A microphone is what it is said to be
 
