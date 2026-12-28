@@ -162,6 +162,7 @@ The final package left three choices to the owner. The owner handed them to engi
 - **The listener's side of the chat, where L3i, L3j, L4a, L4b, L4e and L6c are silent** (engineering, 27 December 2026; [screens/live.md](specs/screens/live.md), "The listener's chat"). Decided, not asked:
   - **The fixed ayah is not cut after two lines** while a person writes (L4b cuts it): the two lines are what is in sight, and the rest is under a finger. A verse is never cut here.
   - **Stopped from writing, a person keeps their hand,** in the page's foot: L6c draws no hand, and the rules take only their writing.
+  - **The × of the chat's sheet is «أغلق المحادثة» to a screen reader** (28 December 2026): the board draws it and has no word for it. It is said as the player's own close is, «أغلق المشغّل». The reciter's sheet (S3d) has its switch in that place and no ×, as drawn.
   - **«احجب» asks nothing first.** It can be undone in الإعدادات, and its line says so: «تم الحجب. تجد القائمة في الإعدادات ، «المحجوبون».»
   - **What a visitor pressed is done after they signed in,** as L4e's caption has it, and let go if they came back without an account.
   - **«بلّغ» and «احجب» of somebody who only speaks** are in a sheet from their circle in «في البث»: the board gives a member no way to either but a message, and a voice can be the reason too.

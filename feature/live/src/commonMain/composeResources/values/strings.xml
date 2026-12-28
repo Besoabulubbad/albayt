@@ -74,6 +74,8 @@
     <!-- Ours: a moderator opened it while the reciter was away -->
     <string name="live_chat_opened">فُتحت المحادثة</string>
     <string name="live_chat_write">اكتب للجميع</string>
+    <!-- Ours: how a screen reader hears the × of the chat's sheet (L3j) -->
+    <string name="live_chat_close">أغلق المحادثة</string>
     <!-- Ours: nothing was written yet, and who reads what is written -->
     <string name="live_chat_empty">لا رسائل بعد</string>
     <string name="live_chat_empty_text">ما يُكتب هنا يراه كل من في البث ، ويُحذف حين ينتهي.</string>

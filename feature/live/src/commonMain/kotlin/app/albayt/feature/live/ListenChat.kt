@@ -12,7 +12,7 @@ import app.albayt.core.designsystem.component.MenuList
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.RoundAct
 import app.albayt.core.designsystem.component.RoundMark
-import app.albayt.core.designsystem.component.SheetTitle
+import app.albayt.core.designsystem.component.SheetHead
 import app.albayt.core.designsystem.component.lastOf
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
@@ -23,6 +23,7 @@ import app.albayt.feature.live.resources.live_chat_block
 import app.albayt.feature.live.resources.live_chat_block_note
 import app.albayt.feature.live.resources.live_chat_blocked
 import app.albayt.feature.live.resources.live_chat_delete_mine
+import app.albayt.feature.live.resources.live_chat_close
 import app.albayt.feature.live.resources.live_chat_menu_note
 import app.albayt.feature.live.resources.live_chat_not_done
 import app.albayt.feature.live.resources.live_chat_not_done_so
@@ -65,7 +66,11 @@ internal fun ListenChatSheet(
     scrolls = false,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.s6)) {
-        SheetTitle(stringResource(Res.string.recite_chat))
+        SheetHead(
+            title = stringResource(Res.string.recite_chat),
+            close = stringResource(Res.string.live_chat_close),
+            onClose = { onIntent(LiveIntent.CloseChat) },
+        )
         ChatOfTheLive(
             chat = state.chat,
             format = format,

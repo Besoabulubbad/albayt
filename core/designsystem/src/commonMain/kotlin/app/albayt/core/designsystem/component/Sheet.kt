@@ -268,7 +268,7 @@ fun SheetAnswers(
     }
 }
 
-/** What a sheet is, alone over what fills it (L3j): in `title`, a heading. */
+/** What a sheet is, alone over what fills it: in `title`, a heading. With a × beside it, it is a [SheetHead]. */
 @Composable
 fun SheetTitle(title: String, modifier: Modifier = Modifier) = BasicText(
     title,

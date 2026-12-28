@@ -189,6 +189,30 @@ class ListenerChatScreenTest {
         assertTrue(first.top > screen.bottom * UPPER, "the sheet begins at ${first.top}, over the wheel")
     }
 
+    /** L3j's ×: the sheet stays open while the recitation goes on, and whoever cannot drag has a plain way out. */
+    @Test
+    fun the_sheet_has_a_close_at_the_end_of_its_head_a_whole_finger_large() = closesByItsHead()
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun and_at_the_largest_text_on_the_narrowest_phone() = closesByItsHead(textScale = 2f)
+
+    @Test
+    @Config(qualifiers = "w740dp-h360dp-land-xxhdpi")
+    fun and_on_a_phone_on_its_side() = closesByItsHead()
+
+    private fun closesByItsHead(textScale: Float = 1f) {
+        show(recitesWith(theChat()).copy(chatSheet = true), textScale)
+        val close = act("أغلق المحادثة").assertIsDisplayed()
+        val at = close.getBoundsInRoot()
+        assertTrue(at.right - at.left >= 48.dp && at.bottom - at.top >= 48.dp, "$at")
+        // At the end of the line, which is the left, and level with what the sheet is.
+        val title = compose.onNode(hasText("المحادثة")).getBoundsInRoot()
+        assertTrue(at.right <= title.left && title.top < at.bottom && title.bottom > at.top, "$at beside $title")
+        close.performClick()
+        assertEquals<LiveIntent>(LiveIntent.CloseChat, asked.last())
+    }
+
     @Test
     fun what_is_said_of_a_report_while_he_recites_is_said_in_the_sheet_and_once() {
         show(recitesWith(theChat()).copy(chatSheet = true, said = reportedLine))
