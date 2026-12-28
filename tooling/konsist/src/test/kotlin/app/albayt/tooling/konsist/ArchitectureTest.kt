@@ -456,6 +456,19 @@ class ArchitectureTest {
             ) { function -> function.name.any { it in REFUSED_IN_A_NAME } }
     }
 
+    /**
+     * What a page starts by itself waits its turn on a phone, and so it does under the newer Compose test rule. Under
+     * the older one it ran at once, which hid two faults until 28 December 2026. The suite that draws the pictures is
+     * still on it (docs/guides/working-rhythm.md, "Pictures in the repository").
+     */
+    @Test
+    fun `a page is tested as a phone runs it`() {
+        val older = scope.files
+            .filter { file -> file.imports.any { it.name == OLDER_RULE } }
+            .map { it.name }
+        assertEquals(listOf("ScreenshotSuite"), older)
+    }
+
     private fun ownFeature(path: String): String = path.substringAfter("/feature/").substringBefore("/")
 
     /** The file's text without its comments: a rule about code is not broken by a sentence that names it. */
@@ -464,6 +477,7 @@ class ArchitectureTest {
 
     private companion object {
         const val FEATURE_PACKAGE = "app.albayt.feature"
+        const val OLDER_RULE = "androidx.compose.ui.test.junit4.createComposeRule"
         const val STAND_IN = "app.albayt.core.realtime.standin."
         val STAND_IN_BINDERS = listOf("/core/realtime/")
         val PRODUCT_ROOTS = listOf("/app/", "/core/", "/feature/")

@@ -282,7 +282,8 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
-| 28 Dec 2026 | The project swept: 22 libraries nothing used, the parts and the module no page used any more, two pages that had ended, words that no longer matched the app in some thirty others | this change |
+| 28 Dec 2026 | Two faults of a live's chat, found by testing the pages as a phone runs them. With less motion asked for, a press on «آخر الرسائل» led to the newest message and its button stayed, and the chat no longer followed. And the reciter's room lost its place by 25 dp when the keyboard came up at once | #441 |
+| 28 Dec 2026 | The project swept: 22 libraries nothing used, the parts and the module no page used any more, two pages that had ended, words that no longer matched the app in some thirty others | #438 |
 | 28 Dec 2026 | GitHub's failure mails ended, and what had caused them mended: a small fault of the live's microphone, seen only on a slower machine, and names of tests the iPhone's compiler refuses. GitHub checks on Sundays and when asked | #437 |
 | 26 Dec 2026 | **Version 0.17.0 published** to early versions: a phone is told of its person's account | tag `v0.17.0`, #347 |
 | 26 Dec 2026 | The public pages published: what «البيت» is, privacy, deleting an account (https://besoabulubbad.github.io/albayt/) | #335, #346 |

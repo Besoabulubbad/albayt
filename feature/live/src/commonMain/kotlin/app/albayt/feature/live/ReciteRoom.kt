@@ -33,7 +33,6 @@ import app.albayt.core.designsystem.component.StagePerson
 import app.albayt.core.designsystem.component.StageSeat
 import app.albayt.core.designsystem.component.SystemLine
 import app.albayt.core.designsystem.component.WarningLine
-import app.albayt.core.designsystem.component.isWrittenOnNow
 import app.albayt.core.designsystem.component.lastOf
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
@@ -117,12 +116,11 @@ internal fun Room(
     chat: ChatIs,
     voices: RoomVoices,
     enabled: Boolean,
+    writes: Boolean,
     format: AppFormatter,
     onIntent: (ReciteIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // While he writes, the keyboard has a third of the screen: the chat has what is left, and the rest waits.
-    val writes = isWrittenOnNow()
     var allRequests by rememberSaveable { mutableStateOf(false) }
     val requests: @Composable () -> Unit = {
         Requests(live, allRequests, { allRequests = it }, enabled, format, onIntent)
@@ -133,6 +131,7 @@ internal fun Room(
         onChat = { onIntent(ReciteIntent.InChat(it)) },
         modifier = modifier.fillMaxSize().background(AppTheme.colors.bg),
         his = true,
+        // While he writes, the keyboard has a third of the screen: the chat has what is left, and the rest waits.
         over = if (writes) null else ({ OverTheChat(live, chat, voices, requests, format, onIntent) }),
     )
 }

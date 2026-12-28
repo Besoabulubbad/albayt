@@ -62,12 +62,9 @@ import app.albayt.core.designsystem.component.WheelLook
 import app.albayt.core.designsystem.component.WheelRun
 import app.albayt.core.designsystem.component.WheelVerse
 import app.albayt.core.designsystem.component.WheelWords
-import app.albayt.core.designsystem.component.hasRoomToWriteIn
-import app.albayt.core.designsystem.component.isWrittenOnNow
 import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
 import app.albayt.core.designsystem.component.rememberPageFontFamilies
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.domain.LiveVerse
@@ -197,11 +194,10 @@ internal fun LiveScreen(
         Voices(heard, there = state.sound != SoundState.NotBuilt)
     }
     BoxWithConstraints(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
-        val short = maxHeight < Size.shortHeightBelow
-        // The keyboard leaves the chat too little under the bar: it waits until they have written (Z4).
-        val tight = isWrittenOnNow() && !hasRoomToWriteIn(maxHeight)
+        val room = pageRoom(maxHeight)
         Column(Modifier.fillMaxSize()) {
-            if (!tight) Bar(state, format, short, onIntent, still)
+            // Where the keyboard leaves the chat too little under the bar, it waits until they have written (Z4).
+            if (!room.tight) Bar(state, format, room.short, onIntent, still)
             when (val page = state.page) {
                 is LivePage.Entering -> Entering(still)
                 is LivePage.NotEntered -> NotEntered(page.problem, onIntent)
@@ -213,7 +209,7 @@ internal fun LiveScreen(
                     act = LiveAct(stringResource(Res.string.live_schedule), { onIntent(LiveIntent.OpenSchedule) }),
                     icon = AppIcon.Pending,
                 )
-                is LivePage.OnAir -> OnAir(page, state, format, short, tight, onIntent, voices, still)
+                is LivePage.OnAir -> OnAir(page, state, format, room, onIntent, voices, still)
                 is LivePage.ConnectionLost -> Stopped(
                     title = stringResource(Res.string.live_lost),
                     text = Problem.of(page.cause).words()?.body,
@@ -372,8 +368,7 @@ private fun ColumnScope.OnAir(
     page: LivePage.OnAir,
     state: LiveUiState,
     format: AppFormatter,
-    short: Boolean,
-    tight: Boolean,
+    room: PageRoom,
     onIntent: (LiveIntent) -> Unit,
     voices: Voices,
     still: Boolean,
@@ -384,19 +379,19 @@ private fun ColumnScope.OnAir(
     val chatsBehind = reciting && state.hasChat
     Box(Modifier.weight(1f).fillMaxWidth()) {
         if (chats) {
-            BreakWithChat(page, state, format, short, tight, onIntent, voices)
+            BreakWithChat(page, state, format, room, onIntent, voices)
         } else {
-            Middle(page, state, format, short, onIntent, voices, still)
+            Middle(page, state, format, room.short, onIntent, voices, still)
             // With the chat open over the page it is said there, where they are looking.
             if (!state.chatSheet) SaidLine(state, format, onIntent, Modifier.align(Alignment.BottomCenter))
         }
     }
     // While they write the keyboard has a third of the screen, and the foot waits. With the chat on the hand is beside
     // its field (L4a), and a person on the stage has a row of their own under it.
-    if (chats && (isWrittenOnNow() || handInTheField(state) != null)) return
+    if (chats && (room.written || handInTheField(state) != null)) return
     LiveFoot(
         standing = state.standing,
-        ask = askOf(state, live, short, format),
+        ask = askOf(state, live, room.short, format),
         enabled = page.takesPresses,
         level = voices.ofMe(live),
         onIntent = onIntent,
@@ -411,28 +406,26 @@ private fun ColumnScope.OnAir(
 /**
  * A break whose chat is on (L4a): the stage's strip and the fixed ayah over the chat, and the hand beside its field.
  * While a person writes, the keyboard has a third of the screen (L4b): the two become a line each, which stay, and the
- * chat has the rest; where that is too little ([tight]: a phone on its side) it has all of it.
+ * chat has the rest; where that is too little ([PageRoom.tight]: a phone on its side) it has all of it.
  */
 @Composable
 private fun BreakWithChat(
     page: LivePage.OnAir,
     state: LiveUiState,
     format: AppFormatter,
-    short: Boolean,
-    tight: Boolean,
+    room: PageRoom,
     onIntent: (LiveIntent) -> Unit,
     voices: Voices,
 ) {
-    val writes = isWrittenOnNow()
     val hand = handInTheField(state)
     Column(Modifier.fillMaxSize()) {
-        if (writes && !tight) WhileWriting(page, state, format, voices, onIntent)
+        if (room.written && !room.tight) WhileWriting(page, state, format, voices, onIntent)
         ChatOfTheLive(
             chat = state.chat,
             format = format,
             onChat = { onIntent(LiveIntent.InChat(it)) },
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            over = if (writes) null else ({ OverTheChat(page, state, format, short, onIntent, voices) }),
+            over = if (room.written) null else ({ OverTheChat(page, state, format, room.short, onIntent, voices) }),
             start = hand?.let { { HandRound(it.hand, enabled = page.takesPresses) { onIntent(LiveIntent.Hand) } } },
             line = { SaidLine(state, format, onIntent) },
         )

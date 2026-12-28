@@ -1,7 +1,7 @@
 package app.albayt.feature.account
 
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.albayt.core.designsystem.AppTheme
 import org.junit.Rule
 import org.junit.Test

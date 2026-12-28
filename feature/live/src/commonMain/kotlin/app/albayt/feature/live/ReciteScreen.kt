@@ -53,12 +53,9 @@ import app.albayt.core.designsystem.component.Toast
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.component.UnheardFoot
 import app.albayt.core.designsystem.component.WarningLine
-import app.albayt.core.designsystem.component.hasRoomToWriteIn
-import app.albayt.core.designsystem.component.isWrittenOnNow
 import app.albayt.core.designsystem.component.lastOf
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Shares
-import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.live.EndReason
@@ -235,11 +232,7 @@ fun ReciteScreen(
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
     BoxWithConstraints(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
-        val room = PageRoom(
-            short = maxHeight < Size.shortHeightBelow,
-            // The keyboard leaves too little between the bar and the foot: they wait until he has written.
-            forWriting = isWrittenOnNow() && !hasRoomToWriteIn(maxHeight),
-        )
+        val room = pageRoom(maxHeight)
         Column(Modifier.fillMaxSize()) {
             when (val page = state.page) {
                 is RecitePage.OnAir ->
@@ -421,12 +414,6 @@ private fun Tried.words(): String = problem?.words()?.body
 
 // S3 and S4.
 
-/**
- * The room the page has: [short], under the design's 480; [forWriting], with so little over the keyboard that the chat
- * and his field have all of it.
- */
-private data class PageRoom(val short: Boolean, val forWriting: Boolean)
-
 @Composable
 private fun ColumnScope.OnAir(
     state: ReciteUiState,
@@ -441,7 +428,8 @@ private fun ColumnScope.OnAir(
     still: Boolean,
 ) {
     val enabled = !state.busy && !live.returning
-    if (!room.forWriting) Bar(state, live, format, onIntent, still)
+    // Where the keyboard leaves too little between the bar and the foot, they wait until he has written.
+    if (!room.tight) Bar(state, live, format, onIntent, still)
     // A place he leaves is as he left it when he comes back: the page he was at above all, which he recites on from.
     // So a page that a question opened is a place of its own.
     val whole = Modifier.weight(1f)
@@ -449,7 +437,7 @@ private fun ColumnScope.OnAir(
     rememberSaveableStateHolder().SaveableStateProvider(state.place.name + (aside?.nth ?: "")) {
         when (state.place) {
             BreakPlace.Page -> Page(state, live, format, onIntent, whole)
-            BreakPlace.Room -> Room(live, state.chat, voices, enabled, format, onIntent, whole)
+            BreakPlace.Room -> Room(live, state.chat, voices, enabled, room.written, format, onIntent, whole)
             BreakPlace.Questions -> QuestionsPage(live.questions, state.subject, enabled, format, onIntent, whole)
         }
     }
@@ -463,7 +451,7 @@ private fun ColumnScope.OnAir(
             onIntent,
         )
     } else {
-        if (!room.forWriting) Foot(state, live, leaves, phone, format, room.short, onIntent, level)
+        if (!room.tight) Foot(state, live, leaves, phone, format, room, onIntent, level)
     }
 }
 
@@ -509,13 +497,13 @@ private fun Foot(
     leaves: PhoneLeaves,
     phone: PhoneAsks,
     format: AppFormatter,
-    short: Boolean,
+    room: PageRoom,
     onIntent: (ReciteIntent) -> Unit,
     level: () -> Float,
 ) {
-    val cardAlone = state.answering != null && (short || LocalDensity.current.fontScale >= TextScales.large)
+    val cardAlone = state.answering != null && (room.short || LocalDensity.current.fontScale >= TextScales.large)
     // Nor does he go anywhere while he writes: the keyboard has their room.
-    val hidesPlaces = live.reciting || cardAlone || isWrittenOnNow()
+    val hidesPlaces = live.reciting || cardAlone || room.written
     val label = stringResource(if (live.reciting) Res.string.recite_break else Res.string.recite_resume)
     ReciterFoot(
         act = if (live.reciting) ReciterAct.Pause else ReciterAct.Play,
@@ -525,7 +513,7 @@ private fun Foot(
         caption = stringResource(footLine(live, state.chat)).takeUnless { cardAlone },
         passing = passing(live)?.let { stringResource(it) },
         enabled = !state.busy && !live.returning,
-        short = short,
+        short = room.short,
         places = if (hidesPlaces) null else ({ BreakPlaces(live, state.place, format, onIntent) }),
         notice = notice(live, leaves, phone, onIntent),
     )

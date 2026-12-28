@@ -1,7 +1,7 @@
 package app.albayt.core.designsystem
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.tokens.AppPalette
 import app.albayt.core.designsystem.tokens.DarkPalette
