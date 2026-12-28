@@ -185,7 +185,7 @@ All of it: the engine's own reports, handed to `:core:tracking`, held to the ran
 
 **So what can prove a place besides a sure word** is that word after word is named and that they read on. The rule counts them, asks that the ayah has enough of its own, and asks for more than is read the same at another place where the wheel would jump. It stands beside the rule of sure words.
 
-**On 21 recitations of الملك** from mp3quran.net, which the rule was thought out on and which therefore prove nothing: 8 of 633 ayahs were never shown by the numbers above, and none with a run beside them, with no wrong ayah in either.
+**On 21 recordings of الملك,** which the rule was thought out on and which therefore prove nothing (the seven reciters of sets A and B, each begun at three moments): 8 of 633 ayahs were never shown by the numbers above, and none with a run beside them, with no wrong ayah in either.
 
 **How its numbers will be chosen** (written before any of the recordings below was heard with it, so that the choice is not made to fit them):
 
@@ -197,6 +197,22 @@ All of it: the engine's own reports, handed to `:core:tracking`, held to the ran
 3. **Then the shortest time within which nine in ten ayahs are marked.**
 
 All four are reported side by side, each set by itself, also where a set gains nothing. If none of the three passes the first, that is what is written here, and the rule stays off.
+
+**What came of it: none of the three passes.** Written the same day, with sets D, the talks and most of set B heard, and nothing of set A looked at.
+
+- **2 and 4 is out on the hard cases.** When he ends an ayah and quotes or talks, the engine names the next ayah's first two words, faintly, and he does not go on to them: 1 false jump in the 18 cases and 16 in the 48 recordings of the talks, up to 112 s wrong. A third word it did not name in any of them. So an ayah needs three words of its own.
+- **3 and 4, and 3 and 5, are out on one ayah of set B.** Everywhere else they are wrong exactly where today's numbers are. In الرحمن a reciter said the refrain of 55:21 a second time. The engine named one word of 55:22, left out three, and named the refrain of 55:23: the same words. By the rule 55:23 follows on and had three words of its own, so the wheel went there, for 6.5 s.
+- **The fault is the rule's.** It asked for more than reads the same at another place only where the wheel would jump. But that the engine left words out just before a refrain is what a refrain said again looks like, and the words before the gap say nothing of which refrain it is.
+
+**What is changed in the rule.** The words that come one right after another up to the lock, none left out and none heard badly, must be more than are read the same at another place; for the next ayah as for a place elsewhere. Where nothing reads the same it asks for nothing new.
+
+**How that is proven** (written before any of it was heard with the changed rule). Sets B and D and the talks are used up: the change was made on them. It is held to the same three points, on what it has not seen:
+
+- *Set A,* the whole Quran, but for الملك, of which nothing has been looked at;
+- *Set E,* six reciters nobody has heard here, the ten surahs of set B each. They were drawn by lot from the 63 recitations at mp3quran.net that are whole, timed, and by a reciter whom neither everyayah.com nor alquran.cloud lists: `sayed-hashemi`, `peshawa-kurdi`, `abdullah-qarafi`, `muhammad-zubaidi`, `raad-kurdi` and `saleh-habdan`.
+- *Two choices:* 3 and 4, and 3 and 5, each with the least confidence of 0.05. Sets B and D and the talks are reported beside them, and a new wrong ayah there also puts a choice out.
+
+If neither passes, the rule stays off, and is not mended a second time on what these show.
 
 ## 5. Where it should listen
 
