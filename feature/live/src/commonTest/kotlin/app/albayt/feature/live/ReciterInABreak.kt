@@ -17,9 +17,12 @@ import app.albayt.core.testing.TestDispatcherProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.testTimeSource
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * A reciter's page in a break of his live, for the tests of the break's places: over the stand-in for the service,
@@ -57,6 +60,7 @@ abstract class ReciterInABreak {
             memory,
             HouseClock(house),
             beats,
+            testTimeSource,
         ).also { pages.put("recite", it) }
         runCurrent()
         does(page, ReciteIntent.Begin)
@@ -68,6 +72,12 @@ abstract class ReciterInABreak {
 
     protected fun TestScope.does(page: ReciteViewModel, intent: ReciteIntent) {
         page.onIntent(intent)
+        runCurrent()
+    }
+
+    /** As long as a person takes from one answer to the next: a tap that comes sooner is the second of a double one. */
+    protected fun TestScope.aMoment() {
+        advanceTimeBy(1.seconds)
         runCurrent()
     }
 
