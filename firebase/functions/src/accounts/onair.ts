@@ -495,20 +495,16 @@ async function closeRoom(house: House, id: string, over: boolean): Promise<void>
 }
 
 /**
- * [by] is given a pass into the sound of the live [id]: where they are its own reciter, its room is ordered made, since
- * the voice server may have forgotten it (docs/specs/realtime.md, "The room made again"). Who they are, and whether
- * they may enter, is asked of the live as it is in that very moment. It never fails: nearly always the room is there,
- * and the pass is what they need.
+ * The reciter of the live [id] is given a pass into its sound: its room is ordered made, since the voice server may have
+ * forgotten it (docs/specs/realtime.md, "The room made again"). That the live runs, and that [by] recites it, is asked of
+ * it as it is in that very moment. It never fails: nearly always the room is there, and the pass is what he needs.
  */
-export async function roomForItsReciter(house: House, id: string, by: rules.Holder, phone: string): Promise<void> {
+export async function roomForItsReciter(house: House, id: string, by: rules.Holder): Promise<void> {
   try {
     await house.db.runTransaction(async (tx) => {
-      const kept = (await tx.get(onAir(house.db, id))).data();
-      if (kept === undefined || isOver(kept)) return;
-      const live = { ...kept, id } as OnAir;
-      if (rules.isReciter(live, by.id) && rules.voiceRefusal(live, by, phone) === null) {
-        makeAgain(tx, house, id, numberOf(live.number));
-      }
+      const live = (await tx.get(onAir(house.db, id))).data() as OnAir | Over | undefined;
+      if (live === undefined || !running(live.phase) || !rules.isReciter({ ...live, id }, by)) return;
+      makeAgain(tx, house, id, numberOf(live.number));
     });
   } catch {
     // A fixed word: no room, no person, nothing the database said.

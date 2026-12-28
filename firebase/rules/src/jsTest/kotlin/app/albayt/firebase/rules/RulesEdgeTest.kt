@@ -84,8 +84,11 @@ class RulesEdgeTest {
         assertEquals("NotBegun", voiceRefusal(live("Scheduled"), "p", "Member", "d"))
         assertEquals("LiveEnded", voiceRefusal(live("AfterChat"), "p", "Member", "d"))
         // One that does not say that its reciter holds his role lets nobody speak.
-        assertFalse(isReciter(live("Reciting"), "r"))
-        assertTrue(isReciter(live("Reciting").replaceFirst("{", "{\"reciterHolds\":true,"), "r"))
+        assertFalse(isReciter(live("Reciting"), "r", "Reciter"))
+        val his = live("Reciting").replaceFirst("{", "{\"reciterHolds\":true,")
+        assertTrue(isReciter(his, "r", "Reciter"))
+        // Nor does one that was not told that his account may recite no more.
+        assertFalse(isReciter(his, "r", "Member"))
     }
 
     private companion object {

@@ -12,7 +12,7 @@
  */
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { type Person, call, empty, member, put } from "../../firebase/functions/emulator/world.ts";
+import { type Person, call, change, empty, member, put } from "../../firebase/functions/emulator/world.ts";
 import { Phone, askToPublish, identity, key, makeRoom, now, people, read, record, remove, setLeave, sleep, spread, until } from "./world.ts";
 
 const RECITER = 400;
@@ -57,6 +57,7 @@ async function ask(who: Person, of: string, phone: string): Promise<{ given?: Gi
 before(async () => {
   await empty();
   [listener, reciter, onStage, removed, stranger] = await Promise.all([member(), member(), member(), member(), member()]);
+  await change(`accounts/${reciter.id}`, { role: "Reciter" });
   await put(`liveStates/${room}`, live("Reciting"));
   await put(`liveStates/${before_}`, live("Scheduled"));
   // The service makes the voice server's room when a live begins; the server makes none for the asking.

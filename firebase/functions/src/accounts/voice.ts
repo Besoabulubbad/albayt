@@ -30,12 +30,13 @@ export async function pass(
     return refused(phase === "Scheduled" || phase === "AboutToBegin" ? "NotBegun" : "LiveEnded");
   }
   const state = { id: live, ...kept.data() };
-  const refusal = rules.voiceRefusal(state, { id: by, role: asker.role }, phone);
+  const holder = { id: by, role: asker.role };
+  const refusal = rules.voiceRefusal(state, holder, phone);
   if (refusal !== null) return refused(refusal);
-  const recites = rules.isReciter(state, by);
+  const recites = rules.isReciter(state, holder);
   const nowS = Math.floor(at / 1000);
   const token = signed(claims(key(), live, by, recites, nowS), key().secret);
-  if (recites) await roomForItsReciter(house, live, { id: by, role: asker.role }, phone);
+  if (recites) await roomForItsReciter(house, live, holder);
   return done({ pass: token, room: live, until: (nowS + PASS_LIVES_S) * 1000 });
 }
 

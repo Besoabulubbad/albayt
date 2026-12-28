@@ -220,7 +220,10 @@ class OnAirEdgeTest {
         for ((name, kept) in lives) {
             val live = text(kept.live)
             for (who in listOf("reciter", "speaker", "moderator", "nobody")) {
-                assertEquals(whole(live).isReciter(PersonId(who)), isReciter(live, who), "$name: $who")
+                for (role in Role.entries) {
+                    val his = role.recites && whole(live).isReciter(PersonId(who))
+                    assertEquals(his, isReciter(live, who, role.name), "$name: $who, $role")
+                }
                 for (phone in listOf("phone-of-$who", "another")) {
                     val read = whole(live).ruleOfTheVoice(asker(who, "Member", phone))?.name
                     assertEquals(read, voiceRefusal(live, who, "Member", phone), "$name: $who, $phone")
@@ -229,7 +232,7 @@ class OnAirEdgeTest {
         }
         // Whom a pass lets speak from its first moment: the reciter of any live as it is kept, and never one whose
         // role was taken while it ran, though it came back. He may still listen.
-        val his = lives.filterValues { isReciter(text(it.live), "reciter") }.keys
+        val his = lives.filterValues { isReciter(text(it.live), "reciter", "Reciter") }.keys
         assertEquals(lives.keys - "his role was taken" - "his role came back", his)
         assertNull(voiceRefusal(text(taken.live), "reciter", "Member", "phone-of-reciter"))
     }

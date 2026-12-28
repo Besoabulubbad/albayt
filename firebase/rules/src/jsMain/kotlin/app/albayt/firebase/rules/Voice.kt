@@ -26,11 +26,14 @@ fun voiceRefusal(live: String, byId: String, byRole: String, device: String): St
     liveFrom(read(live)).ruleOfTheVoice(asker(byId, byRole, device))?.name
 
 /**
- * Whether [byId] is the reciter of [live], who is the one a pass lets speak from its first moment. One whose role was
- * taken while it runs is not, and neither is he of a live that does not say he holds it.
+ * Whether [byId] is the reciter of [live], who is the one a pass lets speak from its first moment: while he holds a
+ * role that may recite, by his account as it is now ([byRole]) and by the live. One whose role was taken while it ran
+ * is not, also where the live could not be told of it, and though the role came back; nor is he of a live that does
+ * not say.
  */
 @JsExport
-fun isReciter(live: String, byId: String): Boolean = liveFrom(read(live)).isReciter(PersonId(byId))
+fun isReciter(live: String, byId: String, byRole: String): Boolean =
+    role(byRole).recites && liveFrom(read(live)).isReciter(PersonId(byId))
 
 private fun liveFrom(kept: dynamic): LiveState {
     val start = Moment(0)

@@ -222,6 +222,7 @@ test("a mute by an order lands within a second, and its person opens the microph
 
 test("a removed person stays out: the old pass, one made in the same moment, and none is given after", async () => {
   const [reciter, removed]: Person[] = await Promise.all([member(), member()]);
+  await change(`accounts/${reciter.id}`, { role: "Reciter" });
   const room = aRoom("removed").replace(/[^A-Za-z0-9_-]/g, "");
   const state = (gone: string[]) => ({
     phase: "Reciting",

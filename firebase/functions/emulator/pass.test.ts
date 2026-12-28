@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { after, before, test } from "node:test";
 import * as rules from "../rules/albayt-rules.mjs";
-import { type Person, call, did, empty, member, put, refusal, voiceKey } from "./world.ts";
+import { type Person, call, change, did, empty, member, put, refusal, voiceKey } from "./world.ts";
 
 let listener: Person;
 let reciter: Person;
@@ -37,6 +37,7 @@ const ask = async (who: Person, room: string, phone: string) => {
 before(async () => {
   await empty();
   [listener, reciter, removed, outside] = await Promise.all([member(), member(), member(), member()]);
+  await change(`accounts/${reciter.id}`, { role: "Reciter" });
   for (const phase of ["Scheduled", "AboutToBegin", "Reciting", "Break", "ReciterAway", "AfterChat", "Ended"]) {
     await put(`liveStates/room-${phase}`, live(phase));
   }

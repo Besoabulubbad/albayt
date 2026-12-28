@@ -75,20 +75,44 @@ test("the pass of a live's own reciter has its room made, with the state's numbe
 });
 
 test("no other person's pass has a room made: who listens, who moderates, who speaks on the stage", async () => {
-  const { pass, ordered } = await live();
+  const { store, pass, ordered } = await live();
+  const from = store.log.length;
   for (const who of ["sara", "omar", "huda"]) assert.ok((await pass(who)).done, who);
   assert.deepEqual(ordered(), []);
+  assert.deepEqual(store.log.slice(from).filter((line) => !line.startsWith("read ")), [], "nor is it looked whether to");
 });
 
 test("a live that is over has no room made, even one that ends in the very moment he asks", async () => {
-  const { store, id, ask, pass, ordered } = await live();
-  // It ran when his pass was judged, and is over when his room is about to be ordered.
-  store.before = { line: `hold liveStates/${id}`, does: () => ask("ahmad", { ask: "End", keepChat: false }) };
+  for (const [keepChat, phase] of [[false, "Ended"], [true, "AfterChat"]]) {
+    const { store, id, ask, pass, ordered } = await live();
+    // It ran when his pass was judged, and is over when his room is about to be ordered.
+    store.before = { line: `hold liveStates/${id}`, does: () => ask("ahmad", { ask: "End", keepChat }) };
+    await pass("ahmad");
+    assert.equal((store.docs.get(`liveStates/${id}`) as Doc).phase, phase, "it did end in between");
+    assert.deepEqual(ordered(), []);
+    assert.equal((await pass("ahmad")).refused, "LiveEnded");
+    assert.deepEqual(ordered(), []);
+  }
+});
+
+test("one whose role was taken has no room made and may not speak, also where his live could not be told of it", async () => {
+  const { store, id, pass, ordered } = await live();
+  const maySpeak = ({ done }: Given): unknown =>
+    (JSON.parse(Buffer.from((done as { pass: string }).pass.split(".")[1], "base64url").toString()) as { video: { canPublish: boolean } }).video.canPublish;
+  // It is taken in the very moment he asks: his pass was judged before it, and is taken back with his leave.
+  store.before = { line: `hold liveStates/${id}`, does: () => onair.roleChanged(store.house, "ahmad", "Member", NOW) };
   await pass("ahmad");
-  assert.equal((store.docs.get(`liveStates/${id}`) as Doc).over, true, "it did end in between");
+  assert.equal((store.docs.get(`liveStates/${id}`) as Doc).reciterHolds, false, "it was taken in between");
   assert.deepEqual(ordered(), []);
-  assert.equal((await pass("ahmad")).refused, "LiveEnded");
-  assert.deepEqual(ordered(), []);
+  assert.equal(maySpeak(await pass("ahmad")), false);
+
+  const other = await live();
+  assert.equal(maySpeak(await other.pass("ahmad")), true);
+  const already = other.ordered().length;
+  other.store.docs.set("accounts/ahmad", { role: "Member", name: null, picture: null });
+  assert.equal((other.store.docs.get(`liveStates/${other.id}`) as Doc).reciterHolds, true, "his live does not know it");
+  assert.equal(maySpeak(await other.pass("ahmad")), false);
+  assert.equal(other.ordered().length, already);
 });
 
 test("an order that could not be written keeps his pass from nobody, and the log says so in fixed words", async () => {
