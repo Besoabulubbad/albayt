@@ -79,8 +79,14 @@
     <string name="live_listeners_one">واحد يستمع</string>
     <string name="live_listeners_two">اثنان يستمعان</string>
     <string name="live_listeners_many">%1$s يستمعون</string>
-    <!-- The card's way into the live's own page (W2) -->
-    <string name="live_join">انضم للبث</string>
+    <!-- The card's way into the live's own page. The board's «انضم للبث» (W2) went with the word: to join is to ask for one of the nine places (the owner, 27 December 2026). «افتح البث» is W2d's, while it is heard -->
+    <string name="live_enter">ادخل البث</string>
+    <string name="live_open">افتح البث</string>
+    <!-- Heard where the person is: W2's «استمع», W2d's «أوقف» -->
+    <string name="live_listen">استمع</string>
+    <string name="live_stop">أوقف</string>
+    <!-- Whoever was put out of a live, on its card: no button stands under it. The live's own page says the same -->
+    <string name="live_put_out">أُخرجت من هذا البث</string>
     <!-- Under the card's button, in a build that has no sound for a live (the map of stage 5, version 11). Ours, in the words the reminder's card already says it in -->
     <string name="live_listen_later">الاستماع من هنا يأتي في إصدار قادم.</string>
     <!-- What a live recites, as it was announced. %1$s is a number, or a surah's name from the bundled text -->

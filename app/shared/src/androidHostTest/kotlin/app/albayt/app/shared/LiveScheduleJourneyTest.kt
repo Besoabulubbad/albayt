@@ -347,7 +347,7 @@ class LiveScheduleJourneyTest {
         // The card's one way in is the live's own page (`LiveListenerJourneyTest` walks it). Listening from the card
         // waits for the live's sound, and the card says so.
         see(NO_WAY_IN)
-        see("انضم للبث")
+        see("ادخل البث")
         listOf("استمع", "افتح البث").forEach(::gone)
         // «القادم»: the next live, as a row.
         see("القادم")

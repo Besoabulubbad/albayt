@@ -36,7 +36,7 @@ val dhikrModule: Module = module {
     viewModelOf(::DhikrViewModel)
     // Given the screen whose dead ends it counts: ذِكر, or the page of every live.
     viewModel { (screen: ScreenName) ->
-        ScheduleViewModel(get(), get(), get(), get(), get(), get(), screen, heard = get<Voice>().canBeHeard)
+        ScheduleViewModel(get(), get(), get(), get(), get(), get(), get(), screen)
     }
     // Given the live whose page it is, or none for a new one.
     viewModel { (live: String) ->

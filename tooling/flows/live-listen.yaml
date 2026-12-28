@@ -18,7 +18,7 @@
 #
 # IT HOLDS AT ANY HOUR OF ANY DAY. It names no day and no hour: the live is found by «مباشر الآن», and the place by
 # the ayah the script sets, which is the same whenever the house starts. No step presses something that is on
-# screen twice: «انضم للبث» is the one card's, the stage is pressed by what only its strip says, and «مواعيد البث»
+# screen twice: «ادخل البث» is the one card's, the stage is pressed by what only its strip says, and «مواعيد البث»
 # is the one button of the page that says the live ended. It asks for no leave of the phone, so the leaves Maestro
 # gives an app at its start change nothing here.
 # EVERY WAIT AFTER THE WAY IN IS SEVEN MINUTES LONG, longer than the live. Maestro counts a wait from the last press
@@ -46,7 +46,7 @@ tags:
 - assertVisible: "تلاوة المساء"
 - assertVisible: "الاستماع من هنا يأتي في إصدار قادم."
 - assertNotVisible: "استمع"
-- tapOn: "انضم للبث"
+- tapOn: "ادخل البث"
 
 # The live's own page (L3a). The reciter has not said where he is yet, so the wheel shows no verse and says in grey
 # that the place is not known (L3h); and the page says that the sound is not in this version.
@@ -136,4 +136,4 @@ tags:
 # Back from the schedule is ذِكر, not a live that is over: the next live has the card's place.
 - back
 - assertVisible: "البث القادم"
-- assertNotVisible: "انضم للبث"
+- assertNotVisible: "ادخل البث"

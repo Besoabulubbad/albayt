@@ -118,6 +118,7 @@ The final package left three choices to the owner. The owner handed them to engi
   - **Back from the live's page goes on listening,** with the dock, where the live is heard. Every other sound of the app goes on after its page. «أوقف» on the card or the dock's square leaves wholly.
   - **Back asks first of a person who has a seat,** with the seat's own sheet, «تغادر المنصة؟». A seat is one of nine, and Back is pressed by mistake.
   - **«ادخل البث» on the card, where W2 and W2d write «انضم للبث»:** to join is, since the owner's word of 27 December 2026, to ask for one of the nine places, and the live's page says «اطلب الانضمام» for it.
+  - **Why a live is not heard stands under the card's buttons,** and not in the place of the line, for which W2d draws no failure. The card keeps the room of its tallest line, so that no button moves at the moment it is pressed; and what was announced is still there to be read.
   - **The dock shows in the reader too,** in the slot of its player bar as the radio's does. W2e says "every other screen", ADR 0051 "its own place and the main page"; a person who follows the recitation in their own Mushaf is who listening without entering is for.
   - **A headset's button silences and gives back, and never leaves. A headset pulled out silences. A call silences while it lasts.** L7 draws two buttons and says nothing of these. "Silenced" is not "left": the person is still counted.
   - **The reciter's own notice has no button.** L7 is a listener's; one press on a lock screen must not take a reciter off the air.

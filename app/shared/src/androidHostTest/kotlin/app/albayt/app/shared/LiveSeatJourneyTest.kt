@@ -134,7 +134,7 @@ class LiveSeatJourneyTest {
 
     private fun raisesAHandWhileHeRecites() {
         tap("ذِكر")
-        tap("انضم للبث")
+        tap("ادخل البث")
         see("مباشر ، تلاوة")
         until { voice.state.value is VoiceState.In }
         tap(HAND)
@@ -241,7 +241,7 @@ class LiveSeatJourneyTest {
         isGivenLeave()
         see("قُبل طلبك. $OPEN_NOW")
         tap("رجوع")
-        see("انضم للبث")
+        see("ادخل البث")
         until { !isSent() }
         until { view().stage.map { it.person } == listOf(Cast.reciter.id) }
         assertEquals(emptyList(), view().running?.hands)

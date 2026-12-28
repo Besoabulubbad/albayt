@@ -343,7 +343,7 @@ class LiveSoundJourneyTest {
         const val QURAN = "قُرآن"
         const val DHIKR = "ذِكر"
         const val EVENING = "تلاوة المساء"
-        const val JOIN = "انضم للبث"
+        const val JOIN = "ادخل البث"
         const val FOLLOWING = "يتبع القارئ"
         const val SPEAKING = "يتحدث الآن"
         const val LOUD = 0.7f

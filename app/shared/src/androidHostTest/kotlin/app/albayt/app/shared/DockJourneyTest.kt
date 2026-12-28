@@ -652,7 +652,7 @@ class DockJourneyTest {
         is ReciteKey ->
             Place(Walk.Reciter, listOf(Step(DHIKR), Step("ابدأ")), landmark = "فحص قبل البث", dock = false)
         // A live's own page, entered from its card on ذِكر: its foot is the live's, and no dock stands over it.
-        else -> Place(Walk.Live, listOf(Step(DHIKR), Step("انضم للبث")), landmark = "يتبع القارئ", dock = false)
+        else -> Place(Walk.Live, listOf(Step(DHIKR), Step("ادخل البث")), landmark = "يتبع القارئ", dock = false)
     }
 
     private fun newLive() =

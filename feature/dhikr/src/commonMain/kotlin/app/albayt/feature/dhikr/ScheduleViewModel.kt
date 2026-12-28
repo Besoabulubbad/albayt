@@ -7,10 +7,14 @@ import app.albayt.core.analytics.ScreenStateCode
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.domain.LiveBeside
+import app.albayt.core.domain.LiveHeard
 import app.albayt.core.domain.Radio
+import app.albayt.core.domain.WhyNotHeard
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Portion
+import app.albayt.core.model.HeardNow
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveCard
 import app.albayt.core.realtime.Notices
@@ -51,18 +55,22 @@ import kotlin.time.Instant
  *   That word may be lost, and it is not sent for the count of who listens, so the schedule is asked again with each
  *   minute's beat while the page stands, as it is whenever the page comes on screen.
  * - **A refusal is said in its own words,** and a failure in its cause's, with «أعد المحاولة» where that can help.
+ * - **«استمع» hears a live where the person is** (W2d; docs/specs/live-heard-beside.md): [LiveBeside] holds it for the
+ *   whole app, so it goes on when this page is left, and the card shows it whoever asked for it. Where the phone may
+ *   not reach the devices of its network yet, a sheet says why first (X1's manner), and the phone's yes listens again.
  *
  * Counted (tracking plan): `live_remind` with `on`, when a choice was kept; and the dead end of [screen], `offline`
  * or `error` while the schedule cannot be known and, on the page of every live, `empty` when it holds none, each
  * once in a visit. Never which live, who recites or when.
  */
-// The three areas of the seam it shows, the surahs' names, the clock, the counts, whose dead ends, the beat, and
-// whether a live is heard.
+// The three areas of the seam it shows, the live that is heard, the surahs' names, the clock, the counts, whose dead
+// ends, and the beat.
 @Suppress("LongParameterList")
 class ScheduleViewModel(
     private val schedule: Schedule,
     private val session: Session,
     notices: Notices,
+    private val beside: LiveBeside,
     private val radio: Radio,
     private val clock: AppClock,
     private val analytics: Analytics,
@@ -70,14 +78,13 @@ class ScheduleViewModel(
     private val screen: ScreenName,
     /** A beat each time the lines should be read against the clock again: each minute, unless a test holds it. */
     beats: Flow<Unit> = everyMinute(),
-    /** Whether this build, on this phone, has a sound for a live. It does not change while the app runs. */
-    heard: Boolean = false,
 ) : ScreenViewModel<ScheduleUiState, ScheduleIntent, ScheduleEffect>(
     ScheduleUiState(
         part = quick(schedule.state.value),
         viewer = viewer(session.state.value),
         told = told(notices.state.value),
-        heard = heard,
+        canBeHeard = beside.canBeHeard,
+        heard = beside.state.value,
     ),
 ) {
 
@@ -85,6 +92,12 @@ class ScheduleViewModel(
     private var asked: Pair<LiveId, Boolean>? = null
     private var failures = 0
     private val deadEnds = HashSet<ScreenStateCode>()
+
+    /** The live «استمع» was last pressed for on this page: the sheet about the phone's network is for that press. */
+    private var pressed: LiveId? = null
+
+    /** How often in a row a live could not be heard, as the live's own page counts it. */
+    private var soundFailures = 0
 
     init {
         launch {
@@ -102,6 +115,7 @@ class ScheduleViewModel(
             }
         }
         launch { notices.state.collect { state -> setState { copy(told = told(state)) } } }
+        launch { beside.state.collect(::hears) }
         // The lines say "in nine hours": they follow the phone's clock while the page stands. So does the schedule:
         // what the service said by itself may be lost, so it is asked again with each beat, quietly.
         launch {
@@ -129,9 +143,40 @@ class ScheduleViewModel(
             ScheduleIntent.OpenNews -> sendEffect(ScheduleEffect.OpenNews)
             ScheduleIntent.NewLive -> if (currentState.viewer.recites) sendEffect(ScheduleEffect.OpenPlan(null))
             is ScheduleIntent.OpenMine -> sendEffect(ScheduleEffect.OpenPlan(intent.live))
-            is ScheduleIntent.Join -> sendEffect(ScheduleEffect.OpenLive(intent.live))
-            is ScheduleIntent.Recite -> if (currentState.heard) sendEffect(ScheduleEffect.OpenRecite(intent.live))
+            is ScheduleIntent.Open -> sendEffect(ScheduleEffect.OpenLive(intent.live))
+            is ScheduleIntent.Listen -> {
+                pressed = intent.live
+                listen(intent.live)
+            }
+            ScheduleIntent.StopListening -> beside.stop()
+            is ScheduleIntent.AllowNetwork -> {
+                setState { copy(askingNetwork = false) }
+                sendEffect(ScheduleEffect.AskNetwork(intent.orSettings))
+            }
+            ScheduleIntent.NetworkLater -> setState { copy(askingNetwork = false) }
+            is ScheduleIntent.NetworkAnswered -> if (intent.allowed) hearsAfterAll()
+            is ScheduleIntent.Recite -> if (currentState.canBeHeard) sendEffect(ScheduleEffect.OpenRecite(intent.live))
         }
+    }
+
+    private fun listen(live: LiveId) =
+        beside.listen(live, (currentState.part as? LivePart.Known)?.onAir?.firstOrNull { it.id == live }?.title)
+
+    /** The phone lets the app reach its network: the live whose sound waited for that is listened to, with no press. */
+    private fun hearsAfterAll() {
+        (currentState.heard as? LiveHeard.Over)?.takeIf { it.why == WhyNotHeard.NeedsLocalNetwork }?.let { listen(it.live) }
+    }
+
+    /**
+     * What this phone hears, for its card. The sheet about the phone's network is for a press on this page alone: a
+     * live that was asked for elsewhere says there what it is missing.
+     */
+    private fun hears(now: LiveHeard) {
+        val over = now as? LiveHeard.Over
+        val again = over?.why is WhyNotHeard.Failed && soundFailures++ > 0
+        if (now is LiveHeard.On && now.now != HeardNow.Joining) soundFailures = 0
+        val needsLeave = over?.why == WhyNotHeard.NeedsLocalNetwork && over.live == pressed
+        setState { copy(heard = now, failedAgain = again, askingNetwork = needsLeave) }
     }
 
     /** «ذكّرني», or taking it back: turning one on asks first where the phone does not let the app notify (X1). */

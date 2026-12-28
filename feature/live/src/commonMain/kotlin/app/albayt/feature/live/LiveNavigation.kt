@@ -11,7 +11,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 /**
- * The live's destinations: the listener's page of one live, which «انضم للبث» opens from the live's card on ذِكر; and
+ * The live's destinations: the listener's page of one live, which «ادخل البث» opens from the live's card on ذِكر; and
  * the reciter's page of his own, which «ابدأ» opens from his line there.
  */
 fun EntryProviderScope<NavKey>.liveEntries(navigator: Navigator) {

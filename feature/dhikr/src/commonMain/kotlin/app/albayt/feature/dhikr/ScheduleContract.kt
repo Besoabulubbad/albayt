@@ -2,6 +2,7 @@ package app.albayt.feature.dhikr
 
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.domain.LiveHeard
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.Repeat
 import app.albayt.core.ui.UiEffect
@@ -125,14 +126,20 @@ sealed interface ScheduleSaid {
  * - [said]: the one line over the page.
  * - [viewer]: who looks, which decides whether «ذكّرني» is offered and whether the reciter's line stands (S0).
  * - [told]: whether a reminder reaches this phone.
- * - [heard]: whether this build, on this phone, has a sound for a live. Where it has none the card of a live on air
- *   says that listening comes later, and nothing of beginning a live is offered.
+ * - [canBeHeard]: whether this build, on this phone, has a sound for a live. Where it has none the card of a live on
+ *   air says that listening comes later, and nothing of beginning a live is offered.
+ * - [heard]: the live this phone hears, or why the one asked for is not heard (W2d): its own card says it.
+ *   [failedAgain]: it failed the time before too.
+ * - [askingNetwork]: the sheet before the phone's own question about devices on its network is open (ADR 0059).
  */
 data class ScheduleUiState(
     val part: LivePart = LivePart.NotHere,
     val viewer: Viewer = Viewer(signedIn = true),
     val told: Told = Told.Arrives,
-    val heard: Boolean = false,
+    val canBeHeard: Boolean = false,
+    val heard: LiveHeard = LiveHeard.None,
+    val failedAgain: Boolean = false,
+    val askingNetwork: Boolean = false,
     val asking: LiveId? = null,
     val busy: Set<LiveId> = emptySet(),
     val refreshing: Boolean = false,
@@ -185,8 +192,26 @@ sealed interface ScheduleIntent : UiIntent {
     /** A press on a live the person set: its page, where it is changed or taken off the schedule. */
     data class OpenMine(val live: LiveId) : ScheduleIntent
 
-    /** «انضم للبث», on the card of a live on air: the live's own page, which enters it. */
-    data class Join(val live: LiveId) : ScheduleIntent
+    /** «ادخل البث» on the card of a live on air, «افتح البث» while it is heard: the live's own page. */
+    data class Open(val live: LiveId) : ScheduleIntent
+
+    /** «استمع» on that card, and «أعد المحاولة» where it failed: the live is heard here, and the page stays. */
+    data class Listen(val live: LiveId) : ScheduleIntent
+
+    /** «أوقف»: the live is left. */
+    data object StopListening : ScheduleIntent
+
+    /**
+     * «اسمح»: the phone's own question about devices on its network is opened. With [orSettings], from the card's
+     * button after a refusal, the phone's settings follow where it asks no more.
+     */
+    data class AllowNetwork(val orSettings: Boolean) : ScheduleIntent
+
+    /** «ليس الآن» on that sheet, the scrim or Back: nothing is asked, and the card says what is missing. */
+    data object NetworkLater : ScheduleIntent
+
+    /** What the phone answered. */
+    data class NetworkAnswered(val allowed: Boolean) : ScheduleIntent
 
     /** «ابدأ» on the reciter's line, or «عُد إلى بثك» once it is on air: his own page of his live. */
     data class Recite(val live: LiveId) : ScheduleIntent
@@ -215,4 +240,7 @@ sealed interface ScheduleEffect : UiEffect {
 
     /** Open the reciter's page of a live the person set: its check, or the live itself while it runs. */
     data class OpenRecite(val live: LiveId) : ScheduleEffect
+
+    /** Open the phone's own question about devices on its network; with [orSettings], its settings after it. */
+    data class AskNetwork(val orSettings: Boolean) : ScheduleEffect
 }

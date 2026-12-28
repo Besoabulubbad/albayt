@@ -108,7 +108,7 @@ private fun LiveCardsSheet() = Column(verticalArrangement = Arrangement.spacedBy
         listeners = LISTENERS,
         listenersSaid = LISTENERS_SAID,
         listen = LiveAct("استمع", noop, AppIcon.Play),
-        join = LiveAct("انضم للبث", noop),
+        join = LiveAct("ادخل البث", noop),
     )
     LiveCard(
         reciter = RECITER,
@@ -125,7 +125,7 @@ private fun LiveCardsSheet() = Column(verticalArrangement = Arrangement.spacedBy
         modifier = sides,
         line = "من البقرة ١٤٢ إلى آل عمران ٩٢",
         listeners = "١٢٬٤٢٠",
-        join = LiveAct("انضم للبث", noop),
+        join = LiveAct("ادخل البث", noop),
     )
 }
 

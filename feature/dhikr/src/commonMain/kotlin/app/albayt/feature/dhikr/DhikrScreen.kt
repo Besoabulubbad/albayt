@@ -21,6 +21,7 @@ import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.ui.NetworkLeaveSheet
 import app.albayt.feature.dhikr.resources.Res
 import app.albayt.feature.dhikr.resources.dhikr_back
 import app.albayt.feature.dhikr.resources.dhikr_daily
@@ -65,7 +66,8 @@ import org.jetbrains.compose.resources.stringResource
  * - **Under the cards stands the live's part** ([live]; W2, W2b, E3), in a build that has the service: a live on
  *   air, the lives to come with «ذكّرني», or why the schedule is not known ([LiveSection]). In a build with no
  *   service nothing stands there, and the page is as it has been since it was built. [mayNotify] is whether the
- *   phone lets the app notify: where it does not, «ذكّرني» asks first, in a sheet over the page (X1).
+ *   phone lets the app notify: where it does not, «ذكّرني» asks first, in a sheet over the page (X1). «استمع» asks in
+ *   the same manner where the phone keeps the devices of its network from the app (W2d).
  *
  * With [still], whatever turns or pulses is held still: so do the theme's reduced motion and the pictures.
  */
@@ -83,6 +85,12 @@ fun DhikrScreen(
         DhikrPage(state, onIntent, still, live, onLive, mayNotify)
         SaidLine(live.said, onLive)
         LeaveSheet(live, onLive, still)
+        NetworkLeaveSheet(
+            visible = live.askingNetwork,
+            onAllow = { onLive(ScheduleIntent.AllowNetwork(orSettings = false)) },
+            onLater = { onLive(ScheduleIntent.NetworkLater) },
+            reducedMotion = still,
+        )
     }
 }
 

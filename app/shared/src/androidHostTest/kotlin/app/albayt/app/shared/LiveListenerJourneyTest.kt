@@ -56,7 +56,7 @@ import kotlin.time.Instant
  * stand-in for the service bound in the service's place as a developer's build binds it, and its one scripted live
  * stepped. The stand-in runs the real rules, so what the page shows here is what the service will send.
  *
- * - From ذِكر's card, «انضم للبث» opens the live's page; the phone is in the live and is counted; the wheel shows
+ * - From ذِكر's card, «ادخل البث» opens the live's page; the phone is in the live and is counted; the wheel shows
  *   the place a person set, from the verse data, and follows it; the stage opens as a sheet; a break, the
  *   recitation again, the reciter away and back; and the way back leaves the live.
  * - The person moves the wheel, sees where the reciter is, and returns.
@@ -411,7 +411,7 @@ class LiveListenerJourneyTest {
         const val DHIKR = "ذِكر"
         const val EVENING = "تلاوة المساء"
         const val DAWN = "تلاوة الفجر"
-        const val JOIN = "انضم للبث"
+        const val JOIN = "ادخل البث"
         const val FOLLOWING = "يتبع القارئ"
         const val SCHEDULE = "مواعيد البث"
         const val OPEN_STAGE = "اضغط لترى من في البث"
