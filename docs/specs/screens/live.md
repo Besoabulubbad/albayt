@@ -49,7 +49,7 @@ Built 26 December 2026 in `core:designsystem` (stage 5, version 9 of [its map](.
 - ~~**The verse wheel** (`.lv`) and **the fixed ayah's card** (`.vs`).~~ Built 27 December 2026 with the listener's page (the table above, and "The listener's page" below), on the engine that draws a verse outside the page (`PrintedVerse`, which gained a colour for the whole verse and a cut to its first or last lines). **Left of the wheel:** the three states of a word, which need a word from the service, and it sends none while the place is set by hand (the map's point 47); the fixed ayah's two-line form.
 - ~~**A message, the composer** and the menu's titled form.~~ Built 27 December 2026 ([the chat](#the-chat-its-pieces-and-its-presenter)).
 - ~~**The reciter's foot.**~~ Built 27 December 2026 with [his page](#the-reciters-page-s2-s3-s3b-s4-s7): his bar (`ReciterTopBar`, S3's `.top`), the foot (`ReciterFoot`, `.dock2` and `.bigb`), the line that he is not heard (`NotHeardNotice`), the line over the page bar (`PageCaption`, `.pgc`), the shown ayah's outline on the page (`.shw`), and the icon `headphones`; pictured through his page. **Left:** the card over the foot (S6b) and the grid of five (S5), with the questions and the room.
-- **The moderator's tool row, a candidate, a reported message**: with the moderator (version 15) and automatic tracking (version 17).
+- **A candidate and a reported message**: with the rest of the moderator (version 15) and automatic tracking (version 17). The moderator's row, the count on a round button, the row of a person of the stage and the wavy line are built ([the moderator's tools](#the-moderators-tools-m1-m2-m2b-m5)).
 - **Z3, Z4, Z7 and Z8 as named cases** come with the screens they are forms of. The pieces that exist are pictured at 320 dp and at the three text sizes.
 
 ### The listener's page (L3a, with L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2)
@@ -345,6 +345,49 @@ Built 27 December 2026 (L3i, L3j, L4a, L4b, L4e, L6c), on [the pieces and the pr
 
 **Checked by** `ListenerChatTest` (over the stand-in's real rules, with the reciter and another listener on phones of their own), `ListenerChatScreenTest` (the page laid out and pressed: the keyboard up, on its side, and at 200% on 320 dp), and the pictures of `ListenerChatSnapshots`.
 
+### The moderator's tools (M1, M2, M2b, M5)
+
+Built 28 December 2026: the first part of version 15 of [the map](../stage-5-map.md). A moderator is in the live on [the listener's own page](#the-listeners-page-l3a-with-l3c-l3d-l3g-l3h-l4c-l5-l6-l6a-l6b-l6d-x2), and everything of that page holds for them; this is what they have besides ("same screen as the listener, plus one row and two buttons", M1). Who runs the live is the service's to say, and what they may do is [the rules'](../live-rules.md#what-each-state-allows-whom): the page only shows it. Whoever loses the role in the middle of a live has a listener's page from that moment, with nothing of this left open; whoever is given it has the tools at once. The reciter's own second phone has none: he runs his live from his own page.
+
+**While he recites**
+
+- **«السابقة» and «التالية»** stand under the wheel (`ToolRow`, the board's `.mbar`) and move the live's place by one ayah for everyone: a wrong ayah is mended in one press. Quick presses are each an ayah, counted from where the last one left it, and only the last of them is told to the live, as the reciter's own presses are. The wheel goes back to the recitation with a step, so that whoever mends the place sees what everyone sees. A step is off where there is no ayah to go to, and while the live has no place yet.
+- **«نكز القارئ»** is the wide button (M2). One press, and the reciter's phone alone is told: it vibrates once, and his page says where ([below](#a-moderators-nudge-s3c)). Nobody else sees or hears anything of it. Here a line says «نُكز القارئ عند الآية ١٥٢.» with «تراجع» for as long as the service takes it back, five seconds counted from the press; after an answer that was slow to come the line still stands for three.
+  - **It is at the ayah, unless a word is marked.** The board nudges at "the word being recited". By hand nobody knows that word (the map's point 47), and none is guessed.
+  - **A press on a word of the ayah that is recited marks it** (M2b): the word has a wavy line under it, and the button reads «انكز عند هذه الكلمة». The same word pressed again, or a press beside every word, takes the mark away. It goes with the nudge, with the ayah and with a break. Only the ayah that is recited has words to press, while the band holds it; there is no long press. Once he was nudged the word keeps its line for as long as «نُكز القارئ عند هذه الكلمة ، الآية ١٥٢.» stands.
+  - **One in ten seconds** for each moderator. One pressed sooner is answered on the page, «نكزة واحدة كل عشر ثوانٍ ، انتظر قليلًا.», and is not sent: a button that is off would not say why.
+- **The hand, with how many ask to join on it,** opens the stage (M5). It stands where a listener has their own hand; theirs is at the stage's end.
+- **«اسأل»** is smaller beside the nudge, and does what a listener's does. The two stand one over the other from 150% of the text size, and on a phone where they have no room beside each other at the longest that the nudge comes to say: marking a word never moves a button.
+- **The chat's button** joins the hand once the chat is on (L3i), and opens the same sheet.
+
+**The stage (M5)** is a sheet, opened by that hand and by the stage's strip, in both states of the live. It takes the place of what a listener sees of who is there (L3c).
+
+- **Its head** is «في البث» with «٩ من ٩». On a short screen, whose bar has the stage's line where the count is, it says how many listen too.
+- **«طلبات الانضمام»** come first, with their number, whoever has waited longest at the top: a row each, with the name, how long, «ارفض» and «اقبل», one press each. They are answered in a break. While he recites they stand there, off, and under them «تُجاب الطلبات في الاستراحة.» On a full stage nobody can be accepted, and it says what to do: «المنصة ممتلئة. أنزِل أحدًا لتقبل طلبًا.» With none, «لا طلبات انضمام الآن».
+- **«على المنصة»**: a row a person, the reciter first. Under the name is how their microphone is, and in a break «يتحدث الآن» with the ring of their voice for whoever speaks. «اكتم», where their microphone is open, and «أنزِل» are one press each. A press on the person opens all that may be done about them, each with what comes of it, as on the reciter's page: «اكتم الميكروفون», «أنزِل عن المنصة», «أخرِج من البث», the last asked once more. Nothing is offered about the reciter, nor about oneself.
+- **At its end a moderator asks to join as anybody does,** «اطلب الانضمام», and somebody else who runs the live answers: nobody answers their own (the rules).
+- **From 130% of the text size** the two buttons of a row go under its words.
+- **What was so already is nothing to be told of:** a hand that was taken back or that another moderator answered first, and a person who left the stage. What did not come through is said with its cause.
+
+**In a break** nothing moves the place and nobody is nudged: the foot is a listener's, with the hand and its number in their hand's place. With the chat on, that hand is beside its field (L4a).
+
+**A message's ⋮ is M6 for them,** the reciter's own sheet: «احذف الرسالة», «أوقف الكتابة حتى نهاية البث» and «أخرِج من البث», asked once more. What was done to a person is said in the page's line with the name after a colon, as on his page. «بلّغ» and «احجب» are not offered: they act.
+
+- **On a phone on its side** the tools are one line, so that at least one whole line of the ayah is read at every text size: the hand, the chat's button, «اسأل», the nudge and the two steps; the steps as their arrows alone where their words have no room, and then without «اسأل».
+- **A phone that lost the live** shows all of it off until it is back.
+- **A screen reader** hears of each step what it moves («انقل الموضع إلى الآية التالية»); of the hand «طلبات الانضمام والمنصة», with «٣ طلبات انضمام»; of each act about a person whom it is about («اكتم الميكروفون: سارة»); and every line by itself. It cannot press a word, so the band offers «علّم الكلمة التالية» and «أزل العلامة» by name while it holds the recited ayah, and says which word is marked.
+- **Counted:** nothing. Whoever holds a role is never counted.
+
+*Not built:* the chip that says how the place is followed, and what it opens (M3); the flag with the reports (M7); the chat's switch and the end while the reciter is away (M8); the range (M4), which comes with the tracking that listens in it. *Not drawn as the board has it:* the choices under "Decided, not asked" in [design-requests.md](../../design-requests.md), "The moderator's tools and the nudge".
+
+**Checked by**
+
+- `OwnToolsTest`, over the stand-in's real rules, with the reciter, another moderator and a listener on phones of their own: who has the tools and when they go; the place moved by one press and by quick ones, at both ends of the Quran, and where it was there already; the nudge as the reciter's phone and nobody else's is told of it, at the ayah and at a word, taken back in time and too late, one in ten seconds from this phone and from their other; the requests and the stage, each act as the others are sent it; and everything that fails, is refused or was so already.
+- `ToolsScreenTest`, which lays the page out and presses it: each tool with what a screen reader hears; what is off and says so; a word marked by a press on it; the stage in both states and full; removing asked once more; and that at the largest text on the narrowest phone, and on its side at every size, every tool is reached and a whole line of the ayah is read. `ToolsPiecesTest`: the steps, the row of a person, and the line that takes the fullest form that fits.
+- `VerseWheelTest`: a press on every word of an ayah gives that word and no other, also in a long ayah that was rolled; a drag marks nothing; and the wavy line is under its own word and touches none of the ink.
+- `LiveModeratorJourneyTest`, in the real shell over the app's own Quran: a moderator moves the place, nudges at a word and takes it back, answers in the break who asked while he recited, mutes, removes, sits on the stage with the tools, loses the role and listens on; and what the reciter's phone is sent of each.
+- Pictures on Android of every state in light and dark at 100, 130 and 200%; the frames the board draws also at 320 dp, on a phone on its side and on a tablet (`ToolsSnapshots`).
+
 ### The reciter's page (S2, S3, S3b, S4, S7)
 
 Built 27 December 2026 (stage 5, the first whole slice of version 14 of [its map](../stage-5-map.md)), in `:feature:live`, over the seam's `Lives`, the rules' `Begin`, `StartBreak`, `Resume`, `End`, `MovePlace` and `ShowAyah` ([live-rules.md](../live-rules.md)) and the live's sound (above). What was decided where the documents are silent is in [design-requests.md](../../design-requests.md), "Decided, not asked".
@@ -377,7 +420,7 @@ Built 27 December 2026 (stage 5, the first whole slice of version 14 of [its map
 - **The screen stays lit** while he is on air and the page is in front (the map's point 50, for the reciter).
 - **Sizes.** The page is scrolled wherever it is taller than its room (a small phone, a phone on its side, large text), and never made smaller for it. From 150% the foot's words stand under its button. The bar over the page keeps the room of its longest words and of a count of four digits, so that a change of state moves nothing. In the 560 column on a wide screen.
 - **Counted:** nothing: whoever holds a role is never counted, and the page has no `screen_name` (tracking plan, rule 6).
-- **Not drawn, each for the piece that builds it:** the questions' chip in the bar while he recites; the nudge (S3c); the word marked in the recited ayah (the map's point 47); S2's tracking and moderators; S7's switch for the chat.
+- **Not drawn, each for the piece that builds it:** the questions' chip in the bar while he recites; the word marked in the recited ayah (the map's point 47); S2's tracking and moderators; S7's switch for the chat.
 
 #### His own microphone
 
@@ -433,6 +476,19 @@ Built 27 December 2026. What the listeners asked about ayahs, in both states of 
 - **None yet:** «لا أسئلة بعد». One that did not come through leaves him at the list and is said with its cause.
 - **The end (S7)** says «الأسئلة» with «٣٤ على ٣ آيات», where there were any.
 - *Not drawn:* the questions' chip in the bar of S3 while he recites. Their number stands on their place in the break, and while he recites nothing of them is his to do.
+
+#### A moderator's nudge (S3c)
+
+Built 28 December 2026. A moderator heard a mistake: his phone vibrates once, the word they marked has a wavy line under it on his page, and one line over the page says whose it is and where, «أحمد ، مشرف: نكزة عند هذه الكلمة.», with «تمّ». His recitation goes on, and the listeners see nothing.
+
+- **Reading on clears it:** it goes when the live's place moves to another ayah, whoever moves it. So it does with «تمّ», with a break, and when its moderator takes it back. Of two moderators' nudges the newer stands, and each takes back only their own.
+- **The line names the ayah** where no word was marked, and once he has turned the page away from the word: «أحمد ، مشرف: نكزة عند الآية ١٥٢.» The name stands first, as of one who says it, so that it is never read as the word. Where the service does not say whose it is: «نكزة من المشرف …».
+- **The word is in front of him.** Where the page is taller than its room (a small phone, one on its side, large text) it comes to the word's line, with the line before it over it, clear of what stands over the page. Nothing moves when the nudge goes: he reads on from there.
+- **The line never touches a letter or a mark** (`wavyLine`). It is broken wherever it would come nearer to the ink than its own thickness, as a browser breaks the board's underline: he is sent to this word to read it again, and a vowel mark with a line through it could be read for another. Nothing of the page's text is drawn or measured in another way because of it.
+- **It hides nothing else that is said.** What came of his own press stands under it, and it stands over the chat's sheet too.
+- *Not seen on a real phone:* the vibration.
+
+**Checked by** `ReciteNudgeTest` (over the stand-in's real rules, two moderators on phones of their own: when it comes, is felt and goes, and whose it is), `ReciteNudgeScreenTest` (its words, and that the word is free of it at 100% on a phone, at 200% on the narrowest and on one on its side), and the page check on real pages (`ReciterPageCheckTest`: a word of every line of the sample's pages nudged at, in the printed fonts and in the stand-in for them: the line is under its own word, and not a pixel of any letter or mark differs).
 
 #### Never unheard without knowing it
 
