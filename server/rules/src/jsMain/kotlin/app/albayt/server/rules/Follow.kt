@@ -26,7 +26,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * The numbers the first trial gives (docs/research/verse-tracking.md, "What the numbers must be"). They are ADR 0060's
- * proposal, so they stand here, beside the one program that tries them, and in no part of the app.
+ * proposal, so they stand here, beside the one program that tries them, and in no part of the app. The words read in
+ * a second are not that trial's: three is where the replays of a person's word begin (docs/specs/tracking-rules.md).
  */
 internal val TRIED = TrackingNumbers(
     followsAhead = 8,
@@ -35,6 +36,7 @@ internal val TRIED = TrackingNumbers(
     jumpConfidence = 0.8,
     jumpLocks = 4,
     quietAfter = 15.seconds,
+    readsInASecond = 3.0,
     lateWithin = 0,
     newAyahLocks = 2,
     newAyahConfidence = 0.6,

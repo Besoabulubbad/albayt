@@ -55,6 +55,12 @@ sealed interface TrackingNotice {
      */
     data class HeardOutside(val ayah: Ayah, val stayedOn: Ayah?) : TrackingNotice
 
+    /**
+     * To those who run the live, once for each time: the engine is sure of [ayah], and the place stays [stayedOn],
+     * where a person put it.
+     */
+    data class HeardElsewhere(val ayah: Ayah, val stayedOn: Ayah?) : TrackingNotice
+
     /** To those who run the live: what they are shown changed ([forThoseWhoRun]). */
     data object RunnersChanged : TrackingNotice
 

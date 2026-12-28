@@ -65,8 +65,18 @@ internal fun testNumbers(
     jumpConfidence: Double = 0.8,
     jumpLocks: Int = 1,
     quietAfter: Duration = 10.seconds,
+    readsInASecond: Double = 1.0,
     lateWithin: Int = 0,
-) = TrackingNumbers(followsAhead, followsBack, followsConfidence, jumpConfidence, jumpLocks, quietAfter, lateWithin)
+) = TrackingNumbers(
+    followsAhead,
+    followsBack,
+    followsConfidence,
+    jumpConfidence,
+    jumpLocks,
+    quietAfter,
+    readsInASecond,
+    lateWithin,
+)
 
 internal fun opened(
     range: TrackingRange = MIDDLE,

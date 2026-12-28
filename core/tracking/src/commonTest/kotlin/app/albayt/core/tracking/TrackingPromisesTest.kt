@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -30,6 +31,10 @@ class TrackingPromisesTest {
 
         /** Every word of the Quran the engine locked on since it was last begun with, in order. */
         val row = mutableListOf<Candidate>()
+
+        /** The ayah a person's word holds the place on, and how long was recited since they said it. */
+        var held: Ayah? = null
+        var recitedSince: Duration = Duration.ZERO
     }
 
     private inline fun hold(holds: Boolean, what: () -> String) {
@@ -63,6 +68,7 @@ class TrackingPromisesTest {
         if (done && sent?.state == EngineState.Locked) {
             sent.surest()?.takeIf { quran.has(it.ayah, it.word) }?.let { seen.row += it }
         }
+        if (state.reciting) seen.recitedSince += next.asOf - state.asOf
         checkWhatArrivesAgain(state, event, outcome, seen)
 
         // A refusal changes nothing but the moment, and what the moment itself brought.
@@ -77,6 +83,14 @@ class TrackingPromisesTest {
         }
         // Whatever a person does, a break and a new beginning are the end of every run.
         if (done && event !is TrackingEvent.Heard && event !is TrackingEvent.TimePassed) seen.row.clear()
+        if (done && target != null) {
+            // The first place of a live corrects nothing, and holds nothing.
+            seen.held = target.takeIf { state.followed.place != null }
+            seen.recitedSince = Duration.ZERO
+        } else if (event is TrackingEvent.Heard && next.followed.place != state.followed.place) {
+            seen.held = null
+        }
+        hold((next.followed.held != null) == (seen.held != null)) { "held, or not, wrongly after $event" }
         checkByHand(state, event, outcome)
         checkWhatIsShown(quran, next, seen)
         checkWhoIsTold(state, outcome)
@@ -118,15 +132,15 @@ class TrackingPromisesTest {
 
     /**
      * Whether [to] follows on from [from], by the test's own count of the words: within the numbers' words ahead or
-     * behind. A place with no word stands for its whole ayah.
+     * behind; and only ahead of an ayah a person's word holds. A place with no word stands for its whole ayah.
      */
-    private fun Shape.followsOn(from: Place?, to: Place, numbers: TrackingNumbers): Boolean {
+    private fun Shape.followsOn(from: Place?, to: Place, numbers: TrackingNumbers, held: Boolean): Boolean {
         if (from == null) return false
         if (from.word == null && from.ayah == to.ayah) return true
         val at = places.indexOf(to)
         val last = places.indexOf(Place(from.ayah, from.word ?: wordsIn(from.ayah)))
         val first = places.indexOf(Place(from.ayah, from.word ?: 1))
-        return at - last in 0..numbers.followsAhead || first - at in 0..numbers.followsBack
+        return at - last in 0..numbers.followsAhead || !held && first - at in 0..numbers.followsBack
     }
 
     /** What the test counts of a run: its words, those of its last ayah, and those right after one another. */
@@ -158,11 +172,16 @@ class TrackingPromisesTest {
     }
 
     /** Whether the words up to the last of [row] prove its place, by the test's own count, [from] the shown place. */
-    private fun Shape.provenByItsRun(row: List<Candidate>, from: Place?, numbers: TrackingNumbers): Boolean {
+    private fun Shape.provenByItsRun(
+        row: List<Candidate>,
+        from: Place?,
+        numbers: TrackingNumbers,
+        held: Boolean,
+    ): Boolean {
         val asked = numbers.run ?: return false
         val lock = row.lastOrNull() ?: return false
         val counted = run(row, numbers, asked.confidence) ?: return false
-        val follows = followsOn(from, Place(lock.ayah, lock.word), numbers)
+        val follows = followsOn(from, Place(lock.ayah, lock.word), numbers, held)
         val alike = alike(lock.ayah, lock.word)
         return counted.own >= 2 && counted.own >= minOf(asked.words, wordsIn(lock.ayah)) &&
             counted.unbroken > alike && (follows || counted.words - alike >= asked.elsewhere)
@@ -194,11 +213,14 @@ class TrackingPromisesTest {
     ) {
         val numbers = state.automatic ?: return fail("a lock was taken with no numbers")
         val lock = event.hearing.surest() ?: return fail("a lock that names nothing was taken")
-        if (quran.provenByItsRun(seen.row, state.followed.place, numbers)) return
+        if (quran.provenByItsRun(seen.row, state.followed.place, numbers, held = seen.held != null)) return
         val waited = state.followed.pending
-        val again = waited != null && waited.ayah == lock.ayah && waited.word == lock.word
+        val held = state.followed.held != null
+        // A row that was whole already, and waited only for him to have come so far, needs no later word.
+        val whole = held && (waited?.locks ?: 0) >= numbers.jumpLocks
+        val again = waited != null && waited.ayah == lock.ayah && waited.word == lock.word && !whole
         hold(lock.confidence >= numbers.followsConfidence) { "$lock is too faint to be taken at all" }
-        if (!quran.followsOn(state.followed.place, after, numbers)) {
+        if (!quran.followsOn(state.followed.place, after, numbers, held)) {
             hold(lock.confidence >= numbers.jumpConfidence) { "$lock is too faint for a jump" }
             hold((state.followed.pending?.locks ?: 0) >= numbers.jumpLocks - 1) { "$lock jumped with too few locks" }
             hold(numbers.jumpLocks == 1 || (state.followed.pending?.least ?: 0.0) >= numbers.jumpConfidence) {
@@ -265,10 +287,14 @@ class TrackingPromisesTest {
             }
             hold(next.head == Head.Following) { "a lock was taken, and the head does not follow" }
             checkTheEvidence(quran, state, event, after, seen)
+            checkItAgrees(quran, state, after, seen)
         }
     }
 
-    /** A lock its run proves is taken, whatever it was before: nothing that is proven is held back. */
+    /**
+     * A lock its run proves is taken, whatever it was before: nothing that is proven is held back, but by a person's
+     * word that he cannot have read on to it from.
+     */
     private fun checkNothingProvenIsHeld(
         quran: Shape,
         state: TrackingState,
@@ -279,11 +305,30 @@ class TrackingPromisesTest {
         val numbers = state.automatic ?: return
         if (numbers.lateWithin > 0 || event.hearing.state != EngineState.Locked) return
         val lock = event.hearing.surest()?.takeIf { quran.has(it.ayah, it.word) && next.holds(it.ayah) } ?: return
-        if (!quran.provenByItsRun(seen.row, state.followed.place, numbers)) return
+        if (!quran.provenByItsRun(seen.row, state.followed.place, numbers, held = seen.held != null)) return
+        if (!quran.agrees(Place(lock.ayah, lock.word), seen, numbers)) return
         hold(next.followed.place == Place(lock.ayah, lock.word) && next.head == Head.Following) {
             "$lock is proven by its run, and the wheel is at ${next.followed.place}"
         }
         hold(next.forThoseWhoRun().confidence == lock.confidence) { "a confidence the engine did not say, for $lock" }
+    }
+
+    /**
+     * A person's word holds: what takes the place from it is a word of the ayah they named, or one after it that is
+     * near, or no further than was read since. Never anything before it. Counted by the test itself.
+     */
+    private fun checkItAgrees(quran: Shape, state: TrackingState, after: Place, seen: Seen) {
+        val named = seen.held ?: return
+        val numbers = state.automatic ?: return fail("a lock was taken with no numbers")
+        hold(quran.agrees(after, seen, numbers)) { "$after took the place from $named after ${seen.recitedSince}" }
+    }
+
+    /** Whether [place] is of the ayah a person's word holds the place on, or after it and no further than he can be. */
+    private fun Shape.agrees(place: Place, seen: Seen, numbers: TrackingNumbers): Boolean {
+        val named = seen.held ?: return true
+        val on = places.indexOf(place) - places.indexOf(Place(named, wordsIn(named)))
+        val read = seen.recitedSince.inWholeMilliseconds * numbers.readsInASecond / 1000
+        return place.ayah == named || on in 1..maxOf(numbers.followsAhead, read.toInt())
     }
 
     /** In يدوي, and with the automatic mode not switched on, nothing of the engine changes anything. */
@@ -336,6 +381,10 @@ class TrackingPromisesTest {
         hold(outside == null || next.mode == Mode.Locked && next.tellOutside && !next.holds(outside)) {
             "$outside is offered as heard outside the range, and is not"
         }
+        val elsewhere = runner.heardElsewhere
+        hold(elsewhere == null || next.followed.held != null && next.holds(elsewhere) && next.listens) {
+            "$elsewhere is offered as heard elsewhere, and nobody's word holds the place"
+        }
     }
 
     /** Everyone is told what listeners see, and only that; a line about the range is told once, to the runners. */
@@ -359,6 +408,12 @@ class TrackingPromisesTest {
             hold(line.ayah == next.followed.outside && line.ayah != state.followed.outside) { "$line, told again" }
             hold(next.mode == Mode.Locked && next.tellOutside && !next.holds(line.ayah)) { "$line, of the range" }
             hold(line.stayedOn == next.followed.place?.ayah && line.stayedOn != line.ayah) { "$line, and it moved" }
+        }
+        val elsewhere = outcome.tell.map { it.what }.filterIsInstance<TrackingNotice.HeardElsewhere>()
+        hold(elsewhere.size <= 1) { "two lines for one event" }
+        elsewhere.forEach { line ->
+            hold(line.ayah == next.followed.elsewhere && line.ayah != state.followed.elsewhere) { "$line, told again" }
+            hold(line.stayedOn == next.followed.place?.ayah) { "$line, and it moved" }
         }
         val resumed = outcome.tell.map { it.what }.filterIsInstance<TrackingNotice.ResumeFrom>()
         hold(
@@ -441,6 +496,8 @@ class TrackingPromisesTest {
                 it.locks += seen.locks
                 it.put += seen.put
                 it.row += seen.row
+                it.held = seen.held
+                it.recitedSince = seen.recitedSince
             }
             walked += walk(step(TINY, state, event, after), after, depth - 1)
         }
@@ -486,6 +543,7 @@ class TrackingPromisesTest {
             jumpConfidence = if (locks > 1 && nextBoolean()) follows else follows + 0.2,
             jumpLocks = locks,
             quietAfter = nextInt(5, 30).seconds,
+            readsInASecond = listOf(0.0, 0.5, 3.0).random(this),
             // Half of them wait for no report: there the evidence for each lock is checked by itself.
             lateWithin = if (nextBoolean()) 0 else nextInt(1, 4),
             newAyahLocks = nextInt(1, 4),
@@ -543,7 +601,7 @@ class TrackingPromisesTest {
             2 -> Act.Previous(state.followed.place?.ayah ?: ayah)
             3, 4, 5 -> listOf(Act.GoTo(ayah), Act.Here(ayah), Act.PutByHand(ayah)).random(this)
             6 -> Act.Choose(runner.candidates.randomOrNull(this)?.ayah ?: ayah)
-            7 -> Act.GoToHeard(runner.heardOutside ?: ayah)
+            7 -> Act.GoToHeard(runner.heardOutside ?: runner.heardElsewhere ?: ayah)
             8, 9 -> Act.SetMode(Mode.entries.random(this))
             else -> Act.SetRange(range(quran), nextBoolean())
         }

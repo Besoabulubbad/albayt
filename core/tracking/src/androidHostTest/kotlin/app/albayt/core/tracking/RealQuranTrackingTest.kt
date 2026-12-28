@@ -87,6 +87,7 @@ class RealQuranTrackingTest {
         jumpConfidence = 0.9,
         jumpLocks = 1,
         quietAfter = 10.seconds,
+        readsInASecond = 0.0,
         lateWithin = 0,
     )
     private val now = Moment(0)

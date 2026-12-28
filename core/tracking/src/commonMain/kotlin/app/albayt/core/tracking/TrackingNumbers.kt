@@ -25,6 +25,11 @@ data class TrackingNumbers(
     /** With no word from the engine for this long, the tracking is stopped, and says so. */
     val quietAfter: Duration,
     /**
+     * How many words he reads on in a second, at the most. A jump agrees with a person's word when he can have come so
+     * far since they said it; a longer one does not take the place away. None: only what follows on from it agrees.
+     */
+    val readsInASecond: Double,
+    /**
      * How many of the engine's reports may wait for one that was sent before them and has not arrived. None: each is
      * taken as it arrives, and one that arrives after a later one is dropped.
      */
@@ -49,6 +54,7 @@ data class TrackingNumbers(
         require(jumpLocks >= 1 && newAyahLocks >= 1) { "A jump, and a new ayah, need a lock" }
         require(newAyahConfidence >= followsConfidence) { "A new ayah needs no less than the next word" }
         require(quietAfter.isPositive()) { "Quiet takes time" }
+        require(readsInASecond >= 0) { "Nobody recites backwards" }
         // "A far jump needs more evidence than the next word."
         require(jumpConfidence >= followsConfidence && (jumpLocks > 1 || jumpConfidence > followsConfidence)) {
             "A jump needs more evidence than the next word"

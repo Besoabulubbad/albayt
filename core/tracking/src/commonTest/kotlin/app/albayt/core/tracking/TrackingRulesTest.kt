@@ -407,6 +407,114 @@ class TrackingRulesTest {
         }
     }
 
+    // A person's word holds until the engine has agreed with it once.
+
+    /** The engine was sure of 2:1, and a person says that he is at 1:1. The next words and a second's reading are 2. */
+    private fun corrected(readsInASecond: Double = 2.0): Drive {
+        val drive = Drive(opened(mode = Mode.Open, automatic = testNumbers(readsInASecond = readsInASecond)))
+        drive.hear(locked(2, 1, 1))
+        drive.done(drive.act(Act.Here(Ayah(1, 1))))
+        return drive
+    }
+
+    @Test
+    fun `after a person's word a jump however sure moves nothing and those who run it are told once`() {
+        val drive = corrected()
+        drive.hear(locked(2, 2, 1))
+        assertEquals(ListenerSees(Place(Ayah(1, 1)), Head.Unsure), drive.listener)
+        assertEquals(Ayah(2, 2), drive.runner.heardElsewhere)
+        assertEquals(
+            listOf(TrackingNotice.HeardElsewhere(Ayah(2, 2), stayedOn = Ayah(1, 1)), TrackingNotice.RunnersChanged),
+            drive.toldTo(Told.ThoseWhoRun),
+        )
+        drive.hear(locked(2, 2, 2))
+        drive.hear(locked(2, 2, 3))
+        assertEquals(Place(Ayah(1, 1)), drive.place)
+        assertEquals(emptyList(), drive.toldTo(Told.ThoseWhoRun), "the same ayah tells nobody again")
+
+        // «اذهب إليها» is a person's word in its turn, and nothing else that was not offered is.
+        drive.refused(drive.act(Act.GoToHeard(Ayah(2, 3))), TrackingRefusal.NotOffered)
+        drive.done(drive.act(Act.GoToHeard(Ayah(2, 2))))
+        assertEquals(ListenerSees(Place(Ayah(2, 2)), Head.Following), drive.listener)
+        assertNull(drive.runner.heardElsewhere)
+        drive.hear(locked(1, 1, 1))
+        assertEquals(Place(Ayah(2, 2)), drive.place, "and it holds")
+    }
+
+    @Test
+    fun `once the engine has gone on from a person's word it is followed as ever`() {
+        for (agrees in listOf(locked(1, 1, 3, NEAR_ENOUGH), locked(1, 2, 1, NEAR_ENOUGH))) {
+            val drive = corrected()
+            drive.hear(locked(2, 2, 1))
+            drive.hear(agrees)
+            assertEquals(Head.Following, drive.head)
+            assertNull(drive.runner.heardElsewhere, "the offer goes")
+            drive.hear(locked(2, 2, 1))
+            assertEquals(Place(Ayah(2, 2), 1), drive.place, "a jump is a jump again")
+        }
+    }
+
+    @Test
+    fun `an ayah he can have read on to since agrees with a person's word and one further does not`() {
+        // From the end of 1:1 to the first word of 2:2 are five words, which take two seconds and a half.
+        val drive = corrected()
+        drive.pass(2.4.seconds)
+        drive.hear(locked(2, 2, 1))
+        assertEquals(Place(Ayah(1, 1)), drive.place)
+        drive.pass(0.1.seconds)
+        drive.hear(locked(2, 2, 1))
+        assertEquals(Place(Ayah(2, 2), 1), drive.place)
+
+        val alone = corrected(readsInASecond = 0.0)
+        alone.pass(9.seconds)
+        alone.hear(locked(2, 2, 1))
+        assertEquals(Place(Ayah(1, 1)), alone.place, "with no reading on, only what follows on agrees")
+    }
+
+    @Test
+    fun `nothing before the ayah a person named agrees with them`() {
+        val drive = Drive(opened(mode = Mode.Open))
+        drive.hear(locked(1, 1, 1))
+        drive.act(Act.GoTo(Ayah(2, 1)))
+        drive.pass(9.seconds)
+        // The last word of the ayah before: from a lock it would be a word said again.
+        drive.hear(locked(1, 2, 2))
+        assertEquals(ListenerSees(Place(Ayah(2, 1)), Head.Unsure), drive.listener)
+    }
+
+    @Test
+    fun `nobody reads on in a break`() {
+        val drive = corrected()
+        drive.pass(1.seconds)
+        drive.recitation(on = false)
+        drive.pass(600.seconds)
+        drive.recitation(on = true)
+        drive.pass(1.4.seconds)
+        drive.hear(locked(2, 2, 1))
+        assertEquals(Place(Ayah(1, 1)), drive.place, "two seconds and four tenths were recited, and not ten minutes")
+        drive.pass(0.1.seconds)
+        drive.hear(locked(2, 2, 1))
+        assertEquals(Place(Ayah(2, 2), 1), drive.place)
+    }
+
+    @Test
+    fun `the first place of a live is a beginning and does not hold`() {
+        val drive = Drive(opened(mode = Mode.Open))
+        drive.act(Act.Here(Ayah(1, 1)))
+        drive.hear(locked(2, 2, 1))
+        assertEquals(Place(Ayah(2, 2), 1), drive.place)
+    }
+
+    @Test
+    fun `the same ayah put again on a wheel that says it stopped is taken`() {
+        val drive = corrected()
+        drive.pass(10.seconds)
+        assertEquals(Head.Stopped, drive.head)
+        drive.done(drive.act(Act.Here(Ayah(1, 1))))
+        assertEquals(ListenerSees(Place(Ayah(1, 1)), Head.Following), drive.listener)
+        assertEquals(listOf<TrackingNotice>(TrackingNotice.ResumeFrom(2, Ayah(1, 1))), drive.toldTo(Told.TheEngine))
+    }
+
     @Test
     fun `a press that arrives twice is one press`() {
         val drive = Drive(opened())

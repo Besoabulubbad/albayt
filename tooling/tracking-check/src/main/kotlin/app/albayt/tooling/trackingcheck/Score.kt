@@ -68,6 +68,8 @@ fun numbers(written: String): TrackingNumbers {
         jumpConfidence = part.next(),
         jumpLocks = part.next().toInt(),
         quietAfter = part.next().seconds,
+        // Nobody corrects a recording: there is no person's word to read on from.
+        readsInASecond = 0.0,
         lateWithin = 0,
     )
     if (!part.hasNext()) return numbers
