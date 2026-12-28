@@ -72,6 +72,7 @@ class ListenerChatTest {
             phone.schedule,
             phone.session,
             verses,
+            TypedPlaces(),
             beside(phone.lives, sound, phone.session, dispatchers),
             sound,
             WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo()),

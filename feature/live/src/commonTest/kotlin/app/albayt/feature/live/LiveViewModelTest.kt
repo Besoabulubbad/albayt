@@ -102,7 +102,7 @@ class LiveViewModelTest {
         val taken = WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo())
         val clock = HouseClock(house)
         return LiveViewModel(
-            of, lives, on.schedule, on.session, verses, beside, hears, taken, ChatMemory(), clock, beats,
+            of, lives, on.schedule, on.session, verses, TypedPlaces(), beside, hears, taken, ChatMemory(), clock, beats,
         ).also {
             pages.put("live-${opened++}", it)
             runCurrent()
