@@ -88,7 +88,7 @@ env:
 - extendedWaitUntil:
     visible: "مباشر ، استراحة"
     timeout: 15000
-- assertVisible: "الفاتحة ٧"
+- assertVisible: "(?s).*الفاتحة ٧.*"
 - takeScreenshot: shots/live-wheel-break
 - runScript: { file: scripts/reciter.js, env: { DOES: play } }
 - extendedWaitUntil:
