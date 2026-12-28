@@ -627,7 +627,7 @@ class LiveRulesTest {
 
     @Test
     fun `an ayah that was heard moves the place and neither the live's number nor anybody else`() {
-        val live = begun().go(moderator, PlaceAsk.MovePlace(FIRST_AYAH))
+        val live = begun().with(moderator).go(moderator, PlaceAsk.MovePlace(FIRST_AYAH))
         val heard = live.decide(Event.PlaceHeard(live.placeCount, OTHER_AYAH, live.asOf + 3.seconds))
         assertTrue(heard.tell.isEmpty())
         assertEquals(OTHER_AYAH, heard.done().shownToListeners)
@@ -639,7 +639,7 @@ class LiveRulesTest {
 
     @Test
     fun `an ayah heard before a person's word does not undo it however late it arrives`() {
-        val live = begun().go(reciter, PlaceAsk.MovePlace(FIRST_AYAH))
+        val live = begun().with(moderator).go(reciter, PlaceAsk.MovePlace(FIRST_AYAH))
         val before = live.placeCount
         val corrected = live.go(moderator, PlaceAsk.MovePlace(OTHER_AYAH))
         val late = corrected.decide(Event.PlaceHeard(before, Ayah(2, 160), corrected.asOf + 1.seconds))
