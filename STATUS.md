@@ -108,7 +108,7 @@ Small things a version left behind. Each is taken up with the next change to its
 - **With a screen reader:** the Moon pages, the two pages with large drawings, «ما نحفظه عنك» and the line about counting.
 - **Shapes of screen:** the app turned on its side on a device, with a camera cut-out and the keyboard; a real tablet; a top bar that scrolls away on a short screen; pictures on a phone on its side of the pages that have none.
 - **Usage counts:** what leaves the phone read on the network; a crash report seen arriving with no words in it; `permission_answer` and `screen_state` on the pages that do not send them yet; the events of a live.
-- **The iPhone:** its new pages looked at (two of them have no pictures there), and everything step 2 lists.
+- **The iPhone:** everything step 2 lists.
 - **The causes of a failure** in the Moon, the update and حسابي ([errors.md](docs/specs/errors.md), versions 7 to 9).
 - **What was paid** is in [CHANGELOG.md](CHANGELOG.md), "Owed and paid".
 

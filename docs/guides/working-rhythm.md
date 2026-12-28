@@ -60,10 +60,18 @@ The check was never the slow part. Three and four helpers queued for one build s
 
 ### Pictures in the repository
 
-Measured on 26 December 2026: 3,625 test pictures are in the tree (2,347 for Android, 372 MB; 1,278 for the iPhone, 182 MB), at about 160 KB each. Of the 970 MB of the repository's history, 781 MB is test pictures, in 7,978 versions; the three days before added 8,216 picture versions (a change to one shared drawing, the moon, recorded 438 pictures again on both platforms).
+| Kept in the tree | 26 December 2026 | 28 December 2026 |
+|---|---|---|
+| Android's test pictures | 5,612, 787 MB | 8,580, 1,332 MB |
+| The iPhone's test pictures | 1,254, 187 MB | 928, 119 MB |
+| Everything else | 1,882 files, 92 MB | 2,366 files, 119 MB |
+
+Of the repository's history most is test pictures too: a change to one shared drawing, the moon, recorded 438 of them again.
 
 - Tried: recording at half scale would make a picture 33% smaller, not four times; packing the same picture harder made it larger. Neither is worth what it would hide.
 - Done: the iPhone's pictures are recorded weekly and not with each change.
+- **The iPhone draws each state once** (28 December 2026): in the light theme at 100% text, as most people see it; the design system's parts also in the dark at 200%, because the iPhone measures and breaks a text by itself. The screens are one shared code on both phones, and Android draws every state in both themes at the three sizes of text. Of the 928 pictures 488 had never been drawn and 52 were out of date: the full set, 5,118 pictures, had stopped being kept.
+- **Before the iPhone's first version is handed out** every state is drawn in every size and looked at once.
 - Decided by the owner, 26 December 2026: the pictures stay in the repository as they are, with no large-file store; a picture no test writes any more is removed when it is found (that night's sweep found none: all 2,342 Android pictures were written again unchanged, and every iPhone picture has its Android twin).
 - Not decided: whether the middle text size (130%) is needed for every screen. It is a third of all pictures; nothing yet shows it catches what 100% and 200% do not, and nothing shows it does not.
 
