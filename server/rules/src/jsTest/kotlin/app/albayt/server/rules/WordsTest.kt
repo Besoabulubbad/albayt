@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertNull
 
-/** The words of the place cross to the program that hears the reciter as the rules write them, and nothing else does. */
+/** The words of the place cross to the program that hears the reciter as the rules write them, and nothing else. */
 class WordsTest {
 
     @Test

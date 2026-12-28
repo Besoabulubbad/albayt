@@ -12,8 +12,8 @@ import app.albayt.core.live.placeSetFrom
 import app.albayt.core.live.portionFromWord
 import app.albayt.core.live.word
 
-// The words of the place on a live's reciter (docs/specs/realtime.md, "The wheel that follows him"), as the program that
-// hears him reads and writes them. Nothing is decided here: `:core:live` does it (`PlaceWords.kt`).
+// The words of the place on a live's reciter (docs/specs/realtime.md, "The wheel that follows him"), as the program
+// that hears him reads and writes them. Nothing is decided here: `:core:live` does it (`PlaceWords.kt`).
 
 /** The word `set` as `{"count","ayah":[surah,ayah]|null,"reciting"}`, or null when it is not one. */
 @JsExport
@@ -37,7 +37,7 @@ fun writePlaceHeard(count: Int, ayah: Array<Int>, head: String, said: Double): S
     return PlaceHeard(count, at, PlaceHead.valueOf(head), said.toLong()).word()
 }
 
-/** The word `portion` as a person at the Mac would type it (`67`, `juz 29`, `67:1-67:15`), or null when it is not one. */
+/** The word `portion` as a person at the Mac would type it (`67`, `juz 29`, `67:1-67:15`), or null when it is none. */
 @JsExport
 fun readPortion(word: String?): String? = when (val portion = portionFromWord(word)) {
     null -> null

@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 /** Each rule of docs/specs/tracking-rules.md on its own, over [TINY]. The promises as properties are beside it. */
+@Suppress("LargeClass") // one test for each rule
 class TrackingRulesTest {
 
     // How it begins.

@@ -4,10 +4,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** What the program on the Mac is told, over a Quran of two surahs made for the test: 3 and 2 ayahs, 6 words each. */
+/** What the program on the Mac is told, over a Quran made for the test: surahs of 3 and 2 ayahs, 6 words each. */
 class FollowTest {
     private var now = 1_000.0
-    private val follow = Follow(arrayOf(3, 2), Array(5) { 6 }, Array(30) { 0 }, runs = false, now).also { it.begins(now) }
+    private val follow = follow().also { it.begins(now) }
+
+    private fun follow(words: Int = 5, alike: Int = 30, runs: Boolean = false) =
+        Follow(arrayOf(3, 2), Array(words) { 6 }, Array(alike) { 0 }, runs, now)
 
     private fun hears(word: String, vararg places: Double): dynamic {
         now += 500
@@ -99,7 +102,7 @@ class FollowTest {
     @Test
     fun a_run_of_words_none_of_them_sure_is_taken_only_where_it_was_asked_for() {
         val ayahs = listOf(false, true).map { runs ->
-            val follow = Follow(arrayOf(3, 2), Array(5) { 6 }, Array(30) { 0 }, runs, now)
+            val follow = follow(runs = runs)
             follow.puts(1, 1, now)
             follow.begins(now)
             val row = { word: Int -> arrayOf(1.0, 2.0, word.toDouble(), 0.2) }
@@ -119,8 +122,8 @@ class FollowTest {
 
     @Test
     fun counts_that_do_not_agree_are_refused() {
-        assertFailsWith<IllegalArgumentException> { Follow(arrayOf(3, 2), Array(4) { 6 }, Array(24) { 0 }, false, now) }
-        assertFailsWith<IllegalArgumentException> { Follow(arrayOf(3, 2), Array(5) { 6 }, Array(29) { 0 }, false, now) }
+        assertFailsWith<IllegalArgumentException> { follow(words = 4, alike = 24) }
+        assertFailsWith<IllegalArgumentException> { follow(alike = 29) }
     }
 
     @Test

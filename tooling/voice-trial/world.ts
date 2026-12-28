@@ -345,6 +345,32 @@ export class Phone {
     }
   }
 
+  /** Opens the microphone and recites [samples], of one channel at [rate], in its own time. Says when it began. */
+  async plays(samples: Int16Array, rate: number): Promise<{ began: number; over: Promise<void> }> {
+    const source = new AudioSource(rate, 1, 100);
+    const options = new TrackPublishOptions();
+    options.source = TrackSource.SOURCE_MICROPHONE;
+    this.published = await this.room.localParticipant!.publishTrack(LocalAudioTrack.createAudioTrack("microphone", source), options);
+    const frame = rate / 100;
+    const began = now();
+    const over = new Promise<void>((resolve) => {
+      let sent = 0;
+      this.speaking = setInterval(() => {
+        const due = Math.floor((now() - began) / 10);
+        for (; sent < due && sent * frame < samples.length; sent += 1) {
+          const part = new Int16Array(frame);
+          part.set(samples.subarray(sent * frame, (sent + 1) * frame));
+          void source.captureFrame(new AudioFrame(part, rate, 1, frame)).catch(() => {});
+        }
+        if (sent * frame < samples.length) return;
+        if (this.speaking !== null) clearInterval(this.speaking);
+        this.speaking = null;
+        resolve();
+      }, 5);
+    });
+    return { began, over };
+  }
+
   /** Changes the pitch from the next frame; 0 is silence. */
   tone(hz: number): void {
     this.pitch = hz;

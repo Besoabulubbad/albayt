@@ -128,4 +128,13 @@ class MarksTest {
         assertEquals(null, numbers("8,3,0.5,0.8,4,15,2,0.6").run)
         assertEquals(RunNumbers(0.05, words = 3, elsewhere = 5), numbers("8,3,0.5,0.8,4,15,2,0.6,0.05,3,5").run)
     }
+
+    @Test
+    fun what_a_phone_wrote_down_is_marked_as_the_rules_own_wheel_is() {
+        val file = kotlin.io.path.createTempFile("phone", ".tsv").toFile().apply { deleteOnExit() }
+        file.writeText("-900\t-\tByHand\n1000\t1:1\tByHand\n12500\t1:2\tFollowing\n22400\t1:4\tUnsure\n")
+        val marks = marks(recited, wheel(file))
+        assertEquals(listOf(0L, 500L, null, 0L), marks.came)
+        assertEquals(listOf(22_400L to Ayah(1, 4)), marks.falseJumps)
+    }
 }

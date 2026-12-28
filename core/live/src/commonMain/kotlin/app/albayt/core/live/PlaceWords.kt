@@ -91,12 +91,16 @@ fun Portion.word(): String = when (this) {
 private fun Ayah?.word(): String = if (this == null) NONE else "$surah:$ayah"
 
 /** What [word] says, or null when it is not one: what cannot be read whole is not read. */
-fun placeSetFrom(word: String?): PlaceSet? = readWord(word, SET_PARTS) { (count, ayah, state, number) ->
+fun placeSetFrom(word: String?): PlaceSet? = readWord(word, SET_PARTS) { parts ->
+    val (count, ayah, state) = parts
+    val number = parts.last()
     if (state != RECITING && state != BREAK) throw NotThat(PlaceWord.SET)
     PlaceSet(count.count(), ayah.ayahOrNone(), reciting = state == RECITING, number.number())
 }
 
-fun placeHeardFrom(word: String?): PlaceHeard? = readWord(word, HEARD_PARTS) { (count, ayah, head, said) ->
+fun placeHeardFrom(word: String?): PlaceHeard? = readWord(word, HEARD_PARTS) { parts ->
+    val (count, ayah, head) = parts
+    val said = parts.last()
     val says = PlaceHead.entries.firstOrNull { it.name == head } ?: throw NotThat(PlaceWord.HEARD)
     PlaceHeard(count.count(), ayah.ayahOrNone(), says, said.number())
 }

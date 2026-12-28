@@ -4,8 +4,11 @@ import app.albayt.core.live.Ayah
 import app.albayt.core.live.Portion
 import app.albayt.core.tracking.Candidate
 import app.albayt.core.tracking.EngineState
+import app.albayt.core.tracking.Head
 import app.albayt.core.tracking.Hearing
+import app.albayt.core.tracking.ListenerSees
 import app.albayt.core.tracking.Mode
+import app.albayt.core.tracking.Place
 import app.albayt.core.tracking.QuranShape
 import app.albayt.core.tracking.RunNumbers
 import app.albayt.core.tracking.TrackingNumbers
@@ -33,6 +36,16 @@ fun recited(file: File): List<Recited> = file.readLines().filter { it.isNotBlank
     .map { line -> line.split('\t').map(String::toLong) }
     .filter { it[AYAH] > 0 }
     .map { Recited(Ayah(it[0].toInt(), it[AYAH].toInt()), it[FROM], it[TO]) }
+
+/** What a phone wrote down of its wheel: the moment in the recitation, the ayah or `-`, and what the head said. */
+fun wheel(file: File): List<Change> = listOf(Change(Long.MIN_VALUE, ListenerSees(null, Head.ByHand))) +
+    file.readLines().filter { it.isNotBlank() }.map { line ->
+        val (at, ayah, head) = line.split('\t')
+        val place = ayah.takeIf { it != "-" }?.split(':')?.map(String::toInt)?.let { (surah, number) ->
+            Place(Ayah(surah, number))
+        }
+        Change(at.toLong(), ListenerSees(place, Head.valueOf(head)))
+    }
 
 /** The words of one surah with the moment each began, from lines of ayah, word, from and to. */
 fun said(file: File, surah: Int): List<Said> = file.takeIf { it.exists() }?.readLines().orEmpty()
@@ -94,8 +107,11 @@ private class Marked(val name: String, val marks: Marks, val words: List<Long>)
  * set of numbers. START is `named` (the reciter named his first ayah) or `alone`. One set prints a line for each
  * recording and then the whole; several print the whole of each, and beside each the same ayahs as the first set shows:
  * within how long nine in ten of those are marked, and how many of them come later than they did with the first.
+ *
+ * `phones TRUTH SHOWN...`: marks what each phone of a trial's live wrote down (`tooling/voice-trial/recited.ts`).
  */
 fun main(args: Array<String>) {
+    if (args[0] == "phones") return phones(recited(File(args[1])), args.drop(2).map(::File))
     val quran = Counts(File(args[0]))
     val mode = Mode.valueOf(args[MODE])
     val named = args[START] == "named"
@@ -116,6 +132,13 @@ fun main(args: Array<String>) {
         first = first ?: each
         if (sets.size == 1) each.forEach { faults(it.name, it.marks) }
     }
+}
+
+private fun phones(recited: List<Recited>, files: List<File>) {
+    println(HEAD)
+    val each = files.map { Marked(it.nameWithoutExtension, marks(recited, wheel(it)), words = emptyList()) }
+    each.forEach { println(line(it.name, listOf(it))) }
+    each.forEach { faults(it.name, it.marks) }
 }
 
 private fun Recording.marked(numbers: TrackingNumbers, mode: Mode, named: Boolean, quran: QuranShape): Marked {

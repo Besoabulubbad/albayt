@@ -32,12 +32,13 @@ internal class GoingTo(
     val ayah: Ayah? get() = press?.to
 
     /**
-     * He is at [ayah], and the live says [from]. With [followed] the Mac hears him and moves the place: the ayah the live
-     * says already is asked for all the same, since the Mac may have gone on in this very second. His press is then
-     * told to the live whatever ayah the live comes to meanwhile.
+     * He is at [ayah], and the live says [from]. With [followed] the Mac hears him and moves the place: the ayah the
+     * live says already is asked for all the same, since the Mac may have gone on in this very second. His press is
+     * then told to the live whatever ayah the live comes to meanwhile.
      */
     fun to(ayah: Ayah, from: Ayah?, followed: Boolean = false) {
-        if (press?.to == ayah || press == null && ayah == from && !followed) return
+        val saysIt = press == null && ayah == from
+        if (press?.to == ayah || saysIt && !followed) return
         press = Press(ayah, from, followed)
         changed()
         if (telling?.isActive != true) telling = launch(::tell)

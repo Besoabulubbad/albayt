@@ -21,9 +21,8 @@ class PlaceWordsTest {
                 assertEquals(heard, placeHeardFrom(heard.word()))
             }
         }
-        val portions = listOf(
-            Portion.Hizb(60), Portion.Juz(29), Portion.Surah(67), Portion.Range(Ayah(67, 1), Ayah(67, 15)),
-        )
+        val range = Portion.Range(Ayah(67, 1), Ayah(67, 15))
+        val portions = listOf(Portion.Hizb(60), Portion.Juz(29), Portion.Surah(67), range)
         for (portion in portions) assertEquals(portion, portionFromWord(portion.word()))
         // As docs/specs/realtime.md writes them.
         assertEquals("8 67:5 reciting 214", PlaceSet(8, Ayah(67, 5), reciting = true, 214).word())
@@ -34,18 +33,47 @@ class PlaceWordsTest {
     @Test
     fun `a word that is not whole is not read`() {
         val sets = listOf(
-            null, "", " ", "8", "8 67:5", "8 67:5 reciting", "8 67:5 resting 2", "8 67:5 reciting ", "-1 67:5 reciting 2",
-            "8 67 reciting 2", "8 67:0 reciting 2", "8 115:1 reciting 2", "8 67:5:1 reciting 2", "8.0 67:5 reciting 2",
-            "8 67:5 reciting now", "٨ 67:5 reciting 2", "99999999999 67:5 reciting 2",
+            null,
+            "",
+            " ",
+            "8",
+            "8 67:5",
+            "8 67:5 reciting",
+            "8 67:5 resting 2",
+            "8 67:5 reciting ",
+            "-1 67:5 reciting 2",
+            "8 67 reciting 2",
+            "8 67:0 reciting 2",
+            "8 115:1 reciting 2",
+            "8 67:5:1 reciting 2",
+            "8.0 67:5 reciting 2",
+            "8 67:5 reciting now",
+            "٨ 67:5 reciting 2",
+            "99999999999 67:5 reciting 2",
         )
         for (word in sets) assertNull(placeSetFrom(word), "$word")
         val heard = listOf(
-            null, "", "8 67:6 Following", "8 67:6 following 41", "8 67:6 Sure 41", "8 67:6 Following -1",
-            "8 67:6 Following 4 1", "8 67:6 Following 9999999999999999999",
+            null,
+            "",
+            "8 67:6 Following",
+            "8 67:6 following 41",
+            "8 67:6 Sure 41",
+            "8 67:6 Following -1",
+            "8 67:6 Following 4 1",
+            "8 67:6 Following 9999999999999999999",
         )
         for (word in heard) assertNull(placeHeardFrom(word), "$word")
         val portions = listOf(
-            null, "", "Surah", "Surah 115", "Juz 31", "Hizb 0", "Surah 67 1", "Range 67:1", "Range 67:1 -", "Page 5",
+            null,
+            "",
+            "Surah",
+            "Surah 115",
+            "Juz 31",
+            "Hizb 0",
+            "Surah 67 1",
+            "Range 67:1",
+            "Range 67:1 -",
+            "Page 5",
             "Range 67:15 67:1",
         )
         for (word in portions) assertNull(portionFromWord(word), "$word")
@@ -55,7 +83,8 @@ class PlaceWordsTest {
     private val listener = Kind.Listener.asker
     private val put = begun().go(reciter, PlaceAsk.MovePlace(FIRST_AYAH))
 
-    private fun LiveState.shows(heard: PlaceHeard?, silent: Boolean = false) = seenBy(listener).placeSeen(heard, silent)
+    private fun LiveState.shows(heard: PlaceHeard?, silent: Boolean = false) =
+        seenBy(listener).placeSeen(heard, silent)
 
     @Test
     fun `a phone shows what was heard as soon as it stands on the last place a person put`() {

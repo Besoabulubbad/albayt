@@ -9,18 +9,12 @@
  * It needs the server of `server.sh` running on this Mac, `./gradlew :server:rules:toServer` and the verse data.
  */
 import assert from "node:assert/strict";
-import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
 import { after, afterEach, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { RoomEvent } from "@livekit/rtc-node";
 import { earPass } from "../../server/src/ear/pass.ts";
-import { ChangedApp, PORT, Phone, aRoom, asService, askToPublish, identity, key, makeRoom, now, passFor, people, remove, setLeave, sleep, until } from "./world.ts";
+import { Program, anEar } from "./follow-program.ts";
+import { ChangedApp, Phone, aRoom, asService, askToPublish, identity, key, makeRoom, now, passFor, people, remove, setLeave, sleep, until } from "./world.ts";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const REPO = join(HERE, "../..");
 // Ayahs of four words or more, which is what the rules ask before they go anywhere but on.
 const [FIRST, SECOND, SEVENTH, SLOW] = [400, 700, 2200, 1600];
 
@@ -31,59 +25,17 @@ const join_ = async (pass: string): Promise<Phone> => {
   return phone;
 };
 
-/** The program with its window, which is where everything it says is read. */
-class Program {
-  readonly lines: string[] = [];
-  private readonly run: ChildProcess;
-
-  constructor() {
-    const { name, secret } = key();
-    const env = { ...process.env, LIVEKIT_API_KEY: name, LIVEKIT_API_SECRET: secret, VOICE_PORT: String(PORT), EAR: ear, KEPT: join(ear, "kept"), QURAN_DB: join(REPO, "core/quran/build/generated/quran/composeResources/files/quran.db") };
-    this.run = spawn(join(REPO, "server/ear/in-lock.sh"), [join(REPO, "server/src/follow.ts")], { env });
-    this.run.stdout?.on("data", (part: Buffer) => this.lines.push(...String(part).split("\n").filter((line) => line !== "")));
-    this.run.stderr?.on("data", (part: Buffer) => this.lines.push(`FAILED ${String(part)}`));
-  }
-
-  says(what: string, since = 0): boolean {
-    return this.lines.slice(since).some((line) => line.includes(what));
-  }
-
-  async tells(what: string, since = 0, limitMs = 8000): Promise<void> {
-    await until(what, () => this.says(what, since), limitMs).catch((error) => {
-      throw new Error(`${String(error)}\n${this.lines.join("\n")}`);
-    });
-  }
-
-  /** The ear's own process. */
-  ear(): number {
-    return Number(execFileSync("/usr/bin/pgrep", ["-P", String(this.run.pid)], { encoding: "utf8" }).trim());
-  }
-
-  /** Enter, pressed at the Mac. */
-  enter(): void {
-    this.run.stdin?.write("\n");
-  }
-
-  end(): void {
-    this.run.kill("SIGINT");
-  }
-}
-
-let ear = "";
+const { ear, gone } = anEar();
 let program: Program;
 before(() => {
-  ear = realpathSync(mkdtempSync(join(tmpdir(), "albayt-ear-")));
-  mkdirSync(join(ear, "kept"));
-  cpSync(join(HERE, "node_modules"), join(ear, "node_modules"), { recursive: true });
-  cpSync(join(HERE, "pitch-engine"), join(ear, "node_modules/@tilawa/core"), { recursive: true });
-  program = new Program();
+  program = new Program(ear);
 });
 afterEach(async () => {
   await Promise.all(phones.splice(0).map((phone) => phone.leave()));
 });
-after(() => {
-  program.end();
-  rmSync(ear, { recursive: true, force: true });
+after(async () => {
+  await program.end();
+  gone();
   setTimeout(() => process.exit(process.exitCode ?? 0), 200);
 });
 

@@ -80,6 +80,7 @@ import kotlin.time.Duration.Companion.seconds
  * shown against the emulator suite (`EmulatorContractTest`, `EmulatorLivesTest`).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("LargeClass") // one test for each thing a phone is told, asks, loses or gets late
 open class LivesOnFirebaseTest {
 
     /** Which service answers: one that keeps a live's chat apart from it, or one of before. */
@@ -857,7 +858,7 @@ open class LivesOnFirebaseTest {
         assertEquals(NEXT to PlaceHead.Following, phone.wheel)
         phone.isTold(live, count = 0, AYAH)
         assertEquals(AYAH to PlaceHead.Following, phone.wheel)
-        // This phone loses the room and the service: the live is held as it was last seen, at the ayah it was told last.
+        // This phone loses the room and the service: the live is held as it was last seen, at the last ayah told.
         phone.sound.value = VoiceState.Left
         service.lives.failing = Asked.Failed(Cause.Offline)
         advanceTimeBy(14.seconds)

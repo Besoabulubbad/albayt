@@ -11,6 +11,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /** The rules of docs/testing/live.md, layer 1, one by one, where the table of [LiveTableTest] cannot say them. */
+@Suppress("LargeClass") // one test for each rule
 class LiveRulesTest {
 
     private val reciter = Kind.Reciter.asker

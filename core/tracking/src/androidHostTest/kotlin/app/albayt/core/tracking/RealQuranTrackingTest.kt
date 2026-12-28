@@ -226,10 +226,10 @@ class RealQuranTrackingTest {
         // Every row of the Quran's words that is read the same at another place, said unsurely where the wheel is not.
         val places = quran.ayahs.flatMap { ayah -> (1..quran.wordsIn(ayah)).map { ayah to it } }
         val far = Ayah(114, 6)
-        for (last in places.indices) {
+        // The last word of each such row, but for those beside the wheel itself.
+        for (last in 0 until places.size - 40) {
             val same = quran.alike[last]
-            if (same < 4 || places.getOrNull(last + 1)?.let { quran.alike[last + 1] == same + 1 } == true) continue
-            if (last >= places.size - 40) continue
+            if (same < 4 || quran.alike[last + 1] == same + 1) continue
             var state = start(TrackingRange.Anywhere, Mode.Open, byItsRun)
             state = state.decide(TrackingEvent.Acted(Mark("here"), Act.GoTo(far), now), quran).state
             (last - same + 1..last).forEachIndexed { number, at ->

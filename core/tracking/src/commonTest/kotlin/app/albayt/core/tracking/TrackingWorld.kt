@@ -58,6 +58,7 @@ internal val START = Moment(1_000_000)
  * Numbers for the tests. THE TESTS' OWN, and nothing else's: no value here was measured, and none is a proposal for
  * the app (docs/specs/tracking-rules.md, "The numbers").
  */
+@Suppress("LongParameterList") // one for each number of the rules
 internal fun testNumbers(
     followsAhead: Int = 2,
     followsBack: Int = 1,

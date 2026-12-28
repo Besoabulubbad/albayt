@@ -48,6 +48,9 @@ export async function open(owner: string): Promise<void> {
   }
 }
 
+/** The program beside the voice server, for a trial that freezes it. */
+export const beside = (): ChildProcess => program;
+
 export async function closed(): Promise<void> {
   program?.kill("SIGTERM");
   rmSync(kept, { recursive: true, force: true });
@@ -63,6 +66,7 @@ export interface Seen {
     stage: { person: string; micOpen: boolean }[];
     running?: { hands: { person: string }[]; reportedMessages?: { reports: number }[] } | null;
     place?: { surah: number; ayah: number } | null;
+    placeCount: number;
     shown: { surah: number; ayah: number }[];
     chatOpen: boolean;
     messages: { message: string; by: string; text: string }[];

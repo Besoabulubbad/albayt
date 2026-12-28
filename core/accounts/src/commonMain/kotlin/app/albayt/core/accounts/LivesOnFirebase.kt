@@ -498,8 +498,8 @@ internal class LivesOnFirebase(
     // The place that is heard: it moves in the live's room, with nothing asked of the service.
 
     /**
-     * The live is shown again at each ayah the Mac says; and once more when it has said nothing for as long as the rules
-     * wait, counted from his play when that came later.
+     * The live is shown again at each ayah the Mac says; and once more when it has said nothing for as long as the
+     * rules wait, counted from his play when that came later.
      */
     private suspend fun followThePlace(mine: Following) {
         val recites = shown.map { it.seen?.view?.phase == Phase.Reciting }.distinctUntilChanged()

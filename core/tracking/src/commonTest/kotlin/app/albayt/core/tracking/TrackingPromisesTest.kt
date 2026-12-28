@@ -16,6 +16,7 @@ import kotlin.time.Duration.Companion.seconds
  * small case can produce, walked in full to a depth from each of its starts, and of long generated sequences over
  * generated Qurans, with generated numbers, time, breaks, late and repeated reports in them.
  */
+@Suppress("LargeClass") // one check for each promise
 class TrackingPromisesTest {
 
     /** What the test itself has seen happen, to hold the state against. */
@@ -60,14 +61,9 @@ class TrackingPromisesTest {
         val outcome = state.decide(event, quran)
         val next = outcome.state
         val done = outcome is TrackingOutcome.Done
-        val sent = (event as? TrackingEvent.Heard)?.hearing
-        if (sent?.state == EngineState.Locked) sent.surest()?.let { seen.locks += Place(it.ayah, it.word) }
-        val act = (event as? TrackingEvent.Acted)?.act
-        val target = (act as? Act.Puts)?.let { quran.target(it) }
+        val target = ((event as? TrackingEvent.Acted)?.act as? Act.Puts)?.let { quran.target(it) }
         if (done && target != null) seen.put += target
-        if (done && sent?.state == EngineState.Locked) {
-            sent.surest()?.takeIf { quran.has(it.ayah, it.word) }?.let { seen.row += it }
-        }
+        if (event is TrackingEvent.Heard) quran.note(event.hearing, done, seen)
         if (state.reciting) seen.recitedSince += next.asOf - state.asOf
         checkWhatArrivesAgain(state, event, outcome, seen)
 
@@ -77,20 +73,8 @@ class TrackingPromisesTest {
         ) { "a refused event changed the state: $event" }
 
         checkThePlace(quran, state, event, next, done, target, seen)
-        if (done && event is TrackingEvent.Heard) {
-            checkTheRun(quran, event, next, seen)
-            checkNothingProvenIsHeld(quran, state, event, next, seen)
-        }
-        // Whatever a person does, a break and a new beginning are the end of every run.
-        if (done && event !is TrackingEvent.Heard && event !is TrackingEvent.TimePassed) seen.row.clear()
-        if (done && target != null) {
-            // The first place of a live corrects nothing, and holds nothing.
-            seen.held = target.takeIf { state.followed.place != null }
-            seen.recitedSince = Duration.ZERO
-        } else if (event is TrackingEvent.Heard && next.followed.place != state.followed.place) {
-            seen.held = null
-        }
-        hold((next.followed.held != null) == (seen.held != null)) { "held, or not, wrongly after $event" }
+        if (done) checkWhatTheRunProves(quran, state, event, next, seen)
+        checkWhatIsHeld(state, event, next, target.takeIf { done }, seen)
         checkByHand(state, event, outcome)
         checkWhatIsShown(quran, next, seen)
         checkWhoIsTold(state, outcome)
@@ -110,6 +94,47 @@ class TrackingPromisesTest {
         // An event that arrives twice leaves the state as the first left it.
         hold(next == next.decide(event, quran).state) { "the same event twice changed the tracking: $event" }
         return next
+    }
+
+    /** What the engine said it is sure of: every place of it, and of those [taken] the Quran's own, in order. */
+    private fun Shape.note(sent: Hearing, taken: Boolean, seen: Seen) {
+        val surest = sent.surest()?.takeIf { sent.state == EngineState.Locked } ?: return
+        seen.locks += Place(surest.ayah, surest.word)
+        if (taken && has(surest.ayah, surest.word)) seen.row += surest
+    }
+
+    private fun checkWhatTheRunProves(
+        quran: Shape,
+        state: TrackingState,
+        event: TrackingEvent,
+        next: TrackingState,
+        seen: Seen,
+    ) = when (event) {
+        is TrackingEvent.Heard -> {
+            checkTheRun(quran, event, next, seen)
+            checkNothingProvenIsHeld(quran, state, event, next, seen)
+        }
+        is TrackingEvent.TimePassed -> Unit
+        // Whatever a person does, a break and a new beginning are the end of every run.
+        else -> seen.row.clear()
+    }
+
+    /** A person's word, the ayah they [put], holds from when it was said until the engine has moved the place. */
+    private fun checkWhatIsHeld(
+        state: TrackingState,
+        event: TrackingEvent,
+        next: TrackingState,
+        put: Ayah?,
+        seen: Seen,
+    ) {
+        if (put != null) {
+            // The first place of a live corrects nothing, and holds nothing.
+            seen.held = put.takeIf { state.followed.place != null }
+            seen.recitedSince = Duration.ZERO
+        } else if (event is TrackingEvent.Heard && next.followed.place != state.followed.place) {
+            seen.held = null
+        }
+        hold((next.followed.held != null) == (seen.held != null)) { "held, or not, wrongly after $event" }
     }
 
     /** A press or a start whose mark was taken is taken once, however late it arrives again; so is a stale report. */
@@ -172,6 +197,7 @@ class TrackingPromisesTest {
     }
 
     /** Whether the words up to the last of [row] prove its place, by the test's own count, [from] the shown place. */
+    @Suppress("ReturnCount") // no numbers for it, no word, no run
     private fun Shape.provenByItsRun(
         row: List<Candidate>,
         from: Place?,
@@ -188,6 +214,7 @@ class TrackingPromisesTest {
     }
 
     /** What the state keeps of the run is what the test counts, and without numbers for it nothing is kept. */
+    @Suppress("ReturnCount") // by hand, no numbers for it, reports that wait, nothing to count
     private fun checkTheRun(quran: Shape, event: TrackingEvent.Heard, next: TrackingState, seen: Seen) {
         val numbers = next.automatic ?: return
         val run = next.followed.run
@@ -214,11 +241,9 @@ class TrackingPromisesTest {
         val numbers = state.automatic ?: return fail("a lock was taken with no numbers")
         val lock = event.hearing.surest() ?: return fail("a lock that names nothing was taken")
         if (quran.provenByItsRun(seen.row, state.followed.place, numbers, held = seen.held != null)) return
-        val waited = state.followed.pending
         val held = state.followed.held != null
-        // A row that was whole already, and waited only for him to have come so far, needs no later word.
-        val whole = held && (waited?.locks ?: 0) >= numbers.jumpLocks
-        val again = waited != null && waited.ayah == lock.ayah && waited.word == lock.word && !whole
+        val again = state.followed.pending?.let { it.ayah == lock.ayah && it.word == lock.word } == true &&
+            !state.wasWhole(numbers)
         hold(lock.confidence >= numbers.followsConfidence) { "$lock is too faint to be taken at all" }
         if (!quran.followsOn(state.followed.place, after, numbers, held)) {
             hold(lock.confidence >= numbers.jumpConfidence) { "$lock is too faint for a jump" }
@@ -291,10 +316,15 @@ class TrackingPromisesTest {
         }
     }
 
+    /** A row that was whole already, and waited only for him to have come so far, needs no later word. */
+    private fun TrackingState.wasWhole(numbers: TrackingNumbers): Boolean =
+        followed.held != null && (followed.pending?.locks ?: 0) >= numbers.jumpLocks
+
     /**
      * A lock its run proves is taken, whatever it was before: nothing that is proven is held back, but by a person's
      * word that he cannot have read on to it from.
      */
+    @Suppress("ReturnCount") // whatever says that nothing is proven here
     private fun checkNothingProvenIsHeld(
         quran: Shape,
         state: TrackingState,
