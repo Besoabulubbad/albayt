@@ -1,7 +1,7 @@
 # Spike A result: rendering the printed Mushaf in Compose
 
 - **Date:** 2026-11-26
-- **Code:** `spike/mushaf` (throwaway Android app, never shipped), branch `spike/mushaf-rendering`.
+- **Code:** `spike/mushaf` (throwaway Android app, never shipped), in the closed pull request #67.
 - **Question:** can Compose draw the printed Madani pages from glyph data, with per-word interaction and dark mode, within the quality bar, and at what APK cost?
 
 ## Method

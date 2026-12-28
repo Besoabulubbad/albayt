@@ -1,6 +1,6 @@
 # 0045 — Reminders are kept on the phone and set by its alarm clock
 
-- **Status:** accepted
+- **Status:** accepted, amended by [0054](0054-accounts-roles-and-live-reminders-on-firebase.md)
 - **Date:** 2026-12-24
 - **Deciders:** engineering
 - **Tags:** reminders, android, background work, privacy

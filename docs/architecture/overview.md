@@ -54,7 +54,7 @@ flowchart TB
 Solid arrows mean "may depend on"; dotted arrows are network calls. Anything not drawn is forbidden and checked by Konsist.
 
 - **Features never see infrastructure.** They call use cases from `core:domain`. A screen cannot query the database or the network directly.
-- **Material lives in one place.** Only `core:designsystem` imports Material 3; screens compose its components.
+- **The look lives in one place.** `core:designsystem` draws every component, with no Material in it; screens compose its components and never restyle them.
 - **The Quran engine is its own module.** `core:quran` owns the text, the page layout, quote placement, search and study data; it has no UI and is tested in isolation.
 - **The live's rules are one piece of code.** `core:live` holds the state, the events and who may do what. The service runs it to decide; the app runs it to show or hide controls. The service's answer is the truth.
 - **The server can be swapped.** Everything that talks to it sits behind `core:realtime`; its address and keys come from build settings.

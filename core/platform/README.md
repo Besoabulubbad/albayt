@@ -1,5 +1,5 @@
 # `:core:platform`
 
-Platform adapters: approximate location, haptics, share, local notifications, reduced motion, opening other apps, the package installer (Android `direct` only).
+What the app asks of the phone itself: the approximate place, the compass, haptics, sharing, notifications and reminders, the screen kept lit, a phone call on its way, reduced motion, opening other apps. The app's own update is `:core:update`.
 
-Contract and allowed dependencies: [docs/architecture/modules.md](../../docs/architecture/modules.md). Skeleton since Phase 1; code arrives in the phase named in [docs/plan.md](../../docs/plan.md).
+Contract and allowed dependencies: [docs/architecture/modules.md](../../docs/architecture/modules.md).

@@ -1,5 +1,5 @@
 // Compose Multiplatform for a KMP library module: compiler plugin, runtime/foundation/ui, resources,
-// preview tooling. Material 3 is NOT added here — only core:designsystem declares it (ADR 0001, ADR 0011).
+// preview tooling. Material is not added, here or anywhere: the components are core:designsystem's own.
 import app.albayt.buildlogic.libs
 import app.albayt.buildlogic.library
 

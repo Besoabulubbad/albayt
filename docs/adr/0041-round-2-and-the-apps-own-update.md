@@ -1,6 +1,6 @@
 # 0041 — Round 2's answers, and the app's own update from start to end
 
-- **Status:** accepted
+- **Status:** accepted, amended by [0042](0042-design-v10-final-package.md) and [0043](0043-the-working-rhythm.md)
 - **Date:** 2026-12-23
 - **Deciders:** Mohammad Abu Lubad (owner), the designer, Claude
 - **Tags:** product, design, release, security

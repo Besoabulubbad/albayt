@@ -19,11 +19,6 @@ fun interface ProblemReport {
     fun unexpected(cause: Throwable)
 }
 
-/** Says nothing, anywhere. */
-object NoProblemReport : ProblemReport {
-    override fun unexpected(cause: Throwable) = Unit
-}
-
 /**
  * One line in the phone's log for each failure, under the tag `albayt`: the kind of error it was (its class's name)
  * and nothing else. Never its message, and never the messages of what caused it.

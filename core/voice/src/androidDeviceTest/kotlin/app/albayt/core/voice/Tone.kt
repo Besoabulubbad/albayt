@@ -12,8 +12,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 // How the module's trial says "heard" of sound and not of a connection: the pitches the Mac's programs send and
-// measure (tooling/voice-trial/world.ts), measured here in what the phone decoded. The same as the trial app's own
-// (`:tooling:voice-client`), which this test stands beside.
+// measure (tooling/voice-trial/world.ts), measured here in what the phone decoded.
 
 /** The pitches the trial sends, each a whole number of waves in ten milliseconds, so a short block measures it. */
 val PITCHES = listOf(400, 700, 1000, 1300)

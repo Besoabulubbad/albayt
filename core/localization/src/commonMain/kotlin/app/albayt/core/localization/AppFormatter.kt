@@ -63,9 +63,6 @@ class AppFormatter(val language: AppLanguage) {
     fun reference(surahName: String, fromAyah: Int, toAyah: Int): String =
         if (fromAyah == toAyah) reference(surahName, fromAyah) else "$surahName ${range(fromAyah, toAyah)}"
 
-    /** «سورة البقرة ١٧٢»: the full reference under a verse card. */
-    fun fullReference(surahName: String, ayah: Int): String = "$surahPrefix $surahName ${digits(ayah)}".trimStart()
-
     /** A whole percentage: «٩٥٪» / "95%". */
     fun percent(value: Int): String = when (language) {
         AppLanguage.Arabic -> "${digits(value)}$ARABIC_PERCENT"
@@ -83,9 +80,6 @@ class AppFormatter(val language: AppLanguage) {
 
     private val listSeparator: String
         get() = if (language == AppLanguage.Arabic) " ${ARABIC_COMMA} " else ", "
-
-    private val surahPrefix: String
-        get() = if (language == AppLanguage.Arabic) ARABIC_SURAH else ""
 
     private val morning: String
         get() = if (language == AppLanguage.Arabic) ARABIC_MORNING else "am"
@@ -110,7 +104,6 @@ class AppFormatter(val language: AppLanguage) {
         const val ARABIC_THOUSANDS = "٬"
         const val ARABIC_COMMA = '،'
         const val ARABIC_PERCENT = '٪'
-        const val ARABIC_SURAH = "سورة"
         const val ARABIC_MORNING = "ص"
         const val ARABIC_EVENING = "م"
         const val HALF_DAY = 12

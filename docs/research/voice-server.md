@@ -4,6 +4,7 @@
 - **What this is:** the written result of the second trial of stage 5 ([the map](../specs/stage-5-map.md), "The three trials"): LiveKit, self-hosted, stood up on the owner's Mac and tried against the trial's seven questions. Its decision is proposed in [ADR 0058](../adr/0058-the-voice-server-and-its-library.md).
 - **For the owner:** "In one page", "For the owner's hour" and "What is on the Mac now".
 - **What it stood on:** this Mac (Apple M4 Pro, 12 cores, 24 GB, macOS 27.2.1), LiveKit's server 1.14.1 and its command-line tool 3.0.2 from Homebrew, LiveKit's Android library 2.32.0, LiveKit's client for Node 1.2.4 as the simulated phones, and one Android emulator (Android 17). No real phone, no iPhone, no real Firebase project. Other builds ran on the Mac throughout; where that matters it is said.
+- **The trial's own app is no longer in the tree** (28 December 2026): `:tooling:voice-client`, with `emulator.ts` and `hour.ts`, left once a live of the app itself had been heard on a second phone. This page speaks of them as they were; the history has them, at commit `212fe3aa`.
 - **Nothing was recorded, and nothing real was touched.** The sound of the trial was tones made by a program. The functions ran in the emulator suite under the made-up project `demo-albayt`. The server's key was made up on this Mac, lives in the build folder, which git ignores, and is in no file of the repository.
 
 ## In one page

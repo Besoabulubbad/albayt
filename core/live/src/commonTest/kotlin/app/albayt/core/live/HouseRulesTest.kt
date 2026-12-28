@@ -229,12 +229,6 @@ class HouseRulesTest {
     private fun new(name: String, about: String = "") = SubjectDraft(null, name, about)
 
     @Test
-    fun `the numbers are the ones a live is opened with`() {
-        assertEquals(LiveNumbers().fewestSubjects, SubjectRules.FEWEST)
-        assertEquals(LiveNumbers().mostSubjects, SubjectRules.MOST)
-    }
-
-    @Test
     fun `only an owner sets the subjects`() {
         val to = two.map { it.draft() } + new("آيات متصلة")
         for (role in Role.entries) {

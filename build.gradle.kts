@@ -40,10 +40,10 @@ dependencyAnalysis {
         // Compose Multiplatform: we declare org.jetbrains.compose.* coordinates, which resolve to androidx.compose.*
         // on Android. One bundle so the analyser does not ask for the androidx twins.
         bundle("compose-multiplatform") {
-            listOf("runtime", "foundation", "ui", "material3", "animation", "components").forEach {
+            listOf("runtime", "foundation", "ui", "animation", "components").forEach {
                 includeGroup("org.jetbrains.compose.$it")
             }
-            listOf("runtime", "foundation", "ui", "material3", "animation").forEach {
+            listOf("runtime", "foundation", "ui", "animation").forEach {
                 includeGroup("androidx.compose.$it")
             }
         }

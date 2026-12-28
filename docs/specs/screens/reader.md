@@ -26,6 +26,13 @@ Built 24 December 2026, as the board draws them. They replace the bar that held 
 - **The room left to the page.** The top bar no longer grows with the text, since it holds no words. On a screen where the page is fitted to its height, what the bars and lines take is in "The page check" of [the Quran's testing page](../../testing/quran.md).
 - **Not in this version:** the fonts' progress line moving under the top bar (Q10b, with «التنزيلات»). «لون الصفحة» changes the page's colours alone since «إعدادات القراءة» was built (below).
 
+### Where the reader is
+
+The Mushaf remembers one place, on the phone alone: the last page read, with its first ayah (owner, 26 November 2026). A way in that names no page («افتح المصحف» on an empty shelf) opens there; before anything was read, page 1.
+
+- **Reading moves it:** a page turned to by hand, by a recitation or by the radio.
+- **A jump does not:** a result of the search, a row of the index or a link opens its page, and the place stays where the reading was.
+
 ### The page's letters
 
 The reader and a live's reciter draw a page through the same piece (`MushafPageLines`, `core:ui`), so what is said here holds for both.

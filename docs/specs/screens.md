@@ -1,17 +1,11 @@
 # Screen walkthrough: what we agreed per screen
 
-> **Design v10 (ADR 0036) replaces the screens these decisions were written for.** What still stands: the Moon's rules (§2), the reader's places, and anything about the Quran's text. The home of v8, «تذكرة», the hizb, the community and the admin suite are ended or postponed; their sections stay as history until each v10 screen is built and its decisions are written here. The code of what ended left on 24 December 2026: the hizb reading's own place and the time with the Quran (neither was ever written by a handed-out version), «مكية» and «مدنية», and the doors line in the ayah's sheet.
-
-The owner and Claude go through every screen to agree what it shows, where its data comes from, its states, and where each action leads. The design, `design/v10/`, is the visual source of truth; this page records the decisions on top of it. Open design questions go to [design-requests.md](../design-requests.md).
-
-> **Design v8 (2026-12-02, ADR 0022)** replaces v7 as the UI; the v7 note below still holds where v8 does not change it.
->
-> **Design v7 (2026-11-28, ADR 0018).** The UI now follows `design/` v7: four tabs, the mini player, and the v7 screens. The behaviour agreed below still stands; where v7 differs on fonts, word tap, «تلاوة», the player options, the search types, the first-APK features, the name or analytics, ADR 0018–0020 record the owner's decisions. Screen names below are the v5 ones.
+The owner and Claude go through every screen to agree what it shows, where its data comes from, its states, and where each action leads. The design, `design/v10/`, is the visual source of truth; these pages record the decisions on top of it. Open design questions go to [design-requests.md](../design-requests.md).
 
 ## Design v10: the screens as built
 
 
-Each v10 screen's decisions are written here when it is built. The sections after this one are the history of earlier designs. They cite the design files of their time (`design/SCREENS.md`, `DESIGN §n`, `DECISIONS #n`), which left the tree on 24 December 2026; what each name means now is in [the rules of copy and accessibility](../guides/copy-and-accessibility.md), §6.
+Each screen's decisions are written in its place's page when it is built.
 
 The page grew to 34,000 words, so on 26 December 2026 it was divided by place, its words unchanged. A reference in the code or in another document to `docs/specs/screens.md` and a section's name is found here:
 
@@ -27,6 +21,21 @@ The page grew to 34,000 words, so on 26 December 2026 it was divided by place, i
 | [The Moon](screens/moon.md) | The Moon page, tonight, and the city (H4, H4b) · How a month is named · How the month is counted («بداية الشهر», on the Moon's page of settings) · The moon's reminders (H4c) · Where the moon is now (H7) · The moon's month, night by night (H5) · The next crescent (H6) · The moon with the sun (H8) · Why the moon changes (H9) · The moon's notable moments (H10) |
 | [ذِكر, the radio and the lives' schedule](screens/dhikr.md) | ذِكر (W2c), with the radio's card that plays in place · ذِكر's live part (W2, W2b, W2c, E3, X1) · «مواعيد البث», the page of every live · The radio's own page (R1), «إذاعة القرآن» · The radio's settings (R3), «إعدادات الإذاعة» · The radio's dock |
 | [The live](screens/live.md); heard without entering, not built yet: [a live heard beside](live-heard-beside.md) | The live's pieces, as drawn: the live's card, a live to come, the schedule's rows, the stage as a strip and as a grid, the round button and the bottom row, the warning line, the reciter's line |
-| [The designs before v10](screens/before-v10.md) | The numbered sections 1 to 13 of the earlier designs |
 
 A new screen is written in its place's page, and its section is added to this table.
+
+## The numbered sections of the designs before v10
+
+Sections 1 to 13 of this page were the decisions on designs v5 to v8. They left the tree on 28 December 2026, when what still stands of them had its place elsewhere. A comment in the code or in an older document that says `screens.md §n` is read by this table; the sections themselves are in the history, at commit `212fe3aa`.
+
+| Section | What stands of it, and where |
+|---|---|
+| §1 Home, §3 الذكر, §6 الأبواب, §7 the door pages | Nothing in the app. What the owner may want back is in [the plan](../plan.md), "Later, not in this version" |
+| §2 Moon | [The Moon](screens/moon.md); which moments are listed is under "The moon's notable moments (H10)" there |
+| §4 Mushaf, listening, Hizb | [The reader](screens/reader.md), "Where the reader is". The hizb reading was ended by design v10 |
+| §8 الضياء | [The plan](../plan.md), "Later, not in this version"; its counts are proven in [station-6-counts.md](../content/station-6-counts.md) |
+| §9 المحفوظات | [The shelf and notes](screens/shelf.md) |
+| §10 البثوث | [The live](screens/live.md) and [ذِكر](screens/dhikr.md) |
+| §11 the index and the search | [قُرآن](screens/quran.md) and [the search's rules](search-rules.md) |
+| §12 Settings, the place | [حسابي and الإعدادات](screens/account.md); the approximate place and the city, [the Moon](screens/moon.md) |
+| §13 The study engine | [ADR 0012](../adr/0012-study-engine.md) and [the search's rules](search-rules.md) |

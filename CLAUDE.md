@@ -1,6 +1,6 @@
 # CLAUDE.md: working in البيت
 
-This file is the contract between the codebase and any AI agent (Claude Code, the PR-review action, or a contributor's assistant). Read it fully before changing anything. Humans: it is also the shortest accurate summary of how this repo works.
+This file is the contract between the codebase and any AI agent (Claude Code, or a contributor's assistant). Read it fully before changing anything. Humans: it is also the shortest accurate summary of how this repo works.
 
 ## What this is
 
@@ -58,7 +58,7 @@ Convention plugins live in `build-logic/` (`albayt.*`); versions in `gradle/libs
 
 ## Conventions
 
-- Kotlin official style; detekt is the single linter (from Phase 1).
+- Kotlin official style; detekt is the single linter.
 - Package root `app.albayt` (ADR 0037). Modules per ADR 0011.
 - Conventional Commits (`feat(mushaf): …`); scope = module name without `feature:`/`core:`. Agent-authored commits carry a `Co-Authored-By` trailer.
 - Every PR that adds or changes a screen meets the quality bar and states which design screen it implements.

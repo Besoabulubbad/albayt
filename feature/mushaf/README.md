@@ -1,5 +1,5 @@
 # `:feature:mushaf`
 
-The Mushaf: pages, ayah sheet, listening, full screen, index, advanced search, the study panel, word study, surah overview.
+The reader (design v10 Q2 to Q5): the Mushaf's pages as they were printed, on every shape of screen; the ayah bar and «المزيد»; listening on the page; «إعدادات القراءة»; and the radio and a live followed on the page. «دراسة» comes with stage 3. What it does, part by part: [docs/specs/screens/reader.md](../../docs/specs/screens/reader.md).
 
-Contract and allowed dependencies: [docs/architecture/modules.md](../../docs/architecture/modules.md). Skeleton since Phase 1; code arrives in the phase named in [docs/plan.md](../../docs/plan.md).
+Contract and allowed dependencies: [docs/architecture/modules.md](../../docs/architecture/modules.md).
