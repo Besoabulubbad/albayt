@@ -77,9 +77,9 @@ private fun ButtonKind.disabledLook(): ButtonLook {
 
 /**
  * A button: a `pill`, 44 visible and at least 48 to touch. [icon] sits before the words, at `iconSmall` (the board's
- * «نزّل كل القرآن», Q10). The words are the button's spoken label, in `button`; a button of words only
- * ([ButtonKind.Text]) has them in `label`. [said] is what a screen reader hears of it where its words alone do not say
- * enough («اسأل», which is about the ayah in front of them).
+ * «نزّل كل القرآن», Q10), and [trailing] after them («التالية», M3). The words are the button's spoken label, in
+ * `button`; a button of words only ([ButtonKind.Text]) has them in `label`. [said] is what a screen reader hears of it
+ * where its words alone do not say enough («اسأل», which is about the ayah in front of them).
  */
 @Composable
 fun Button(
@@ -90,6 +90,7 @@ fun Button(
     icon: AppIcon? = null,
     enabled: Boolean = true,
     said: String? = null,
+    trailing: AppIcon? = null,
 ) {
     val shape = RoundedCornerShape(Radius.pill)
     val look = if (enabled) kind.look() else kind.disabledLook()
@@ -124,6 +125,7 @@ fun Button(
             ) {
                 if (icon != null) Icon(icon, contentDescription = null, tint = content, size = Size.iconSmall)
                 BasicText(text, style = words.copy(color = content, textAlign = TextAlign.Center))
+                if (trailing != null) Icon(trailing, contentDescription = null, tint = content, size = Size.iconSmall)
             }
         },
     ) { measurables, constraints ->
