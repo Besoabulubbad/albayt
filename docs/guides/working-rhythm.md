@@ -51,7 +51,7 @@ The check was never the slow part. Three and four helpers queued for one build s
 
 ### What GitHub runs
 
-- **Every Sunday, and when asked, the check of a change** (`checks.yml`; `gh workflow run checks.yml`): the same script, from nothing, on a machine that is not ours. A slower machine finds what a fast one hides. In December 2026 it alone saw a live's microphone closed by the page that had just opened it.
+- **Every Sunday, and when asked, the check of a change** (`checks.yml`; `gh workflow run checks.yml`): the same script on a machine that is not ours, with every test run for real, also one whose result is kept (`tooling/check/anew.init.gradle`). A slower machine finds what a fast one hides. In December 2026 it alone saw a live's microphone closed by the page that had just opened it.
 - **When asked, the iPhone app** (`iphone.yml`): its tests without the pictures, which take a fast machine, and the app built by Xcode. The weekly check on the developer's Mac stays the one the work follows.
 - **A version's tag** builds and signs that version ([release.md](release.md)). The public pages are published when asked ([their README](../../site/README.md)).
 - **Not at each merge, nor at night.** One workflow did both until 28 December 2026. From the 24th it ran 228 times and passed none of them: 86 failed, each of them a mail to the owner, and 142 were cancelled by the next merge. What had broken it: names of tests that the iPhone's compiler refuses (a rule of `:tooling:konsist` refuses them here now), the iPhone's pictures past the hour, no Mac free at GitHub, and since the 27th that microphone.

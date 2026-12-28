@@ -42,7 +42,7 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: The iPhone's tests, and the app
-        run: tooling/check/weekly.sh -PiphonePictures=false
+        run: tooling/check/weekly.sh -PiphonePictures=false -I tooling/check/anew.init.gradle
 
       - name: What Xcode said
         uses: actions/upload-artifact@v7
