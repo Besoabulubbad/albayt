@@ -301,7 +301,7 @@ The voice server holds a few words of each person in a room (LiveKit's *particip
 
 | Word | Who writes it | What it holds | For example |
 |---|---|---|---|
-| `portion` | The service, in his pass | The portion he announced, by its first and last ayah | `67:1 67:30` |
+| `portion` | The service, in his pass | The portion he announced, as he announced it: a surah, a juz, a hizb, or from ayah to ayah | `Surah 67`, `Range 67:1 67:15` |
 | `set` | The service: in his pass, and by an order whenever it changes | **The count** of times a person put the place; the ayah they put it on, or none; whether he recites or it is a break | `8 67:5 reciting` |
 | `heard` | The program on the Mac | The count it stands on; the ayah, or none; what the wheel's head says; and a number that rises each time it is said | `8 67:6 Following 41` |
 
@@ -341,7 +341,7 @@ The service must know the ayah for three things: the fixed ayah of a break, a ph
 - **The program of the orders tells it,** not the one that follows. That one is locked in and reaches nothing but the voice server, and it stays so. The program of the orders looks at the reciter's `heard` in the room once a second and hands a new ayah to `voiceProgram`, with its count. What leaves the Mac is what everybody in the room was told already.
 - **The live's number does not rise for it,** so nobody asks. A phone in no room, which asks every ten seconds, is given the ayah with the answer that nothing is newer.
 - **The service takes it when** he recites and its count is the live's. It is then the live's place, set by nobody.
-- **One that arrives just after his break began is still taken,** if the break rests on the last place and not on an ayah he chose: the fixed ayah is the one he ended with. This one raises the number, since phones show it.
+- **One that arrives just after his break began is still taken,** if the break rests on the last place and not on an ayah he chose: the fixed ayah is the one he ended with. This one raises the number, since phones show it. The program sends none that is older than five seconds in a break, so the ayah on the phones does not change in the middle of one.
 - **It is answered with the live's `set`.** Where the room has an older one (a pass made in the second before a press, an order that came too late) the program puts it right. So a lost order costs at most an ayah.
 
 **What it costs,** *on paper:* at an ayah every eight seconds, 450 calls, 450 readings and 450 writings an hour, whoever listens. The same ayahs set by hand are 22,500 calls with fifty listeners ([above](#a-live-on-firebase)).
@@ -355,7 +355,7 @@ The service must know the ayah for three things: the fixed ayah of a break, a ph
 #### What the program does with the switch on
 
 - **It knows him by `set`,** which nobody else's pass has. In a live that was open before the program it needs no Enter any more, and it hears a break in which he gave nobody the microphone for what it is. Without `set` (a service older than this) it goes by who may speak, as now.
-- **The range is his `portion`.** What is typed in the window still wins, for that live.
+- **The range is his `portion`.** The Mac works out its ayahs from the verse data, which the service does not hold. What is typed in the window still wins, for that live.
 - **At a new count** the ear begins a new session and the rules are told the ayah. The Mac then says `heard` with that count at once.
 - **It says `heard`** when the ayah or the head changes, and every ten seconds though nothing did, so that a phone can tell a long ayah from a program that died. After the ear died, it says that the tracking stopped while it starts another.
 - **It never says more than the listeners may know:** the ayah that `ListenerSees` gives, never a candidate and never what was heard outside the range. Those stay in the window until request 3 brings M3b.
