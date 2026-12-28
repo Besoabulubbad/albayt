@@ -93,6 +93,12 @@ First built in the second trial (`tooling/voice-trial`, [its result](../research
 
 **The same promises when every act goes by an order** (since 27 December 2026; [ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md)). The service cannot call the voice server, so it orders and a program beside the server carries out. `server/try.sh` runs the functions, the program and the voice server together (`tooling/voice-trial/orders.test.ts`): who is heard, leave given and taken with every saved token closed, a mute, a removal, an order carried out once and never late, and a program that is gone never said to have done anything. It is run on every change to the orders, the program or the server's settings.
 
+**And when the voice server is stopped and started in the middle of a live** (since 28 December 2026; [realtime.md](../specs/realtime.md), "The room made again" and "What a changed app could do"). The same command runs `again.test.ts`, which ends a real voice server and the program without a word and starts both again:
+
+- The room is made again by the pass of the live's reciter, and by nobody else's; the others find it by themselves. A room that is there stays as it is, with everybody in it and their leave untouched, however often he asks. A live that is over has none made.
+- A removed person's saved pass and a leave that was taken are refused as they were before, also while he recites; a pass of their own to listen is good. The same when he was away and enters again.
+- The program takes no order until the voice server has taken every refusal again (`orders.test.ts`).
+
 **The app's own voice, on a device** (since 26 December 2026; [realtime.md](../specs/realtime.md), "The voice"). The same room is entered by the app's module, `:core:voice`, through the interface the app asks (`tooling/voice-trial/module.ts`, with the module's own test on a device): it hears the reciter's tone and no other, is refused the microphone without leave with no microphone of the phone open, is heard once the service gives it leave and cut when the leave is taken, with the phone's microphone let go; and the service that holds its sound is read from Android's own list, as playback for a listener and as playback and microphone for a speaker. It needs a voice server and an emulator, so it is run by hand with a version, not on every change.
 
 ### 4. Staying in step
@@ -136,7 +142,7 @@ A result says how long after the network was back, or after a press, the person 
 - **In a break his microphone opened by itself after any cut.** After more than ten seconds it is closed now, as the owner ruled.
 - **A live he had lost and returned to had his Mushaf at its first page,** and not where he was.
 - **What was said to a dark screen was gone when he looked at it.** It waits for him now.
-- **A voice server that is stopped and started again has forgotten the room, and nothing brings it back:** the service makes one only for a reciter who begins or returns. Not mended yet.
+- **A voice server that is stopped and started again has forgotten the room, and nothing brought it back:** the service made one only for a reciter who begins or returns. Now his pass has it made ([the room made again](../specs/realtime.md#the-room-made-again)). Not walked on a phone since.
 
 **Fifty cuts in one row,** on the build with all of this in it, the screen off while he recites, one, two and five seconds in turn: the app never ended, and he was heard again by himself after every one.
 
@@ -197,7 +203,7 @@ A result says how long after the network was back, or after a press, the person 
 | Reciter | The screen off for a minute, or another app in front for half of one | Recites, or in a break with his microphone open | He is heard without a gap | As it must, in all four | Not run yet |
 | Reciter | The voice server silent for 10 seconds, the network there | Recites | Told that nobody hears him, and heard again by himself. The live goes on | As it must. Told after four seconds; heard 1.1 s after the server answered | Not run yet |
 | Reciter | | In a break, his microphone open | The same | As it must; after 2.4 s | Not run yet |
-| Reciter | The voice server stopped for 10 seconds, and started again | Recites, or in a break | The same as silent | **Not so yet:** he is told, and nobody hears anybody again in that live | Not run yet |
+| Reciter | The voice server stopped for 10 seconds, and started again | Recites, or in a break | The same as silent | Not run since the mend. *Before it he was told, and nobody heard anybody again in that live* | Not run yet |
 
 ### 6. Load and time
 

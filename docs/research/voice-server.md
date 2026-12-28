@@ -114,7 +114,8 @@ All under the bar of one second, between programs on one Mac.
 3. **A removed person stays out by the rules, not by the server alone.** The server refuses the old tokens; a new pass is refused by `voiceRefusal`.
 4. **A pass opens the room for up to a minute past its end.** The server allows a clock a minute's difference. Ten minutes is eleven.
 5. **One person, one connection.** A second connection with the same pass takes the first one's place. A person on two phones needs a name for each phone; today's name is made from the room and the account alone. For the stage of this trial that is right (a seat is on one phone); for listening on two phones it is a question, not answered here.
-6. **LiveKit's Android library stops a phone without leave before it asks the server.** So the app's own "the microphone did not open" comes from the library, and the server's refusal is what protects against a changed app. Both were seen.
+6. **What the server refuses is in its memory alone** (found 28 December 2026). Stopped and started, it lets a saved token in again once the room is there. It takes a refusal for a room that is not there yet, up to a minute from its own clock on either side; of two about one person the one that reaches further stands; twenty of them took 9 ms. And a person who is in the room stays in it when the pass they came by has run out: one good for six seconds was still heard after ninety. So whoever runs the server tells it again before a room is made.
+7. **LiveKit's Android library stops a phone without leave before it asks the server.** So the app's own "the microphone did not open" comes from the library, and the server's refusal is what protects against a changed app. Both were seen.
 
 ## 3. The load
 
@@ -369,7 +370,7 @@ The live's page of the real app ([screens/live.md](../specs/screens/live.md), "T
 
 ## The service's orders, 27 December 2026
 
-[ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md) built: the service writes an order, the program on the Mac carries it out ([realtime.md](../specs/realtime.md), "The service's orders to the voice server"). `server/try.sh` runs its proofs: the Firebase emulator suite under a made-up project, the voice server for this Mac alone, and the program between them. 9 of 9.
+[ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md) built: the service writes an order, the program on the Mac carries it out ([realtime.md](../specs/realtime.md), "The service's orders to the voice server"). `server/try.sh` runs its proofs: the Firebase emulator suite under a made-up project, the voice server for this Mac alone, and the program between them. 9 of 9. (Since 28 December 2026 it runs more: [realtime.md](../specs/realtime.md), "Proven, and what is not".)
 
 **The times are an emulator's, on one Mac.** They say what the function, the program and the voice server add. They say nothing of Google's database, whose part is the greater one and is measured on the real project.
 

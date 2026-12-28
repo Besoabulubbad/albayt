@@ -12,6 +12,7 @@
  *   carried out. [mustCarryOut] is the same and throws the app's ordinary failure otherwise, so that nothing after
  *   it is kept or told. Never keep or tell what an order was for before it was answered.
  * - [say] sets the room's word to the state's number and waits for nobody: it is itself the telling.
+ * - [makeAgain] has the room of a live that runs made where it is not there any more, and waits for nobody either.
  * - [voiceIsThere] is whether the program was heard from: no live begins when it was not (`VoiceNotThere`).
  *
  * **What an order holds:** its kind, the room and the person by the names the pass uses (`token.ts`, `identity`),
@@ -26,7 +27,7 @@
  * (`voice-rules.ts`). The moments here are this clock's own and never a test's: an order is carried out now or not.
  */
 import { randomInt } from "node:crypto";
-import type { DocumentReference, DocumentSnapshot } from "firebase-admin/firestore";
+import type { DocumentReference, DocumentSnapshot, Transaction } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/v2";
 import { type House, Failed } from "./house.js";
 import { madeOnce, onceMore } from "./once-more.js";
@@ -162,6 +163,17 @@ export async function mustCarryOut(house: House, room: string, orders: Order[]):
 export async function say(house: House, room: string, number: number): Promise<void> {
   const at = Date.now();
   await write(house, [written(room, { kind: "SetWord", number }, at)], at);
+}
+
+/**
+ * Orders the room of a live that runs made, with the state's [number] as its word, in the transaction [tx] that read
+ * that live: so none is made for one that is over, and whatever is ordered of the room later comes after this. A room
+ * that is there stays as it is, with everybody in it. Unlike [carryOut] it is never undone, since that would put them
+ * out.
+ */
+export function makeAgain(tx: Transaction, house: House, room: string, number: number): void {
+  const at = Date.now();
+  tx.create(house.db.collection(COLLECTION).doc(numberOf(at, 0)), written(room, { kind: "MakeRoom", number }, at));
 }
 
 /** Whether the program beside the voice server was heard from lately enough for a live to begin. Read twice, it is read. */

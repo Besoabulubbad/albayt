@@ -24,9 +24,14 @@ export async function house(): Promise<Person> {
 
 /** The same with nobody in it yet: whoever signs in with [owner]'s address is its owner, on whichever phone. */
 export async function open(owner: string): Promise<void> {
-  const word = /^VOICE_PROGRAM_WORD=(.+)$/m.exec(readFileSync(".secret.local", "utf8"))?.[1] as string;
   await empty();
   await put("private/owners", { top: owner, others: [] });
+  await programBegins();
+}
+
+/** The program beside the voice server is started, and has said since then that it and the voice server are there. */
+export async function programBegins(): Promise<void> {
+  const word = /^VOICE_PROGRAM_WORD=(.+)$/m.exec(readFileSync(".secret.local", "utf8"))?.[1] as string;
   const env = {
     PATH: process.env.PATH,
     FIREBASE_PROJECT: "demo-albayt",
@@ -40,12 +45,19 @@ export async function open(owner: string): Promise<void> {
     LIVEKIT_API_SECRET: key().secret,
   };
   program = spawn("node", ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", join(HERE, "../../server/src/main.ts")], { env });
+  const from = output.length;
   for (const stream of [program.stdout, program.stderr]) stream?.on("data", (data) => (output += String(data)));
   const began = now();
-  while (!((await call("trialVoice", null, { ask: "there" })).result as unknown as { there: boolean }).there) {
-    assert.ok(now() - began < 20_000, `the program did not say it is there:\n${output}`);
+  const said = () => output.slice(from).includes("The service knows that the voice server is there.");
+  while (!said() || !((await call("trialVoice", null, { ask: "there" })).result as unknown as { there: boolean }).there) {
+    assert.ok(now() - began < 20_000, `the program did not say it is there:\n${output.slice(from)}`);
     await sleep(50);
   }
+}
+
+/** It ends, with no word to anybody. */
+export function programEnds(): void {
+  program.kill("SIGKILL");
 }
 
 export async function closed(): Promise<void> {

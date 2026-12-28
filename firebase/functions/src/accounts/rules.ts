@@ -216,7 +216,7 @@ export const reminderRefusal = (by: Role, phase: string | null, on: boolean): st
   kotlin.reminderRefusal(by, phase ?? undefined, on) ?? null;
 export const voiceRefusal = (live: object, by: Holder, phone: string): string | null =>
   kotlin.voiceRefusal(JSON.stringify(live), by.id, by.role, phone) ?? null;
-export const isReciter = (live: object, id: string): boolean => kotlin.isReciter(JSON.stringify(live), id);
+export const isReciter = (live: object, by: Holder): boolean => kotlin.isReciter(JSON.stringify(live), by.id, by.role);
 
 // A live that runs (`firebase/rules`, `OnAir.kt`).
 

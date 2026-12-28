@@ -138,6 +138,12 @@ export class Store {
     const given = await work({
       get: async (ref: Ref) => (await this.meet(`hold ${ref.path}`), this.snapshot(ref.path)),
       getAll: async (...refs: Ref[]) => refs.map((ref) => this.snapshot(ref.path)),
+      create: (ref: Ref, doc: Doc) =>
+        (this.log.push(`write ${ref.path}`),
+        writes.push(() => {
+          if (this.docs.has(ref.path)) throw Object.assign(new Error("there already"), { code: 6 });
+          this.written(ref.path, doc);
+        })),
       set: (ref: Ref, doc: Doc) => (this.log.push(`write ${ref.path}`), writes.push(() => this.written(ref.path, doc))),
       update: (ref: Ref, doc: Doc) => (this.log.push(`write ${ref.path}`), writes.push(() => this.written(ref.path, doc, this.there(ref.path)))),
       delete: (ref: Ref) => writes.push(() => this.docs.delete(ref.path)),
