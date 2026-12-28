@@ -88,6 +88,9 @@ internal fun Tree.ayah(field: String): Ayah = tree(field).let { said ->
     Ayah(said.whole("surah"), said.whole("ayah")).takeIf { it.couldBe() } ?: throw NotThat(field)
 }
 
+/** An ayah's address as it arrived by itself, or null when it is none. */
+fun ayahFrom(said: Tree): Ayah? = readOrNull { mapOf("ayah" to said).ayah("ayah") }
+
 internal fun Ayah.couldBe(): Boolean = surah in 1..Portion.SURAHS && ayah in 1..LONGEST_SURAH
 
 fun Ayah.asTree(): Tree = mapOf("surah" to surah, "ayah" to ayah)

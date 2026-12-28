@@ -31,8 +31,12 @@ internal class GoingTo(
     /** Where he says he is, until the live says it. */
     val ayah: Ayah? get() = press?.to
 
-    fun to(ayah: Ayah, from: Ayah?) {
-        if (press?.to == ayah || press == null && ayah == from) return
+    /**
+     * He is at [ayah], and the live says [from]. With [followed] the Mac hears him and moves the place: the ayah the live
+     * says already is asked for all the same, since the Mac may have gone on in this very second.
+     */
+    fun to(ayah: Ayah, from: Ayah?, followed: Boolean = false) {
+        if (press?.to == ayah || press == null && ayah == from && !followed) return
         press = Press(ayah, from)
         changed()
         if (telling?.isActive != true) telling = launch(::tell)
