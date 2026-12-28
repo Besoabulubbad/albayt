@@ -79,7 +79,7 @@ A lock that is not taken changes only the head, to Unsure. A jump that is half p
 
 ### A run of words
 
-*28 December 2026. In the app's own rules and used by no build of the app; the numbers ask for it or leave it out.*
+*28 December 2026. In the app's own rules, and **off**: it did not pass its second round ([what came of it](../research/verse-tracking.md#a-run-of-words)). The numbers ask for it or leave it out, and only `server/follow.sh --run` asks.*
 
 How sure the engine is of a word says **how well the sound fitted**, and not how likely the place is ([what the engine's confidence is](../research/verse-tracking.md#a-run-of-words)). A voice that is fast, or that speaks rather than recites, fits badly also where every word is named rightly. By the rule above such a voice is hardly followed at all. But that the engine names one word after another, and that they read on in the Quran's own order, is evidence too, and of another kind. So it is a rule of its own beside the one above, and **no confidence is raised or made up for it**: what those who run the live are shown stays what the engine said.
 
@@ -170,9 +170,9 @@ A person's act always wins: the place is where the person said, with no word, th
 
 ### A person's word holds until the engine has agreed once
 
-*Written 28 December 2026, before it is built: request 2 of [the plan](../research/verse-tracking.md#in-five-requests). The code does today what "today" says below.*
+*Built 28 December 2026: request 2 of [the plan](../research/verse-tracking.md#in-five-requests).*
 
-Today a person's act wins, and the next jump the engine proves takes the place away again. A reciter who says «أنا هنا» because the engine took him to a like ayah would see the wheel go back there four words later. So:
+Until then a person's act won, and the next jump the engine proved took the place away again. A reciter who said «أنا هنا» because the engine took him to a like ayah would have seen the wheel go back there four words later. So:
 
 **From a person's act the place is held: no jump takes it, however sure, until the engine has agreed with the person once.** It has agreed when a lock is taken that goes on from the ayah the person named:
 
@@ -251,7 +251,7 @@ Each is a field of one value (`TrackingNumbers`), as in the live's rules. **None
 | A run: the least confidence | A word the engine is less sure of than this counts for nothing in a run. More than none: at none the sound does not fit at all |
 | A run: words of the ayah | How many words of its own an ayah needs in the run; all of a shorter one; never fewer than two |
 | A run: more than elsewhere | Where the lock does not follow on: how many words longer the run must be than what is read the same at another place. More than the words of the ayah |
-| Words read on in a second | *Not built yet.* How far he can have come since a person's act, for a jump that agrees with it. Three is where the replays begin |
+| Words read on in a second | How far he can have come since a person's act, for a jump that agrees with it. Three is where the replays begin |
 | Quiet after | With no word from the engine for this long, the tracking is stopped |
 | Reports that may wait | How many reports may wait for one that was sent before them |
 
@@ -263,7 +263,7 @@ The numbers refuse to be made unless a jump needs more than the next word: a hig
 
 Layer 2 of [testing/verse-tracking.md](../testing/verse-tracking.md), which names the test for each of its lines. In short:
 
-- **Each rule on its own:** 67 named cases over a small Quran made of counts, 23 of them the run's, and what reads the same over words made up for the test.
+- **Each rule on its own:** 75 named cases over a small Quran made of counts, 24 of them the run's, and what reads the same over words made up for the test.
 - **The promises, after every event of every sequence of a small case:** 512,000 sequences of three events (forty kinds of event, from eight starts: each mode, cold and with a place, in the recitation and in a break, and with a run's numbers).
 - **The same promises through generated sequences:** 300 sequences of 200 events, each over a generated Quran with generated numbers, half of them with a run's, with time, breaks, late and repeated reports and repeated presses in them. The test counts each run for itself, from everything the engine was heard to say, and holds the rules to its own count.
 - **Order:** every row of four reports of eight kinds, in every one of its 24 orders of arrival, with repeats, gives exactly what it gives in order (294,912 arrivals); and through 300 shuffled streams, at every moment what was taken is what the reports up to there give in order.
@@ -298,7 +298,7 @@ Each is built and tested as written, and is the owner's to change. They are also
 22. **Words that read on prove a place though none of them is sure,** as a rule beside the one of sure words and not in its place; no confidence is raised for it (28 December 2026). Whether the numbers ask for it goes to the owner with ADR 0060, with what it shows and what it gets wrong beside each other.
 23. **"Lost" in the middle does not end a run,** nor does any other report that names no place. The head still says it.
 24. **What reads the same elsewhere counts the whole Quran,** also when the live is held to a range that has only one of the two places. It asks for more there than it must.
-25. **A person's word holds until the engine has agreed once** (28 December 2026; not built yet): what counts as agreeing, that the first place of a live is not held, and that time alone never ends it.
+25. **A person's word holds until the engine has agreed once** (28 December 2026): what counts as agreeing, that the first place of a live is not held, and that time alone never ends it.
 
 ## Left for the pieces that follow
 

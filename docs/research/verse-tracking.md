@@ -177,7 +177,7 @@ All of it: the engine's own reports, handed to `:core:tracking`, held to the ran
 
 ### A run of words
 
-*28 December 2026. The rule is in [tracking-rules.md](../specs/tracking-rules.md#a-run-of-words). It is being tried, and no number for it stands yet.*
+*28 December 2026. The rule is in [tracking-rules.md](../specs/tracking-rules.md#a-run-of-words). It did not pass its two rounds, so it is off: `server/follow.sh --run` switches it on by name, and nothing else does.*
 
 **What is wrong with the numbers above.** On 28 December the engine heard a teacher who recites quickly, in a speaking voice, and stops to explain. No wrong ayah was shown, and only 27 of the 67 in his longer passages. The engine had named nearly all of them rightly. It was unsure of each word, and the rule takes only sure ones.
 
@@ -229,6 +229,33 @@ All four are reported side by side, each set by itself, also where a set gains n
 *The surahs of refrains and of verses with the same words* (الشعراء, القمر, الرحمن, المرسلات, الكافرون) have a line of their own in the result, and each wrong ayah is named with how long it stood. The times are given over all ayahs, and apart over those that today's numbers show as well.
 
 A wrong ayah counts for more than any gain in how many are shown. If neither passes, the rule stays off, today's numbers stay as they are, and it is not mended a second time on what these show.
+
+**What came of it: neither passes, and the rule stays off.** Scored on 28 December 2026 at 13:53: 298 recordings, and the 113 of set A a second time alone. "Held" is held to its portion with the first ayah named, which is what a live does; "alone" is told nothing, which no live is.
+
+| The second round | Shown | Wrong in all | Longest | False jumps | Nine in ten marked within; of those today's numbers show |
+|---|---|---|---|---|---|
+| *Set A, held,* 113 recordings: today's numbers | 6,074 of 6,212 | 1.6 s | 0.8 s | 0 | 2.1 s |
+| 3 and 4; 3 and 5 | 6,193 | 1.6 s | 0.8 s | 0 | 2.1 s; 2.1 s |
+| *Set A, alone,* the same: today's numbers | 5,920 of 6,212 | 1.6 s | 0.8 s | 0 | 2.2 s |
+| 3 and 4 (3 and 5) | 6,087 (6,080) | **2.9 s** | **1.3 s** | 0 | 2.2 s; 2.1 s |
+| *Set E, held,* 59 recordings: today's numbers | 2,286 of 2,406 | 44.2 s | 11.9 s | 3 | 2.8 s |
+| 3 and 4 (3 and 5) | 2,375 (2,374) | 35.8 s | 11.9 s | **1** | 2.7 s; 2.5 s |
+| *Of A held and E, the surahs of refrains and same words,* 23: today's numbers | 1,176 of 1,240 | 26.9 s | 11.9 s | 2 | 2.4 s |
+| 3 and 4; 3 and 5 | 1,215 | 25.2 s | 11.9 s | 1 | 2.5 s; 2.4 s |
+| *The same surahs of A alone,* 5: today's numbers | 403 of 416 | 0 | 0 | 0 | 2.1 s |
+| 3 and 4; 3 and 5 | 406 | 0 | 0 | 0 | 2.1 s; 2.1 s |
+| *Beside them, used up:* set D, held: today's numbers | 281 of 318 | 10.5 s | 4.5 s | 0 | 2.2 s |
+| 3 and 4; 3 and 5 | 297 | 10.5 s | 4.5 s | 0 | 3.0 s; 2.2 s |
+| The talks, held: today's numbers | 808 of 840 | 0 | 0 | 0 | 1.9 s |
+| 3 and 4; 3 and 5 | 808 | 0 | 0 | 0 | 1.9 s; 1.9 s |
+| Set B, held: today's numbers | 2,245 of 2,397 | 10.0 s | 2.8 s | 0 | 2.6 s |
+| 3 and 4; 3 and 5 | 2,370 | 10.0 s | 2.8 s | 0 | 2.5 s; 2.4 s |
+
+- **It is out on two ayahs.** *Told nothing* it said 90:3 for 1.3 s while 90:4 was recited, which today's numbers do not. *In set E* it has one false jump, 55:45 for 11.9 s while 55:42 was recited by `saleh-habdan`: today's numbers make the same one, and two more. The first point asks for none.
+- **Held to its portion it adds no wrong ayah anywhere,** in 298 recordings; it takes away two false jumps (12:11 for 6.7 s, 77:9 for 1.7 s) and shows 12,043 of 12,173 ayahs where today's numbers show 11,694. That is a finding and no pass: what a live does was not a point of its own when the conditions were written.
+- **The refrain is not mended by either.** Ten reciters of sets B and E have 55:63 shown for 0.6 to 3.9 s when 55:64 has begun, an ayah of one word. No run proves an ayah of one word.
+- **3 and 5 shows a few ayahs fewer than 3 and 4** in two sets (7 in A alone, 1 in E) and is wrong for exactly as long.
+- **What it means for a quick voice:** with today's numbers the wheel stands still where the engine is unsure, and a person moves it. So whichever rule is on, the record of a live is read by both ([realtime.md](../specs/realtime.md#the-record-of-a-live)): what a hand put is the truth there.
 
 ## 5. Where it should listen
 

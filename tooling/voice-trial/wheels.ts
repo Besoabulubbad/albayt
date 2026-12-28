@@ -52,6 +52,10 @@ export class Wheel {
   get wheel(): string {
     return `${this.now.ayah} ${this.now.head}`;
   }
+  /** The count the Mac's last word stands on. */
+  get told(): number | undefined {
+    return this.heard?.count;
+  }
   get number(): number {
     return this.cut?.number ?? 0;
   }

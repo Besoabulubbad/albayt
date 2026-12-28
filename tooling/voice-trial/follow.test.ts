@@ -205,7 +205,7 @@ test("in a live that was open before the program nobody is heard until Enter is 
   await setLeave(room, guest, true);
   await member.speakOnceGiven(SEVENTH);
   await sleep(6000);
-  program = new Program();
+  program = new Program(ear);
   await program.tells("This live began before I did");
   await program.tells("locked in and ready");
   // In a break Enter is no answer: he is not the only one who may be heard.

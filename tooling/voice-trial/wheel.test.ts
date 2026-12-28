@@ -134,7 +134,7 @@ test("a person's word is on every wheel at once and the Mac goes on from there, 
   await press(reciter, 7);
   await press(reciter, 7);
   assert.equal((await one.see()).view.placeCount, 4);
-  await until("the Mac has it", async () => ((await carried(reciter)).attributes.heard ?? "").startsWith("4 "));
+  await until("the Mac has it", () => wheels[0].told === 4);
   // Back three ayahs, by the person's own hand, and a moderator's would be the same.
   await press(reciter, 3);
   await until("back", () => wheels.every((wheel) => wheel.now.ayah === "1:3"));

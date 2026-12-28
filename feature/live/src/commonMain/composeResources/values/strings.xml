@@ -48,7 +48,7 @@
     <string name="live_wheel_following">يتبع القارئ</string>
     <string name="live_wheel_browsing">تتصفّح</string>
     <string name="live_wheel_unsure">نتأكد من الموضع</string>
-    <!-- L3h's caption: at the start, and when the place is lost. Nothing says them yet: the head a phone is sent joins with the tracking (the map's point 48b) -->
+    <!-- L3h's caption: at the start, and when the place is lost. Said only while the Mac hears the reciter (docs/specs/realtime.md, "The wheel that follows him") -->
     <string name="live_wheel_finding">يستمع ليجد الموضع</string>
     <string name="live_wheel_stopped">التتبّع متوقف ، آخر آية</string>
     <string name="live_wheel_held">متوقف</string>
