@@ -186,6 +186,7 @@ Only its shape: a pass is asked for a room (a live, or the room of a request to 
 - **For a live:** to a phone the live holds, while it runs. Not before it begins, not to a removed person, not for the chat kept after it (`LiveState.voiceRefusal`).
 - **For a request's room:** to its person and those who answer, while the room is open.
 - **Who may speak by it:** a live's own reciter alone, while he holds a role that may recite: by his account as it is at that moment, and by the live. Everybody else's pass says outright that they may not, and a person of the stage is given leave by an order. One whose role was taken while he recited is given a listener's pass from then on, also when the role comes back (since 28 December 2026; [what a changed app could do](#what-a-changed-app-could-do)).
+- **What the room is told of its person by it:** a name made for that room, which is not the account's id. Of a live's own reciter it is told one word more, that he is the reciter (since 28 December 2026), and the voice server hands that to everyone in the room, who know it already. Only his pass says it, and nobody can say it of themselves: no pass lets a phone change what is said of its person. The program that [hears the reciter](#the-program-that-hears-the-reciter) knows him by it.
 - **A pass is taken back** when the rules would no longer give it: its phone left, the room closed, its time passed.
 
 Behind it, Firebase: "a pass that a function makes after checking the person's role", with the voice server's key in the secret store. Whoever plays the sound hands the pass to the voice (`Voice.join`): [The voice](#the-voice).
@@ -271,11 +272,11 @@ server/follow.sh --times <file>   # the same, and writes down the places it hear
 - **`follow.ts` has the voice server's key and hears nothing.** Once a second it looks at the rooms and at who holds the leave to speak, says whom the ear may take, and hands the ear's reports to `:core:tracking` (`:server:rules`).
 - **The ear (`server/src/ear/ear.ts`) hears him and has nothing,** not even the key. It is given a pass for one room: hidden, for listening, and able to send neither sound nor data. What it may say back is a handful of words and numbers (`report.ts`); any other line is dropped.
 
-**Whose voice.** The room alone tells it, so nothing was deployed for this:
+**Whose voice.** The voice server's room tells it:
 
-- **The reciter is the first who holds the leave to speak:** his pass alone brings it. He is known by his name in the room from then on, also after his phone was lost.
-- **While he recites he is the only one who holds it,** since his play takes it from everybody else. As soon as another holds it, it is a break, and nobody is heard, also not he.
-- **In a live that was open before the program,** nobody is heard until the person at the Mac presses Enter alone while he recites.
+- **The reciter is known by his pass and by nothing else:** `voicePass` gives it to the live's own reciter alone, and it says that he is the one ([the pass](#the-pass-into-the-voice-voicedoor)). So he is known whenever the program was started, and after his phone was lost. Nobody is taken for him because they were first: in a room [made again](#the-room-made-again) in the middle of a break, a person of the stage can be back before him and hold the leave to speak alone. Nor is anybody heard in the room of a request to recite, where no pass says it.
+- **While he recites he is the only one who holds that leave,** since his play takes it from everybody else. As soon as another holds it, it is a break, and nobody is heard, also not he.
+- **A service that does not say it yet** leaves him unknown: nobody is heard, and the window says «استراحة ، لا نسمع أحدًا» for the whole live.
 - **What it cannot see:** a break in which he gave nobody the microphone. What he says then is heard, held to be talk and not kept, as when he stops to explain.
 - **Of two lives at once it hears one:** the newer of those open when it looks, and it stays with that one until it ends or its reciter is gone. The other goes on by hand. To hear both comes before it is switched on ([the plan](../research/verse-tracking.md#in-five-requests), step 5).
 
@@ -767,7 +768,7 @@ Not an area of the service: the voice server is another server, entered with the
 
 The voice names a person as the room does, and the service says who that is: every cut of a live carries, for each person **on its stage**, their name in the live's room (`voices`; `voicesOf` in `firebase/functions/src/accounts/onair.ts`, by the same `identity` the pass is made with). Since 27 December 2026.
 
-- **It says nothing that was not known.** The name is made from the room and the account by a digest, is not the account's id, and is another one in every live. Everyone in the room is told it by the voice server the moment that person enters, and the stage's people, with their faces, are in the same cut already. What is new is only which of the two belong together, and that is what a listener hears: who is speaking.
+- **It says nothing that was not known.** The name is made from the room and the account by a digest, is not the account's id, and is another one in every live. Everyone in the room is told it by the voice server the moment that person enters, with one word more of the reciter, that he is the one; and the stage's people, with their faces, are in the same cut already. What is new is only which of the two belong together, and that is what a listener hears: who is speaking.
 - **Only the stage's.** Nobody who only listens is named, and nobody whom the cut does not name.
 - **A service older than the app says none,** and an app older than the service reads past it. The page then knows what the rules say: while the live is recited, whoever is heard is its reciter.
 

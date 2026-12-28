@@ -3,7 +3,7 @@
  * the server's own key. No library of LiveKit's is here: each ask is JSON over HTTP with a token that lives a
  * minute, as the trial asked it (`tooling/voice-trial/world.ts`).
  */
-import { type VoiceKey, signed } from "../../firebase/functions/src/accounts/token.ts";
+import { RECITER, type VoiceKey, signed } from "../../firebase/functions/src/accounts/token.ts";
 import type { PutsOut, Refusal } from "./refusals.ts";
 import type { Order } from "./rules.ts";
 
@@ -76,14 +76,17 @@ export class VoiceServer implements PutsOut {
     return rooms.map(({ name, creation_time_ms }) => ({ name, madeAt: Number(creation_time_ms ?? 0) }));
   }
 
-  /** Whoever is in [room], and who of them holds the leave to speak; null when it is not there. The hidden are left out. */
-  async people(room: string): Promise<{ name: string; maySpeak: boolean }[] | null> {
+  /**
+   * Whoever is in [room], who of them holds the leave to speak, and who is its reciter, which his pass alone says; null
+   * when it is not there. The hidden are left out.
+   */
+  async people(room: string): Promise<{ name: string; maySpeak: boolean; recites: boolean }[] | null> {
     const said = await this.ask("ListParticipants", { room }, { roomAdmin: true, room }).catch(() => null);
     if (said?.status !== DONE) return null;
-    const people = (said.body.participants ?? []) as { identity: string; permission?: { can_publish?: boolean; hidden?: boolean } }[];
+    const people = (said.body.participants ?? []) as { identity: string; metadata?: string; permission?: { can_publish?: boolean; hidden?: boolean } }[];
     return people
       .filter(({ permission }) => permission?.hidden !== true)
-      .map(({ identity, permission }) => ({ name: identity, maySpeak: permission?.can_publish === true }));
+      .map(({ identity, metadata, permission }) => ({ name: identity, maySpeak: permission?.can_publish === true, recites: metadata === RECITER }));
   }
 
   /** Carries [order] out. True when the voice server did it, or when it was so already. */

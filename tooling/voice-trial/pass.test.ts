@@ -97,11 +97,14 @@ test("the reciter's pass opens the room and his microphone; a listener's opens t
   await sleep(1000);
   assert.deepEqual(listens.hears(now() - 800), { [who]: [RECITER] });
 
-  // What the voice server knows of the two: a name that is not the account's, and nothing else of them.
+  // What the voice server knows of the two, and so everyone in the room: a name that is not the account's, of the
+  // reciter that he is the one, and nothing else of either.
   const inRoom = (await people(room)).body.participants as { identity: string; name?: string; metadata?: string }[];
   const said = JSON.stringify(inRoom);
   for (const person of [listener, reciter]) assert.ok(!said.includes(person.id), "no account's id reaches the voice server");
-  assert.ok(inRoom.every((person) => !person.name && !person.metadata));
+  assert.ok(inRoom.every((person) => !person.name));
+  const words = Object.fromEntries(inRoom.map((person) => [person.identity, person.metadata ?? ""]));
+  assert.deepEqual(words, { [who]: "reciter", [identity(listener.id, room)]: "" });
 
   // The same pass on a second connection, by a changed app: refused the microphone too. One person is one
   // connection to the server, so the second takes the first one's place; a listener is given another phone.

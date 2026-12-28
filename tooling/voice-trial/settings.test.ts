@@ -146,13 +146,13 @@ test("a phone that joins is told of no server but this one", async () => {
 
 test("no pass carries leave to record, to run a room or to use the server's own API", async () => {
   const k = key();
-  for (const speaks of [false, true]) {
-    const grant = (claims(k, "any-room", "any-person", speaks, 0) as { video: Record<string, unknown> }).video;
+  for (const what of ["listens", "speaks", "recites"] as const) {
+    const grant = (claims(k, "any-room", "any-person", what, 0) as { video: Record<string, unknown> }).video;
     assert.deepEqual(
       Object.keys(grant).sort(),
-      speaks
-        ? ["canPublish", "canPublishData", "canPublishSources", "canSubscribe", "room", "roomJoin"]
-        : ["canPublish", "canPublishData", "canSubscribe", "room", "roomJoin"],
+      what === "listens"
+        ? ["canPublish", "canPublishData", "canSubscribe", "canUpdateOwnMetadata", "room", "roomJoin"]
+        : ["canPublish", "canPublishData", "canPublishSources", "canSubscribe", "canUpdateOwnMetadata", "room", "roomJoin"],
     );
   }
   const room = aRoom("pass-records");
