@@ -1,25 +1,9 @@
 package app.albayt.feature.live
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BlendMode
-import android.graphics.Canvas
-import android.graphics.Paint
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -28,13 +12,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -49,14 +29,12 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.DefaultDispatcherProvider
 import app.albayt.core.common.DispatcherProvider
-import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.ThemeMode
 import app.albayt.core.designsystem.preview.AppPreview
 import app.albayt.core.designsystem.preview.PreviewVariant
@@ -79,6 +57,13 @@ import app.albayt.core.quran.font.AndroidPageFontCache
 import app.albayt.core.quran.font.PageFontStore
 import app.albayt.core.quran.quranModule
 import app.albayt.core.testing.ScreenshotSuite
+import app.albayt.core.testing.film.Caption
+import app.albayt.core.testing.film.FingerNow
+import app.albayt.core.testing.film.Frames
+import app.albayt.core.testing.film.OnStage
+import app.albayt.core.testing.film.PhoneOnStage
+import app.albayt.core.testing.film.Stage
+import app.albayt.core.testing.film.wordsAt
 import app.albayt.core.ui.ScreenState
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -93,9 +78,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
-import java.util.concurrent.Executors
-import java.util.concurrent.Semaphore
-import java.util.concurrent.TimeUnit
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -106,12 +88,13 @@ import kotlin.time.Duration.Companion.seconds
  * code, and the Mushaf's page and the ayahs are the app's own data in the printed page's letters: nothing of them is
  * drawn or typed here. What is made up is the live: its title, its two people and how loud they are.
  *
- * It runs only for `tooling/face/film.sh`, which names the folder its frames go to in TWO_PHONES and the page fonts,
- * which are never in the repository, in QPC_WOFF_DIR. Every other run of the tests leaves it out.
+ * It runs only for `tooling/face/film.sh`, which names the folder its frames go to in FILMS, this picture among those
+ * in FILM, and the page fonts, which are never in the repository, in QPC_WOFF_DIR. Every other run of the tests leaves
+ * it out.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [ScreenshotSuite.SDK], qualifiers = "w1500dp-h2000dp-port-mdpi")
+@Config(sdk = [ScreenshotSuite.SDK], qualifiers = Stage.WINDOW)
 class TwoPhones(private val theme: ThemeMode) {
 
     @get:Rule
@@ -121,28 +104,22 @@ class TwoPhones(private val theme: ThemeMode) {
 
     private var recites by mutableStateOf(ReciteUiState())
     private var listens by mutableStateOf(LiveUiState())
-    private var scene by mutableIntStateOf(0)
     private var finger by mutableStateOf<Finger?>(null)
     private var now by mutableIntStateOf(0)
     private var own by mutableFloatStateOf(0f)
     private val heard = mutableStateOf(VoicesHeard())
 
-    private val writers = Executors.newFixedThreadPool(WRITERS)
-    private val waiting = Semaphore(WRITERS * 2)
-    private var opening: Bitmap? = null
-
     @Test
     fun frames() {
-        val folder = System.getenv("TWO_PHONES")?.takeIf { it.isNotBlank() }?.let(::File)
-        assumeTrue("TWO_PHONES names no folder", folder != null)
-        val to = File(folder, theme.name.lowercase()).apply { mkdirs() }
+        val folder = System.getenv("FILMS")?.takeIf { it.isNotBlank() }?.let(::File)
+        val asked = System.getenv("FILM").let { it.isNullOrBlank() || "live" in it.split(' ') }
+        assumeTrue("FILMS names no folder, or FILM another picture", folder != null && asked)
+        val frames = Frames(File(folder, "live/${theme.name.lowercase()}/stage"), LENGTH, STILL)
         compose.mainClock.autoAdvance = false
         begin()
         compose.setContent { Picture() }
         repeat(WARM_UP) { compose.mainClock.advanceTimeBy(FRAME) }
-        val onlyAt = System.getenv("TWO_PHONES_AT")?.split(',')?.mapNotNull { it.trim().toIntOrNull() }
         val script = script().sortedBy { it.at }.toMutableList()
-        val lengths = mutableListOf<Long>()
         var moves = 0
         while (now < LENGTH) {
             while (script.isNotEmpty() && script.first().at <= now) {
@@ -152,26 +129,13 @@ class TwoPhones(private val theme: ThemeMode) {
             speak()
             Snapshot.sendApplyNotifications()
             compose.mainClock.advanceTimeBy(FRAME)
-            if (STILL in now until now + FRAME.toInt()) write(File(to, "still.png"))
             // Where nothing but a voice moves, every second frame is enough; the one before it stands as long.
-            val calm = now > moves && now < LENGTH - GOES_OVER && now % (2 * FRAME) != 0L
-            when {
-                onlyAt != null -> if (onlyAt.any { now <= it && it < now + FRAME }) {
-                    write(File(to, NAME.format(lengths.size)))
-                    lengths += FRAME
-                }
-                calm && lengths.isNotEmpty() -> lengths[lengths.lastIndex] += FRAME
-                else -> {
-                    write(File(to, NAME.format(lengths.size)))
-                    lengths += FRAME
-                }
-            }
-            now += FRAME.toInt()
+            val calm = now > moves
+            val view = (compose.onRoot().fetchSemanticsNode().root as RootForTest as ViewRootForTest).view
+            frames.take(view, now, what = if (calm) now / (2 * Frames.FRAME) to CAPTIONS.wordsAt(now) else now)
+            now += Frames.FRAME
         }
-        val list = lengths.mapIndexed { i, length -> "-d $length ${NAME.format(i)}" }
-        File(to, "frames.txt").writeText(list.joinToString("\n", postfix = "\n"))
-        writers.shutdown()
-        check(writers.awaitTermination(2, TimeUnit.MINUTES)) { "the frames were not all written" }
+        frames.close()
     }
 
     // ---- The live, step by step
@@ -201,14 +165,12 @@ class TwoPhones(private val theme: ThemeMode) {
         at(2400) { recitesAt(204) }
         at(2700) { listensAt(204) }
         // A hand is raised.
-        at(5200) { scene = 1 }
         press(5600) { button("اطلب الانضمام") }
         at(6000) { listens = listens.copy(standing = Standing.Listens(HandIs.Up), said = LiveSaid.HandSent(false)) }
         at(6300) { asked() }
         at(8000) { recitesAt(205) }
         at(8300) { listensAt(205) }
         // The break, in which it is answered.
-        at(9800) { scene = 2 }
         press(10_200) { button("أوقف للاستراحة") }
         at(10_500) { reciterPauses() }
         at(10_800) { listenerSeesTheBreak() }
@@ -217,7 +179,6 @@ class TwoPhones(private val theme: ThemeMode) {
         press(13_300) { part("اقبل الطلب") }
         at(13_600) { accepted() }
         // Everyone hears them, and writes.
-        at(14_400) { scene = 3 }
         press(15_200) { compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)) }
         at(15_450) { chatOpens() }
         at(16_600) { isWritten(1) }
@@ -226,7 +187,6 @@ class TwoPhones(private val theme: ThemeMode) {
         // The recitation goes on, and only the reciter is heard.
         press(20_600) { button("أكمل التلاوة") }
         at(20_900) { reciterGoesOn() }
-        at(21_000) { scene = 4 }
         at(21_200) { listenerIsSilent() }
     }
 
@@ -386,132 +346,61 @@ class TwoPhones(private val theme: ThemeMode) {
     // ---- The picture
 
     @Composable
-    private fun Picture() {
-        CompositionLocalProvider(LocalDensity provides Density(PIXELS_WIDE / WIDE)) {
-            AppTheme(mode = theme, language = AppLanguage.Arabic) {
-                Column(
-                    Modifier.width(WIDE.dp).height(HIGH.dp).drawWithContent {
-                        drawContent()
-                        finger?.draw(this, now, theme == ThemeMode.Dark)
-                    }.padding(horizontal = EDGE.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Phone("القارئ", "The reciter") {
-                            ReciteScreen(
-                                recites,
-                                PhoneLeaves(PhoneLeave.Allowed),
-                                PhoneAsks({}, {}),
-                                {},
-                                level = { own },
-                                voices = RoomVoices(heard.value.speaking) { heard.value.levels[it] ?: 0f },
-                            )
-                        }
-                        Phone("من يستمع", "A listener") { LiveScreen(listens, {}, heard = heard) }
-                    }
-                    Crossfade(scene, Modifier.padding(top = 26.dp), tween(CAPTION_FADES)) { Caption(CAPTIONS[it]) }
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun Caption(words: Pair<String, String>) = Column(
-        Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        BasicText(
-            words.first,
-            style = AppTheme.text.title.copy(color = AppTheme.colors.text, textAlign = TextAlign.Center),
-        )
-        BasicText(
-            words.second,
-            style = AppTheme.text.body.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
-        )
-    }
-
-    /** A phone's thin edge around one of the app's screens, with who holds it under it. */
-    @Composable
-    private fun Phone(who: String, inEnglish: String, screen: @Composable () -> Unit) = Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        val edge = if (theme == ThemeMode.Dark) AppTheme.colors.surface2 else AppTheme.colors.text
-        Column(
-            Modifier.clip(RoundedCornerShape(46.dp)).background(edge).padding(BEZEL.dp)
-                .clip(RoundedCornerShape((46 - BEZEL).dp)).background(AppTheme.colors.bg),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    private fun Picture() = CompositionLocalProvider(LocalDensity provides Density(Stage.DENSITY)) {
+        val dark = theme == ThemeMode.Dark
+        Box(
+            Modifier.drawWithContent {
+                drawContent()
+                finger?.at(now)?.draw(this)
+            },
         ) {
-            Box(Modifier.width(SCREEN_WIDE.dp).height(30.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(edge))
-            }
-            Box(Modifier.size(SCREEN_WIDE.dp, SCREEN_HIGH.dp)) {
-                CompositionLocalProvider(LocalWindowInfo provides ScreenOfAPhone) {
-                    AppPreview(PreviewVariant(AppLanguage.Arabic, theme, 1f, SCREEN_WIDE, SCREEN_HIGH)) { screen() }
+            OnStage(dark, CAPTIONS, now) {
+                PhoneOnStage("القارئ", "The reciter", dark) {
+                    AppsScreen {
+                        ReciteScreen(
+                            recites,
+                            PhoneLeaves(PhoneLeave.Allowed),
+                            PhoneAsks({}, {}),
+                            {},
+                            level = { own },
+                            voices = RoomVoices(heard.value.speaking) { heard.value.levels[it] ?: 0f },
+                        )
+                    }
+                }
+                PhoneOnStage("من يستمع", "A listener", dark) {
+                    AppsScreen { LiveScreen(listens, {}, heard = heard) }
                 }
             }
-            Box(Modifier.width(SCREEN_WIDE.dp).height(20.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(112.dp, 4.dp).clip(CircleShape).background(AppTheme.colors.line))
-            }
-        }
-        BasicText(
-            who,
-            Modifier.padding(top = 14.dp),
-            style = AppTheme.text.label.copy(color = AppTheme.colors.text),
-        )
-        BasicText(inEnglish, style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted))
-    }
-
-    private fun write(to: File) {
-        val view = (compose.onRoot().fetchSemanticsNode().root as RootForTest as ViewRootForTest).view
-        val wide = PIXELS_WIDE.toInt()
-        val high = (HIGH * PIXELS_WIDE / WIDE).toInt()
-        val picture = Bitmap.createBitmap(wide, high, Bitmap.Config.ARGB_8888)
-        view.draw(Canvas(picture))
-        // The picture begins again where it ended: its last moments go over into its first.
-        val first = opening ?: picture.copy(Bitmap.Config.ARGB_8888, false).also { opening = it }
-        val over = (now - (LENGTH - GOES_OVER)) / GOES_OVER.toFloat()
-        if (over > 0f) mix(picture, first, over.coerceAtMost(1f))
-        waiting.acquire()
-        writers.execute {
-            to.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            picture.recycle()
-            waiting.release()
         }
     }
 
-    /** [share] of [other] in [picture]'s place, the clear ground of both kept clear. */
-    private fun mix(picture: Bitmap, other: Bitmap, share: Float) {
-        val canvas = Canvas(picture)
-        val all = (0xFF * share).toInt()
-        val paint = Paint().apply {
-            alpha = all
-            blendMode = BlendMode.SRC_ATOP
+    /** One of the app's screens, between the strip of the phone's clock and the strip of its line. */
+    @Composable
+    private fun AppsScreen(screen: @Composable () -> Unit) = Box(
+        Modifier.padding(top = Stage.TOP_BAR.dp).size(Stage.SCREEN_WIDE.dp, SCREEN_HIGH.dp),
+    ) {
+        CompositionLocalProvider(LocalWindowInfo provides ScreenOfAPhone) {
+            AppPreview(PreviewVariant(AppLanguage.Arabic, theme, 1f, Stage.SCREEN_WIDE, SCREEN_HIGH)) { screen() }
         }
-        canvas.drawBitmap(other, 0f, 0f, paint)
     }
 
     /** The app takes its verse's letter from the window's width: each screen here is a phone's own window. */
     private object ScreenOfAPhone : WindowInfo {
         override val isWindowFocused: Boolean = true
-        override val containerSize: IntSize = (PIXELS_WIDE / WIDE).let { density ->
-            IntSize((SCREEN_WIDE * density).toInt(), (SCREEN_HIGH * density).toInt())
-        }
+        override val containerSize: IntSize =
+            IntSize((Stage.SCREEN_WIDE * Stage.DENSITY).toInt(), (SCREEN_HIGH * Stage.DENSITY).toInt())
     }
 
     /** Where a finger comes down, and when: it comes, holds and goes. */
-    private class Finger(val at: Offset, val downAt: Int) {
-        fun draw(on: androidx.compose.ui.graphics.drawscope.DrawScope, now: Int, dark: Boolean) = with(on) {
+    private class Finger(val place: Offset, val downAt: Int) {
+        fun at(now: Int): FingerNow {
             val since = now - downAt
             val there = when {
                 since < 0 -> 1f + since / COMES.toFloat()
                 since < HOLDS -> 1f
                 else -> 1f - (since - HOLDS) / GOES.toFloat()
             }.coerceIn(0f, 1f)
-            val size = if (since in 0 until HOLDS) 0.86f else 1f + 0.25f * (1f - there)
-            val ink = if (dark) Color.White else Color.Black
-            drawCircle(ink.copy(alpha = 0.16f * there), 25.dp.toPx() * size, at)
-            drawCircle(ink.copy(alpha = 0.34f * there), 25.dp.toPx() * size, at, style = Stroke(1.5.dp.toPx()))
+            return FingerNow(place, there, down = since in 0 until HOLDS)
         }
 
         companion object {
@@ -595,36 +484,34 @@ class TwoPhones(private val theme: ThemeMode) {
         private val SINCE = 12.minutes + 40.seconds
 
         private val CAPTIONS = listOf(
-            "يتلو القارئ ، والآية أمام كل من يستمع" to "One recites, and the same ayah is before everyone who listens",
-            "ومن أراد الكلام رفع يده" to "Whoever would speak raises a hand",
-            "فيقبله القارئ في الاستراحة" to "The reciter lets them in at the break",
-            "ويسمعه الجميع ، ومن شاء كتب" to "Everyone hears them, and whoever wishes writes",
-            "ثم تعود التلاوة ، ولا يُسمع إلا القارئ" to "Then the recitation goes on, and only the reciter is heard",
+            Caption(
+                0,
+                "يتلو القارئ ، والآية أمام كل من يستمع",
+                "One recites, and the same ayah is before everyone who listens",
+            ),
+            Caption(5200, "ومن أراد الكلام رفع يده", "Whoever would speak raises a hand"),
+            Caption(9800, "فيقبله القارئ في الاستراحة", "The reciter lets them in at the break"),
+            Caption(14_400, "ويسمعه الجميع ، ومن شاء كتب", "Everyone hears them, and whoever wishes writes"),
+            Caption(
+                21_000,
+                "ثم تعود التلاوة ، ولا يُسمع إلا القارئ",
+                "Then the recitation goes on, and only the reciter is heard",
+            ),
         )
 
-        private const val NAME = "%04d.png"
-        private const val FRAME = 48L
+        private const val FRAME = Frames.FRAME.toLong()
         private const val MOVES = 800
 
         /** The moment shown to whoever wants no movement: the same ayah on both phones. */
         private const val STILL = 4080
         private const val WARM_UP = 40
-        private const val WRITERS = 4
-        private const val GOES_OVER = 480
         private const val LENGTH = 25_248
         private const val SECOND = 1000
         private const val LEVELS_EVERY = 96
         private const val OTHER_VOICE = 1.23f
-        private const val CAPTION_FADES = 96
         private val BREATHS = listOf(2100..2700, 7700..8300, 10_000..21_600)
         private val SPEAKS = 14_300..20_300
 
-        private const val SCREEN_WIDE = 360
-        private const val SCREEN_HIGH = 830
-        private const val BEZEL = 6
-        private const val EDGE = 8
-        private const val WIDE = 816f
-        private const val HIGH = 1064f
-        private const val PIXELS_WIDE = 1200f
+        private const val SCREEN_HIGH = Stage.SCREEN_HIGH - Stage.TOP_BAR - Stage.FOOT_BAR
     }
 }

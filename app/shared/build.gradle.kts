@@ -76,6 +76,7 @@ kotlin {
             implementation(libs.kotlinx.datetime) // the Moon's journey holds the clock in a city's own time
             // The dock's journey reads every page of the app from the registry its keys are saved with.
             implementation(libs.kotlinx.serialization.core)
+            implementation(libs.kotlinx.serialization.json) // the main page's pictures read the reciter's own times
             implementation(libs.robolectric)
             implementation(libs.robolectric.annotations)
             implementation(libs.robolectric.shadowsFramework)
@@ -106,6 +107,9 @@ tasks.withType<Test>().configureEach {
     environment("QPC_WOFF_DIR", qpcWoffDir.get())
     inputs.property("surahNamesWoff", surahNamesWoff)
     environment("SURAH_NAMES_WOFF", surahNamesWoff.get())
+    // What tooling/face/film.sh asks for: the folder, the pictures and the moments. Read here, so that no kept
+    // configuration answers with an earlier run's.
+    listOf("FILMS", "FILM", "FILM_AT").forEach { environment(it, providers.environmentVariable(it).orElse("").get()) }
     inputs.property("pageCheck", pageCheck)
     inputs.property("quranJourneys", quranJourneys)
     // The whole run's classes refuse to run without this, so one that slips past the filter below fails loudly.
