@@ -12,7 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -269,8 +269,11 @@ internal abstract class PageCheck {
     /**
      * The reader's state for a page, the lines the verse data gives it, whether it is one of the two pages in the
      * frame, and its printed font's own measures.
+     *
+     * Public, as a page in another file draws it: whether such a class is steady is written only on a public one, and
+     * a build of nothing but what changed reads it there.
      */
-    protected class Drawn(
+    class Drawn(
         val state: MushafUiState,
         val lines: List<DrawnLine>,
         val framed: Boolean,
