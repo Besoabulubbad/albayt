@@ -426,7 +426,8 @@ class ToolsScreenTest {
                 val now = named("انكز عند هذه الكلمة").getBoundsInRoot()
                 assertEquals(nudge.left, now.left, "at $scale")
                 assertEquals(nudge.right, now.right, "at $scale")
-                assertEquals((nudge.top + nudge.bottom) / 2, (now.top + now.bottom) / 2, "at $scale")
+                // Two lines are not an even number of pixels taller than one: its middle may be half a pixel off.
+                assertEquals((nudge.top + nudge.bottom).value / 2, (now.top + now.bottom).value / 2, PIXEL, "at $scale")
                 assertTrue(now.left >= 0.dp && now.right <= 320.dp && now.bottom <= 740.dp, "at $scale: $now")
             }
         }
@@ -490,6 +491,9 @@ class ToolsScreenTest {
         const val BACK = "انقل الموضع إلى الآية السابقة"
         const val ON = "انقل الموضع إلى الآية التالية"
         const val STAGE_NAME = "طلبات الانضمام والمنصة"
+
+        /** One of an xxhdpi screen's, in dp. */
+        const val PIXEL = 0.34f
         const val ASK = "اسأل عن الآية ١٤٣"
 
         /** The fourth word of the ayah as it is written, isolated from the line around it. */
