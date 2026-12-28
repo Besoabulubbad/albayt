@@ -67,11 +67,6 @@
     <string name="search_ayahs_of">الآيات %1$s من %2$s</string>
     <!-- Under the row, while the place is all that was found -->
     <string name="search_place_hint">اكتب سورة وآية لتفتحها مباشرة.</string>
-    <!-- The words the reference parser accepts, space-separated -->
-    <string name="search_words_page">ص صفحة الصفحة</string>
-    <string name="search_words_juz">جزء الجزء</string>
-    <string name="search_words_hizb">حزب الحزب</string>
-    <string name="search_words_surah">سورة</string>
     <!-- Nothing found (docs/specs/search-rules.md §5) -->
     <string name="search_nothing">لم نجد شيئًا</string>
     <string name="search_nothing_hint">جرّب كلمات أقل، أو تأكّد من الكتابة.</string>

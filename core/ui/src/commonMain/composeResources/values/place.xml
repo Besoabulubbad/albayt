@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The words by which a person who types a place names a page, a juz, a hizb and a surah, space-separated: in the search, and where a live is taken to an ayah (docs/specs/search-rules.md, section 8) -->
+    <string name="place_words_page">ص صفحة الصفحة</string>
+    <string name="place_words_juz">جزء الجزء</string>
+    <string name="place_words_hizb">حزب الحزب</string>
+    <string name="place_words_surah">سورة</string>
+</resources>
