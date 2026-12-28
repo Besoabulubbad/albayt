@@ -216,7 +216,7 @@ async function play(): Promise<object> {
     // The last frame that came at all, with a voice in it or not.
     lastFrameAfterThePress: ms(frame === undefined ? undefined : frame - pressed),
     lastFrameAfterTheAnswer: ms(frame === undefined ? undefined : frame - answered),
-    reciterStillHeard: (reciter.sound !== undefined && (ear.sound.lastHeard(reciter.name, RECITER) ?? 0)) > answered,
+    reciterStillHeard: (ear.sound.lastHeard(reciter.name, RECITER) ?? 0) > answered,
   };
 }
 
@@ -364,7 +364,7 @@ createServer((ask, answer) => {
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
-    microphone?.close();
+    microphone?.quiet();
     void closed().finally(() => process.exit(0));
   });
 }
