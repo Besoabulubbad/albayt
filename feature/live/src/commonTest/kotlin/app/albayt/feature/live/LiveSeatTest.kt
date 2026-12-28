@@ -105,6 +105,8 @@ class LiveSeatTest {
             LiveLeaving(phone.lives, dispatchers),
             sound,
             WhatTakesAMicrophone(calls, network),
+            ChatMemory(),
+            HouseClock(house),
             MutableSharedFlow(),
         ).also { pages.put("live", it) }
         runCurrent()

@@ -143,9 +143,13 @@ class LiveListenerJourneyTest {
         step(LiveScript.BREAK)
         see("مباشر ، استراحة")
         until { said("آخر آية تُليت ، البقرة ١٤٣ ، ") }
-        see("فتح القارئ المحادثة")
+        see("لا رسائل بعد")
+        see("اكتب للجميع")
         gone(FOLLOWING)
         until { !lit() }
+        // What two people write in it, read by a visitor too.
+        step(LiveScript.CHAT)
+        until { said("السلام عليكم") && said("الصوت واضح") }
 
         // The recitation again; then the reciter's connection drops (L6b), and he returns.
         step(LiveScript.RECITING_AGAIN)
@@ -411,7 +415,7 @@ class LiveListenerJourneyTest {
         const val FOLLOWING = "يتبع القارئ"
         const val SCHEDULE = "مواعيد البث"
         const val OPEN_STAGE = "اضغط لترى من في البث"
-        const val NO_SOUND = "الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة."
+        const val NO_SOUND = "الاستماع يأتي في إصدار قادم ، وهذه الصفحة تتابع موضع التلاوة."
         const val ARABIC_INDIC_ZERO = '٠'
         const val WAIT = 30_000L
     }

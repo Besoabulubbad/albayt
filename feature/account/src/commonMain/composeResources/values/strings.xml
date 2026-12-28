@@ -278,8 +278,16 @@
     <string name="keep_ours_role_text">وما فُتح لك من أقسام البيت باسمك ، إن فُتح. يراه المشرف العام</string>
     <string name="keep_ours_record">سطور سجلّ الأدوار التي تذكرك</string>
     <string name="keep_ours_record_text">من أعطاك دورًا أو أخذه ، أو فتح لك قسمًا باسمك أو أغلقه ، ومتى ، وما كان من ذلك بيدك. يراها المشرف العام</string>
-    <!-- A row is shown only for what is kept today (the owner, 26 December 2026): the questions, the blocked people
-         and the lives' reminders have no row until their parts are built. The phone's address has one while the
+    <!-- What a person says in a live (A9's «أسئلتك في البث» and «المحادثة»): kept with the live, and gone with it -->
+    <string name="keep_ours_questions">أسئلتك في البث</string>
+    <string name="keep_ours_questions_text">الآية وموضوعها. تصل إلى القارئ بلا اسمك ، وتُحذف حين ينتهي البث</string>
+    <string name="keep_ours_chat">ما تكتبه في محادثة البث ، وما تبلّغ عنه</string>
+    <string name="keep_ours_chat_text">يرى من في البث ما تكتبه مع اسمك وصورتك ، ولا يُقال من بلّغ. يُحذف كله حين ينتهي البث ، أو بعده بساعتين إن أبقى القارئ المحادثة</string>
+    <string name="keep_ours_blocked">من حجبتهم</string>
+    <string name="keep_ours_blocked_text">لا يُخبَر أحد بذلك ، ويُحذف حين تلغي الحجب</string>
+    <string name="keep_never">لا نحفظه أبدًا</string>
+    <string name="keep_never_recording">تسجيل البث</string>
+    <!-- A row is shown only for what is kept today (the owner, 26 December 2026). The phone's address has one while the
          service holds it: for a person who lets the app notify of their account (ADR 0054, its amendment) -->
     <string name="keep_ours_phone">عنوان هذا الهاتف للتنبيه</string>
     <string name="keep_ours_phone_text">ليصله تنبيه بأخبار حسابك. وهو الرقم الذي تعرف به Google هذا التثبيت</string>
@@ -325,6 +333,19 @@
     <string name="keep_not_joined">لا نربط الأعداد بحسابك ، ولا نعطي أداة العدّ شيئًا منه.</string>
     <string name="keep_not_joined_told">لا نربط الأعداد بحسابك ، ولا نعطي أداة العدّ شيئًا منه. عنوان هاتفك المحفوظ مع حسابك هو الرقم الذي تعرف به Google هذا التثبيت ، وأداة العدّ تحمله مع الأعداد: لا نربطها به ، ولا يُعرض علينا ما يربطها.</string>
     <string name="settings_privacy">الخصوصية</string>
+    <!-- «المحجوبون» (A3): the row with the board's «لا أحد», or how many. Its page is on no frame: the words are ours
+         (docs/design-requests.md) -->
+    <string name="blocked_title">المحجوبون</string>
+    <string name="blocked_zero">لا أحد</string>
+    <string name="blocked_one">شخص واحد</string>
+    <string name="blocked_two">شخصان</string>
+    <string name="blocked_few">%1$s أشخاص</string>
+    <string name="blocked_many">%1$s شخصًا</string>
+    <string name="blocked_other">%1$s شخص</string>
+    <string name="blocked_text">لا يظهر لك ما يكتبونه في أي بث ، ولا يُخبَرون بذلك.</string>
+    <string name="blocked_empty_text">من تحجبه في محادثة بث تجده هنا ، وتلغي الحجب منه.</string>
+    <string name="blocked_undo">ألغِ الحجب</string>
+    <string name="blocked_failed">تعذّر إلغاء الحجب</string>
     <string name="settings_keep_about">ما على هاتفك ، وما نعدّه</string>
     <!-- The board's line (A3), for a signed-in person -->
     <string name="settings_keep_about_account">اسمك ، ودورك ، وما نعدّه</string>

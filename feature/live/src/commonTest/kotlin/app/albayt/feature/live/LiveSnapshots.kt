@@ -58,12 +58,9 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_peopleBreak") {
         Live(onAir(fixed(FixedWhy.Chosen), Phase.Break, stage = nine.take(3)), people = true)
     },
-    // L4a and L4d without the chat, which is not built: the fixed ayah, and what stands in the chat's place.
+    // L4d: the fixed ayah, and what stands in the chat's place while it is off. With it on: ListenerChatSnapshots.
     SnapshotCase("live_break", fullMatrix = true, screen = SnapshotScreen.Page) {
         Live(onAir(fixed(FixedWhy.Chosen), Phase.Break))
-    },
-    SnapshotCase("live_breakChatOpen", fullMatrix = true) {
-        Live(onAir(fixed(FixedWhy.LastRecited), Phase.Break, chatOpen = true))
     },
     SnapshotCase("live_breakUnexplained") { Live(onAir(fixed(null), Phase.Break)) },
     SnapshotCase("live_breakNoAyah") { Live(onAir(PlaceShown.None, Phase.Break)) },

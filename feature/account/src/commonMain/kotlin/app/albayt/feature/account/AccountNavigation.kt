@@ -10,6 +10,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
+import app.albayt.core.navigation.BlockedKey
 import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseAirKey
 import app.albayt.core.navigation.HouseChosenKey
@@ -86,6 +87,7 @@ fun EntryProviderScope<NavKey>.accountEntries(navigator: Navigator, update: Upda
         )
     }
     entry<WhatWeKeepKey> { WhatWeKeepRoute(navigator) }
+    entry<BlockedKey> { BlockedRoute(navigator) }
     // A build that holds the voice library names it; every other build says nothing of it.
     entry<SourcesKey> {
         SourcesScreen(onBack = { navigator.back() }, voiceLibrary = koinInject<VoiceLibrary>().held)
@@ -231,9 +233,21 @@ fun WhatWeKeepRoute(navigator: Navigator, viewModel: WhatWeKeepViewModel = koinV
     WhatWeKeepScreen(state, viewModel::onIntent)
 }
 
+/** «المحجوبون» with its ViewModel and navigation; [BlockedScreen] is the stateless part. */
+@Composable
+fun BlockedRoute(navigator: Navigator, viewModel: BlockedViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            BlockedEffect.Back -> navigator.back()
+        }
+    }
+    BlockedScreen(state, viewModel::onIntent)
+}
+
 /**
  * Koin module: the ViewModels of حسابي, of «صورتك», of «إدارة البيت» and its pages, of الإعدادات, of its pages and of
- * «ما نحفظه عنك».
+ * «ما نحفظه عنك» and «المحجوبون».
  */
 val accountModule: Module = module {
     // حسابي takes whether the sheet «الدخول» is open over it as it opens (its key says so).
@@ -259,4 +273,5 @@ val accountModule: Module = module {
     viewModelOf(::MoonSettingsViewModel)
     viewModelOf(::AccountNewsViewModel)
     viewModelOf(::WhatWeKeepViewModel)
+    viewModelOf(::BlockedViewModel)
 }

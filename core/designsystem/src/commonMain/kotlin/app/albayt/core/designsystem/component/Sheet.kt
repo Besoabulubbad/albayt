@@ -244,13 +244,7 @@ private fun Modifier.reachingPastThePage(sides: Dp, above: Dp): Modifier = if (s
 fun SheetText(text: String, modifier: Modifier = Modifier, title: String? = null) {
     val colors = AppTheme.colors
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
-        if (title != null) {
-            BasicText(
-                title,
-                style = AppTheme.text.title.copy(color = colors.text),
-                modifier = Modifier.semantics { heading() },
-            )
-        }
+        if (title != null) SheetTitle(title)
         BasicText(text, style = AppTheme.text.meta.copy(color = colors.textMuted))
     }
 }
@@ -273,6 +267,14 @@ fun SheetAnswers(
         Button(second, onSecond, Modifier.fillMaxWidth(), ButtonKind.Secondary)
     }
 }
+
+/** What a sheet is, alone over what fills it (L3j): in `title`, a heading. */
+@Composable
+fun SheetTitle(title: String, modifier: Modifier = Modifier) = BasicText(
+    title,
+    style = AppTheme.text.title.copy(color = AppTheme.colors.text),
+    modifier = modifier.semantics { heading() },
+)
 
 /** One action of the [AyahBar]: its icon and what it says aloud. */
 data class AyahBarAction(val icon: AppIcon, val label: String, val onClick: () -> Unit)

@@ -54,6 +54,8 @@ data class UpdateRow(
  *   (ADR 0043).
  * - [signedIn] is whether a person is signed in on this phone: the row «ما نحفظه عنك» then says the board's line,
  *   which names what an account keeps.
+ * - [blocked] is how many people the signed-in person blocked, on the row «المحجوبون» (A3); null, and no row, for
+ *   everyone else.
  * - [house] is the row on top of the page (O1), for the two who have one; null for everyone else, so in every
  *   published build.
  */
@@ -67,6 +69,7 @@ data class SettingsUiState(
     val radioTimer: SleepTimer = SleepTimer.Off,
     val radioAutoplay: Boolean = false,
     val signedIn: Boolean = false,
+    val blocked: Int? = null,
     val house: HouseWay? = null,
     /**
      * How many requests to become a reciter wait for an answer, for a person who answers them and has no owner's
@@ -133,6 +136,9 @@ sealed interface SettingsIntent : UiIntent {
 
     /** The row «ما نحفظه عنك» under «الخصوصية». */
     data object OpenWhatWeKeep : SettingsIntent
+
+    /** The row «المحجوبون» under it. */
+    data object OpenBlocked : SettingsIntent
     data object CheckNow : SettingsIntent
 
     /** The switch «النسخ المبكرة». */

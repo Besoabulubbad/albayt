@@ -30,6 +30,9 @@ import kotlin.math.roundToInt
  *   the bars stay, the middle scrolls), and the chat has most of the room once it is scrolled to.
  * - **The field stands still under them,** and where that too would leave less than two messages, it is the end of what
  *   is scrolled.
+ * - **A small arrow on the lower edge says that there is more** (28 December 2026), for as long as there is: at the
+ *   largest text an ayah over the chat fills what is in sight, and nothing else would say that there is a chat.
+ * - **A [line] that is said for a moment** stands over the field and never on it: nobody's typing is covered.
  * - **While [over] is null,** as it may be while a person writes, the chat has the whole room over the field. It is the
  *   same list all along, at the message its reader is at, and the same field, with its keyboard; and what was scrolled
  *   to is there again with [over].
@@ -43,6 +46,7 @@ fun ChatFrame(
     over: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
     field: @Composable () -> Unit = {},
+    line: (@Composable () -> Unit)? = null,
     chat: @Composable () -> Unit,
 ) {
     val scrolled = rememberScrollState()
@@ -69,10 +73,18 @@ fun ChatFrame(
         val middle = subcompose(Part.Middle) {
             Middle(over, chat, scroll, view, enough, below = if (stands) 0 else foot)
         }.map { it.measure(Constraints.fixed(constraints.maxWidth, view)) }
+        val more = subcompose(Part.More) { if (over != null) GoesOnMark() }.map { it.measure(Constraints()) }
+        val said = subcompose(Part.Line) { line?.invoke() }.map { it.measure(constraints.copy(minHeight = 0)) }
         layout(constraints.maxWidth, room) {
             middle.forEach { it.place(0, 0) }
+            if (scroll.canScrollForward) {
+                more.forEach { it.place((constraints.maxWidth - it.width) / 2, view - it.height) }
+            }
             val under = if (stands) 0 else scroll.maxValue - scroll.value
             written.forEach { it.place(0, room - foot + under) }
+            // Over the field wherever it is now, and in sight where the field is not.
+            val floor = (room - foot + under).coerceAtMost(room)
+            said.forEach { it.place((constraints.maxWidth - it.width) / 2, floor - it.height) }
         }
     }
 }
@@ -81,7 +93,7 @@ private suspend fun ScrollState.toItsEnd(still: Boolean) {
     if (still) scrollTo(maxValue) else animateScrollTo(maxValue)
 }
 
-private enum class Part { Middle, Field }
+private enum class Part { Middle, Field, More, Line }
 
 /** Whether the field stands still, as it was last laid out: asked when it takes the focus. */
 private class FieldPlace {

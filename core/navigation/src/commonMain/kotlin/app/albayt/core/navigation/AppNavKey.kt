@@ -153,6 +153,9 @@ sealed interface MoonPageKey : AppNavKey
 /** «ما نحفظه عنك» (A9), with the switch of usage counts. */
 @Serializable data object WhatWeKeepKey : AppNavKey
 
+/** «المحجوبون», from the row under it in الإعدادات. */
+@Serializable data object BlockedKey : AppNavKey
+
 /** قُرآن: the index (Q1). */
 @Serializable data object QuranHubKey : AppNavKey
 

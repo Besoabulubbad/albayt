@@ -5,6 +5,7 @@ import app.albayt.core.platform.AppUpdates
 import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.Notices
 import app.albayt.core.realtime.NoticesState
+import app.albayt.core.realtime.OwnAccount
 import app.albayt.core.realtime.Schedule
 import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.Session
@@ -25,6 +26,7 @@ class WhatWeKeepViewModel(
     private val session: Session,
     notices: Notices = NoService.notices,
     schedule: Schedule = NoService.schedule,
+    own: OwnAccount = NoService.account,
 ) : ScreenViewModel<WhatWeKeepUiState, WhatWeKeepIntent, WhatWeKeepEffect>(
     // The word of a new version reaches only the app that updates itself, in a build that has Firebase.
     WhatWeKeepUiState(counts = usage.available, told = updates.supported && usage.available)
@@ -35,6 +37,7 @@ class WhatWeKeepViewModel(
     init {
         launch { usage.on.collect { setState { copy(counting = it) } } }
         launch { session.state.collect { state -> setState { of(state) } } }
+        launch { own.state.collect { state -> setState { copy(blockedKept = state.blocked.isNotEmpty()) } } }
         launch { notices.state.collect { state -> setState { copy(addressKept = state.kept()) } } }
         // What the schedule says is kept for whoever is signed in: their reminders, and the lives they set.
         launch {

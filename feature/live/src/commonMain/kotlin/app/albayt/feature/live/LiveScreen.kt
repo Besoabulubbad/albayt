@@ -2,7 +2,6 @@ package app.albayt.feature.live
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -33,6 +32,7 @@ import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.FixedAyah
+import app.albayt.core.designsystem.component.FixedAyahInTwoLines
 import app.albayt.core.designsystem.component.LiveAct
 import app.albayt.core.designsystem.component.LiveEnteringBlocks
 import app.albayt.core.designsystem.component.LiveMiddle
@@ -63,6 +63,8 @@ import app.albayt.core.designsystem.component.WheelLook
 import app.albayt.core.designsystem.component.WheelRun
 import app.albayt.core.designsystem.component.WheelVerse
 import app.albayt.core.designsystem.component.WheelWords
+import app.albayt.core.designsystem.component.hasRoomToWriteIn
+import app.albayt.core.designsystem.component.isWrittenOnNow
 import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
 import app.albayt.core.designsystem.component.rememberPageFontFamilies
 import app.albayt.core.designsystem.icon.AppIcon
@@ -84,8 +86,7 @@ import app.albayt.feature.live.resources.live_ask_undo
 import app.albayt.feature.live.resources.live_back
 import app.albayt.feature.live.resources.live_chat_closed
 import app.albayt.feature.live.resources.live_chat_closed_text
-import app.albayt.feature.live.resources.live_chat_later
-import app.albayt.feature.live.resources.live_chat_open
+import app.albayt.feature.live.resources.live_chat_undo
 import app.albayt.feature.live.resources.live_ended
 import app.albayt.feature.live.resources.live_ended_not_begun
 import app.albayt.feature.live.resources.live_ended_reciter_away
@@ -201,8 +202,10 @@ internal fun LiveScreen(
     }
     BoxWithConstraints(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
         val short = maxHeight < Size.shortHeightBelow
+        // The keyboard leaves the chat too little under the bar: it waits until they have written (Z4).
+        val tight = isWrittenOnNow() && !hasRoomToWriteIn(maxHeight)
         Column(Modifier.fillMaxSize()) {
-            Bar(state, format, short, onIntent, still)
+            if (!tight) Bar(state, format, short, onIntent, still)
             when (val page = state.page) {
                 is LivePage.Entering -> Entering(still)
                 is LivePage.NotEntered -> NotEntered(page.problem, onIntent)
@@ -214,7 +217,7 @@ internal fun LiveScreen(
                     act = LiveAct(stringResource(Res.string.live_schedule), { onIntent(LiveIntent.OpenSchedule) }),
                     icon = AppIcon.Pending,
                 )
-                is LivePage.OnAir -> OnAir(page, state, format, short, onIntent, voices, still)
+                is LivePage.OnAir -> OnAir(page, state, format, short, tight, onIntent, voices, still)
                 is LivePage.ConnectionLost -> Stopped(
                     title = stringResource(Res.string.live_lost),
                     text = Problem.of(page.cause).words()?.body,
@@ -251,6 +254,9 @@ internal fun LiveScreen(
         MicrophoneSheet(state, onIntent, still)
         LeaveStageSheet(state, onIntent, still)
         AskAyahSheet(state, format, onIntent, still)
+        ListenChatSheet(state, format, onIntent, still)
+        ListenerMenuSheet(state, onIntent, still)
+        PersonSheet(state, onIntent, still)
     }
 }
 
@@ -354,17 +360,115 @@ private fun ColumnScope.OnAir(
     state: LiveUiState,
     format: AppFormatter,
     short: Boolean,
+    tight: Boolean,
     onIntent: (LiveIntent) -> Unit,
     voices: Voices,
     still: Boolean,
 ) {
     val live = page.live
     val reciting = live.phase == Phase.Reciting
+    val chats = !reciting && state.hasChat
+    val chatsBehind = reciting && state.hasChat
     Box(Modifier.weight(1f).fillMaxWidth()) {
-        Middle(page, state, format, short, onIntent, voices, still)
-        SaidLine(state, format, onIntent)
+        if (chats) {
+            BreakWithChat(page, state, format, short, tight, onIntent, voices)
+        } else {
+            Middle(page, state, format, short, onIntent, voices, still)
+            // With the chat open over the page it is said there, where they are looking.
+            if (!state.chatSheet) SaidLine(state, format, onIntent, Modifier.align(Alignment.BottomCenter))
+        }
     }
-    LiveFoot(state.standing, askOf(state, live, short, format), enabled = !page.returning, voices.ofMe(live), onIntent)
+    // While they write the keyboard has a third of the screen, and the foot waits. With the chat on the hand is beside
+    // its field (L4a), and a person on the stage has a row of their own under it.
+    if (chats && (isWrittenOnNow() || handInTheField(state) != null)) return
+    LiveFoot(
+        standing = state.standing,
+        ask = askOf(state, live, short, format),
+        enabled = !page.returning,
+        level = voices.ofMe(live),
+        onIntent = onIntent,
+        chat = if (chatsBehind) {
+            { ChatRound(state.chat, format, !page.returning) { onIntent(LiveIntent.OpenChat) } }
+        } else {
+            null
+        },
+    )
+}
+
+/**
+ * A break whose chat is on (L4a): the stage's strip and the fixed ayah over the chat, and the hand beside its field.
+ * While a person writes, the keyboard has a third of the screen (L4b): the two become a line each, which stay, and the
+ * chat has the rest; where that is too little ([tight]: a phone on its side) it has all of it.
+ */
+@Composable
+private fun BreakWithChat(
+    page: LivePage.OnAir,
+    state: LiveUiState,
+    format: AppFormatter,
+    short: Boolean,
+    tight: Boolean,
+    onIntent: (LiveIntent) -> Unit,
+    voices: Voices,
+) {
+    val writes = isWrittenOnNow()
+    val hand = handInTheField(state)
+    Column(Modifier.fillMaxSize()) {
+        if (writes && !tight) WhileWriting(page, state, format, voices, onIntent)
+        ChatOfTheLive(
+            chat = state.chat,
+            format = format,
+            onChat = { onIntent(LiveIntent.InChat(it)) },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            over = if (writes) null else ({ OverTheChat(page, state, format, short, onIntent, voices) }),
+            start = hand?.let { { HandRound(it.hand, enabled = !page.returning) { onIntent(LiveIntent.Hand) } } },
+            line = { SaidLine(state, format, onIntent) },
+        )
+    }
+}
+
+/**
+ * The hand that stands beside the chat's field (L4a). Somebody who was stopped from writing has no field (L6c), and
+ * keeps their hand all the same: it is in the page's foot then.
+ */
+private fun handInTheField(state: LiveUiState): Standing.Listens? =
+    (state.standing as? Standing.Listens)?.takeIf { state.chat.writing != Writing.Stopped }
+
+/** Over the chat in a break: whether the reciter is away, the strip, the fixed ayah, and the sound's line. */
+@Composable
+private fun OverTheChat(
+    page: LivePage.OnAir,
+    state: LiveUiState,
+    format: AppFormatter,
+    short: Boolean,
+    onIntent: (LiveIntent) -> Unit,
+    voices: Voices,
+) = Column {
+    if (page.live.phase == Phase.ReciterAway) {
+        WarningLine(
+            stringResource(Res.string.live_reciter_away),
+            Modifier.padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8),
+        )
+    }
+    if (!short) Strip(page, state.standing, format, voices, onIntent)
+    Fixed(page.live.place, state.fonts, format)
+    val said = soundSaid(state, page.returning, onIntent)
+    if (said != null) SoundWords(said)
+}
+
+/**
+ * L4b: who speaks now and how many are on the stage, in one line that opens everyone; and the ayah in two lines, the
+ * rest of it under a finger. "Nothing is hidden: speaker, ayah, chat and field are all still on screen".
+ */
+@Composable
+internal fun WhileWriting(
+    page: LivePage.OnAir,
+    state: LiveUiState,
+    format: AppFormatter,
+    voices: Voices,
+    onIntent: (LiveIntent) -> Unit,
+) = Column {
+    Strip(page, state.standing, format, voices, onIntent, compact = true)
+    Fixed(page.live.place, state.fonts, format, compact = true)
 }
 
 /**
@@ -375,7 +479,7 @@ private fun ColumnScope.OnAir(
 @Composable
 private fun askOf(state: LiveUiState, live: OnAirLive, short: Boolean, format: AppFormatter): String? {
     val at = live.place as? PlaceShown.At
-    val isChats = live.phase != Phase.Reciting && live.chatOpen
+    val isChats = live.phase != Phase.Reciting && state.hasChat
     val hasItsPlace = !isChats && !(short && state.standing is Standing.Seated)
     if (!state.asks || at == null || !hasItsPlace) return null
     return stringResource(Res.string.live_ask, format.digits(at.band.key.ayah))
@@ -405,14 +509,12 @@ private fun Middle(
             }
             if (!short) Strip(page, state.standing, format, voices, onIntent)
             if (!reciting) Fixed(live.place, state.fonts, format)
-            if (!reciting && live.chatOpen) SystemLine(stringResource(Res.string.live_chat_open))
         },
         wheel = {
             if (reciting) {
                 Wheel(page, state, format, short, onIntent, voices, still)
-            } else if (live.chatOpen) {
-                LiveWords(stringResource(Res.string.live_chat_later))
             } else {
+                // A break whose chat is on is another page ([BreakWithChat]).
                 LiveWords(
                     stringResource(Res.string.live_chat_closed),
                     text = stringResource(Res.string.live_chat_closed_text),
@@ -430,7 +532,7 @@ private fun Middle(
  * The [heard] voices as the page's pieces take them: how loud each person is, read where it is drawn. A build that has
  * no sound for a live ([there] is false) gives none, and the pieces stand as the board draws them.
  */
-private class Voices(private val heard: State<VoicesHeard>, private val there: Boolean) {
+internal class Voices(private val heard: State<VoicesHeard>, private val there: Boolean) {
     private val each = HashMap<PersonId, () -> Float>()
 
     /** Who speaks in a break, and which of them has the strip's first place. */
@@ -500,6 +602,7 @@ private fun Strip(
     format: AppFormatter,
     voices: Voices,
     onIntent: (LiveIntent) -> Unit,
+    compact: Boolean = false,
 ) {
     val live = page.live
     val reciting = live.phase == Phase.Reciting
@@ -517,22 +620,28 @@ private fun Strip(
     StageStrip(
         speaker = StagePerson(nameOf(first), first.picture, called = calledOnStrip(first)),
         line = line,
-        others = others.take(STRIP_OTHERS).map { StagePerson(nameOf(it), it.picture) },
+        others = others.take(if (compact) 0 else STRIP_OTHERS).map { StagePerson(nameOf(it), it.picture) },
         said = format.parts(
             who,
             line,
             onStageSaid(live.stage.size, format),
             stringResource(Res.string.live_strip_open),
         ),
-        more = (others.size - STRIP_OTHERS).takeIf { it > 0 }
-            ?.let { stringResource(Res.string.live_strip_more, format.digits(it)) },
+        // In one line the count is everyone's.
+        more = if (compact) format.digits(live.stage.size) else moreThanDrawn(others.size, format),
         voice = live.voiceOf(first, isHeard, voices),
         mic = PersonMic.Closed.takeIf { muted },
         modifier = if (muted) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
         quiet = reciting,
+        compact = compact,
         onOpen = { onIntent(LiveIntent.OpenPeople) },
     )
 }
+
+/** «+٤»: how many of the [others] on the stage the strip does not draw. */
+@Composable
+private fun moreThanDrawn(others: Int, format: AppFormatter): String? = (others - STRIP_OTHERS).takeIf { it > 0 }
+    ?.let { stringResource(Res.string.live_strip_more, format.digits(it)) }
 
 /** How [person]'s voice stands on this live's stage: [heard], as loud as they are; a reciter who is away is lost. */
 private fun OnAirLive.voiceOf(person: OnStage, heard: Boolean, voices: Voices): PersonVoice = when {
@@ -703,7 +812,12 @@ private fun juzOf(verse: LiveVerse, format: AppFormatter): String =
 
 /** The fixed ayah of a break (L4a, L6b), or one plain line where the break shows none. */
 @Composable
-private fun Fixed(place: PlaceShown, pageFonts: Map<Int, PageFont>, format: AppFormatter) {
+private fun Fixed(
+    place: PlaceShown,
+    pageFonts: Map<Int, PageFont>,
+    format: AppFormatter,
+    compact: Boolean = false,
+) {
     when (place) {
         PlaceShown.Reading -> Unit
         PlaceShown.None -> SystemLine(stringResource(Res.string.live_fixed_none))
@@ -711,10 +825,13 @@ private fun Fixed(place: PlaceShown, pageFonts: Map<Int, PageFont>, format: AppF
         is PlaceShown.At -> {
             // The font it is first drawn in is the one it keeps: a verse never changes its font while it is read.
             val verse = remember(place.reciter, format) { place.reciter.drawn(pageFonts, format) }
+            val fonts = rememberPageFontFamilies(remember(verse) { listOf(verse.font) })
+            val at = placeOf(place.reciter, format)
+            if (compact) return FixedAyahInTwoLines(verse, at, fonts)
             FixedAyah(
                 verse = verse,
-                place = placeOf(place.reciter, format),
-                fonts = rememberPageFontFamilies(remember(verse) { listOf(verse.font) }),
+                place = at,
+                fonts = fonts,
                 note = when (place.fixed) {
                     FixedWhy.Chosen -> stringResource(Res.string.live_fixed_chosen)
                     FixedWhy.LastRecited -> stringResource(Res.string.live_fixed_last)
@@ -853,16 +970,22 @@ private fun NetworkSheet(state: LiveUiState, onIntent: (LiveIntent) -> Unit, sti
  * their seat or their microphone. «ألغِ» takes back the hand that was just raised.
  */
 @Composable
-private fun BoxScope.SaidLine(state: LiveUiState, format: AppFormatter, onIntent: (LiveIntent) -> Unit) {
+internal fun SaidLine(
+    state: LiveUiState,
+    format: AppFormatter,
+    onIntent: (LiveIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val returning = (state.page as? LivePage.OnAir)?.returning == true
     val said = state.said
     val text = if (returning) stringResource(Res.string.live_returning) else said?.words(format) ?: return
-    val cancel = when (said.takeIf { !returning }) {
+    val cancel = when (val open = said.takeIf { !returning }) {
+        is LiveSaid.InChat -> stringResource(Res.string.live_chat_undo).takeIf { open.what is ChatSaid.ReportSent }
         is LiveSaid.HandSent -> stringResource(Res.string.live_hand_cancel)
         is LiveSaid.QuestionSent -> stringResource(Res.string.live_ask_undo)
         else -> null
     }
-    Box(Modifier.align(Alignment.BottomCenter)) {
+    Box(modifier) {
         Toast(
             text,
             modifier = Modifier
@@ -871,7 +994,13 @@ private fun BoxScope.SaidLine(state: LiveUiState, format: AppFormatter, onIntent
             icon = if (returning) AppIcon.Warning else said?.icon,
             action = cancel,
             onAction = {
-                onIntent(if (said is LiveSaid.QuestionSent) LiveIntent.TakeBackQuestion else LiveIntent.Hand)
+                onIntent(
+                    when (said) {
+                        is LiveSaid.QuestionSent -> LiveIntent.TakeBackQuestion
+                        is LiveSaid.InChat -> LiveIntent.TakeBackReport
+                        else -> LiveIntent.Hand
+                    },
+                )
             },
         )
     }
@@ -879,8 +1008,8 @@ private fun BoxScope.SaidLine(state: LiveUiState, format: AppFormatter, onIntent
 
 /**
  * Everyone in the live (L3c): how many of the stage's seats are taken and how many listen, that only the reciter
- * is heard while he recites, and the stage as a grid, with the ring of whoever is heard. A listener only looks:
- * nobody here is pressed.
+ * is heard while he recites, and the stage as a grid, with the ring of whoever is heard. A press on somebody else opens
+ * what may be done about them: «بلّغ» and «احجب» ([PersonSheet]).
  */
 @Composable
 private fun PeopleSheet(
@@ -929,6 +1058,7 @@ private fun PeopleSheet(
                     },
                     voices,
                 ),
+                onClick = { onIntent(LiveIntent.OpenPerson(person.id)) }.takeIf { !person.isMe },
             )
         }
         StageGrid(seats, Modifier.padding(top = Space.s12, bottom = Space.s8))

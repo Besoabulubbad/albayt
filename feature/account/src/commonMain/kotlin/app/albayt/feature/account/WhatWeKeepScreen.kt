@@ -23,9 +23,15 @@ import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.account_back
 import app.albayt.feature.account.resources.keep_counted
 import app.albayt.feature.account.resources.keep_if_off
+import app.albayt.feature.account.resources.keep_never
+import app.albayt.feature.account.resources.keep_never_recording
 import app.albayt.feature.account.resources.keep_not_joined
 import app.albayt.feature.account.resources.keep_not_joined_told
 import app.albayt.feature.account.resources.keep_ours
+import app.albayt.feature.account.resources.keep_ours_blocked
+import app.albayt.feature.account.resources.keep_ours_blocked_text
+import app.albayt.feature.account.resources.keep_ours_chat
+import app.albayt.feature.account.resources.keep_ours_chat_text
 import app.albayt.feature.account.resources.keep_ours_deleted
 import app.albayt.feature.account.resources.keep_ours_email
 import app.albayt.feature.account.resources.keep_ours_email_text
@@ -41,6 +47,8 @@ import app.albayt.feature.account.resources.keep_ours_phone
 import app.albayt.feature.account.resources.keep_ours_phone_text
 import app.albayt.feature.account.resources.keep_ours_picture
 import app.albayt.feature.account.resources.keep_ours_picture_text
+import app.albayt.feature.account.resources.keep_ours_questions
+import app.albayt.feature.account.resources.keep_ours_questions_text
 import app.albayt.feature.account.resources.keep_ours_record
 import app.albayt.feature.account.resources.keep_ours_record_text
 import app.albayt.feature.account.resources.keep_ours_reminders
@@ -93,7 +101,13 @@ private val ours: List<Pair<StringResource, StringResource?>> = listOf(
     Res.string.keep_ours_role to Res.string.keep_ours_role_text,
     Res.string.keep_ours_record to Res.string.keep_ours_record_text,
     Res.string.keep_ours_request to Res.string.keep_ours_request_text,
+    Res.string.keep_ours_questions to Res.string.keep_ours_questions_text,
+    Res.string.keep_ours_chat to Res.string.keep_ours_chat_text,
 )
+
+/** Whom the person blocked, a row only while there is somebody. */
+private val blocked: Pair<StringResource, StringResource?> =
+    Res.string.keep_ours_blocked to Res.string.keep_ours_blocked_text
 
 /** The phone's address, a row of «عندنا» only while the service holds it (ADR 0054, its amendment). */
 private val phone: Pair<StringResource, StringResource?> =
@@ -107,13 +121,13 @@ private val lives: Pair<StringResource, StringResource?> =
 
 /**
  * «ما نحفظه عنك» (design v10 A9): for a signed-in person «عندنا», what the service keeps of them; then what stays on
- * the phone, and «ما نعدّه» with its switch. «لا نحفظه أبدًا» speaks of the live and joins with it. «احذف حسابي» stands
+ * the phone, and «ما نعدّه» with its switch. «لا نحفظه أبدًا» speaks of the live, so it too is for a signed-in person;
+ * the board has the chat in it, which is kept while its live runs and stands in «عندنا». «احذف حسابي» stands
  * on حسابي, under خروج, until the page's own row joins with what an account holds (the map of stage 5, version 7).
  *
  * - **«عندنا»** shows only to a signed-in person: a build with no service has no such person and no such group.
- *   **A row is shown only for what is kept today:** the questions, the blocked people and the lives' reminders have
- *   none until their parts are built, and the phone's address has one only while the service holds it. So do the
- *   lives' reminders the person asked for, and the lives they set with their time zone.
+ *   **A row is shown only for what is kept today:** the phone's address has one only while the service holds it. So
+ *   do the lives' reminders the person asked for, the lives they set with their time zone, and the people they blocked.
  * - **The counts and the account:** a signed-in person who is counted reads under «ما نعدّه» that the counts are not
  *   joined to the account; where the phone's address is kept, that it is the number Google knows the install by,
  *   which the counting tool carries too, and that nothing we are shown joins them.
@@ -140,6 +154,10 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
             }
             // The phone's own backup takes them with it, so the page does not say "only" (owner, 24 December 2026).
             Note(stringResource(Res.string.keep_phone_text))
+            if (state.signedIn) {
+                SectionHeader(stringResource(Res.string.keep_never), Modifier.sectionSpace())
+                RowList { ListRow(title = stringResource(Res.string.keep_never_recording)) }
+            }
             if (state.told) {
                 SectionHeader(stringResource(Res.string.keep_told), Modifier.sectionSpace())
                 RowList {
@@ -180,6 +198,7 @@ private fun Ours(state: WhatWeKeepUiState) {
         phone.takeIf { state.addressKept },
         reminders.takeIf { state.remindersKept },
         lives.takeIf { state.livesKept },
+        blocked.takeIf { state.blockedKept },
     )
     val kept = ours + more
     RowList {

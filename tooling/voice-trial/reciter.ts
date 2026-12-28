@@ -25,14 +25,22 @@
  *   /opens                                 how long after his last press whoever sits beside him is open and heard
  *   /voice /novoice                        a voice in the microphone of the app's emulator, on and off
  *   /quiet /recite                         his own tone, off and on
+ *   /place?ayah=143                        he is at another ayah of البقرة
+ *   /chat?open=1                           he turns the chat on for everyone, or off (open=0)
+ *   /write?text=...                        «عمر», who listens beside the app, writes a message
+ *   /many?n=400   /rate?ms=250   /hush     so many of them; one every so often, until it is enough
+ *   /stop                                  he stops the app's person from writing until the end
+ *   /said                                  what that other listener is sent of the chat, and how many messages stand reported
+ *   /kept?text=...                         whether the service holds these words anywhere, in any document
  *   /gone                                  his phone is cut off: it says nothing more, and leaves the sound
  *   /back                                  it is there again, by the way a phone comes back
  *   /there                                 whether the app's phone is in the live's sound, and since or until when
  *   /silence?ms=15000                      the voice server says nothing for so long: a connection that is lost
  */
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import { did, member } from "../../firebase/functions/emulator/world.ts";
+import { allText, did, member } from "../../firebase/functions/emulator/world.ts";
 import { EmulatorMicrophone } from "./emulator-microphone.ts";
 import { InLive, type Seen, closed, house } from "./in-live.ts";
 import { PORT, VOICE, identity, now, sleep } from "./world.ts";
@@ -47,7 +55,9 @@ const top = await house();
 const plan = { title: "تلاوة المساء", portion: { kind: "Hizb", number: 3 }, day: 20_000, minute: 900, repeat: "Once", days: [] };
 const live = (await did("house", top.token, { ask: "setLive", plan, zone: "UTC", now: true })).live as string;
 const reciter = new InLive(top, live);
-const ear = new InLive(await member(), live);
+const omar = await member();
+await did("account", omar.token, { ask: "name", name: "عمر" });
+const ear = new InLive(omar, live);
 let held: Seen = await reciter.ask("Begin");
 await reciter.ask({ ask: "MovePlace", ayah: { surah: 2, ayah: 142 } });
 await ear.ask({ ask: "Enter", way: "Inside" });
@@ -203,7 +213,45 @@ async function play(): Promise<object> {
   };
 }
 
+// The chat, from his side and from another listener's.
+let written = 0;
+let writing: NodeJS.Timeout | undefined;
+const writes = (text: string) => ear.tries({ ask: "Write", message: randomUUID(), text });
+const another = () => writes(`رسالة رقم ${(written += 1).toLocaleString("ar-EG", { useGrouping: false })} عن هذه الآية`);
+
+// Where he is, for a wheel that has to turn.
+const place = (url: URL) => asked({ ask: "MovePlace", ayah: { surah: 2, ayah: Number(url.searchParams.get("ayah") ?? 143) } });
+
+const chats: Record<string, (url: URL) => Promise<object>> = {
+  "/chat": (url) => asked(url.searchParams.get("open") === "0" ? "CloseChat" : "OpenChat"),
+  "/write": async (url) => ({ refused: await writes(url.searchParams.get("text") ?? "") }),
+  "/many": async (url) => {
+    for (let n = Number(url.searchParams.get("n") ?? 400); n > 0; n -= 1) await another();
+    return { written };
+  },
+  "/rate": async (url) => {
+    clearInterval(writing);
+    writing = setInterval(() => void another().catch(() => {}), Number(url.searchParams.get("ms") ?? 250));
+    return {};
+  },
+  "/hush": async () => (clearInterval(writing), { written }),
+  // Whoever wrote and is none of this program's.
+  "/stop": async () => {
+    const theirs = held.view.messages.map(({ by }) => by).find((by) => by !== omar.id && by !== top.id);
+    if (theirs === undefined) throw new Error("the app's person has written nothing");
+    return asked({ ask: "StopWriting", person: theirs });
+  },
+  "/said": async () => {
+    const seen = (await ear.see()).view;
+    const run = (await reciter.see()).view.running?.reportedMessages ?? [];
+    return { chatOpen: seen.chatOpen, last: seen.messages.slice(-5).map(({ text }) => text), reported: run.length };
+  },
+  "/kept": async (url) => ({ kept: (await allText()).includes(url.searchParams.get("text") ?? "") }),
+};
+
 const does: Record<string, (url: URL) => Promise<object>> = {
+  ...chats,
+  "/place": place,
   "/state": async () => ({
     phase: held.view.phase,
     listeners: held.view.listeners,

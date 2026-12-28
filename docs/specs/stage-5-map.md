@@ -728,8 +728,9 @@ The rules first, since they need no answer; then what a person is, behind a stan
 - **The questions about an ayah are built** (L3e, L3f; 27 December 2026; [screens/live.md](screens/live.md), "A question about an ayah"), with S6 and S6b on the reciter's side: `OwnQuestion` over the seam's `Lives.ask`. The line under each subject comes with the live since the functions `house`, `tick` and `account` are deployed with it.
 
 **13. The chat** (L4a, L4b, L4d, L3i, L3j, L4e, L6c, L6d; reports and blocks)
-- Its pieces and its one presenter are built (27 December 2026; [screens/live.md](screens/live.md), "The chat"), and on them the reciter's side: S3d, S5's chat with its switch and his field, and M6's menu, which a moderator takes as it is ("His chat"). The listener's side comes next. Left out, until what L5's «ادخل» opens is built: S7's switch for a chat of two hours.
+- Its pieces and its one presenter are built (27 December 2026; [screens/live.md](screens/live.md), "The chat"), and on them the reciter's side: S3d, S5's chat with its switch and his field, and M6's menu, which a moderator takes as it is ("His chat"). Left out, until what L5's «ادخل» opens is built: S7's switch for a chat of two hours.
 - *What "S5 without its chat" listed is changed by it:* the requests are one row at a time, as S5 draws them.
+- **The listener's side is built** (L3i, L3j, L4a, L4b, L4e, L6c; 27 December 2026; [screens/live.md](screens/live.md), "The listener's chat"), with «المحجوبون» in الإعدادات. *Left:* the chat kept after a live (L5's «ادخل»).
 - Needs first: version 12. Open points 37 to 41.
 - Guards: the chat's rules from outside (writing while it is off, 301 characters, one message reported many times by one person); after a live ends the service holds no message, and no log holds one; the keyboard's forms (L4b, Z4).
 

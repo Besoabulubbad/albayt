@@ -93,7 +93,10 @@ class LiveViewModelTest {
         val verses = LiveVerses(quran, ofPage, dispatchers)
         val leaving = LiveLeaving(lives, dispatchers)
         val taken = WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo())
-        return LiveViewModel(of, lives, on.schedule, on.session, verses, leaving, hears, taken, beats).also {
+        val clock = HouseClock(house)
+        return LiveViewModel(
+            of, lives, on.schedule, on.session, verses, leaving, hears, taken, ChatMemory(), clock, beats,
+        ).also {
             pages.put("live-${opened++}", it)
             runCurrent()
         }
