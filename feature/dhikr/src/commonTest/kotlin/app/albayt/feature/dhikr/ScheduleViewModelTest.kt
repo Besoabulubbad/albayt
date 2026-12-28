@@ -2,23 +2,34 @@ package app.albayt.feature.dhikr
 
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsConsent
+import app.albayt.core.analytics.RadioFrom
 import app.albayt.core.analytics.ScreenName
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.domain.LiveBeside
+import app.albayt.core.domain.LiveHeard
+import app.albayt.core.domain.WhyNotHeard
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Portion
 import app.albayt.core.live.Repeat
 import app.albayt.core.live.Weekday
+import app.albayt.core.model.HeardNow
+import app.albayt.core.model.RadioState
+import app.albayt.core.realtime.Answer
+import app.albayt.core.realtime.JoinRefusal
 import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.NoVoice
 import app.albayt.core.realtime.Schedule
 import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.SessionState
+import app.albayt.core.realtime.VoiceState
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.LiveScript
 import app.albayt.core.realtime.standin.StandInHouse
+import app.albayt.core.testing.FakeVoice
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
@@ -43,11 +54,13 @@ import kotlin.time.Instant
  * Every state the schedule can be in, the scripted live stepped from its announcement to its end, «ذكّرني» with each
  * answer the service can give and a failure by each of the nine causes, and what is counted.
  */
+@Suppress("LargeClass") // one test for each thing the schedule says, and for each press and what comes of it
 class ScheduleViewModelTest {
 
     private val house = StandInHouse()
     private val phone = house.phone("this-phone")
     private val sent = RecordingSink()
+    private val voice = FakeVoice()
 
     /** The minute's beat, which a test gives by hand: a page that kept time by itself would never let a test end. */
     private val beats = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -62,21 +75,21 @@ class ScheduleViewModelTest {
         clock: AppClock = HouseClock(house),
         visitor: Boolean = false,
         heard: Boolean = false,
+        air: OnAir = OnAir(this),
+        beside: LiveBeside = beside(if (heard) voice else NoVoice, phone, air),
     ): ScheduleViewModel {
         if (!visitor && phone.session.state.value is SessionState.SignedOut) phone.signInAs(Cast.sara)
-        val counts = Analytics(sent, AnalyticsConsent.Unknown)
         return ScheduleViewModel(
             schedule,
             phone.session,
             phone.notices,
-            OnAir(this).radio,
+            beside,
+            air.radio,
             clock,
-            counts,
+            Analytics(sent, AnalyticsConsent.Unknown),
             screen,
             beats,
-            heard,
-        )
-            .also { runCurrent() }
+        ).also { runCurrent() }
     }
 
     private val ScheduleViewModel.known: LivePart.Known get() = assertIs<LivePart.Known>(state.value.part)
@@ -85,11 +98,13 @@ class ScheduleViewModelTest {
 
     @Test
     fun a_build_with_no_service_has_no_live_part_from_its_first_frame_and_asks_nothing() = runAppTest {
+        val air = OnAir(this)
         val page = ScheduleViewModel(
             NoService.schedule,
             NoService.session,
             NoService.notices,
-            OnAir(this).radio,
+            beside(NoVoice, NoService, air),
+            air.radio,
             HouseClock(house),
             Analytics(sent, AnalyticsConsent.Unknown),
             ScreenName.Dhikr,
@@ -530,11 +545,13 @@ class ScheduleViewModelTest {
     @Test
     fun a_build_that_offers_no_way_in_says_so_of_its_visitor() = runAppTest {
         val closed = house.phone("no-way-in", offered = emptySet())
+        val air = OnAir(this)
         val page = ScheduleViewModel(
             closed.schedule,
             closed.session,
             closed.notices,
-            OnAir(this).radio,
+            beside(NoVoice, closed, air),
+            air.radio,
             HouseClock(house),
             Analytics(sent, AnalyticsConsent.Unknown),
             ScreenName.Dhikr,
@@ -610,6 +627,144 @@ class ScheduleViewModelTest {
         assertFalse(page.known.onAir.single().mine)
     }
 
+    // ---- «استمع» (W2d; docs/specs/live-heard-beside.md)
+
+    /** A member's page in a build that has a sound for a live, with the scripted live on the air. */
+    private suspend fun TestScope.listening(
+        air: OnAir = OnAir(this),
+        beside: LiveBeside = beside(voice, phone, air),
+    ): ScheduleViewModel {
+        val page = page(air = air, beside = beside)
+        house.script.stepTo(LiveScript.BEGINS)
+        runCurrent()
+        // An answer of the service takes a moment, so that what is said meanwhile is there to be read.
+        house.slow = ANSWERS_AFTER.milliseconds
+        return page
+    }
+
+    private fun TestScope.press(page: ScheduleViewModel, on: ScheduleIntent) {
+        page.onIntent(on)
+        pass(2 * ANSWERS_AFTER)
+    }
+
+    private val ScheduleViewModel.heard: LiveHeard get() = state.value.heard
+
+    @Test
+    fun listen_hears_a_live_where_the_person_is_in_place_of_the_radio_and_stop_leaves_it() = runAppTest {
+        val air = OnAir(this)
+        val page = listening(air)
+        val live = page.known.onAir.single()
+        assertTrue(page.state.value.canBeHeard)
+        assertEquals(LiveHeard.None, page.heard)
+        air.radio.play(RadioFrom.Dhikr)
+        pass(ANSWERS_AFTER)
+        assertIs<RadioState.Playing>(air.radio.state.value)
+
+        page.onIntent(ScheduleIntent.Listen(live.id))
+        runCurrent()
+        assertEquals(LiveHeard.On(live.id, live.title, HeardNow.Joining), page.heard, "said at the press")
+        pass(2 * ANSWERS_AFTER)
+        assertEquals(LiveHeard.On(live.id, live.title, HeardNow.Reciting(null)), page.heard)
+        assertEquals(RadioState.Off, air.radio.state.value)
+
+        press(page, ScheduleIntent.StopListening)
+        assertEquals(LiveHeard.None, page.heard)
+        assertEquals(VoiceState.Left, voice.state.value)
+        assertEquals(RadioState.Off, air.radio.state.value, "what it stopped does not come back by itself")
+    }
+
+    @Test
+    fun a_live_that_another_page_asked_for_is_on_this_ones_card_and_asks_nothing_of_the_person() = runAppTest {
+        val air = OnAir(this)
+        val beside = beside(voice, phone, air)
+        val page = listening(air, beside)
+        beside.listen(house.scriptedLive)
+        pass(2 * ANSWERS_AFTER)
+        assertIs<LiveHeard.On>(page.heard)
+        beside.stop()
+        voice.joins = Answer.Refused(JoinRefusal.LocalNetworkNotAllowed)
+        pass(ANSWERS_AFTER)
+        beside.listen(house.scriptedLive)
+        pass(2 * ANSWERS_AFTER)
+        assertEquals(LiveHeard.Over(house.scriptedLive, WhyNotHeard.NeedsLocalNetwork), page.heard)
+        assertFalse(page.state.value.askingNetwork, "the sheet is for a press on this page")
+        // The card's own «اسمح» leads to the phone's question all the same, and its yes hears the live.
+        page.effects.test {
+            page.onIntent(ScheduleIntent.AllowNetwork(orSettings = true))
+            assertEquals(ScheduleEffect.AskNetwork(orSettings = true), awaitItem())
+        }
+        voice.joins = Answer.Done(Unit)
+        press(page, ScheduleIntent.NetworkAnswered(allowed = true))
+        assertIs<LiveHeard.On>(page.heard)
+    }
+
+    @Test
+    fun a_failure_says_its_cause_and_the_next_one_in_a_row_is_said_as_the_next() = runAppTest {
+        val page = listening()
+        val listen = ScheduleIntent.Listen(house.scriptedLive)
+        val failed = LiveHeard.Over(house.scriptedLive, WhyNotHeard.Failed(Cause.Service))
+        voice.joins = Answer.Failed(Cause.Service)
+        press(page, listen)
+        assertEquals(failed to false, page.heard to page.state.value.failedAgain)
+        press(page, listen)
+        assertEquals(failed to true, page.heard to page.state.value.failedAgain)
+
+        voice.joins = Answer.Done(Unit)
+        press(page, listen)
+        assertIs<LiveHeard.On>(page.heard)
+        assertFalse(page.state.value.failedAgain)
+        press(page, ScheduleIntent.StopListening)
+        voice.joins = Answer.Failed(Cause.Service)
+        press(page, listen)
+        assertEquals(failed to false, page.heard to page.state.value.failedAgain, "it was heard in between")
+    }
+
+    @Test
+    fun where_the_phone_keeps_its_network_from_the_app_a_sheet_asks_first_and_the_phones_yes_hears_the_live() =
+        runAppTest {
+            val page = listening()
+            voice.joins = Answer.Refused(JoinRefusal.LocalNetworkNotAllowed)
+            press(page, ScheduleIntent.Listen(house.scriptedLive))
+            assertTrue(page.state.value.askingNetwork)
+            page.effects.test {
+                page.onIntent(ScheduleIntent.AllowNetwork(orSettings = false))
+                assertEquals(ScheduleEffect.AskNetwork(orSettings = false), awaitItem())
+                assertFalse(page.state.value.askingNetwork)
+
+                // The phone's own no: nothing more is asked, and the card says what is missing.
+                press(page, ScheduleIntent.NetworkAnswered(allowed = false))
+                assertEquals(LiveHeard.Over(house.scriptedLive, WhyNotHeard.NeedsLocalNetwork), page.heard)
+                assertFalse(page.state.value.askingNetwork)
+
+                voice.joins = Answer.Done(Unit)
+                press(page, ScheduleIntent.NetworkAnswered(allowed = true))
+                assertIs<LiveHeard.On>(page.heard)
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun not_now_on_that_sheet_asks_nothing_of_the_phone() = runAppTest {
+        val page = listening()
+        voice.joins = Answer.Refused(JoinRefusal.LocalNetworkNotAllowed)
+        press(page, ScheduleIntent.Listen(house.scriptedLive))
+        page.effects.test {
+            press(page, ScheduleIntent.NetworkLater)
+            expectNoEvents()
+        }
+        assertFalse(page.state.value.askingNetwork)
+        assertEquals(LiveHeard.Over(house.scriptedLive, WhyNotHeard.NeedsLocalNetwork), page.heard)
+    }
+
+    @Test
+    fun the_lives_own_page_is_opened_from_its_card() = runAppTest {
+        val page = listening()
+        page.effects.test {
+            page.onIntent(ScheduleIntent.Open(house.scriptedLive))
+            assertEquals(ScheduleEffect.OpenLive(house.scriptedLive), awaitItem())
+        }
+    }
+
     @Test
     fun the_schedule_is_asked_again_with_each_minutes_beat_while_the_page_stands() = runAppTest {
         val written = WrittenSchedule(known(card("one")))
@@ -620,5 +775,10 @@ class ScheduleViewModelTest {
         beats.tryEmit(Unit)
         runCurrent()
         assertEquals(2, written.refreshes)
+    }
+
+    private companion object {
+        /** How long the service takes to answer while a live is listened to, in milliseconds. */
+        const val ANSWERS_AFTER = 100L
     }
 }

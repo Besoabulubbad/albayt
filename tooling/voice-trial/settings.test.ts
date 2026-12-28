@@ -14,7 +14,7 @@ import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { claims, signed } from "../../firebase/functions/src/accounts/token.ts";
-import { KEPT, Phone, aRoom, asService, joinAnswer, key, makeRoom, passFor, record } from "./world.ts";
+import { KEPT, PORT, Phone, aRoom, asService, joinAnswer, key, makeRoom, passFor, record } from "./world.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // LiveKit's client keeps its own thread; the test program ends when the tests have.
@@ -74,8 +74,13 @@ test("the start script hands the server no setting of the shell's, and no key is
   const script = readFileSync(join(HERE, "server.sh"), "utf8");
   assert.match(script, /exec env -i PATH="\$PATH" HOME="\$HOME" livekit-server/, "an empty environment: no LIVEKIT_* variable reaches the server");
   assert.ok(!/--redis|--keys |LIVEKIT_KEYS/.test(script));
+  const put = /^sed (.*) \\$/m.exec(script);
+  assert.equal(
+    put?.[1],
+    '-e "s/THIS_MAC/$address/" -e "s/7880/$port/" -e "s/7881/$((port + 1))/" -e "s/7882/$((port + 2))/"',
+    "the Mac's own address where the settings say THIS_MAC, the port it was asked for with the two after it, and nothing else",
+  );
   // The mode for this Mac alone adds where sound is offered, and nothing else.
-  assert.match(script, /sed "s\/THIS_MAC\/\$address\/"/, "the Mac's own address, where the settings say THIS_MAC");
   const added = /sed 's\/\^rtc:\$\/rtc:\\\n([\s\S]*?)\/' /.exec(script);
   assert.ok(added);
   assert.deepEqual(
@@ -135,7 +140,8 @@ test("a phone that joins is told of no server but this one", async () => {
   assert.ok(urls.length > 0, "an empty list would bring the server's default back: Twilio's and Google's");
   const started = settings(readFileSync(join(KEPT, "settings.yaml"), "utf8")).get("rtc.stun_servers")!;
   assert.deepEqual(urls, [`stun:${started}`]);
-  assert.match(started, /^(10\.0\.2\.2|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+):7882$/, "an address of a home network, and the server's own port");
+  assert.match(started, /^(10\.0\.2\.2|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+):\d+$/, "an address of a home network");
+  assert.equal(Number(started.split(":")[1]), PORT + 2, "and the server's own port for sound");
 });
 
 test("no pass carries leave to record, to run a room or to use the server's own API", async () => {
@@ -159,7 +165,8 @@ test("no pass carries leave to record, to run a room or to use the server's own 
 });
 
 test("the server's process holds no file open for writing but its own log", () => {
-  const pid = execFileSync("pgrep", ["-x", "livekit-server"]).toString().trim().split("\n")[0];
+  // The one that listens on the trial's port: another may be running on this Mac, for a real live.
+  const pid = execFileSync("lsof", ["-nP", "-t", `-iTCP:${PORT}`, "-sTCP:LISTEN"]).toString().trim().split("\n")[0];
   // lsof's fields: f is the descriptor, a its mode, t its type, n its name.
   const fields = execFileSync("lsof", ["-p", pid, "-Ffatn"]).toString().split("\n");
   const written: string[] = [];

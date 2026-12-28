@@ -103,6 +103,9 @@
     <!-- The radio that was playing under the page is over, in the words of its own page (R1). -->
     <string name="reader_radio_failed">تعذّر تشغيل الإذاعة</string>
     <string name="reader_radio_needs_connection">الإذاعة تحتاج اتصالًا</string>
+    <!-- The dock of a live that is heard beside the app (W2e), in the reader: its title until the live's own is known, and what its square does, as a screen reader hears it. Its line, and the one that says its sound stopped, are core:ui's. -->
+    <string name="reader_live">البث المباشر</string>
+    <string name="reader_live_stop">أوقف البث</string>
     <string name="reader_error">تعذّر فتح الصفحة.</string>
     <string name="reader_retry">أعد المحاولة</string>
 

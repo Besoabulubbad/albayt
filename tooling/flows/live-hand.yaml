@@ -53,9 +53,9 @@ env:
 - back
 - tapOn: "ذِكر"
 - extendedWaitUntil:
-    visible: "انضم للبث"
+    visible: "ادخل البث"
     timeout: 60000
-- tapOn: "انضم للبث"
+- tapOn: "ادخل البث"
 - extendedWaitUntil:
     visible: "مباشر ، تلاوة"
     timeout: 30000
@@ -199,7 +199,7 @@ env:
 - takeScreenshot: shots/live-hand-again
 - tapOn: "رجوع"
 - extendedWaitUntil:
-    visible: "انضم للبث"
+    visible: "ادخل البث"
     timeout: 20000
 - runScript: { file: scripts/reciter.js, env: { DOES: silent } }
 - runScript: { file: scripts/reciter.js, env: { DOES: end } }

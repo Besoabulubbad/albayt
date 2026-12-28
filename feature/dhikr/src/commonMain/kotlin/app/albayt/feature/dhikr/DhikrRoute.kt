@@ -16,6 +16,7 @@ import app.albayt.core.navigation.ReciteKey
 import app.albayt.core.navigation.SettingsAccountNewsKey
 import app.albayt.core.navigation.SignInKey
 import app.albayt.core.platform.NotificationPermission
+import app.albayt.core.platform.rememberLocalNetworkPermission
 import app.albayt.core.platform.rememberNotificationPermission
 import app.albayt.core.realtime.Notices
 import app.albayt.core.ui.CollectEffects
@@ -67,11 +68,12 @@ fun ScheduleRoute(
 
 /**
  * What the schedule's ViewModel asks of the page around it: the way back, the page of every live, and the phone's
- * own question about notifications, or its settings where the phone asks no more. The schedule is asked again each
- * time the page comes back on screen.
+ * own questions, about notifications and about the devices of its network, or its settings where the phone asks no
+ * more. The schedule is asked again each time the page comes back on screen.
  */
 @Composable
 private fun ScheduleEffects(lives: ScheduleViewModel, navigator: Navigator, notifications: NotificationPermission) {
+    val network = rememberLocalNetworkPermission { allowed -> lives.onIntent(ScheduleIntent.NetworkAnswered(allowed)) }
     CollectEffects(lives.effects) { effect ->
         when (effect) {
             ScheduleEffect.Back -> navigator.back()
@@ -82,6 +84,7 @@ private fun ScheduleEffects(lives: ScheduleViewModel, navigator: Navigator, noti
             is ScheduleEffect.OpenPlan -> navigator.goTo(LivePlanKey(effect.live?.value))
             is ScheduleEffect.OpenLive -> navigator.goTo(LiveKey(effect.live.value))
             is ScheduleEffect.OpenRecite -> navigator.goTo(ReciteKey(effect.live.value))
+            is ScheduleEffect.AskNetwork -> network.request(effect.orSettings)
         }
     }
     // Whenever the phone's answer about notifications changes, the seam reads the leave again: a phone that now

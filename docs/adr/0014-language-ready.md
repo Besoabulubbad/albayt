@@ -33,6 +33,8 @@ The first APK is Arabic only (design DECISIONS #7). The owner said the app will 
 - **Design**: English needs its own pass (Latin UI font, left-to-right layouts, copy). It is a design request when English is scheduled, not now.
 - The skeleton of `core:localization` lands now; its formatters arrive with Phase 2's localization work.
 
+**Amended (28 December 2026, by the owner): what English means here.** The app is to be offered in English. Only its own pages are translated: the Quran is not touched, neither its text nor the printed page and what is printed on it, and no translation of its meanings is offered. What is ready, what still holds to Arabic, how much there is and the order of the work are in [english.md](../research/english.md). When it is done is not decided; it is proposed after the live and before the stores.
+
 ### Consequences
 
 - Good: English later is resources, content and a design pass, not a refactor.

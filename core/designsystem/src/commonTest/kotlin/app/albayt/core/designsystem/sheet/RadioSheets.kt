@@ -55,6 +55,8 @@ internal val radioSnapshots = listOf(
     // R3's sheet needs nothing new; it is drawn here to see its four segments at 320 dp and at 200 %.
     SnapshotCase("radioSettings", fullMatrix = true) { RadioSettingsSheet() },
     SnapshotCase("onAirDock", fullMatrix = true) { OnAirDockSheet() },
+    // The same frame for a live (W2e): the square in the place of the two bars.
+    SnapshotCase("liveDock", fullMatrix = true) { LiveDockSheet() },
 )
 
 private val noop: () -> Unit = {}
@@ -250,4 +252,30 @@ private fun OnAirDockSheet() = Column {
         onStop = noop,
         reducedMotion = true,
     )
+}
+
+/**
+ * A live's dock: heard, with the longest surah's name there is and a long title, to see both end before the square; and
+ * with nothing sounding, so without the dot: the reciter away, and the sound on its way.
+ */
+@Composable
+private fun LiveDockSheet() = Column {
+    val labels = OnAirDockLabels(stop = "أوقف البث", loading = "جارٍ وصل الصوت")
+
+    @Composable
+    fun Live(title: String, line: String, onAir: Boolean = false, loading: Boolean = false) = OnAirDock(
+        title = title,
+        line = line,
+        labels = labels,
+        onOpen = noop,
+        onStop = noop,
+        onAir = onAir,
+        loading = loading,
+        reducedMotion = true,
+        stopIcon = AppIcon.Stop,
+    )
+    Live("تلاوة المساء", "مباشر ، تلاوة ، البقرة ١٥٢", onAir = true)
+    Live("ختمة العشر الأواخر بعد صلاة الفجر", "مباشر ، تلاوة ، المؤمنون ١١٨", onAir = true)
+    Live("تلاوة المساء", "انقطع اتصال القارئ")
+    Live("تلاوة المساء", "جارٍ وصل الصوت", loading = true)
 }

@@ -241,6 +241,50 @@ Built 27 December 2026 ([ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-
 - **To shut a lost Mac out:** change the two secrets. The word is checked at every asking, so no new sign-in is given and it is no longer there; the sign-in it holds ends within the half hour.
 - **It prints** the kind of each order, its answer and how long it took. Never a room, a person, a key or its word.
 
+### The program that hears the reciter
+
+*For a trial in the owner's house* (28 December 2026; [the plan](../research/verse-tracking.md#7-from-the-trial-to-a-live), request 1; [ADR 0060](../adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md) is proposed). It says which ayah the reciter is at **in its own window and nowhere else.** The service, the phones and everybody in the live learn nothing of it. `server/start.sh` does not start it, and no live waits for it.
+
+```bash
+server/follow.sh --setup          # once: fetches the engine and the voice client by number and SHA-256 (about 160 MB)
+server/follow.sh                  # beside server/start.sh, in a second window; then begin a live as always. Ctrl-C ends it
+server/follow.sh --times <file>   # the same, and writes down the places it heard and their times, and nothing else
+```
+
+**To try it.** Setting it up fetches about 160 MB and builds two things; it took 77 seconds here. Then:
+
+1. **Start** `server/start.sh` as always, and `server/follow.sh` in a second window of the Mac.
+2. **Type the portion you will recite** in that second window and press Enter: `67` for the whole of الملك, or `67:1-15`.
+3. **Begin a live as always and recite.** After a few words the window says «يتبع القارئ», the ayah, and how sure it is. A new ayah comes a second or two after you begin it, sometimes three. The phones do not follow it yet.
+4. **Stop and talk for a minute,** quoting two or three words if you like. The ayah you stopped at must stay. (More than four words of your own portion, recited well, still move it.) The window may say «نتأكد من الموضع» or «التتبّع متوقف».
+5. **Go back three ayahs:** it goes there after four words or a few more. **Then recite an ayah of another surah:** it says «سمعنا من خارج النطاق» with that ayah's name, and the place stays.
+6. **To end it,** press Ctrl-C in the second window. The live goes on without it.
+
+**What the window says,** in the wheel's own words: «يتبع القارئ ، البقرة ١٤٣ ، ثقة ٩٣٪»; when it is not sure, «نتأكد من الموضع ، نبقى على البقرة ١٤٣», with the places it cannot tell apart; «يستمع ليجد الموضع»; «التتبّع متوقف ، آخر آية». It names an ayah and never writes one: a window of the Mac has no printed page. What it says of itself is in English, as the program above.
+
+**What is typed into it.** The portion he recites, and Enter: `67`, `الملك`, `67:1-15`, `juz 29`, `حزب ٥٧`; `all` for the whole Quran. It applies at once and stays for the next live. An ayah he quotes from outside it is then named in the window («سمعنا من خارج النطاق البقرة ٣٠») and moves nothing. The room does not say which portion he announced, so without this line whatever he quotes is followed.
+
+**It is two processes.**
+
+- **`follow.ts` has the voice server's key and hears nothing.** Once a second it looks at the rooms and at who holds the leave to speak, says whom the ear may take, and hands the ear's reports to `:core:tracking` (`:server:rules`).
+- **The ear (`server/src/ear/ear.ts`) hears him and has nothing,** not even the key. It is given a pass for one room: hidden, for listening, and able to send neither sound nor data. What it may say back is a handful of words and numbers (`report.ts`); any other line is dropped.
+
+**Whose voice.** The room alone tells it, so nothing was deployed for this:
+
+- **The reciter is the first who holds the leave to speak:** his pass alone brings it. He is known by his name in the room from then on, also after his phone was lost.
+- **While he recites he is the only one who holds it,** since his play takes it from everybody else. As soon as another holds it, it is a break, and nobody is heard, also not he.
+- **In a live that was open before the program,** nobody is heard until the person at the Mac presses Enter alone while he recites.
+- **What it cannot see:** a break in which he gave nobody the microphone. What he says then is heard, held to be talk and not kept, as when he stops to explain.
+- **Of two lives at once it hears one:** the newer of those open when it looks, and it stays with that one until it ends or its reciter is gone. The other goes on by hand. To hear both comes before it is switched on ([the plan](../research/verse-tracking.md#in-five-requests), step 5).
+
+**Nothing of a voice is written, and the system holds it to that.** Both processes run under a lock of macOS's own (`server/ear/lock.sb`), which refuses everything but what it names. **It has no line for writing a file.** It names two connections, both to the voice server on this Mac. The home folder and the voice server's key cannot be read through it, but for the program's own code. The ear tries the lock before it loads anything, and ends if a single write or connection is let through. The file of `--times` is opened by the script, before the lock, and handed to `follow.ts` alone.
+
+- *What the lock does not cover:* the Mac's memory. macOS may move any program's memory to its swap file, which it encrypts.
+
+**The voice comes first.** The program runs at a lower rank than the voice server. More than three seconds behind, it lets go of what waits and hears from now. When the ear dies, another is started, at once and then ever more seldom, up to every thirty seconds.
+
+**It leaves the room as it found it.** To the voice server the ear is one more person, who would keep an abandoned room open or, gone again before the reciter came, have it closed on him. So it goes in only when he is there, and out when the last person is.
+
 ### Proven, and what is not
 
 `server/try.sh` runs `tooling/voice-trial/orders.test.ts` (9 tests): the Firebase emulator suite, the voice server on this Mac, and the program between them as a process of its own. `firebase/functions/emulator/voice-orders.test.ts` (6) holds the program's sign-in from outside. [ADR 0059's Confirmation](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md#confirmation) names the test of each line, and [the times](../research/voice-server.md#the-services-orders-27-december-2026).
@@ -811,6 +855,7 @@ The rules (`RoomVoice`) are shared Kotlin over three narrow things, and name no 
 - **The leave to speak is followed by its value,** and not by the library's event (27 December 2026). `Room.connect` answers before the room is connected, and until then the library drops the event (`Room.emitWhenConnected`; read in 2.32.0): a leave given in that moment, as to a person whose pause comes while they are on their way back in, was lost for good.
 - **A microphone that was closed stays closed when the connection returns** (27 December 2026). A connection that is lost for longer than ten seconds is made anew by the library, which then publishes again what was published before (`LocalParticipant.prepareForFullReconnect`, `republishTracks`; read in 2.32.0): also a microphone that was closed in between, which it holds aside and which nothing of ours finds published. So the track itself is stopped as it is closed, and the library's word that the microphone is sent (`EngineEvent.MicrophoneSent`) is checked against what was asked: one that nobody asked for, or that was closed since, is taken back at once. Since 28 December 2026 the cut itself closes it, and the library makes no connection anew ([above](#the-way-back)).
 - **The notification** is quiet, on the board's own category «التشغيل» (U6), and says «تستمع الآن» or «ميكروفونك مفتوح»; a tap opens the app. The live's own notification (L7: its title, its place, «اكتم الصوت» and «غادر») comes with the live's control outside the app. [design-requests.md](../design-requests.md), "Decided, not asked".
+- **The app swiped away leaves the room** (28 December 2026). Until a live could be heard beside the app its page went with the app and left by itself. Now the sound belongs to no page, and Android keeps an app alive while its service stands: it would have played on with nothing in sight to stop it. The service hears that the app was swiped away (`onTaskRemoved`) and says it to the voice (`VoiceHold.swipedAway`), which leaves; whoever plays the live then leaves the live too. It is said also to somebody on their way back into the room, who then stays out of it. Going home, or to another app, is not this, and nor is Back from the main page.
 - **Not here:** a speaker who is not the reciter has their microphone closed when the app leaves the front, when the phone is called and when it has no connection ([testing/live.md](../testing/live.md), layer 3). That needs to know who the reciter is, so it is the live's page that does it, since 27 December 2026 ([screens/live.md](screens/live.md), "What closes a microphone").
 
 **What the library adds to the app, and what is taken out** (read on the merged manifest of the `direct` build, 26 December 2026):
@@ -829,7 +874,7 @@ The rules (`RoomVoice`) are shared Kotlin over three narrow things, and name no 
 | Build | Carries | Why |
 |---|---|---|
 | `direct` (the app handed out as a file), **given `albayt.voiceServer`** | `:core:voice` with LiveKit's library, and the voice bound | It is the only build with a service behind the seam, so the only one that can be given a pass; and the setting is what a voice needs |
-| `direct`, given no voice server: **every build published today** | Nothing of it: no module, no library, no native code, no microphone, no service. Its file holds what `main`'s holds, to within 84 bytes (the seam's own few lines). The voice is `NoVoice`, as before. `check…VoiceRules` fails such a build if it carries the module, LiveKit's library, WebRTC or the library from JitPack, or if its manifest holds the microphone's permission, its kind of service, the camera's, screen sharing's, or the service that holds the sound | The only voice server there is, is the owner's Mac on his own Wi-Fi, which is in no build other people get. And the owner accepted 16 MB, not the 22.8 the library weighs for the two kinds of processor |
+| `direct`, given no voice server: **every version for everyone**, and the early ones before 0.21.2 | Nothing of it: no module, no library, no native code, no microphone, no service. Its file holds what `main`'s holds, to within 84 bytes (the seam's own few lines). The voice is `NoVoice`, as before. `check…VoiceRules` fails such a build if it carries the module, LiveKit's library, WebRTC or the library from JitPack, or if its manifest holds the microphone's permission, its kind of service, the camera's, screen sharing's, or the service that holds the sound | The only voice server there is, is the owner's Mac on his own Wi-Fi, which is in no build other people get. And the owner accepted 16 MB, not the 22.8 the library weighs for the two kinds of processor |
 | `play` (the store's build) | Nothing of it: no module, no library, no permission. `check…StoreRules` fails a `play` build that holds `:core:voice`, the microphone's two permissions, the camera's, screen sharing's, the local network's, a network configuration, or plain traffic | It has no way in and no service, so the library would be weight that nothing can reach, and the store asks an app to declare a microphone and a foreground service of that kind. It joins when the live opens to everyone |
 | The iPhone | Nothing yet | LiveKit's Swift library behind a Swift class in `iosApp/` (ADR 0058): read, not built |
 

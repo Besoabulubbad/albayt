@@ -22,6 +22,7 @@ import kotlinx.datetime.TimeZone
  *   nothing to read then.
  * - [menu]: the message whose ⋮ is open.
  * - [zone]: the phone's own, in which a message's hour is said.
+ * - [isComing]: it is on, and what was said in it is not on this phone yet, which was beside the live until now.
  *
  * Neither this nor a message prints what was written: people's words are in no log and in no report of a fault.
  */
@@ -37,6 +38,7 @@ data class ChatIs(
     val unread: Int = 0,
     val menu: ChatMenu? = null,
     val zone: TimeZone = TimeZone.UTC,
+    val isComing: Boolean = false,
 ) {
     override fun toString() = "ChatIs(open $isOpen, ${lines.size} lines, $typed typed, $writing, $unread new)"
 }

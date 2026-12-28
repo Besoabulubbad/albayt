@@ -131,12 +131,26 @@ class TrackingRulesTest {
     }
 
     @Test
+    fun `a word said again is no second word`() {
+        // As the engine spoke when a reciter stopped to talk (docs/research/verse-tracking.md): the next ayah's first
+        // word, and the same word again three seconds later.
+        val numbers = testNumbers(jumpLocks = 2).copy(newAyahLocks = 2, newAyahConfidence = NEAR_ENOUGH)
+        val drive = Drive(opened(automatic = numbers))
+        repeat(3) { drive.hear(locked(2, 1, 1)) }
+        assertNull(drive.place, "the first place too is proven by two words")
+        drive.hear(locked(2, 1, 2))
+        repeat(3) { drive.hear(locked(2, 2, 1)) }
+        assertEquals(ListenerSees(Place(Ayah(2, 1), 2), Head.Following), drive.listener, "he is talking")
+        drive.hear(locked(2, 2, 2))
+        assertEquals(Place(Ayah(2, 2), 2), drive.place, "he went on")
+    }
+
+    @Test
     fun `a first lock on a new ayah is no half of a jump`() {
         val drive = Drive(
             opened(automatic = testNumbers(jumpLocks = 2).copy(newAyahLocks = 2, newAyahConfidence = NEAR_ENOUGH)),
         )
-        repeat(2) { drive.hear(locked(2, 1, 1)) }
-        drive.hear(locked(2, 1, 2))
+        repeat(2) { drive.hear(locked(2, 1, it + 1)) }
         drive.hear(locked(2, 2, 1, NEAR_ENOUGH))
         drive.hear(locked(2, 2, 3, SURE))
         assertEquals(Ayah(2, 1), drive.place?.ayah, "one lock sure enough for a jump, and one that is not")
@@ -175,7 +189,7 @@ class TrackingRulesTest {
         assertEquals(Place(Ayah(2, 2), 1), drive.place, "four words on: a jump, one of three")
         drive.hear(ambiguous(candidate(2, 3, 1), candidate(2, 1, 1)))
         drive.hear(locked(2, 3, 1))
-        drive.hear(locked(2, 3, 1))
+        drive.hear(locked(2, 3, 2))
         assertEquals(Place(Ayah(2, 2), 1), drive.place, "the row was broken: two of three again")
         drive.hear(locked(2, 1, 1))
         val another = Pending(Ayah(2, 1), 1, 1, SURE)

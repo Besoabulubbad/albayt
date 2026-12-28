@@ -1,4 +1,4 @@
-package app.albayt.feature.live
+package app.albayt.core.domain
 
 import app.albayt.core.common.Cause
 import app.albayt.core.live.LiveId
@@ -99,6 +99,12 @@ sealed interface MicrophoneOpening {
 interface LiveSound {
     val state: StateFlow<SoundState>
 
+    /**
+     * The live whose sound was asked for last, from [join] until it is left ([leave]): [state] is about this live.
+     * Null when none was, or once it was left.
+     */
+    val live: LiveId?
+
     /** Whether the voice server is on the phone's own network, which Android 17 and later ask the person about. */
     val onThisNetwork: Boolean
 
@@ -126,8 +132,11 @@ interface LiveSound {
      */
     suspend fun join(live: LiveId)
 
-    /** The page left the live: the sound is left with it. Safe to ask twice, and when nothing was joined. */
-    fun leave()
+    /**
+     * [live] was left: its sound is left with it. The sound of another live is not touched, so a page that closes late
+     * takes nothing from whatever came after it. Safe to ask twice, and when nothing was joined.
+     */
+    fun leave(live: LiveId)
 
     /**
      * Opens this phone's microphone and sends it, where the voice server lets this phone speak ([SoundState.On]'s
@@ -152,11 +161,12 @@ data class SoundLevels(val own: Float = 0f, val voices: Map<VoiceName, Float> = 
 /** No sound: what a build with no voice behind it is bound to. It says so, and does nothing. */
 object NoLiveSound : LiveSound {
     override val state: StateFlow<SoundState> = MutableStateFlow(SoundState.NotBuilt)
+    override val live: LiveId? = null
     override val onThisNetwork: Boolean = false
     override val levels: Flow<SoundLevels> = flowOf(SoundLevels())
     override val microphoneBefore: Flow<Float?> = flowOf(null)
     override suspend fun join(live: LiveId) = Unit
-    override fun leave() = Unit
+    override fun leave(live: LiveId) = Unit
 
     /** Nothing in such a build offers a microphone, so a request that arrives all the same is a fault of the app. */
     override suspend fun openMicrophone(): MicrophoneOpening = MicrophoneOpening.Failed(Cause.Unexpected)

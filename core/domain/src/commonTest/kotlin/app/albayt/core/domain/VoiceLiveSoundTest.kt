@@ -1,33 +1,29 @@
-package app.albayt.feature.live
+package app.albayt.core.domain
 
 import app.albayt.core.audio.AudioEngine
 import app.albayt.core.audio.EnginePosition
 import app.albayt.core.audio.OneSound
 import app.albayt.core.common.Cause
-import app.albayt.core.domain.LiveTurn
 import app.albayt.core.live.LiveId
-import app.albayt.core.live.Moment
 import app.albayt.core.live.Refusal
 import app.albayt.core.model.Sound
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.JoinRefusal
 import app.albayt.core.realtime.PassRefusal
-import app.albayt.core.realtime.PassState
 import app.albayt.core.realtime.SentOut
 import app.albayt.core.realtime.Voice
-import app.albayt.core.realtime.VoiceDoor
 import app.albayt.core.realtime.VoiceName
 import app.albayt.core.realtime.VoicePass
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
 import app.albayt.core.testing.FakeVoice
+import app.albayt.core.testing.FakeVoiceDoor
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -54,7 +50,7 @@ class VoiceLiveSoundTest {
     private val live = LiveId("evening")
     private val room = VoiceRoom.OfLive(live)
     private val voice = FakeVoice()
-    private val door = Door()
+    private val door = FakeVoiceDoor()
     private val sounds = OneSound()
     private val engine = Emptied()
 
@@ -200,7 +196,7 @@ class VoiceLiveSoundTest {
         assertEquals(SoundState.On(), sound.state.value, "the second was taken, and nothing was said of the first")
         assertEquals(2, door.asked.size)
         assertEquals(2, door.given.map { it.word }.toSet().size, "another pass, not the same one again")
-        sound.leave()
+        sound.leave(live)
         runCurrent()
 
         refusing.times = 2
@@ -230,7 +226,7 @@ class VoiceLiveSoundTest {
         // While the pass is on its way.
         door.waits = CompletableDeferred()
         joining(sound)
-        sound.leave()
+        sound.leave(live)
         assertEquals(SoundState.Off, sound.state.value, "at once")
         door.waits?.complete(Unit)
         door.waits = null
@@ -241,7 +237,7 @@ class VoiceLiveSoundTest {
         voice.joinWaits = CompletableDeferred()
         joining(sound)
         assertEquals(VoiceState.Joining(room), voice.state.value)
-        sound.leave()
+        sound.leave(live)
         runCurrent()
         assertEquals(VoiceState.Left, voice.state.value)
         voice.joinWaits?.complete(Unit)
@@ -254,11 +250,11 @@ class VoiceLiveSoundTest {
     @Test
     fun leaving_leaves_the_room_hands_the_pass_back_and_may_be_asked_twice() = runAppTest { dispatchers ->
         val sound = sound(dispatchers)
-        sound.leave()
+        sound.leave(live)
         assertEquals(0, door.handedBack, "nothing was joined, so nothing is left")
         sound.join(live)
-        sound.leave()
-        sound.leave()
+        sound.leave(live)
+        sound.leave(live)
         runCurrent()
         assertEquals(VoiceState.Left, voice.state.value)
         assertEquals(SoundState.Off, sound.state.value)
@@ -270,7 +266,7 @@ class VoiceLiveSoundTest {
         val sound = sound(dispatchers)
         sound.join(live)
         // The page of one is closed as the page of the other opens.
-        sound.leave()
+        sound.leave(live)
         joining(sound, LiveId("dawn"))
         assertEquals(SoundState.On(), sound.state.value)
         assertEquals(VoiceRoom.OfLive(LiveId("dawn")), (voice.state.value as VoiceState.In).room)
@@ -445,7 +441,7 @@ class VoiceLiveSoundTest {
         door.answers = Answer.Failed(Cause.Offline)
         voice.dropped()
         advanceTimeBy(3.seconds)
-        sound.leave()
+        sound.leave(live)
         runCurrent()
         val asked = door.asked.size
         door.answers = null
@@ -477,6 +473,26 @@ class VoiceLiveSoundTest {
         assertEquals(2, door.asked.size)
         assertEquals(SoundState.On(), sound.state.value, "a listener again")
         assertEquals(Sound.Live, sounds.playing.value)
+    }
+
+    /** The app swiped away leaves the room from under this ([Voice.leave]); it is not to go back in by itself. */
+    @Test
+    fun a_room_left_from_outside_on_the_way_back_into_it_stays_left() = runAppTest { dispatchers ->
+        mapOf("let down from speaking" to { voice.sentOut(SentOut.Removed) }, "cut off" to { voice.dropped() })
+            .forEach { (how, goes) ->
+                val sound = sound(dispatchers)
+                sound.join(live)
+                if (how == "cut off") voice.joins = Answer.Failed(Cause.Offline)
+                goes()
+                advanceTimeBy(900.milliseconds)
+                val before = voice.passes.size
+                voice.leave()
+                voice.joins = Answer.Done(Unit)
+                advanceTimeBy(60.seconds)
+                assertEquals(before, voice.passes.size, "$how: nothing was joined again")
+                assertEquals(SoundState.Off, sound.state.value, how)
+                assertEquals(VoiceState.Left, voice.state.value, how)
+            }
     }
 
     @Test
@@ -545,7 +561,7 @@ class VoiceLiveSoundTest {
         assertEquals(SoundState.NotBuilt, NoLiveSound.state.value)
         assertEquals(MicrophoneOpening.Failed(Cause.Unexpected), NoLiveSound.openMicrophone())
         NoLiveSound.closeMicrophone()
-        NoLiveSound.leave()
+        NoLiveSound.leave(live)
         assertEquals(SoundState.NotBuilt, NoLiveSound.state.value)
     }
 
@@ -568,7 +584,7 @@ class VoiceLiveSoundTest {
         assertEquals(VoiceState.Left, voice.state.value)
         assertEquals(Sound.Radio, sounds.playing.value)
         // The page closes: the place is the radio's, and stays so.
-        sound.leave()
+        sound.leave(live)
         assertEquals(Sound.Radio, sounds.playing.value)
         assertEquals(1, stopped)
     }
@@ -578,7 +594,7 @@ class VoiceLiveSoundTest {
         val sound = sound(dispatchers)
         sound.join(live)
         assertEquals(0, engine.stops)
-        sound.leave()
+        sound.leave(live)
         assertNull(sounds.playing.value)
     }
 
@@ -593,31 +609,6 @@ class VoiceLiveSoundTest {
             joining(sound)
             assertEquals(SoundState.On(), sound.state.value)
         }
-    }
-}
-
-/** The door a test answers for: it gives a pass of its own word each time, unless told what to answer. */
-internal class Door : VoiceDoor {
-    override val state = MutableStateFlow<PassState>(PassState.None)
-    val asked = mutableListOf<VoiceRoom>()
-    val given = mutableListOf<VoicePass>()
-    var handedBack = 0
-    var answers: Answer<VoicePass, PassRefusal>? = null
-    var waits: CompletableDeferred<Unit>? = null
-    var throws = false
-
-    override suspend fun ask(room: VoiceRoom): Answer<VoicePass, PassRefusal> {
-        asked += room
-        waits?.await()
-        check(!throws) { "a fault on purpose" }
-        answers?.let { return it }
-        val pass = VoicePass(room, "pass-${asked.size}-${given.size}", Moment(0))
-        given += pass
-        return Answer.Done(pass)
-    }
-
-    override fun handBack() {
-        handedBack++
     }
 }
 

@@ -69,9 +69,9 @@ A lock is the one event that can move the place. The place it names is the one t
 
 1. **It is a word of the Quran.** The ayah exists and the word is one of its words, by the counts. A place that is not is never shown and never offered.
 2. **In مقفل, it is inside the range.** A lock outside the range never moves the wheel.
-3. **It is proven.** A lock that follows on from the shown place, a few words ahead or a word or two behind, needs only its own confidence. Anything else is a jump, and a jump needs more: a higher confidence, and as many locks in a row that agree on it as the numbers say, each following on from the one before. The first place of a live is a jump (**decided**): there is nothing for it to follow on from.
+3. **It is proven.** A lock that follows on from the shown place, a few words ahead or a word or two behind, needs only its own confidence. Anything else is a jump, and a jump needs more: a higher confidence, and as many locks in a row that agree on it as the numbers say, each on a later word than the one before. The first place of a live is a jump (**decided**): there is nothing for it to follow on from.
 
-**A new ayah may ask for more than the next word** (27 December 2026, from [the first trial](../research/verse-tracking.md)). The first sound after an ayah's end is often taken by the engine for the next ayah's first word, however sure it says it is, also when the reciter stopped to talk, went back or went elsewhere. So the numbers can ask for more than one lock in a row before the wheel leaves the shown ayah for one that follows on. While it waits, the wheel stays and the head says nothing of it: an ayah that is beginning is no doubt. Such a waiting lock is no half of a jump, which needs a jump's confidence in each of its locks. The numbers ask for one lock unless they are given two: **whether they are is ADR [0060](../adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md)'s.**
+**A new ayah may ask for more than the next word** (27 December 2026, from [the first trial](../research/verse-tracking.md)). The first sound after an ayah's end is often taken by the engine for the next ayah's first word, however sure it says it is, also when the reciter stopped to talk, went back or went elsewhere. So the numbers can ask for more than one lock in a row before the wheel leaves the shown ayah for one that follows on. **A word said again is no second lock** (28 December 2026): the engine often reports the same word twice, a guess too, and it is the second *word* that a guess does not live to. This is in the app's own rules, and no build of the app uses them yet, so nothing changes on any phone. While it waits, the wheel stays and the head says nothing of it: an ayah that is beginning is no doubt. Such a waiting lock is no half of a jump, which needs a jump's confidence in each of its locks. The numbers ask for one lock unless they are given two: **whether they are is ADR [0060](../adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md)'s.**
 
 After a person put the place, every word of that ayah follows on from it, and so does the start of the next: the engine resumes from where the person said.
 
@@ -189,8 +189,8 @@ Each is a field of one value (`TrackingNumbers`), as in the live's rules. **None
 | Words behind that follow on | The same, behind: a word said again |
 | Confidence to follow on | The least confidence at which a lock that follows on is taken |
 | Confidence of a jump | The least confidence at which a lock that is a jump counts |
-| Locks of a jump | How many locks in a row must agree on a jump |
-| Locks of a new ayah | How many locks in a row must agree before the wheel leaves the shown ayah for one that follows on from it. One, unless it is given: the next ayah is then taken as the next word is |
+| Locks of a jump | How many locks in a row, each on a later word, must agree on a jump |
+| Locks of a new ayah | How many locks in a row, each on a later word, must agree before the wheel leaves the shown ayah for one that follows on from it. One, unless it is given: the next ayah is then taken as the next word is |
 | Confidence of a new ayah | The least confidence of each of those locks |
 | Quiet after | With no word from the engine for this long, the tracking is stopped |
 | Reports that may wait | How many reports may wait for one that was sent before them |

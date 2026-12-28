@@ -332,6 +332,7 @@ class ListeningRowsModelTest {
             notes(quran),
             Analytics(sent),
             silentRadio(),
+            noLive(),
         )
     }
 }

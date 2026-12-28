@@ -351,7 +351,7 @@ internal fun AskAyahSheet(
                 onCancel = { onIntent(LiveIntent.CloseAsk) },
                 send = stringResource(Res.string.live_ask_send),
                 onSend = { onIntent(LiveIntent.SendQuestion) },
-                ready = sheet.chosen != null && onAir?.returning == false,
+                ready = sheet.chosen != null && onAir?.takesPresses == true,
             )
         },
     ) {

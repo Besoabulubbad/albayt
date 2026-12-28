@@ -1,0 +1,14 @@
+{
+  "name": "albayt-ear",
+  "private": true,
+  "type": "module",
+  "description": "What the program that hears a live's reciter stands on, by number (docs/research/verse-tracking.md, part 7). server/follow.sh --setup installs it outside the repository. Nothing here is in the app.",
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "@livekit/rtc-node": "1.2.4",
+    "@tilawa/core": "3.0.0",
+    "onnxruntime-node": "1.31.1"
+  }
+}

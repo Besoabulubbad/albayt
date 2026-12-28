@@ -1,5 +1,6 @@
 package app.albayt.core.designsystem.component
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -118,6 +119,54 @@ class LivePiecesTest {
         scale = MID
         assertTrue(place(JOIN).bottom <= place(LISTEN).top + HAIR, "from 130% the main button stands over the other")
         assertEquals(place(JOIN).width, place(LISTEN).width, HAIR, "each as wide as the card")
+    }
+
+    @Test
+    fun the_cards_buttons_stay_where_they_are_whatever_its_line_says() {
+        val lines = listOf(LINE, "تستمع الآن", "انقطع اتصال القارئ ، ننتظر عودته", null)
+        var line by mutableStateOf<String?>(LINE)
+        var scale by mutableStateOf(1f)
+        compose.setContent {
+            Scaled(scale) {
+                AppTheme {
+                    Box(Modifier.width(NARROW.dp)) {
+                        LiveCard(
+                            RECITER,
+                            TITLE,
+                            line = line,
+                            lineOnAir = line == "تستمع الآن",
+                            lineRoom = lines.filterNotNull(),
+                            listen = LiveAct(LISTEN, noop, AppIcon.Play),
+                            join = LiveAct(JOIN, noop),
+                        )
+                    }
+                }
+            }
+        }
+        listOf(1f, MID, LARGEST).forEach { size ->
+            scale = size
+            val places = lines.map { said ->
+                line = said
+                compose.waitForIdle()
+                // The lines that only keep the room are not heard: a screen reader is told the one that is drawn.
+                val heard = compose.onNode(hasText(TITLE)).fetchSemanticsNode().config[SemanticsProperties.Text]
+                assertEquals(listOfNotNull(RECITER, TITLE, said), heard.map { it.text })
+                listOf(LISTEN, JOIN).map { compose.onNode(hasText(it) and button).getBoundsInRoot().rect() }
+            }
+            assertEquals(1, places.toSet().size, "at $size the buttons moved: $places")
+        }
+    }
+
+    @Test
+    fun why_a_live_is_not_heard_is_said_by_itself_and_a_standing_line_is_not() {
+        var news by mutableStateOf(false)
+        compose.setContent {
+            AppTheme { LiveCard(RECITER, TITLE, join = LiveAct(JOIN, noop), note = NOTE, noteIsNews = news) }
+        }
+        val said = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+        compose.onAllNodes(said).assertCountEquals(0)
+        news = true
+        compose.onNode(hasText(NOTE) and said).assertExists()
     }
 
     @Test
@@ -543,7 +592,7 @@ class LivePiecesTest {
         const val COUNT = "١٬٤٢٠"
         const val COUNT_SAID = "١٬٤٢٠ يستمعون"
         const val LISTEN = "استمع"
-        const val JOIN = "انضم للبث"
+        const val JOIN = "ادخل البث"
         const val NOTE = "الاستماع والدخول قريبًا"
         const val REMIND = "ذكّرني"
         const val REMINDED = "طُلب التذكير"

@@ -37,9 +37,9 @@ env:
 - back
 - tapOn: "ذِكر"
 - extendedWaitUntil:
-    visible: "انضم للبث"
+    visible: "ادخل البث"
     timeout: 60000
-- tapOn: "انضم للبث"
+- tapOn: "ادخل البث"
 - extendedWaitUntil:
     visible: "اسأل عن الآية ١٤٢"
     timeout: 30000

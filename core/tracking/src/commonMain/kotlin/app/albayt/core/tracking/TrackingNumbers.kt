@@ -20,7 +20,7 @@ data class TrackingNumbers(
     val followsConfidence: Double,
     /** The least confidence at which a lock that is a jump counts. */
     val jumpConfidence: Double,
-    /** How many locks in a row must agree on a jump, each following on from the one before, for it to be taken. */
+    /** How many locks in a row must agree on a jump, each on a later word than the one before, for it to be taken. */
     val jumpLocks: Int,
     /** With no word from the engine for this long, the tracking is stopped, and says so. */
     val quietAfter: Duration,
@@ -30,8 +30,8 @@ data class TrackingNumbers(
      */
     val lateWithin: Int,
     /**
-     * How many locks in a row must agree before the wheel leaves the shown ayah for one that follows on from it. One:
-     * the next ayah is taken as the next word is.
+     * How many locks in a row, each on a later word, must agree before the wheel leaves the shown ayah for one that
+     * follows on from it. One: the next ayah is taken as the next word is.
      *
      * The first sound after an ayah ends is often taken by the engine for the next ayah's first word, however sure it
      * says it is, also when the reciter stopped to talk, went back or went elsewhere. At its second word a guess

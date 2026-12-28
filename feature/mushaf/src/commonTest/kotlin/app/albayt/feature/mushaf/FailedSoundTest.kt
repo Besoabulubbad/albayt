@@ -57,6 +57,7 @@ class FailedSoundTest {
             notes(quran),
             Analytics(RecordingSink()),
             silentRadio(),
+            noLive(),
         )
     }
 

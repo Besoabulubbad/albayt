@@ -1,9 +1,8 @@
-package app.albayt.feature.live
+package app.albayt.core.domain
 
 import app.albayt.core.common.Cause
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.common.net
-import app.albayt.core.domain.LiveTurn
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.Refusal
@@ -14,9 +13,13 @@ import app.albayt.core.realtime.PassRefusal
 import app.albayt.core.realtime.SentOut
 import app.albayt.core.realtime.Voice
 import app.albayt.core.realtime.VoiceDoor
+import app.albayt.core.realtime.VoicePass
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
+import app.albayt.core.realtime.canBeHeard
+import app.albayt.core.realtime.causeOrNull
 import app.albayt.core.realtime.refusalOrNull
+import app.albayt.core.realtime.valueOrNull
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -36,6 +39,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+
+/** The sound of a live, one for the app: by the voice server where the build and the phone have a voice, else none. */
+fun liveSound(voice: Voice, door: VoiceDoor, turn: LiveTurn, dispatchers: DispatcherProvider): LiveSound =
+    if (voice.canBeHeard) VoiceLiveSound(voice, door, turn, dispatchers) else NoLiveSound
 
 /**
  * The sound of a live by the voice server (docs/specs/screens/live.md, "The sound of a live"): the pass asked of
@@ -75,6 +82,9 @@ internal class VoiceLiveSound(
     private val said = MutableStateFlow<SoundState>(SoundState.Off)
     override val state: StateFlow<SoundState> = said.asStateFlow()
 
+    override var live: LiveId? = null
+        private set
+
     override val onThisNetwork: Boolean get() = voice.onThisNetwork
 
     override val levels: Flow<SoundLevels> = voice.levels.map { voices ->
@@ -92,6 +102,7 @@ internal class VoiceLiveSound(
     private var doing: Job? = null
 
     override suspend fun join(live: LiveId) {
+        this.live = live
         said.value = SoundState.Joining
         // Until the phone is in the sound or it is said why not; a leaving meanwhile ends it too.
         val answered = Job()
@@ -99,8 +110,9 @@ internal class VoiceLiveSound(
         answered.join()
     }
 
-    override fun leave() {
-        if (doing == null) return
+    override fun leave(live: LiveId) {
+        if (this.live != live) return
+        this.live = null
         out(SoundState.Off)
         turn.leave()
     }
@@ -154,7 +166,7 @@ internal class VoiceLiveSound(
                 VoiceState.Out(room, SentOut.Removed) -> {
                     said.value = SoundState.Joining
                     delay(comesBackAfter)
-                    enter(room)
+                    enter(room, back = true)
                 }
                 is VoiceState.Reconnecting -> comeBack(room, end.last)
                 else -> over(end)
@@ -165,15 +177,18 @@ internal class VoiceLiveSound(
         said.value = whyNot
     }
 
-    /** Asks for the pass and joins with it. Null once the phone is in the room; else what there is to say of it. */
-    private suspend fun enter(room: VoiceRoom): SoundState? {
+    /**
+     * Asks for the pass and joins with it. Null once the phone is in the room; else what there is to say of it.
+     *
+     * On the way [back] a room that was left meanwhile stays left. It was not left by this: the app was swiped away,
+     * and nobody is there to hear it.
+     */
+    private suspend fun enter(room: VoiceRoom, back: Boolean = false): SoundState? {
         var passes = 0
         while (true) {
-            val pass = when (val given = door.ask(room)) {
-                is Answer.Done -> given.value
-                is Answer.Refused -> return notGiven(given.why)
-                is Answer.Failed -> return SoundState.Failed(given.cause)
-            }
+            val given = door.ask(room)
+            val pass = given.valueOrNull() ?: return notGiven(given)
+            if (back && passes == 0 && voice.state.value == VoiceState.Left) return SoundState.Off
             val answer = withContext(offMain) { voice.join(pass) }
             passes++
             if (answer.refusalOrNull() == JoinRefusal.PassNotTaken && passes < PASSES) continue
@@ -191,7 +206,7 @@ internal class VoiceLiveSound(
         var whyNot: SoundState? = SoundState.Failed(Cause.Lost)
         withTimeoutOrNull(comesBackWithin) {
             while (whyNot is SoundState.Failed) {
-                withTimeoutOrNull(TRIED_FOR) { whyNot = enter(room) }
+                withTimeoutOrNull(TRIED_FOR) { whyNot = enter(room, back = true) }
                 val cause = (whyNot as? SoundState.Failed)?.cause?.takeUnless { isIn(room) } ?: break
                 delay(if (cause == Cause.Offline || cause == Cause.Lost) AGAIN_SOON else AGAIN)
             }
@@ -203,13 +218,14 @@ internal class VoiceLiveSound(
     private fun isIn(room: VoiceRoom): Boolean = (voice.state.value as? VoiceState.In)?.room == room
 
     /**
-     * Why the rules gave no pass. Three of the reasons are the live's own state, which its page shows. Any other is
-     * one no page should meet, since a page asks only for a live its phone is in.
+     * Why there is no pass: what failed, or why the rules gave none. Three of their reasons are the live's own state,
+     * which its page shows. Any other is one no page should meet, since a page asks only for a live its phone is in.
      */
-    private fun notGiven(why: PassRefusal): SoundState = when ((why as? PassRefusal.OfLive)?.why) {
-        Refusal.LiveEnded, Refusal.NotBegun, Refusal.Removed -> SoundState.Off
-        else -> SoundState.Failed(Cause.Unexpected)
-    }
+    private fun notGiven(answer: Answer<VoicePass, PassRefusal>): SoundState =
+        when ((answer.refusalOrNull() as? PassRefusal.OfLive)?.why) {
+            Refusal.LiveEnded, Refusal.NotBegun, Refusal.Removed -> SoundState.Off
+            else -> SoundState.Failed(answer.causeOrNull() ?: Cause.Unexpected)
+        }
 
     /** Why the phone is not in the room; null when it is, and the room's own state, which is followed, says more. */
     private fun notJoined(answer: Answer<Unit, JoinRefusal>): SoundState? = when (answer) {

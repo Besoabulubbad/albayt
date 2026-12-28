@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
@@ -61,8 +62,9 @@ data class OnAirDockLabels(val stop: String, val loading: String)
  *   on the radio's own page (R1) and in the board's dock of a live (W2e). A tap on the words opens the radio.
  * - **Stop is at its end,** where the recitation's dock has close: what ends the sound and takes the dock away is
  *   at the dock's end in both. It is the round button of the dock (`text` with a `bg` glyph, 36 inside a target of
- *   48) with the two bars, the glyph the board draws wherever the radio plays, and it is the dock's only control: a
- *   radio has no pause. A screen reader hears [OnAirDockLabels.stop].
+ *   48) with the two bars, the glyph the board draws wherever the radio plays, or with [stopIcon], the square that it
+ *   draws for a live (W2e). It is the dock's only control: neither has a pause. A screen reader hears
+ *   [OnAirDockLabels.stop].
  * - **While the sound is fetched** ([loading]) a ring turns around the button, and a screen reader hears
  *   [OnAirDockLabels.loading] as its state; the caller's [line] says so in words, and no dot is drawn.
  *
@@ -79,6 +81,7 @@ fun OnAirDock(
     onAir: Boolean = true,
     loading: Boolean = false,
     reducedMotion: Boolean = false,
+    stopIcon: AppIcon = AppIcon.Pause,
 ) {
     val colors = AppTheme.colors
     DockFrame(modifier) {
@@ -116,6 +119,7 @@ fun OnAirDock(
             colors = PlayColors(colors.text, colors.bg),
             onClick = onStop,
             still = reducedMotion,
+            ends = stopIcon,
         )
     }
 }
