@@ -198,7 +198,21 @@ All of it: the engine's own reports, handed to `:core:tracking`, held to the ran
 
 All four are reported side by side, each set by itself, also where a set gains nothing. If none of the three passes the first, that is what is written here, and the rule stays off.
 
-**What came of it: none of the three passes.** Written the same day, with sets D, the talks and most of set B heard, and nothing of set A looked at.
+**What came of it: none of the three passes.** Written the same day, with sets D, the talks and most of set B heard, and nothing of set A looked at. The figures are of all of set B.
+
+| The first round | Shown | Wrong in all | Longest | False jumps | Nine in ten marked within; of those today's numbers show |
+|---|---|---|---|---|---|
+| *Set D,* 18 cases: today's numbers | 281 of 318 | 10.5 s | 4.5 s | 0 | 2.2 s |
+| 2 and 4 | 298 | 54.8 s | 42.7 s | 1 | 2.4 s; 2.2 s |
+| 3 and 4; 3 and 5 | 298 | 10.5 s | 4.5 s | 0 | 2.9 s; 2.2 s |
+| *The talks,* 48 recordings: today's numbers | 808 of 840 | 0 | 0 | 0 | 1.9 s |
+| 2 and 4 | 816 | 800 s | 112.5 s | 16 | 1.8 s; 1.8 s |
+| 3 and 4; 3 and 5 | 808 | 0 | 0 | 0 | 1.9 s; 1.9 s |
+| *Set B,* 60 recordings: today's numbers | 2,245 of 2,397 | 10.0 s | 2.8 s | 0 | 2.6 s |
+| 2 and 4 | 2,373 | 18.7 s | 7.5 s | 1 | 2.3 s; 2.3 s |
+| 3 and 4; 3 and 5 | 2,372 | 17.7 s | 6.5 s | 1 | 2.5 s; 2.4 s |
+
+- **Not everything came as soon as before.** While set B was still being heard it was reported that no ayah today's numbers show came later beside a run of 3 and 4 or 3 and 5. That is true of set D and the talks, and not of set B: 33 of the 2,245 came later, half of them by 1 s, the most by 3.5 s, and 114 came sooner. All 33 come right after an ayah that today's numbers never showed: now that one is shown, and the next has to prove itself after it. One ayah of the 2,245 was lost, by the false jump below.
 
 - **2 and 4 is out on the hard cases.** When he ends an ayah and quotes or talks, the engine names the next ayah's first two words, faintly, and he does not go on to them: 1 false jump in the 18 cases and 16 in the 48 recordings of the talks, up to 112 s wrong. A third word it did not name in any of them. So an ayah needs three words of its own.
 - **3 and 4, and 3 and 5, are out on one ayah of set B.** Everywhere else they are wrong exactly where today's numbers are. In الرحمن a reciter said the refrain of 55:21 a second time. The engine named one word of 55:22, left out three, and named the refrain of 55:23: the same words. By the rule 55:23 follows on and had three words of its own, so the wheel went there, for 6.5 s.
@@ -209,7 +223,7 @@ All four are reported side by side, each set by itself, also where a set gains n
 **How that is proven** (written before any of it was heard with the changed rule). Sets B and D and the talks are used up: the change was made on them. It is held to the same three points, on what it has not seen:
 
 - *Set A,* the whole Quran, but for الملك, of which nothing has been looked at;
-- *Set E,* six reciters nobody has heard here, the ten surahs of set B each. They were drawn by lot from the 63 recitations at mp3quran.net that are whole, timed, and by a reciter whom neither everyayah.com nor alquran.cloud lists: `sayed-hashemi`, `peshawa-kurdi`, `abdullah-qarafi`, `muhammad-zubaidi`, `raad-kurdi` and `saleh-habdan`.
+- *Set E,* six reciters nobody has heard here, the ten surahs of set B each (one is missing at mp3quran.net, الفاتحة of `abdullah-qarafi`, so 59 recordings). They were drawn by lot from the 63 recitations at mp3quran.net that are whole, timed, and by a reciter whom neither everyayah.com nor alquran.cloud lists: `sayed-hashemi`, `peshawa-kurdi`, `abdullah-qarafi`, `muhammad-zubaidi`, `raad-kurdi` and `saleh-habdan`.
 - *Two choices:* 3 and 4, and 3 and 5, each with the least confidence of 0.05. Sets B and D and the talks are reported beside them, and a new wrong ayah there also puts a choice out.
 
 *The surahs of refrains and of verses with the same words* (الشعراء, القمر, الرحمن, المرسلات, الكافرون) have a line of their own in the result, and each wrong ayah is named with how long it stood. The times are given over all ayahs, and apart over those that today's numbers show as well.

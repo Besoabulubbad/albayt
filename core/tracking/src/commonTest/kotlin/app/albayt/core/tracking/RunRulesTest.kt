@@ -222,6 +222,26 @@ class RunRulesTest {
     }
 
     @Test
+    fun `elsewhere the whole run is longer than what reads the same by as many words as are asked`() {
+        val short = putAt(Ayah(2, 4))
+        short.faintly(1, 3, 1..2)
+        short.faintly(1, 4, 1..1)
+        short.faintly(2, 1, 1..4)
+        assertEquals(7, short.state.followed.run?.unbroken)
+        assertEquals(Place(Ayah(2, 4)), short.place, "seven words in a row, and four of them are read the same in 1:1")
+        short.faintly(2, 1, 5..5)
+        assertEquals(Place(Ayah(2, 1), 5), short.place, "the fifth is in no other place")
+        val long = putAt(Ayah(2, 4))
+        long.faintly(1, 2, 5..5)
+        long.faintly(1, 3, 1..2)
+        long.faintly(1, 4, 1..1)
+        long.faintly(2, 1, 1..2)
+        assertEquals(Place(Ayah(2, 4)), long.place)
+        long.faintly(2, 1, 3..3)
+        assertEquals(Place(Ayah(2, 1), 3), long.place, "seven words, four more than the three that are read the same")
+    }
+
+    @Test
     fun `an engine in the wrong one of two places that read alike never moves the wheel`() {
         val drive = putAt(Ayah(2, 3))
         drive.faintly(1, 1, 1..4)
