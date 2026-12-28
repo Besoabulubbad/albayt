@@ -8,7 +8,7 @@ They measure an engine that hears a recitation and says the ayah and the word (`
 | `pauses.py WAV TRUTH` | Whether those times fit the sound: the ayahs that end on a pause, by loudness alone, with no model |
 | `same.py OURS TRUTH` | Whether the copy is the recitation our own ayah times were made for. It reads no sound |
 | `replay.mjs OUT WAV...` | Nothing by itself: it pushes a recording through the engine as a live would and saves what it reports. `ENGINE` names the folder that holds the engine, outside the repository |
-| `hard.py ...` | Nothing: it makes the hard cases of set D from recordings at hand, each known by how it was built |
+| `hard.py ...` | Nothing: it makes the hard cases of set D from recordings at hand, each known by how it was built. The cases with a talk in them are made twelve times, SPEECH beginning at another place each time: one talk says little |
 | `changed.sh WAV OUT` | Nothing: it makes the changed conditions of a recording (speed, noise, echo, distance, Opus with lost packets) |
 | `counts.py QURAN_DB` | Nothing: the counts of the Quran, for the scorer |
 | `run` (Kotlin: `:tooling:tracking-check`) | Layer 3: hands those reports to the app's own rules, `:core:tracking`, and marks what a listener would have been shown against what was recited |

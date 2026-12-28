@@ -4,8 +4,9 @@
 //   ENGINE=folder node replay.mjs OUT_FOLDER RECORDING.wav...
 //
 // ENGINE is a folder outside the repository: node_modules with @tilawa/core and onnxruntime-node, and model/ with
-// model.onnx, verifier.onnx and their manifests. The engine is given its files, so it fetches none, and its usage
-// counts are off. Each line written is one report, its parts a tab apart: the sound's milliseconds pushed when it
+// model.onnx, verifier.onnx and their manifests (what `server/follow.sh --setup` makes). The engine is given its files,
+// so it fetches none. Its usage counts are off, and so are those of ONNX Runtime under it, which are Microsoft's and
+// not the engine's to turn off; run it with no network all the same (docs/research/verse-tracking.md, part 1). Each line written is one report, its parts a tab apart: the sound's milliseconds pushed when it
 // came, the engine's own clock, its state, and the places it names, each as surah:ayah:word:confidence.
 //
 // With LIVE=1 the sound is given at the pace it was recited, as a live gives it, and what is printed is what the
@@ -14,6 +15,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+// Before the library is loaded: it reads this once, as it starts.
+process.env.ORT_DISABLE_TELEMETRY = "1";
 const engine = process.env.ENGINE;
 const { createTilawa, readWav } = await import(pathToFileURL(join(engine, "node_modules/@tilawa/core/dist/node.js")).href);
 const [out, ...recordings] = process.argv.slice(2);

@@ -2,7 +2,9 @@ package app.albayt.feature.live
 
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.domain.LiveSound
 import app.albayt.core.domain.LiveVerse
+import app.albayt.core.domain.SoundState
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
@@ -140,9 +142,13 @@ sealed interface LivePage {
 
     /**
      * In the live (L3a, L4a, L6b). With [returning] the phone lost its connection and is trying again: the live is
-     * shown as it was last seen, held (L6a).
+     * shown as it was last seen, held (L6a). Without [isInside] it was heard beside the app until now, and the service
+     * has not said yet that it is inside: the live is shown as it is, and its buttons are off.
      */
-    data class OnAir(val live: OnAirLive, val returning: Boolean = false) : LivePage
+    data class OnAir(val live: OnAirLive, val returning: Boolean = false, val isInside: Boolean = true) : LivePage {
+        /** What is pressed here is asked of the live now. */
+        val takesPresses: Boolean get() = isInside && !returning
+    }
 
     /** «تعذّر الاتصال»: the phone stopped trying. Entering again is the way back. */
     data class ConnectionLost(val cause: Cause) : LivePage
@@ -206,6 +212,15 @@ data class LiveUiState(
      */
     val hasChat: Boolean get() = chat.isOpen || chat.writing == Writing.ClosedOnWords
 
+    /** Whether this person is on the stage from this phone: Back asks them before it takes them off it. */
+    val sitsHere: Boolean
+        get() = (standing as? Standing.Seated)?.let { it.microphone != OwnMicrophoneIs.OnAnotherPhone } == true
+
+    /** Whether a sheet or a menu is over the page, which Back closes first. */
+    val isCovered: Boolean
+        get() = people || chatSheet || askingNetwork || seatSheet != null || askSheet != null || person != null ||
+            chat.menu != null
+
     /**
      * Whether there is a recitation to follow with the eye: the phone's screen is held lit for it, as it is for a
      * page that is read. Not in a break, whose one ayah does not move; nor once the live has ended or the phone has
@@ -220,7 +235,10 @@ data class LiveUiState(
 }
 
 sealed interface LiveIntent : UiIntent {
-    /** The way back: the page closes, and the live is left. */
+    /**
+     * The way back: the page closes, and the live goes on beside the app while it is heard. A person on the stage is
+     * asked first: beside it nobody has a seat.
+     */
     data object Back : LiveIntent
 
     /** «أعد المحاولة»: entering is asked again. */

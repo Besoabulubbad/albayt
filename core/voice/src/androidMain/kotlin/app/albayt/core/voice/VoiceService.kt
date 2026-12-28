@@ -14,6 +14,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.albayt.core.common.NotificationLookOwner
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 /**
  * What keeps the sound of a room when the app leaves the screen (ADR 0058): a service the person sees as a
@@ -38,6 +41,11 @@ class VoiceService : Service() {
         val held = stands(whose) || (whose != Held.Listener && stands(Held.Listener))
         if (!held) stopSelf()
         return START_NOT_STICKY
+    }
+
+    /** The room is left with the app, whether the live's page was open or it was heard beside the app. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        gone.tryEmit(Unit)
     }
 
     /** Stands in the foreground as the hold of [whose]; false when the phone refuses that. */
@@ -76,6 +84,10 @@ class VoiceService : Service() {
         private const val NOTIFICATION = 5801
         private const val WHOSE = "app.albayt.voice.whose"
 
+        /** Android makes the service and not the app, so what it has to say is said here, for the one hold there is. */
+        private val gone = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        val swipedAway: Flow<Unit> = gone.asSharedFlow()
+
         /** The start that holds the sound as [whose]. */
         fun asking(context: Context, whose: Held): Intent =
             Intent(context, VoiceService::class.java).putExtra(WHOSE, whose.name)
@@ -100,6 +112,8 @@ class VoiceService : Service() {
 /** The hold on Android: [VoiceService], started as whose the sound is held, and stopped. */
 internal class AndroidVoiceHold(context: Context) : VoiceHold {
     private val context = context.applicationContext
+
+    override val swipedAway: Flow<Unit> = VoiceService.swipedAway
 
     override fun hold(whose: Held): Boolean = try {
         ContextCompat.startForegroundService(context, VoiceService.asking(context, whose))

@@ -36,10 +36,16 @@ import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.domain.LiveHeard
+import app.albayt.core.domain.WhyNotHeard
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.HeardNow
 import app.albayt.core.ui.NamedLine
 import app.albayt.core.ui.ProblemButton
+import app.albayt.core.ui.SoundLine
+import app.albayt.core.ui.onCard
+import app.albayt.core.ui.soundFailed
 import app.albayt.core.ui.words
 import app.albayt.feature.dhikr.resources.Res
 import app.albayt.feature.dhikr.resources.live_all
@@ -47,8 +53,8 @@ import app.albayt.feature.dhikr.resources.live_began
 import app.albayt.feature.dhikr.resources.live_bell_off
 import app.albayt.feature.dhikr.resources.live_bell_on
 import app.albayt.feature.dhikr.resources.live_blocked_text
+import app.albayt.feature.dhikr.resources.live_enter
 import app.albayt.feature.dhikr.resources.live_gone
-import app.albayt.feature.dhikr.resources.live_join
 import app.albayt.feature.dhikr.resources.live_kept_text
 import app.albayt.feature.dhikr.resources.live_kept_text_heard
 import app.albayt.feature.dhikr.resources.live_kept_title
@@ -56,6 +62,7 @@ import app.albayt.feature.dhikr.resources.live_leave_allow
 import app.albayt.feature.dhikr.resources.live_leave_later
 import app.albayt.feature.dhikr.resources.live_leave_text
 import app.albayt.feature.dhikr.resources.live_leave_title
+import app.albayt.feature.dhikr.resources.live_listen
 import app.albayt.feature.dhikr.resources.live_listen_later
 import app.albayt.feature.dhikr.resources.live_mine_begin
 import app.albayt.feature.dhikr.resources.live_mine_next
@@ -80,12 +87,15 @@ import app.albayt.feature.dhikr.resources.live_off_text
 import app.albayt.feature.dhikr.resources.live_off_title
 import app.albayt.feature.dhikr.resources.live_offline_text
 import app.albayt.feature.dhikr.resources.live_offline_title
+import app.albayt.feature.dhikr.resources.live_open
+import app.albayt.feature.dhikr.resources.live_put_out
 import app.albayt.feature.dhikr.resources.live_remind
 import app.albayt.feature.dhikr.resources.live_remind_undo
 import app.albayt.feature.dhikr.resources.live_reminded
 import app.albayt.feature.dhikr.resources.live_retry
 import app.albayt.feature.dhikr.resources.live_section
 import app.albayt.feature.dhikr.resources.live_sign_in
+import app.albayt.feature.dhikr.resources.live_stop
 import app.albayt.feature.dhikr.resources.live_unknown_title
 import app.albayt.feature.dhikr.resources.live_untold_text
 import app.albayt.feature.dhikr.resources.live_untold_title
@@ -110,9 +120,9 @@ import org.jetbrains.compose.resources.stringResource
  *
  * And, whatever the schedule says:
  *
- * - **The live's card has one way in.** «انضم للبث» opens the live's own page. «استمع», which plays the live's sound
- *   in place, comes with the next piece: a button that leads nowhere is not drawn. Where this build has no sound for
- *   a live, the card says that listening comes later, in a line under its button.
+ * - **The live's card has two ways** (W2, W2d): «ادخل البث» opens the live's own page, and «استمع» plays its sound
+ *   where the person is ([OnAirCard]). Where this build has no sound for a live, the card has the first alone and says
+ *   that listening comes later, in a line under its button.
  * - **«ذكّرني»** is the card's button for the next live and the bell of a row for the others; a row is its bell's
  *   switch, whole. The choice shown is the service's. A choice on its way holds the card's button still. It is
  *   offered to someone signed in: a visitor's card and rows have none, and a card under the part says why.
@@ -137,7 +147,7 @@ internal fun LiveSection(
             UnknownCard(part.cause, onIntent)
         }
         is LivePart.Known -> {
-            if (state.viewer.recites) MineStrip(part, state.viewer, state.heard, format, onIntent)
+            if (state.viewer.recites) MineStrip(part, state.viewer, state.canBeHeard, format, onIntent)
             KnownPart(part, state, format, onIntent, mayNotify, still)
             ReminderCard(state, part, mayNotify, onIntent)
         }
@@ -229,7 +239,8 @@ internal fun ReminderCard(
 ) {
     val viewer = state.viewer
     when {
-        viewer.signedIn -> if (part.coming.any { it.reminded }) KeptCard(mayNotify, state.told, onIntent, state.heard)
+        viewer.signedIn ->
+            if (part.coming.any { it.reminded }) KeptCard(mayNotify, state.told, onIntent, state.canBeHeard)
         part.coming.isNotEmpty() -> {
             Spacer(Modifier.height(Space.cardGap))
             val onTrial = viewer.wayIn && viewer.onTrial
@@ -268,7 +279,7 @@ private fun KnownPart(
                 onAir = stringResource(Res.string.live_now),
                 still = still,
             )
-            part.onAir.forEach { live -> OnAirCard(live, format, onIntent, heard = state.heard) }
+            part.onAir.forEach { live -> OnAirCard(live, state, format, onIntent) }
             if (next != null) {
                 SectionHeader(stringResource(Res.string.live_next), link = all, onLink = openAll)
                 RowList { ComingRow(next, part, format, onIntent, mayNotify, reminds = reminds) }
@@ -332,33 +343,94 @@ private fun KnownPart(
 private fun PlainHeader(title: String) = SectionHeader(title, Modifier.heightIn(min = Size.tapTarget))
 
 /**
- * The card of a live on air (W2). «انضم للبث» opens the live's own page, which enters it, and where [heard] plays its
- * sound. «استمع», which plays it in place, is not built (W2d, the next piece): a button that leads nowhere is not
- * drawn. In a build with no sound for a live, a line under the card's button says that listening comes later.
- * A person's own live is returned to and not listened to: where a live is [heard], its button is «عُد إلى بثك», the
- * way into his own page.
+ * The card of a live on air (W2), and while this phone hears it (W2d; docs/specs/live-heard-beside.md). «ادخل البث»
+ * opens the live's own page. «استمع» plays its sound where the person is and is «أوقف» while it does: the line then
+ * says what is heard, in the place of what was announced, and the main button is «افتح البث». Why a live that was asked
+ * for is not heard stands under the buttons, which stay where they are. Whoever was put out of the live is told so,
+ * and is offered neither.
+ *
+ * In a build with no sound for a live, a line under the card's one button says that listening comes later. A person's
+ * own live is returned to and not listened to: where a live can be heard, its button is «عُد إلى بثك», the way into his
+ * own page.
  */
 @Composable
 internal fun OnAirCard(
     live: LiveOnAir,
+    state: ScheduleUiState,
     format: AppFormatter,
     onIntent: (ScheduleIntent) -> Unit,
-    heard: Boolean = false,
 ) {
+    val listens = state.canBeHeard && !live.mine
+    val now = (state.heard as? LiveHeard.On)?.takeIf { listens && it.live == live.id }?.now
+    val why = (state.heard as? LiveHeard.Over)?.takeIf { listens && it.live == live.id }?.why
+    val isOut = why == WhyNotHeard.Removed
+    val announced = announcedLine(live.announced, format)
     LiveCard(
         reciter = reciterLine(live.reciter, format),
         title = live.title,
         modifier = Modifier.padding(horizontal = Space.screenGutter).padding(bottom = Space.cardGap),
-        line = announcedLine(live.announced, format),
+        line = now?.onCard(format) ?: announced,
+        lineOnAir = now?.isSounding == true,
+        lineRoom = if (listens) {
+            listOfNotNull(announced) + HEARD_WITHOUT_A_PLACE.map { it.onCard(format) }
+        } else {
+            emptyList()
+        },
         listeners = format.number(live.listeners),
         listenersSaid = listenersSaid(live.listeners, format),
-        join = if (heard && live.mine) {
-            LiveAct(stringResource(Res.string.live_mine_return), { onIntent(ScheduleIntent.Recite(live.id)) })
-        } else {
-            LiveAct(stringResource(Res.string.live_join), { onIntent(ScheduleIntent.Join(live.id)) })
-        },
-        note = stringResource(Res.string.live_listen_later).takeUnless { heard },
+        listen = if (listens && !isOut) listenAct(live, now, why, onIntent) else null,
+        join = if (isOut) null else openAct(live, state.canBeHeard, isHeard = now != null, onIntent),
+        note = if (state.canBeHeard) why?.said(state.failedAgain) else stringResource(Res.string.live_listen_later),
+        noteIsNews = why != null,
     )
+}
+
+/** Every line of a live that is heard but the one with a place, which is no longer than the longest of these. */
+private val HEARD_WITHOUT_A_PLACE =
+    listOf(HeardNow.Joining, HeardNow.Reciting(null), HeardNow.Break, HeardNow.ReciterAway, HeardNow.Returning)
+
+/** The outlined button of a live on air: what this phone's listening to it needs next. */
+@Composable
+private fun listenAct(
+    live: LiveOnAir,
+    now: HeardNow?,
+    why: WhyNotHeard?,
+    onIntent: (ScheduleIntent) -> Unit,
+): LiveAct {
+    val listen = { onIntent(ScheduleIntent.Listen(live.id)) }
+    return when {
+        now != null ->
+            LiveAct(stringResource(Res.string.live_stop), { onIntent(ScheduleIntent.StopListening) }, AppIcon.Stop)
+        why == WhyNotHeard.NeedsLocalNetwork ->
+            LiveAct(stringResource(SoundLine.NetworkAllow.line), { onIntent(ScheduleIntent.AllowNetwork(true)) })
+        why is WhyNotHeard.Failed || why == WhyNotHeard.RoomClosed ->
+            LiveAct(stringResource(ProblemButton.Retry.label), listen)
+        else -> LiveAct(stringResource(Res.string.live_listen), listen, AppIcon.Play)
+    }
+}
+
+/** The main button of a live on air: the way into its page, or into his own of whoever recites it. */
+@Composable
+private fun openAct(
+    live: LiveOnAir,
+    canBeHeard: Boolean,
+    isHeard: Boolean,
+    onIntent: (ScheduleIntent) -> Unit,
+): LiveAct = when {
+    canBeHeard && live.mine ->
+        LiveAct(stringResource(Res.string.live_mine_return), { onIntent(ScheduleIntent.Recite(live.id)) })
+    isHeard -> LiveAct(stringResource(Res.string.live_open), { onIntent(ScheduleIntent.Open(live.id)) })
+    else -> LiveAct(stringResource(Res.string.live_enter), { onIntent(ScheduleIntent.Open(live.id)) })
+}
+
+/** Why a live that was asked for is not heard, in the words the live's own page says it with. */
+@Composable
+private fun WhyNotHeard.said(again: Boolean): String = when (this) {
+    is WhyNotHeard.Failed -> soundFailed(Problem.of(cause, again))
+    WhyNotHeard.RoomClosed -> stringResource(SoundLine.Closed.line)
+    WhyNotHeard.OtherPhone -> stringResource(SoundLine.OtherPhone.line)
+    WhyNotHeard.NeedsLocalNetwork -> stringResource(SoundLine.NetworkRefused.line)
+    WhyNotHeard.Removed -> stringResource(Res.string.live_put_out)
 }
 
 /**

@@ -3,8 +3,11 @@ package app.albayt.feature.live
 import androidx.lifecycle.ViewModelStore
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
-import app.albayt.core.domain.LiveLeaving
+import app.albayt.core.domain.LiveSound
 import app.albayt.core.domain.LiveVerses
+import app.albayt.core.domain.MicrophoneOpening
+import app.albayt.core.domain.SoundState
+import app.albayt.core.domain.SoundStop
 import app.albayt.core.domain.VerseFonts
 import app.albayt.core.live.Ask
 import app.albayt.core.live.LiveId
@@ -102,7 +105,7 @@ class LiveSeatTest {
             phone.schedule,
             phone.session,
             verses,
-            LiveLeaving(phone.lives, dispatchers),
+            beside(phone.lives, sound, phone.session, dispatchers),
             sound,
             WhatTakesAMicrophone(calls, network),
             ChatMemory(),
@@ -937,13 +940,37 @@ class LiveSeatTest {
         assertEquals(listOf(Cast.layla.id), hands())
         reciterAsks(StageAsk.Accept(Cast.layla.id))
         isHeard(page)
+        // Back asks first: a seat is one of nine, and is not lost to a press by mistake.
         does(page, LiveIntent.Back)
-        assertEquals(LiveEffect.Back, page.effects.first())
+        assertEquals(SeatSheet.LeaveStage, page.state.value.seatSheet)
+        isHeard(page)
+        does(page, LiveIntent.LeaveStage)
+        assertEquals(LiveEffect.Back, page.effects.first(), "said to leave it, the page closes")
         pages.clear()
         runCurrent()
         assertFalse(sound.isSent)
+        assertIs<SoundState.On>(sound.state.value, "and the live is heard beside the app")
         assertEquals(listOf(Cast.reciter.id), stage().map { it.person })
         assertEquals(emptyList(), hands())
+    }
+
+    @Test
+    fun back_from_a_seat_that_is_kept_after_all_closes_nothing() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        val gone = mutableListOf<LiveEffect>()
+        backgroundScope.launch { page.effects.collect { gone += it } }
+        does(page, LiveIntent.Back)
+        does(page, LiveIntent.CloseSeatSheet)
+        assertNull(page.state.value.seatSheet)
+        isHeard(page)
+        // «غادر المنصة» pressed later is about the seat alone.
+        does(page, LiveIntent.AskLeaveStage)
+        does(page, LiveIntent.LeaveStage)
+        assertEquals(HandIs.Down, page.hand)
+        assertEquals(emptyList(), gone)
+        // Whoever has no seat goes back at once.
+        does(page, LiveIntent.Back)
+        assertEquals(listOf<LiveEffect>(LiveEffect.Back), gone)
     }
 
     // ---- What closes it, and that its end opens nothing

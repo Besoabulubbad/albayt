@@ -128,7 +128,7 @@ class LiveChatJourneyTest {
 
     private fun opensItWhileHeRecites() {
         tap("ذِكر")
-        tap("انضم للبث")
+        tap("ادخل البث")
         see("مباشر ، تلاوة")
         reciterAsks(PlaceAsk.MovePlace(Ayah(2, 142)))
         see("البقرة ١٤٢")
@@ -186,7 +186,8 @@ class LiveChatJourneyTest {
 
     private fun letsThemGoInTheSettings() {
         tap("رجوع")
-        see("انضم للبث")
+        // The live goes on beside the app, and its card opens it again.
+        see("افتح البث")
         tap("رجوع")
         tap("حسابي")
         tap("الإعدادات")

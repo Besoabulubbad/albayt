@@ -3,6 +3,7 @@ package app.albayt.core.voice
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 
@@ -120,6 +121,9 @@ internal class FakeEngine(private val asked: MutableList<String>, private val na
 internal class FakeHold(private val asked: MutableList<String>) : VoiceHold {
     var allowsListening = true
     var allowsSpeaking = true
+
+    /** The person swipes the app away. */
+    override val swipedAway = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** As whose the sound is held now; null when nothing is. */
     var whose: Held? = null

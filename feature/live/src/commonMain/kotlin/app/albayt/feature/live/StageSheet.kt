@@ -88,15 +88,15 @@ internal fun StageSheet(
         } else {
             SectionHeader(title, value = onStage)
         }
-        Requests(now, live, format, enabled = !now.busy && page?.returning == false, does)
+        Requests(now, live, format, enabled = !now.busy && page?.takesPresses == true, does)
         SectionHeader(stringResource(Res.string.recite_stage))
         RowList(inSheet = true) {
             live.stage.forEachIndexed { index, person ->
                 if (index > 0) Divider()
-                Seated(person, voices(person), format, enabled = !now.busy && page?.returning == false, does)
+                Seated(person, voices(person), format, enabled = !now.busy && page?.takesPresses == true, does)
             }
         }
-        (state.standing as? Standing.Listens)?.let { OwnRequest(it.hand, page?.returning == false, onIntent) }
+        (state.standing as? Standing.Listens)?.let { OwnRequest(it.hand, page?.takesPresses == true, onIntent) }
     }
 }
 

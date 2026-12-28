@@ -391,7 +391,7 @@ private fun groundOf(reading: Boolean, night: Boolean): Color = when {
  * close at its end. A tap on the words opens the Mushaf there. Close stops the recitation, as the close of the
  * reader's player bar does, and with that the dock goes; the player's own side counts the stop, once
  * (`ListeningCounts`). It shows while a recitation is under way, playing or paused. The radio takes the same slot
- * with its own dock ([SoundDock]), and a live will with its stage; only one sound plays at a time.
+ * with its own dock, and so does a live ([SoundDock]); only one sound plays at a time.
  */
 @Composable
 internal fun RecitationDock(navigator: Navigator, stack: List<NavKey>, views: ScreenViews) {

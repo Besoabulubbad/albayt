@@ -20,7 +20,7 @@ sealed interface StateAsk : Ask {
 
 /** Coming and going. */
 sealed interface PresenceAsk : Ask {
-    /** «انضم للبث» or «استمع»; also a phone returning, and a phone going from the card to the inside or back. */
+    /** «ادخل البث» or «استمع»; also a phone returning, and a phone going from the card to the inside or back. */
     data class Enter(val way: Way = Way.Inside) : PresenceAsk
 
     data object Leave : PresenceAsk

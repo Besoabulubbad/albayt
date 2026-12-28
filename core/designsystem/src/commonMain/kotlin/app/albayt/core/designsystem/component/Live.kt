@@ -25,14 +25,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -70,12 +73,15 @@ class LiveAct(val label: String, val onClick: () -> Unit, val icon: AppIcon? = n
  *   people. A screen reader hears the count as [listenersSaid], which says what the number counts.
  * - **[title]** in `subhead`, 8 under the head, then [line] in `meta`: what was announced (W2), or what is heard now
  *   (W2d). [lineOnAir], the four bars of a sound stand after the line, as W2d draws them: something is heard.
+ *   [lineRoom] is every other line that may take its place while the card stands: the card keeps the room of the
+ *   tallest, so that its buttons do not move under a finger that has just pressed one.
  * - **Under a hairline, its ways in:** [listen] as an outlined button that keeps its own width, with its icon, and
- *   [join] as the card's main button, which takes the rest (W2's «استمع» and «انضم للبث»; W2d's «أوقف» and «افتح
+ *   [join] as the card's main button, which takes the rest (W2's «استمع» and «ادخل البث»; W2d's «أوقف» and «افتح
  *   البث»). From mid text (130%) the two stand one over the other, each as wide as the card.
  * - **With no way in,** [note] stands in the buttons' place, in `meta`: a card never draws a button that leads
  *   nowhere. With neither, the card ends at its line, and the hairline is not drawn. With one way in and another
- *   that is not there yet, [note] stands under the button, 8 from it, and says so.
+ *   that is not there yet, [note] stands under the button, 8 from it, and says so. Under the two of them it is why
+ *   what a press asked for did not come, and with [noteIsNews] a screen reader says it by itself when it comes.
  * - **A screen reader** hears the head, the title and the line as one thing, and the buttons apart.
  */
 @Composable
@@ -85,11 +91,13 @@ fun LiveCard(
     modifier: Modifier = Modifier,
     line: String? = null,
     lineOnAir: Boolean = false,
+    lineRoom: List<String> = emptyList(),
     listeners: String? = null,
     listenersSaid: String? = null,
     listen: LiveAct? = null,
     join: LiveAct? = null,
     note: String? = null,
+    noteIsNews: Boolean = false,
 ) {
     val colors = AppTheme.colors
     Column(
@@ -99,41 +107,17 @@ fun LiveCard(
             .padding(Space.cardPadding),
     ) {
         Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Space.s8),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BasicText(
-                    reciter.orEmpty(),
-                    style = AppTheme.text.meta.copy(color = colors.textMuted),
-                    modifier = Modifier.weight(1f),
-                )
-                if (listeners != null) {
-                    Icon(AppIcon.Listeners, contentDescription = null, tint = colors.text, size = Size.iconSmall)
-                    BasicText(
-                        listeners,
-                        style = AppTheme.text.label.copy(color = colors.text),
-                        maxLines = 1,
-                        modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(listenersSaid ?: listeners) },
-                    )
-                }
-            }
+            LiveCardHead(reciter, listeners, listenersSaid)
             BasicText(
                 title,
                 style = AppTheme.text.subhead.copy(color = colors.text),
                 modifier = Modifier.padding(top = Space.s8, bottom = Space.s2),
             )
-            if (line != null) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(Space.s6),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BasicText(
-                        line,
-                        style = AppTheme.text.meta.copy(color = colors.textMuted),
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (lineOnAir) OnAirBars()
+            if (line != null || lineRoom.isNotEmpty()) {
+                Box {
+                    // Measured and not drawn: the room of the tallest is the line's.
+                    lineRoom.forEach { CardLine(it, onAir = true, Modifier.alpha(0f).clearAndSetSemantics {}) }
+                    if (line != null) CardLine(line, onAir = lineOnAir)
                 }
             }
         }
@@ -145,9 +129,52 @@ fun LiveCard(
                 note,
                 style = AppTheme.text.meta.copy(color = colors.textMuted),
                 // Under a button, the line keeps the room two of the card's buttons keep from each other.
-                modifier = if (acts) Modifier.padding(top = Space.s8) else Modifier,
+                modifier = (if (acts) Modifier.padding(top = Space.s8) else Modifier)
+                    .semantics { if (noteIsNews) liveRegion = LiveRegionMode.Polite },
             )
         }
+    }
+}
+
+/** The card's head: who recites, and at its end how many listen. */
+@Composable
+private fun LiveCardHead(reciter: String?, listeners: String?, listenersSaid: String?) {
+    val colors = AppTheme.colors
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Space.s8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(
+            reciter.orEmpty(),
+            style = AppTheme.text.meta.copy(color = colors.textMuted),
+            modifier = Modifier.weight(1f),
+        )
+        if (listeners != null) {
+            Icon(AppIcon.Listeners, contentDescription = null, tint = colors.text, size = Size.iconSmall)
+            BasicText(
+                listeners,
+                style = AppTheme.text.label.copy(color = colors.text),
+                maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(listenersSaid ?: listeners) },
+            )
+        }
+    }
+}
+
+/** The line under a live's title, with the four bars of a sound after it while something is heard. */
+@Composable
+private fun CardLine(line: String, onAir: Boolean, modifier: Modifier = Modifier) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(Space.s6),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(
+            line,
+            style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (onAir) OnAirBars()
     }
 }
 

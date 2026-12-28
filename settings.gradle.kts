@@ -75,6 +75,8 @@ include(":feature:live")
 
 // The live's rules as the functions import them (docs/research/accounts-on-firebase-emulator.md)
 include(":firebase:rules")
+// The tracking's rules as the program on the Mac imports them (docs/research/verse-tracking.md, part 7)
+include(":server:rules")
 
 // Tooling
 include(":tooling:konsist")

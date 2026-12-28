@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -29,9 +30,13 @@ import androidx.compose.ui.unit.DpRect
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.domain.LiveHeard
+import app.albayt.core.domain.WhyNotHeard
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.Repeat
 import app.albayt.core.live.Weekday
+import app.albayt.core.model.HeardNow
+import app.albayt.core.model.HeardPlace
 import kotlinx.datetime.TimeZone
 import org.junit.Rule
 import org.junit.Test
@@ -47,11 +52,11 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
- * ذِكر's live part and the page of every live (design v10 W2, W2b, W2c, E3, X1; docs/specs/screens/dhikr.md), laid
- * out for real and read and pressed as a screen reader and a finger do: what stands under the two cards for each
- * thing the schedule can say, that a build with no service has nothing there, that the live's card draws no button,
- * what each line says, what «ذكّرني» asks for from the card and from a row, the sheet before the phone's question,
- * and that everything is reached at the largest text on the narrowest phone.
+ * ذِكر's live part and the page of every live (design v10 W2, W2b, W2c, W2d, E3, X1; docs/specs/screens/dhikr.md),
+ * laid out for real and read and pressed as a screen reader and a finger do: what stands under the two cards for each
+ * thing the schedule can say, that a build with no service has nothing there, what the live's card says and offers for
+ * each state of its sound on this phone, what each line says, what «ذكّرني» asks for from the card and from a row, the
+ * sheets before the phone's questions, and that everything is reached at the largest text on the narrowest phone.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // words are measured as a phone measures them
@@ -138,9 +143,9 @@ class LiveSectionTest {
         // This build has no sound for a live, so «استمع» is not drawn: the card says so in words under its button.
         compose.onNodeWithText("الاستماع من هنا يأتي في إصدار قادم.").assertExists()
         compose.onAllNodesWithText("استمع").assertCountEquals(0)
-        // «انضم للبث» opens the live's own page, for this live.
-        compose.onNode(hasText("انضم للبث") and button).performClick()
-        assertEquals(listOf<ScheduleIntent>(ScheduleIntent.Join(evening.id)), asked)
+        // «ادخل البث» opens the live's own page, for this live.
+        compose.onNode(hasText("ادخل البث") and button).performClick()
+        assertEquals(listOf<ScheduleIntent>(ScheduleIntent.Open(evening.id)), asked)
         asked.clear()
 
         // «القادم» with «الكل», and one row: the next live, whose row is its bell's switch.
@@ -156,18 +161,139 @@ class LiveSectionTest {
     }
 
     @Test
-    fun in_a_build_that_has_a_sound_for_a_live_the_card_does_not_say_that_listening_comes_later() {
-        onDhikr(known(listOf(evening), listOf(dawn, friday)), ScheduleUiState(heard = true))
+    fun in_a_build_that_has_a_sound_for_a_live_the_card_has_two_ways() {
+        onDhikr(known(listOf(evening), listOf(dawn, friday)), ScheduleUiState(canBeHeard = true))
         compose.onAllNodesWithText("الاستماع من هنا يأتي في إصدار قادم.").assertCountEquals(0)
-        // «استمع», which plays the live in place (W2d), is the next piece: it is not drawn.
-        compose.onAllNodesWithText("استمع").assertCountEquals(0)
-        compose.onNode(hasText("انضم للبث") and button).performClick()
-        assertEquals(listOf<ScheduleIntent>(ScheduleIntent.Join(evening.id)), asked)
+        compose.onNode(hasText("استمع") and button).performClick()
+        compose.onNode(hasText("ادخل البث") and button).performClick()
+        assertEquals(listOf(ScheduleIntent.Listen(evening.id), ScheduleIntent.Open(evening.id)), asked)
+    }
+
+    /** What the card is while this phone hears the live, or does not: a row of docs/specs/live-heard-beside.md. */
+    private class CardRow(
+        val heard: LiveHeard,
+        /** The line under the title. */
+        val line: String,
+        /** The outlined button and what it asks; null for whoever was put out. */
+        val first: Pair<String, ScheduleIntent>?,
+        /** The main button; what it asks is always the live's own page. */
+        val main: String?,
+        /** The line under the buttons. */
+        val why: String? = null,
+        val again: Boolean = false,
+    )
+
+    private fun on(now: HeardNow, line: String) = CardRow(
+        heard = LiveHeard.On(evening.id, evening.title, now),
+        line = line,
+        first = "أوقف" to ScheduleIntent.StopListening,
+        main = "افتح البث",
+    )
+
+    private fun over(why: WhyNotHeard, said: String, first: String = "استمع", again: Boolean = false) = CardRow(
+        heard = LiveHeard.Over(evening.id, why),
+        line = "الحزب ٣",
+        first = first to when (why) {
+            WhyNotHeard.NeedsLocalNetwork -> ScheduleIntent.AllowNetwork(orSettings = true)
+            else -> ScheduleIntent.Listen(evening.id)
+        },
+        main = "ادخل البث",
+        why = said,
+        again = again,
+    )
+
+    private val cardRows = listOf(
+        CardRow(LiveHeard.None, "الحزب ٣", "استمع" to ScheduleIntent.Listen(evening.id), "ادخل البث"),
+        on(HeardNow.Joining, "جارٍ وصل الصوت"),
+        on(HeardNow.Reciting(HeardPlace("البقرة", 152)), "تستمع الآن ، البقرة ١٥٢"),
+        on(HeardNow.Reciting(null), "تستمع الآن"),
+        on(HeardNow.Break, "تستمع الآن ، استراحة"),
+        on(HeardNow.ReciterAway, "انقطع اتصال القارئ ، ننتظر عودته"),
+        on(HeardNow.Returning, "انقطع الاتصال ، نعيد المحاولة."),
+        over(WhyNotHeard.Failed(Cause.Offline), "تعذّر وصل الصوت ، لا اتصال الآن.", first = "أعد المحاولة"),
+        over(WhyNotHeard.OtherPhone, "يُسمع هذا البث من هاتف آخر لك."),
+        over(WhyNotHeard.RoomClosed, "توقّف صوت البث.", first = "أعد المحاولة"),
+        over(
+            WhyNotHeard.NeedsLocalNetwork,
+            "لا يصل صوت البث إلا بإذن «الأجهزة المجاورة» في هاتفك.",
+            first = "اسمح",
+        ),
+        CardRow(
+            LiveHeard.Over(evening.id, WhyNotHeard.Removed),
+            line = "الحزب ٣",
+            first = null,
+            main = null,
+            why = "أُخرجت من هذا البث",
+        ),
+        // Another live is heard: this one's card is as if nothing were.
+        CardRow(
+            LiveHeard.On(dawn.id, dawn.title, HeardNow.Break),
+            "الحزب ٣",
+            "استمع" to ScheduleIntent.Listen(evening.id),
+            "ادخل البث",
+        ),
+    )
+
+    @Test
+    fun the_card_says_what_is_heard_and_offers_what_helps_in_every_state_and_its_buttons_stay_in_their_place() {
+        onDhikr(known(listOf(evening)), ScheduleUiState(canBeHeard = true))
+        listOf(1f, LARGEST).forEach { size ->
+            textScale = size
+            val tops = mutableSetOf<Float>()
+            cardRows.forEach { row ->
+                live = live.copy(heard = row.heard, failedAgain = row.again)
+                compose.waitForIdle()
+                val said = "${row.heard} at $size"
+                val card = compose.onNode(hasText(evening.title) and hasText("القارئ: ⁨أحمد⁩"))
+                assertTrue(card.fetchSemanticsNode().config[SemanticsProperties.Text].any { it.text == row.line }, said)
+                val buttons = compose.onAllNodes(button and hasAnyAncestor(hasScrollAction())).fetchSemanticsNodes()
+                    .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+                    .filter { it in CARD_BUTTONS }
+                assertEquals(setOfNotNull(row.first?.first, row.main), buttons.toSet(), said)
+                row.first?.let { (words, asks) ->
+                    asked.clear()
+                    compose.onNode(hasText(words) and button).performScrollTo().performClick()
+                    assertEquals(listOf(asks), asked, said)
+                }
+                row.main?.let { words ->
+                    asked.clear()
+                    val main = compose.onNode(hasText(words) and button).performScrollTo()
+                    main.performClick()
+                    assertEquals(listOf<ScheduleIntent>(ScheduleIntent.Open(evening.id)), asked, said)
+                    tops += main.getBoundsInRoot().rect().top - card.getBoundsInRoot().rect().top
+                }
+                // Why it is not heard is said by itself, once, and nothing else on the card is.
+                assertEquals(row.why?.let { 1 } ?: 0, WHY.sumOf { says(it) }, said)
+                row.why?.let { compose.onNode(hasText(it) and saidByItself).assertExists() }
+            }
+            assertEquals(1, tops.map { (it * 10).toInt() }.toSet().size, "the button moved in the card: $tops")
+        }
+    }
+
+    @Test
+    fun a_second_failure_in_a_row_is_said_as_the_second() {
+        // The cause that has a sentence of its own for a second time (docs/specs/errors.md, part 2).
+        val failed = LiveHeard.Over(evening.id, WhyNotHeard.Failed(Cause.Unexpected))
+        onDhikr(known(listOf(evening)), ScheduleUiState(canBeHeard = true, heard = failed))
+        fun why() = compose.onNode(hasText("تعذّر وصل الصوت", substring = true)).fetchSemanticsNode()
+            .config[SemanticsProperties.Text].single().text
+        val before = why()
+        live = live.copy(failedAgain = true)
+        compose.waitForIdle()
+        assertTrue(before != why(), "the second time it says what else there is to do")
+    }
+
+    @Test
+    fun the_sheet_before_the_phones_question_about_its_network_offers_its_two_answers() {
+        onDhikr(known(listOf(evening)), ScheduleUiState(canBeHeard = true, askingNetwork = true))
+        compose.onNode(hasText("اسمح") and button).performClick()
+        compose.onNode(hasText("ليس الآن") and button).performClick()
+        assertEquals(listOf(ScheduleIntent.AllowNetwork(orSettings = false), ScheduleIntent.NetworkLater), asked)
     }
 
     @Test
     fun in_a_build_that_has_a_sound_for_a_live_the_reminders_card_promises_the_notice_alone() {
-        onDhikr(known(coming = listOf(dawn.copy(reminded = true))), ScheduleUiState(heard = true))
+        onDhikr(known(coming = listOf(dawn.copy(reminded = true))), ScheduleUiState(canBeHeard = true))
         compose.onNodeWithText("يصلك تنبيه قبل موعده بقليل ، وآخر حين يبدأ.").assertExists()
         assertEquals(0, says("الاستماع من التطبيق يأتي في إصدار قادم."))
     }
@@ -364,7 +490,7 @@ class LiveSectionTest {
     @Test
     fun where_a_live_is_heard_the_line_begins_one_that_is_near_and_returns_to_one_on_air() {
         val mine = dawn.copy(mine = true)
-        val reciter = ScheduleUiState(viewer = Viewer(signedIn = true, recites = true), heard = true)
+        val reciter = ScheduleUiState(viewer = Viewer(signedIn = true, recites = true), canBeHeard = true)
         onDhikr(known(coming = listOf(mine, monday)), reciter)
         // Its time has not come: the line is as it was.
         assertEquals(0, says("ابدأ"))
@@ -385,7 +511,7 @@ class LiveSectionTest {
         live = live.copy(part = known(onAir = listOf(onAir), coming = listOf(monday)))
         compose.waitForIdle()
         compose.onNode(hasText("بثك مباشر الآن: تلاوة الفجر", substring = true)).assertExists()
-        assertEquals(0, says("انضم للبث"))
+        assertEquals(0, says("ادخل البث"))
         val returns = compose.onAllNodes(hasText("عُد إلى بثك") and button)
         returns.assertCountEquals(2)
         repeat(2) { index ->
@@ -396,7 +522,7 @@ class LiveSectionTest {
         // Another person's live is joined as ever, by him too.
         live = live.copy(part = known(onAir = listOf(onAir.copy(mine = false)), coming = emptyList()))
         compose.waitForIdle()
-        compose.onNode(hasText("انضم للبث") and button).assertExists()
+        compose.onNode(hasText("ادخل البث") and button).assertExists()
         assertEquals(0, says("عُد إلى بثك"))
     }
 
@@ -489,7 +615,7 @@ class LiveSectionTest {
         onDhikr(known(listOf(evening), listOf(later)))
         val screen = compose.onNode(isRoot()).getBoundsInRoot().rect()
         val listenLater = "الاستماع من هنا يأتي في إصدار قادم."
-        listOf("البث المباشر", "تلاوة المساء", "انضم للبث", listenLater, "القادم", later.title).forEach { words ->
+        listOf("البث المباشر", "تلاوة المساء", "ادخل البث", listenLater, "القادم", later.title).forEach { words ->
             val place = compose.onNode(hasText(words)).performScrollTo().getBoundsInRoot().rect()
             assertTrue(place.left >= screen.left && place.right <= screen.right, "«$words» leaves the screen: $place")
         }
@@ -607,6 +733,12 @@ class LiveSectionTest {
         const val WHAT_IT_BRINGS =
             "يصلك تنبيه قبل موعده بقليل ، وآخر حين يبدأ. الاستماع من التطبيق يأتي في إصدار قادم."
         const val WHY_THE_LEAVE = "نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل موعده بقليل ، وآخر حين يبدأ."
+
+        /** Every word a button of a live's card may have. */
+        val CARD_BUTTONS = setOf("استمع", "أوقف", "أعد المحاولة", "اسمح", "ادخل البث", "افتح البث")
+
+        /** A part of each line that says why a live is not heard. */
+        val WHY = listOf("تعذّر وصل", "توقّف صوت", "هاتف آخر", "الأجهزة المجاورة", "أُخرجت")
 
         const val TARGET = 48f
         const val LARGEST = 2f

@@ -62,6 +62,24 @@ export class VoiceServer {
     }
   }
 
+  /** The rooms that are open now, each with the moment it was made, by the voice server's clock; null when it is not there. */
+  async rooms(): Promise<{ name: string; madeAt: number }[] | null> {
+    const said = await this.ask("ListRooms", {}, { roomList: true }).catch(() => null);
+    if (said?.status !== DONE) return null;
+    const rooms = (said.body.rooms ?? []) as { name: string; creation_time_ms?: string }[];
+    return rooms.map(({ name, creation_time_ms }) => ({ name, madeAt: Number(creation_time_ms ?? 0) }));
+  }
+
+  /** Whoever is in [room], and who of them holds the leave to speak; null when it is not there. The hidden are left out. */
+  async people(room: string): Promise<{ name: string; maySpeak: boolean }[] | null> {
+    const said = await this.ask("ListParticipants", { room }, { roomAdmin: true, room }).catch(() => null);
+    if (said?.status !== DONE) return null;
+    const people = (said.body.participants ?? []) as { identity: string; permission?: { can_publish?: boolean; hidden?: boolean } }[];
+    return people
+      .filter(({ permission }) => permission?.hidden !== true)
+      .map(({ identity, permission }) => ({ name: identity, maySpeak: permission?.can_publish === true }));
+  }
+
   /** Carries [order] out. True when the voice server did it, or when it was so already. */
   async carryOut(order: Order): Promise<boolean> {
     const { room } = order;

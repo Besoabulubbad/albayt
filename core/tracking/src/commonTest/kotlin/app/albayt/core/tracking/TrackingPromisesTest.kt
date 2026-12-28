@@ -121,6 +121,8 @@ class TrackingPromisesTest {
     private fun checkTheEvidence(quran: Shape, state: TrackingState, event: TrackingEvent.Heard, after: Place) {
         val numbers = state.automatic ?: return fail("a lock was taken with no numbers")
         val lock = event.hearing.surest() ?: return fail("a lock that names nothing was taken")
+        val waited = state.followed.pending
+        val again = waited != null && waited.ayah == lock.ayah && waited.word == lock.word
         hold(lock.confidence >= numbers.followsConfidence) { "$lock is too faint to be taken at all" }
         if (!quran.followsOn(state.followed.place, after, numbers)) {
             hold(lock.confidence >= numbers.jumpConfidence) { "$lock is too faint for a jump" }
@@ -128,11 +130,13 @@ class TrackingPromisesTest {
             hold(numbers.jumpLocks == 1 || (state.followed.pending?.least ?: 0.0) >= numbers.jumpConfidence) {
                 "$lock jumped on locks too faint for a jump"
             }
+            hold(!again) { "$lock jumped on a word said again" }
         } else if (after.ayah != state.followed.place?.ayah) {
             hold(lock.confidence >= numbers.newAyahConfidence) { "$lock is too faint for a new ayah" }
             hold((state.followed.pending?.locks ?: 0) >= numbers.newAyahLocks - 1) {
                 "$lock came to a new ayah with too few locks"
             }
+            hold(!again) { "$lock came to a new ayah on a word said again" }
         }
     }
 

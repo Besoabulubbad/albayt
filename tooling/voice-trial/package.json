@@ -7,7 +7,7 @@
     "node": "22"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test --test-concurrency=1 settings.test.ts voice.test.ts state.test.ts"
+    "test": "node --experimental-strip-types --test --test-concurrency=1 settings.test.ts voice.test.ts state.test.ts follow.test.ts"
   },
   "devDependencies": {
     "@livekit/protocol": "1.56.0",

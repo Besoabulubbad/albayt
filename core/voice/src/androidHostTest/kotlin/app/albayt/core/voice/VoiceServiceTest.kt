@@ -8,6 +8,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -146,6 +151,19 @@ class VoiceServiceTest {
 
         hold.release()
         assertEquals(ComponentName(app, VoiceService::class.java), shadowOf(app).nextStoppedService.component)
+    }
+
+    /** Whoever holds the sound hears of it, although Android and not the app made the service. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun the_app_swiped_away_is_said_to_the_hold() = runTest(UnconfinedTestDispatcher()) {
+        val said = async { AndroidVoiceHold(app).swipedAway.first() }
+        val service = started(Held.Listener)
+        assertFalse(said.isCompleted)
+        service.onTaskRemoved(Intent())
+        assertTrue(said.isCompleted)
+        // Stopped by the room's leaving and by nothing else, so that the leaving has its time.
+        assertFalse(shadowOf(service).isStoppedBySelf)
     }
 
     @Test

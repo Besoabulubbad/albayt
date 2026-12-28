@@ -85,6 +85,7 @@ import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.navigation.appNavSerializersModule
 import app.albayt.core.realtime.RequestForm
 import app.albayt.core.realtime.Voice
+import app.albayt.core.realtime.VoiceState
 import app.albayt.core.realtime.standInModule
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.LiveScript
@@ -117,8 +118,10 @@ import java.time.Duration
 import kotlin.reflect.KClass
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import app.albayt.core.model.Sound as OnAir
 
 /**
  * The dock as a person meets it (ADR 0051), in the real shell over the real Quran; only the sound is not real. It is
@@ -135,6 +138,10 @@ import kotlin.time.Instant
  * recitation's bar: there the dial is the one control. It is not on قُرآن's other pages. Wherever it is, one control
  * stops the radio and never two. On the main page its stop ends it, and the dock goes. The two docks never show
  * together: starting one sound takes the other's dock away.
+ *
+ * **A live** is heard from «استمع» on its card on ذِكر (docs/specs/live-heard-beside.md, "The dock"). The same walk:
+ * its dock is on the main page, in the reader, which holds it itself, and on the pages of ذِكر that have no control of
+ * it: «مواعيد البث», and the radio's page with its settings. It is not on ذِكر, whose card stops it.
  *
  * The pages walked are the keys the app saves and restores ([appNavSerializersModule], which a Konsist test holds to
  * every key there is), and what each page must show is said here key by key ([place]), with no page left to a
@@ -159,6 +166,7 @@ class DockJourneyTest {
      * app as it is published.
      */
     private val house = StandInHouse()
+    private val voice = FakeVoice()
 
     private val sound = Sound()
     private val sent = RecordingSink()
@@ -178,7 +186,7 @@ class DockJourneyTest {
         val service = listOfNotNull(
             standInModule(house, PHONE).takeIf { WITH_A_SERVICE in test.methodName },
             // A sound for a live, bound after the app's own modules as the build that holds one binds it.
-            module { single<Voice> { FakeVoice() } }.takeIf { AND_A_VOICE in test.methodName },
+            module { single<Voice> { voice } }.takeIf { AND_A_VOICE in test.methodName },
         )
         startKoin {
             modules(
@@ -370,6 +378,64 @@ class DockJourneyTest {
         walkWithTheRadio(Walk.Moon)
     }
 
+    // ---- Where a live's dock shows
+
+    @Test
+    fun a_lives_dock_is_on_the_main_page_and_the_reader_and_no_other_page_of_the_quran_with_a_service_and_a_voice() {
+        runBlocking { GlobalContext.get().get<AyahActions>().newCollection(COLLECTION, listOf(AyahKey(1, 2))) }
+        runBlocking { GlobalContext.get().get<NotesRepository>().put(NotePlace(1, 2, 2), "ملاحظة") }
+        hearALive()
+        walkWithALive(Walk.Quran)
+    }
+
+    @Test
+    fun a_lives_dock_is_on_the_pages_of_dhikr_that_have_no_control_of_it_with_a_service_and_a_voice() {
+        hearALive()
+        walkWithALive(Walk.Dhikr)
+        walkWithALive(Walk.WayIn)
+    }
+
+    @Test
+    fun a_lives_dock_is_on_no_page_of_حسابي_or_the_settings_but_the_radios_with_a_service_and_a_voice() {
+        // In a build with a service a visitor's circle says «دخول»: the way of the walk is a signed-in person's.
+        runBlocking { house.phone(PHONE).signInAs(Cast.sara) }
+        hearALive()
+        walkWithALive(Walk.Account)
+    }
+
+    @Test
+    fun a_lives_dock_is_on_no_page_of_a_signed_in_person_with_a_service_and_a_voice() {
+        runBlocking { house.phone(PHONE).signInAs(Cast.sara) }
+        hearALive()
+        walkWithALive(Walk.SignedIn)
+    }
+
+    @Test
+    fun a_lives_dock_is_on_no_page_of_an_owner_with_a_service_and_a_voice() {
+        runBlocking { house.phone(PHONE).signInAs(Cast.sara) }
+        becomesAnOwner()
+        hearALive()
+        walkWithALive(Walk.Owner)
+    }
+
+    @Test
+    fun a_lives_dock_is_on_no_page_of_the_moon_with_a_service_and_a_voice() {
+        hearALive()
+        tap(MOON)
+        tap("اختر مدينتك لترى الشروق والغروب")
+        tap("عمّان")
+        see("غيّر المدينة")
+        home()
+        walkWithALive(Walk.Moon)
+    }
+
+    /** The live's own page and the reciter's have the sound's control at their foot: no walk leads there with one. */
+    @Test
+    fun a_lives_dock_is_never_on_the_pages_of_a_live() {
+        assertFalse(dockShowsOn(OnAir.Live, LiveKey("a")))
+        assertFalse(dockShowsOn(OnAir.Live, ReciteKey("a")))
+    }
+
     // ---- One sound, one dock
 
     @Test
@@ -514,7 +580,7 @@ class DockJourneyTest {
      * A page of the app: the [walk] it is seen on, the [way] to it from the main page, [landmark], which only it
      * shows, and whether it has the recitation's [dock], and the [radio]'s: the shell's, by ADR 0051, or the one the
      * reader holds itself while the radio plays. A page with the radio's [dial] holds the radio's own control, and so
-     * has no dock for it.
+     * has no dock for it. [live] is whether it has the dock of a live that is heard beside the app.
      */
     private data class Place(
         val walk: Walk,
@@ -523,6 +589,7 @@ class DockJourneyTest {
         val dock: Boolean,
         val radio: Boolean = false,
         val dial: Boolean = false,
+        val live: Boolean = false,
     )
 
     private fun quran(landmark: String, dock: Boolean, vararg way: String) =
@@ -562,12 +629,12 @@ class DockJourneyTest {
     /**
      * ADR 0051, page by page, for each sound. The recitation's dock is on the main page and on قُرآن's pages; the
      * reader has its own bar; no other page has it. The radio's is on the main page and in the reader, which draws
-     * it in its player bar's slot; ذِكر's two pages have its dial. No `else`: a new page is decided here, for both,
-     * before this compiles.
+     * it in its player bar's slot; ذِكر's two pages have its dial. A live's is on both of those, and on the pages of
+     * ذِكر that have no control of it. No `else`: a new page is decided here, for the three, before this compiles.
      */
     @Suppress("CyclomaticComplexMethod") // one line for each page: the list is the point
     private fun place(key: AppNavKey): Place = when (key) {
-        HomeKey -> quran(MAIN_PAGE, dock = true).copy(radio = true)
+        HomeKey -> quran(MAIN_PAGE, dock = true).copy(radio = true, live = true)
         QuranHubKey -> quran(FIRST_SURAH, dock = true, QURAN)
         is MushafSearchKey -> quran("بحث متقدم", dock = true, QURAN, SEARCH)
         DownloadsKey -> quran("صفحات المصحف", dock = true, QURAN, "خيارات أخرى", "التنزيلات")
@@ -575,8 +642,8 @@ class DockJourneyTest {
         is CollectionKey -> quran("خيارات المجموعة", dock = true, QURAN, "المرجعيات", COLLECTION)
         // The page a note is written on, opened from its row on the shelf: one of قُرآن's pages.
         is NoteKey -> quran("خيارات الملاحظة", dock = true, QURAN, "المرجعيات", NOTED)
-        // The reader has its own bar for a recitation, and holds the radio's dock in that bar's slot.
-        is MushafKey -> quran(OF_ALL, dock = false, QURAN, FIRST_SURAH).copy(radio = true)
+        // The reader has its own bar for a recitation, and holds the radio's dock, or a live's, in that bar's slot.
+        is MushafKey -> quran(OF_ALL, dock = false, QURAN, FIRST_SURAH).copy(radio = true, live = true)
         // ذِكر's pages are the radio's place, not the recitation's. Each holds the radio's dial, so neither has the
         // radio's dock either. The radio's own page opens from the words of its card.
         DhikrKey -> Place(Walk.Dhikr, listOf(Step(DHIKR)), landmark = "تلاوة اليوم", dock = false, dial = true)
@@ -586,10 +653,12 @@ class DockJourneyTest {
             landmark = "المحطة",
             dock = false,
             dial = true,
+            live = true,
         )
         // The radio's page under the sheet of its settings, which the row «الإذاعة» of الإعدادات opens. It is known by
         // the sheet's switch. The page under the sheet holds the radio's dial, so it has no dock for the radio.
-        RadioSettingsKey -> account(AUTOPLAY, Step(ACCOUNT), Step(SETTINGS), Step(RADIO_ROW)).copy(dial = true)
+        RadioSettingsKey ->
+            account(AUTOPLAY, Step(ACCOUNT), Step(SETTINGS), Step(RADIO_ROW)).copy(dial = true, live = true)
         LiveScheduleKey, is LivePlanKey, is LiveKey, is ReciteKey -> livesPlace(key)
         MoonKey -> moon("غيّر المدينة", MOON)
         MoonMonthKey -> moon("الليلة ١٥ ، البدر", MOON, "الشهر")
@@ -638,7 +707,7 @@ class DockJourneyTest {
 
     /**
      * «مواعيد البث», which «الكل» opens from ذِكر's live part: only a build with a service has a way to it. It is a
-     * page of ذِكر with no dial of its own, so the radio's dock is there; the recitation's is not.
+     * page of ذِكر with no dial of its own, so the radio's dock is there, and a live's; the recitation's is not.
      */
     /**
      * «بث جديد», which an owner, who recites with no other role, opens from the line on ذِكر. It is a page that is
@@ -652,14 +721,15 @@ class DockJourneyTest {
         is ReciteKey ->
             Place(Walk.Reciter, listOf(Step(DHIKR), Step("ابدأ")), landmark = "فحص قبل البث", dock = false)
         // A live's own page, entered from its card on ذِكر: its foot is the live's, and no dock stands over it.
-        else -> Place(Walk.Live, listOf(Step(DHIKR), Step("انضم للبث")), landmark = "يتبع القارئ", dock = false)
+        else -> Place(Walk.Live, listOf(Step(DHIKR), Step("ادخل البث")), landmark = "يتبع القارئ", dock = false)
     }
 
     private fun newLive() =
         Place(Walk.Owner, listOf(Step(DHIKR), Step("بث جديد")), landmark = "ماذا ستقرأ؟", dock = false)
 
     private fun everyLive() =
-        Place(Walk.WayIn, listOf(Step(DHIKR), Step("الكل")), landmark = "مواعيد البث", dock = false, radio = true)
+        Place(Walk.WayIn, listOf(Step(DHIKR), Step("الكل")), landmark = "مواعيد البث", dock = false)
+            .copy(radio = true, live = true)
 
     /**
      * «إدارة البيت» and its pages (O2 to O8): pages of الإعدادات, for an owner alone, with no dock for either sound.
@@ -750,6 +820,28 @@ class DockJourneyTest {
         assertEquals(listOf("radio_play{from=dhikr}"), sent.events.filter { it.startsWith("radio_play") })
     }
 
+    /**
+     * The same walk while a live is heard beside the app: on each page of [walk] its dock is there or not, no other
+     * sound's is, one control stops it where there is a dock and none where there is not, and it is heard all the way.
+     */
+    private fun walkWithALive(walk: Walk) {
+        val pages = pagesOf(walk)
+        assertTrue(pages.isNotEmpty(), "$walk has pages")
+        pages.forEach { key ->
+            val place = place(key)
+            place.way.forEach(::press)
+            see(place.landmark)
+            assertEquals(place.live, liveDockShows(), "the live's dock on the page of $key")
+            assertFalse(dockShows() || radioDockShows(), "no other sound's, on the page of $key")
+            assertFalse(shows(CLOSE), "no control of the recitation on the page of $key")
+            val stops = compose.onAllNodes(hasContentDescription(STOP_LIVE)).fetchSemanticsNodes().size
+            assertEquals(if (place.live) 1 else 0, stops, "what stops the live on the page of $key")
+            assertIs<VoiceState.In>(voice.state.value, "the live is heard, on the page of $key")
+            home()
+        }
+        assertEquals(1, voice.passes.size, "joined once, and never left on the way")
+    }
+
     private fun press(step: Step) {
         see(step.label)
         val said = compose.onNode(saying(step.label))
@@ -776,6 +868,18 @@ class DockJourneyTest {
         assertFalse(radioDockShows(), "ذِكر holds the radio's dial, so it has no dock")
         home()
         compose.waitUntil(WAIT) { radioDockShows() }
+    }
+
+    /** From the main page to ذِكر, where «استمع» on the live's card is pressed, and back out, where its dock now is. */
+    private fun hearALive() {
+        runBlocking { house.script.stepTo(LiveScript.PLACE_SET) }
+        tap(DHIKR)
+        tap(LISTEN)
+        compose.until(WAIT) { voice.state.value is VoiceState.In }
+        see("تستمع الآن", part = true)
+        assertFalse(liveDockShows(), "the card on ذِكر stops the live, so ذِكر has no dock")
+        home()
+        compose.waitUntil(WAIT) { liveDockShows() }
     }
 
     /**
@@ -840,6 +944,13 @@ class DockJourneyTest {
     private fun radioDockShows(): Boolean {
         compose.waitForIdle()
         val words = hasText(STATION) and hasText(DOCK_ON_AIR, substring = true)
+        return compose.onAllNodes(words).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /** A live's dock, by its words, which are one thing to press: the live's title over what is heard of it. */
+    private fun liveDockShows(): Boolean {
+        compose.waitForIdle()
+        val words = hasText(EVENING) and hasText("مباشر ، تلاوة", substring = true)
         return compose.onAllNodes(words).fetchSemanticsNodes().isNotEmpty()
     }
 
@@ -937,6 +1048,11 @@ class DockJourneyTest {
         const val PRESS_TO_LISTEN = "اضغط للاستماع"
         const val PLAY_RADIO = "شغّل الإذاعة"
         const val STOP_RADIO = "أوقف الإذاعة"
+
+        /** The live of the stand-in's script, on its card and on its dock, whose square is the last of these. */
+        const val EVENING = "تلاوة المساء"
+        const val LISTEN = "استمع"
+        const val STOP_LIVE = "أوقف البث"
 
         /** The card's line while the radio plays begins so, and ends with the surah on air. */
         const val ON_AIR_NOW = "الآن: سورة"

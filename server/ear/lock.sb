@@ -1,0 +1,38 @@
+(version 1)
+; The lock the whole program runs under (server/follow.sh), held by macOS itself (sandbox-exec) and by nothing the
+; program does. The ear, which holds the voice, is started inside it and cannot leave it. Everything is refused but
+; what is written here, and there is no line that lets it write a file: not in its own folder, not in a cache, not in
+; a temporary file. The ear tries the lock before it loads anything, and ends when it is not in force
+; (server/src/ear/lock.ts). server/test/lock.test.ts tries it from outside.
+;
+;   NODE   the Node that runs it      EAR    the engine and the voice client
+;   HOME   the home folder            KEPT   where the voice server's key is kept
+;   REPO   this repository            QURAN  the verse data the app is built with
+;   SIGNALS, SOUND   the voice server's two ports on this Mac
+(deny default)
+
+; It is Node, and starts nothing but Node: the ear.
+(allow process-fork)
+(allow process-exec (literal (param "NODE")))
+(allow signal (target same-sandbox))
+(allow sysctl-read)
+
+; It reads the system, its own code, the engine and the verse data. Of the home folder, and of where the key is kept,
+; nothing else: the key is handed to follow.ts, which hears nothing, and the ear cannot come by it here.
+(allow file-read*)
+(deny file-read-data (subpath (param "HOME")) (subpath (param "KEPT")))
+(allow file-read-data
+    (literal (param "NODE"))
+    (subpath (param "EAR"))
+    (subpath (string-append (param "REPO") "/server"))
+    (subpath (string-append (param "REPO") "/firebase/functions/src/accounts"))
+    (literal (string-append (param "REPO") "/firebase/functions/package.json"))
+    (literal (param "QURAN")))
+
+; It speaks with the voice server on this Mac, on its two ports, and with nobody else. "localhost" is this Mac by any
+; of its addresses: the sound comes from the one the phones reach it by.
+(allow system-socket)
+(allow network-outbound (remote tcp (string-append "localhost:" (param "SIGNALS"))))
+(allow network-outbound (remote udp (string-append "localhost:" (param "SOUND"))))
+(allow network-bind (local udp "*:*"))
+(allow network-inbound (local udp "*:*"))

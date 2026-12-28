@@ -10,6 +10,8 @@ import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.Passage
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.HeardNow
+import app.albayt.core.model.HeardPlace
 import app.albayt.core.model.ListenUntil
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
@@ -52,6 +54,9 @@ import kotlin.time.Instant
  * Then the radio on the Mushaf page: its dock under the page with the ayah on air lit, at every size; its sound on
  * its way; the ayah on air not known; the dock on a page set apart from the app; and the line of a radio that
  * failed.
+ *
+ * Then a live heard beside the app: its dock in the same slot, at every size; on its way; and the line of a sound that
+ * stopped.
  */
 internal val mushafSnapshots = listOf(
     SnapshotCase("reader_page", fullMatrix = true) { MushafScreen(reading, {}) },
@@ -128,6 +133,15 @@ internal val mushafSnapshots = listOf(
     SnapshotCase("reader_on_air_unknown") { MushafScreen(onAir.copy(onAirAyah = null), {}, reducedMotion = true) },
     SnapshotCase("reader_on_air_apart") { PageApart { MushafScreen(onAir, {}, reducedMotion = true) } },
     SnapshotCase("reader_radio_failed") { MushafScreen(reading.copy(notice = Notice.RadioFailed), {}) },
+    // A live heard beside the app: the page is the person's own, with nothing of the live on it but the dock.
+    SnapshotCase("reader_live", fullMatrix = true) {
+        val now = HeardNow.Reciting(HeardPlace("البقرة", 152))
+        MushafScreen(reading.copy(live = evening(now)), {}, reducedMotion = true)
+    },
+    SnapshotCase("reader_live_joining") {
+        MushafScreen(reading.copy(live = evening(HeardNow.Joining)), {}, reducedMotion = true)
+    },
+    SnapshotCase("reader_live_stopped") { MushafScreen(reading.copy(notice = Notice.LiveNotHeard), {}) },
     SnapshotCase("reader_error_apart") {
         PageApart { MushafScreen(MushafUiState(failed = true, look = ReadingLook()), {}) }
     },
@@ -186,6 +200,9 @@ private val reading = MushafUiState(
  * opened at, so the pictures show that the one on air is lit and the arrival verse is not.
  */
 private val onAir = reading.copy(radio = RadioOnPage(heard = true, surah = surah.name), onAirAyah = AyahKey(1, 3))
+
+/** A live heard beside the reader. */
+private fun evening(now: HeardNow) = LiveOnPage("تلاوة المساء", now)
 
 /** «إعدادات القراءة» as it opens the first time: every page here, nothing chosen for listening. */
 private val settings = reading.copy(
