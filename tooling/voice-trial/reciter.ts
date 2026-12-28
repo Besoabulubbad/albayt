@@ -30,13 +30,17 @@
  *   /write?text=...                        «عمر», who listens beside the app, writes a message
  *   /many?n=400   /rate?ms=250   /hush     so many of them; one every so often, until it is enough
  *   /stop                                  he stops the app's person from writing until the end
- *   /said                                  what that other listener is sent of the chat, and how many messages stand reported
+ *   /said                                  what that other listener is sent of the chat, and how many messages stand
+ *                                          reported, which is his to know, and is not asked while he is cut off
+ *   /report?by=3                           «عمر»'s last message is reported by so many of those who listen beside him: for
+ *                                          that they are here (LISTENERS=4 for three). The third hides it from everyone
  *   /role?is=Moderator                     he owns the house, and gives the app's person this role, or takes it (is=Member)
  *   /told                                  the nudges he was told of: how many, the last one's ayah, word and name, how many
  *                                          were taken back; and how many of all these «عمر» was told of
  *   /hand?up=1                             «عمر» asks to join the stage, or takes his hand back (up=0)
  *   /speak                                 in a seat he opens his microphone, once in each, and sends a tone of his own
- *   /sees                                  what «عمر» is sent of the live and of himself, and whether the reciter hears him
+ *   /sees                                  what «عمر» is sent of the live and of himself, why the live ended, and whether the
+ *                                          reciter hears him
  *   /kept?text=...                         whether the service holds these words anywhere, in any document
  *   /gone                                  his phone is cut off: it says nothing more, and leaves the sound
  *   /back                                  it is there again, by the way a phone comes back
@@ -254,11 +258,19 @@ const moderated: Record<string, (url: URL) => Promise<object>> = {
     return { refused };
   },
   "/sees": async () => {
-    const { phase, place, stage, me } = (await ear.see()).view;
+    const { phase, endReason, place, stage, me } = (await ear.see()).view;
     const seat = stage.find(({ person }) => person === omar.id);
     // A tone of his own, by the reciter's ear: a closed microphone's silence is handed out as frames too.
     const heard = now() - (reciter.sound.lastHeard(ear.name, OMAR) ?? Number.NEGATIVE_INFINITY) < 1000;
-    return { phase, place: place?.ayah ?? null, seat: seat !== undefined, open: seat?.micOpen === true, heard, stopped: me.stoppedWriting, removed: me.removed };
+    return { phase, ended: endReason ?? null, place: place?.ayah ?? null, seat: seat !== undefined, open: seat?.micOpen === true, heard, stopped: me.stoppedWriting, removed: me.removed };
+  },
+  "/report": async (url) => {
+    const by = Number(url.searchParams.get("by") ?? 1);
+    if (more.length < by) throw new Error(`${more.length} listen beside him: LISTENERS=${by + 1} brings ${by}`);
+    const message = (await ear.see()).view.messages.filter((each) => each.by === omar.id).at(-1)?.message;
+    if (message === undefined) throw new Error("he has written nothing that is there");
+    const answers = await Promise.all(more.slice(0, by).map((one) => one.tries({ ask: "Report", message })));
+    return { refused: answers.find((no) => no !== null) ?? null };
   },
 };
 
@@ -286,8 +298,9 @@ const chats: Record<string, (url: URL) => Promise<object>> = {
   },
   "/said": async () => {
     const seen = (await ear.see()).view;
-    const run = (await reciter.see()).view.running?.reportedMessages ?? [];
-    return { chatOpen: seen.chatOpen, last: seen.messages.slice(-5).map(({ text }) => text), reported: run.length };
+    // To ask for him would say that he is there.
+    const reported = away ? null : ((await reciter.see()).view.running?.reportedMessages ?? []).length;
+    return { chatOpen: seen.chatOpen, last: seen.messages.slice(-5).map(({ text }) => text), reported };
   },
   "/kept": async (url) => ({ kept: (await allText()).includes(url.searchParams.get("text") ?? "") }),
 };

@@ -71,6 +71,7 @@ export interface Seen {
   number: number;
   view: {
     phase: string;
+    endReason?: string | null;
     listeners: number;
     stage: { person: string; micOpen: boolean }[];
     running?: { hands: { person: string }[]; reportedMessages?: { reports: number }[] } | null;

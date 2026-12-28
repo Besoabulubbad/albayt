@@ -10,7 +10,8 @@
 //                                       name of who gave it; and «عمر» of none
 //   nudged:<n> <ayah> word              the same, the last at a word of it
 //   takenBack:<n>                       so many of them were taken back again
-//   sees:<what>=<value>                 «عمر» is sent it: place, phase, seat, open, stopped, removed; or `heard`, of his voice
+//   sees:<what>=<value>                 «عمر» is sent it: place, phase, ended, seat, open, stopped, removed; or `heard`, of his
+//                                       voice
 //   refused:<why> <act>                 the rules say no to that act, with that word
 function ask(path) {
   var answer = http.get(RECITER + path)
