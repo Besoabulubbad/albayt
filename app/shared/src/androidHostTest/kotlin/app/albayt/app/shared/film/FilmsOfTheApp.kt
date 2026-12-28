@@ -1,6 +1,6 @@
 package app.albayt.app.shared.film
 
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test

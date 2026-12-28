@@ -76,7 +76,7 @@ In order, as it was set on 27 December 2026. A step is done when what stands at 
 
 ### 3. Outside the app, and the stores
 
-Widgets, shortcuts and the last notifications (stage 6); more radio stations; the store build, its pages and its testers; the checks on GitHub on again; the release checklist of [the plan](docs/plan.md). *Waits for* the list below.
+Widgets, shortcuts and the last notifications (stage 6); more radio stations; the store build, its pages and its testers; GitHub's checks on every pull request; the release checklist of [the plan](docs/plan.md). *Waits for* the list below.
 
 ### 4. قُرآن and «دراسة», whole
 
@@ -134,4 +134,4 @@ What the design leaves open is decided by engineering and written in [design-req
 - **With no account:** the Mushaf, the search, listening, downloads, the shelf, the radio and the moon. **With one,** in early versions while Google's sign-in is on trial: a name and a picture, the lives' schedule and its reminders, asking to become a reciter; and «إدارة البيت» for those who run it.
 - **Only the early versions have a live in them,** since 0.21.2. It is heard between phones in one house, by a voice server on a machine in it (ADR 0059). No version for everyone has one.
 - **What is sent:** anonymous counts of what is used, on until the person turns them off, and never for a person who holds a role ([the tracking plan](docs/analytics/tracking-plan.md)).
-- **The checks on GitHub are off until the stores.** Every change is checked on the developer's machine before it is merged, and every version is tried on an emulator before it is offered.
+- **Every change is checked on the developer's machine** before it is merged, and every version is tried on an emulator before it is offered. GitHub runs the same check by itself every Sunday; at each pull request it does so from the stores on.

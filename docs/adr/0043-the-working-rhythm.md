@@ -48,6 +48,7 @@ Option 3 was not taken: the app is built for both platforms together, and a week
 ### What this replaces
 
 - "The full gate before every merge" of the notes on working without GitHub's checks. The checks on GitHub stay off until stage 7; when they return, they follow these rhythms.
+  - **Amended 28 December 2026.** One of them had been left on, at every merge and every night, and had passed nothing since the 24th. Now the check of a change runs there every Sunday and when asked, and the iPhone's when asked ([what GitHub runs](../guides/working-rhythm.md#what-github-runs)). Pull requests and the protection of `main` still wait for stage 7.
 - "`STATUS.md` in every pull request" becomes "with every version".
 - ADR 0041's single place to ask for the newest version gains a second, earlier one.
 

@@ -154,15 +154,18 @@ class FirebaseSinkTest {
 
         val reported = counting.recorded.single()
         var depth: Throwable? = reported
-        val written = StringBuilder(reported.stackTraceToString())
+        val messages = StringBuilder()
         while (depth != null) {
-            written.append(depth.message)
+            messages.append(depth.message)
             assertTrue(depth.suppressedExceptions.isEmpty(), "a suppressed error is never carried")
             depth = depth.cause
         }
-        listOf("44", "2:286", "2:255", typed, "page", "searched", "collection", "closing").forEach { word ->
+        val written = reported.stackTraceToString() + messages
+        listOf("2:286", "2:255", typed, "page", "searched", "collection", "closing").forEach { word ->
             assertFalse(word in written, "«$word» is still in the report")
         }
+        // In the messages alone: the lines of a trace have numbers of their own.
+        assertFalse("44" in messages, "the page's number is still in the report")
         assertTrue("IllegalArgumentException" in reported.message.orEmpty(), "the kind of error is what is left")
         assertTrue("IllegalStateException" in reported.cause?.message.orEmpty(), "and the kind of its cause")
     }

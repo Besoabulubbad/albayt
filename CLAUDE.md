@@ -45,7 +45,7 @@ tooling/check/change.sh                               # what every change passes
 tooling/check/weekly.sh                               # the weekly look at the iPhone app: its tests, screenshots and build
 tooling/check/reach.sh                                # a change, checked as far as it reaches (docs/guides/working-rhythm.md); --plan says what it would run
 tooling/check/change.sh --no-format -PpageCheck=true   # the whole check, on the commit a version is tagged on
-./gradlew check buildHealth                           # everything at once, as GitHub will run it again from stage 7
+gh workflow run checks.yml                            # the same check on GitHub, which also runs it every Sunday; iphone.yml is the iPhone's
 ./gradlew :core:quran:testAndroidHostTest -PsearchProof=true   # the whole-Quran search proofs (not run on GitHub)
 QPC_WOFF_DIR=<fonts> ./gradlew :app:shared:testAndroidHostTest -PpageCheck=true --tests "app.albayt.app.shared.pagecheck.*"   # the page check on all 604 pages (docs/testing/quran.md)
 ./gradlew :tooling:benchmark:connectedBenchmarkAndroidTest    # the speed tests, on a connected phone (docs/testing/README.md)
