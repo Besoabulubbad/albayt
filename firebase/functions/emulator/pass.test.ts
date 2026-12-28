@@ -28,9 +28,7 @@ const live = (phase: string) => ({
   ...{ number: 5, reciterHolds: true, subjects: [], stage: [], hands: [], place: null, placeCount: 0, chosen: null, shown: null },
   ...{ everShown: [], questions: [], nudges: [], chat: { open: false, messages: [], stopped: [], reportedPeople: {}, lately: {} } },
   phase,
-  number: 1,
   reciter: reciter.id,
-  reciterHolds: true,
   removed: [removed.id],
   people: {
     [listener.id]: { role: "Member", phones: { "phone-a": { way: "Inside", ...there }, "phone-b": { way: "Card", ...gone } } },
@@ -112,6 +110,20 @@ test("only the live's reciter is given leave to speak by the pass itself, and on
   assert.equal(opened(listens.pass).claims.attributes, undefined);
   const rests = (await ask(reciter, "room-Break", "phone-r")).result?.done as { pass: string };
   assert.deepEqual(opened(rests.pass).claims.attributes, { portion: "Surah 67", set: "0 - break 5" });
+});
+
+test("a live whose place cannot be said still gives its reciter a pass that may speak", async () => {
+  // As a live is kept whose portion this service cannot read, and one of which nothing of the place is kept.
+  const { portion: _, place: __, placeCount: ___, ...rest } = live("Reciting");
+  await put("liveStates/room-NoPlace", rest);
+  await put("liveStates/room-Unread", { ...live("Reciting"), portion: { kind: "Page", number: 5 } });
+  for (const room of ["room-NoPlace", "room-Unread"]) {
+    const { claims } = opened(((await ask(reciter, room, "phone-r")).result?.done as { pass: string }).pass);
+    assert.deepEqual(Object.keys(claims).sort(), ["exp", "iss", "metadata", "nbf", "sub", "video"], `${room}: carries nothing`);
+    assert.equal(claims.metadata, "reciter");
+    assert.equal((claims.video as { canPublish: boolean }).canPublish, true);
+    assert.equal((claims.video as { room: string }).room, room);
+  }
 });
 
 test("a pass is refused with the rules' reason: before it begins, after it ends, to a removed person, to a phone the live does not hold", async () => {
