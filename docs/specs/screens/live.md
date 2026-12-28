@@ -418,7 +418,7 @@ Built 27 December 2026, on [the chat's pieces](#the-chat-its-pieces-and-its-pres
 - **The recitation comes first.** A message that comes while he recites composes nothing of the Mushaf's page, whether the sheet is open or not, and with the sheet open one row of the list, its own (`ChatBesideTheRecitationTest`, with 400 messages). Measured on 27 December 2026 with 400 messages in the chat and four more a second:
   - **On the JVM** a message takes 0.2 ms of the main thread with the sheet closed and 1.1 ms with it open, with 400 messages as with 10.
   - **On an emulator, by the phone's own frame times,** twice over: while he turns pages with the sheet closed the main thread's part of a frame was 1.4 and 1.0 ms in the middle, against 1.1 and 1.2 with the chat off; nine frames in ten were under 7.3 and 5.9 ms, against 7.9 and 6.5. With the sheet open it was 0.8 and 0.7 ms.
-  - **His sound** came to a listener's phone as it does with the chat off, with 400 messages and one more a second (28 December 2026; [testing/live.md](../../testing/live.md), layer 5).
+  - **His sound** came to a listener as it does with the chat off, with 400 messages and one more a second (28 December 2026; [testing/live.md](../../testing/live.md), layer 5).
   - *Not measured:* a real phone's graphics. The emulator has none, and the Mac's processor paints a scrim and a sheet in its place.
 
 #### The questions of a break (S6, S6b)
