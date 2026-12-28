@@ -51,6 +51,8 @@ export const WAITS = {
    * His is known to have dropped once the rules' ten seconds from that moment are over, and he is away with it.
    */
   silentAfter: 40_000,
+  /** That a listener's phone was heard is not written again this soon: it is told to be back by when it was ([stillHere]). */
+  heardAgainAfter: 20_000,
   /** How a live ended is kept this long after it, for the phones that were in it. */
   endKeptFor: 10 * 60_000,
   /** What was told inside a live is kept this long for a phone that asks a little later, and then not said again. */
@@ -170,6 +172,48 @@ function hearing(live: rules.WholeLive, person: string, phone: string, asked: nu
 }
 
 const linkOf = (live: rules.WholeLive, person: string, phone: string) => live.people[person]?.phones[phone];
+
+/** What this server last wrote of each phone it hears: by the live, the person and the phone. Lost with the server. */
+const heardHere = new Map<string, { at: number; until: number }>();
+const MOST_HEARD_HERE = 2_000;
+
+function noteHeard(live: string, person: string, phone: string, wrote: { at: number; until: number }): void {
+  const name = `${live}/${person}:${phone}`;
+  // Again at the end of the list, so that what is dropped from its head was heard longest ago.
+  heardHere.delete(name);
+  heardHere.set(name, { at: wrote.at, until: wrote.until });
+  if (heardHere.size > MOST_HEARD_HERE) heardHere.delete(heardHere.keys().next().value as string);
+}
+
+/**
+ * Notes that [phone] is still there, and says when the service counts on hearing from it again. Every change of a
+ * live has every phone ask, so writing it each time was most of what a live wrote (docs/specs/realtime.md, "What it
+ * costs, and how late"). A listener's phone this server wrote of a moment ago is therefore not written of again, and
+ * is told to be back when *that* writing says it is due: the date the rules are given for one that falls silent
+ * ([asSilent]) is then the moment it was told, to the second, as before.
+ *
+ * [obeyed]: the answer carries the live, whose timing the app takes. It takes none from "there is nothing newer", so
+ * with that answer it is always written. The reciter's phone is always written of: seconds count for him.
+ */
+async function stillHere(
+  db: Firestore,
+  id: string,
+  live: rules.WholeLive,
+  person: string,
+  phone: string,
+  at: number,
+  obeyed: boolean,
+): Promise<number> {
+  const last = heardHere.get(`${id}/${person}:${phone}`);
+  const since = last === undefined ? Infinity : at - last.at;
+  const asAListener = last !== undefined && last.until === last.at + WAITS.silentAfter;
+  const lately = asAListener && since >= 0 && since < WAITS.heardAgainAfter;
+  if (obeyed && lately && !recites(live, person)) return WAITS.every - since;
+  const now = hearing(live, person, phone, at);
+  await heard(db, id, person, phone).set(now);
+  noteHeard(id, person, phone, now);
+  return WAITS.every;
+}
 
 // One change to one live.
 
@@ -447,10 +491,11 @@ async function blockedBy(db: Firestore, by: string, live: rules.WholeLive): Prom
   return (await db.collection(`accounts/${by}/blocked`).get()).docs.map((each) => each.id);
 }
 
-const every = (live: rules.WholeLive, by: string) =>
+/** How soon a phone is to ask again: in the voice room, where [due] is what is left until it is next due, and out of it. */
+const every = (live: rules.WholeLive, by: string, due: number = WAITS.every) =>
   recites(live, by)
     ? { every: WAITS.reciterEvery, apartEvery: WAITS.reciterEvery }
-    : { every: WAITS.every, apartEvery: WAITS.apartEvery };
+    : { every: due, apartEvery: Math.min(due, WAITS.apartEvery) };
 
 /** What of a live a phone's answer is made of. One that began before the subjects were an owner's to set has no names. */
 type Sent = { now: rules.WholeLive; faces: Record<string, Face>; told: ToldInside[] } & Partial<Subjects>;
@@ -468,6 +513,7 @@ async function cut(
   live: Sent,
   newer: number | null,
   at: number,
+  due: number = WAITS.every,
 ): Promise<Answer> {
   const since = live.told.filter((each) => newer !== null && each.n > newer);
   const blocked = await blockedBy(house.db, by.id, live.now);
@@ -480,7 +526,7 @@ async function cut(
     // The subjects a question is asked under, as they were when the live began («مواضيع الأسئلة», O7).
     subjects: (live.now.subjects ?? []).map((id) => sentSubject(id, live)).filter((each) => each.name !== ""),
     told: seen.told,
-    ...every(live.now, by.id),
+    ...every(live.now, by.id, due),
   });
 }
 
@@ -523,6 +569,9 @@ export async function askLive(house: House, by: string, asked: Record<string, un
   }
   // A live nobody has heard of is one that is over.
   if (step === null || isOver(step)) return refused("LiveEnded");
+  // Written with the change itself, and its answer tells the phone the whole time until it is due.
+  const link = linkOf(step.now, by, asker.phone);
+  if (link !== undefined && !link.lost) noteHeard(id, by, asker.phone, hearing(step.now, by, asker.phone, at));
   if (step.moved.refused !== undefined) return refused(step.moved.refused);
   await blocks(house, by, what as Record<string, unknown>);
   // What this request brought is told to its asker, whatever number their phone held.
@@ -563,15 +612,17 @@ export async function seeLive(house: House, by: string, asked: Record<string, un
   }
   const live = now.now;
   const link = linkOf(live, by, phone);
+  let backIn: number = WAITS.every;
   if (link !== undefined && !link.lost) {
-    await heard(db, id, by, phone).set(hearing(live, by, phone, at));
-    if (newer === live.number) return done({ number: live.number, same: true, ...every(live, by) });
+    const same = newer === live.number;
+    backIn = await stillHere(db, id, live, by, phone, at, !same);
+    if (same) return done({ number: live.number, same: true, ...every(live, by) });
   } else if (!live.removed.includes(by)) {
     // Whoever only listened from the card is in no chat that is kept after a live: for them it is over.
     return live.phase === "AfterChat" ? overAnswer(live) : refused("NotInTheLive");
   }
   const role = live.people[by]?.role ?? (await accountOf(house, by)).role;
-  return cut(house, { id: by, role, phone, face: { name: null, picture: null } }, now, newer, at);
+  return cut(house, { id: by, role, phone, face: { name: null, picture: null } }, now, newer, at, backIn);
 }
 
 // What happens to a live though nobody asks it.
