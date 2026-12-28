@@ -322,10 +322,12 @@ The live's state gains one number, which rises by one with every place a person 
 | Was never told a `heard` in this live | The service's place, by hand, as today |
 | Has a `heard` with the service's count, or a higher one | Its ayah, and its head |
 | Has a `heard` with a lower count | The service's place. A person moved it, and the Mac has not said so yet |
-| Has a `heard`, and was told none for 25 seconds | Its last ayah, «التتبّع متوقف ، آخر آية» |
+| Has a `heard`, and was told none for 25 seconds of the recitation | Its last ayah, «التتبّع متوقف ، آخر آية» |
 | Was told that the program was ended by its own hand | The last ayah, by hand |
 
 - **In a break** `heard` is not read: the fixed ayah is the service's, as today.
+- **The 25 seconds are counted only while he recites,** from the last `heard` or from his play, whichever is later. So after a break of ten minutes the wheel does not say at its first second that the tracking stopped.
+- **When the reciter's phone comes back** it joins the room anew: everybody sees him go and come, with the words of his new pass and no `heard`. A phone that had one goes on showing it, by the same table, until it is told another; the Mac says one as soon as it sees him. A phone that never had one shows the service's place. `heard` is forgotten when this phone leaves the live, and not when he does. *To be held by a test,* his going and coming both within ten seconds and with a break between.
 - **A higher count than the service's** is a phone that was told by the room before its own asking was answered: a moderator's press is on the wheels before the service's cut is.
 - **The seam does it** (`Lives`), by one rule of `:core:live`. The pages are given a place and a head and do not know where either came from. So the listener's wheel, the reciter's page and the card on ذِكر say the same ayah.
 - **Pressing the ayah that is set sets it again.** Today it is refused as already so. The Mac may have moved on in that second, and the service cannot know it; a reciter who says «أنا هنا» would not be heard.
@@ -346,7 +348,9 @@ The service must know the ayah for three things: the fixed ayah of a break, a ph
 
 #### One order more
 
-`SetPlace`, the reciter's name in the room, and his `set`. It is written with each place a person puts, and when the break begins and ends. Nobody waits for its answer, as for `SetWord`, and nothing undoes it: he is in the room or his next pass brings it. An order holds an ayah then, which it did not before; still no account, no name and nothing said in a live.
+`SetPlace`, the reciter's name in the room, and his `set`. It is written with each place a person puts, and when the break begins and ends. Nobody waits for its answer, as for `SetWord`, and nothing undoes it: he is in the room or his next pass brings it.
+
+**An order holds an ayah then,** which it did not before; still no account, no name and nothing said in a live. Only the program's sign-in can read it, and no phone. It is refused when it is older than 4 seconds. Since nobody waits for its answer, it is deleted by the clock, as a `SetWord` is: at the first minute's `tick` after it is a minute old, so within about two minutes.
 
 #### What the program does with the switch on
 
@@ -363,7 +367,7 @@ All **proposed**, each a field of the rules:
 | Number | Start |
 |---|---|
 | `heard` is said again though nothing changed | every 10 seconds |
-| With none for this long, a phone says that the tracking stopped | 25 seconds |
+| With none for this long while he recites, a phone says that the tracking stopped | 25 seconds |
 | The program of the orders looks at the room for a new ayah | every second |
 
 #### How it is proven before he tries it
@@ -377,7 +381,9 @@ All **proposed**, each a field of the rules:
 
 #### What is deployed, and in which order
 
-`account`, `house`, `tick`, `voicePass` and `voiceProgram`; then the two programs on the Mac, together; then the app. Each works with the older ones beside it. Nothing of this is deployed with its request.
+`account`, `house`, `tick`, `voicePass` and `voiceProgram`; then the two programs on the Mac, together; then the app. Each works with the older ones beside it. Nothing of this is deployed with its request. The functions go together, by name, with no live running and the owner told.
+
+**What the code says of itself changes with the code:** the words of `LiveView.place` say today that a person set it. The promise stays as it is, that listeners never see a guessed verse: a place is one that a person set, or one that the rules took.
 
 #### Not in it
 
