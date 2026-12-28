@@ -70,9 +70,15 @@ class RoomVoice(
 
     /**
      * One joining and what follows it, until the phone is out of that room again. [wayBack]: the connection to that
-     * room had dropped, and this is a try to come back, which leaves [state] as it is until it is done.
+     * room had dropped, and this is a try to come back, which leaves [state] as it is until it is done. [letDown]: the
+     * service had put this person out of that room a moment before, and a new pass may bring them back in.
      */
-    private class Session(val room: VoiceRoom, val engine: VoiceEngine, val wayBack: VoiceState.Reconnecting?) {
+    private class Session(
+        val room: VoiceRoom,
+        val engine: VoiceEngine,
+        val wayBack: VoiceState.Reconnecting?,
+        val letDown: VoiceState.Out?,
+    ) {
         var following: Job? = null
 
         /** The joining was answered, and the phone is in the room. */
@@ -175,6 +181,7 @@ class RoomVoice(
         // dropped, or who joins anew the room they are in: the hold is not let go, since with the screen off it could
         // not be taken again.
         val wayBack = (said.value as? VoiceState.Reconnecting)?.takeIf { it.room == room }
+        val letDown = (said.value as? VoiceState.Out)?.takeIf { it.room == room && it.why == SentOut.Removed }
         session?.takeIf { it.room == room && isSending(it) }?.let { keepTheHold(isAway = true) }
         val isThere = wayBack != null || session?.room == room
         end(wayBack ?: VoiceState.Joining(room), keepHold = waiting != null || isThere)
@@ -183,7 +190,7 @@ class RoomVoice(
             end(VoiceState.Failed(room, Cause.Permission))
             return null
         }
-        return Session(room, engines(), wayBack).also { made ->
+        return Session(room, engines(), wayBack, letDown).also { made ->
             session = made
             made.following = scope.launch { made.engine.events.collect { on(made, it) } }
         }
@@ -208,7 +215,7 @@ class RoomVoice(
             }
             is JoinResult.Not -> when (result.why) {
                 NotJoined.PassRefused -> {
-                    end(mine.wayBack ?: VoiceState.Left, keepHold = mine.wayBack != null)
+                    notTaken(mine)
                     Answer.Refused(JoinRefusal.PassNotTaken)
                 }
                 NotJoined.Closed -> {
@@ -221,6 +228,16 @@ class RoomVoice(
             }
         }
     }
+
+    /**
+     * Called with the lock held: the voice server did not take the pass. The phone is where it was before it tried, and
+     * the next pass may be a moment away, with the screen off. So what is held for whoever was on their way back is
+     * held still; for a person the service put out, no longer than it would have been without this try.
+     */
+    private fun notTaken(mine: Session) = end(
+        mine.wayBack ?: mine.letDown ?: VoiceState.Left,
+        keepHold = mine.wayBack != null || (mine.letDown != null && waiting != null),
+    )
 
     /** Called with the lock held. On the way back into a room it is on its way still, whatever this try came to. */
     private fun failed(mine: Session, cause: Cause): Answer<Nothing, Nothing> {
