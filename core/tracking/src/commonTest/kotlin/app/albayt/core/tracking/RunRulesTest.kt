@@ -274,6 +274,18 @@ class RunRulesTest {
     }
 
     @Test
+    fun `while a person's word holds a run of words moves the wheel only on from the ayah they put`() {
+        val put = Ayah(2, 2)
+        val cameTo = quran.ayahs.filter { ayah ->
+            // The place the live began with, and then their correction of it: a beginning holds nothing back.
+            val drive = putAt(Ayah(1, 3)).also { it.act(Act.GoTo(put)) }
+            drive.faintly(ayah.surah, ayah.ayah, 1..quran.wordsIn(ayah))
+            drive.place?.ayah == ayah
+        }
+        assertEquals(listOf(put, Ayah(2, 3)), cameTo, "never back over their word, and never to another place")
+    }
+
+    @Test
     fun `whatever a person does a break and a new beginning of the engine end the run`() {
         val ends = listOf<(Drive) -> Unit>(
             { it.act(Act.Here(Ayah(2, 1))) },

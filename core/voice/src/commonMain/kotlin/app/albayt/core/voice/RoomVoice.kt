@@ -1,6 +1,8 @@
 package app.albayt.core.voice
 
 import app.albayt.core.common.Cause
+import app.albayt.core.live.PlaceHeard
+import app.albayt.core.live.placeHeardFrom
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.InVoice
 import app.albayt.core.realtime.JoinRefusal
@@ -443,6 +445,7 @@ class RoomVoice(
         when (event) {
             is EngineEvent.Speaking -> change { it.copy(speaking = event.who.mapTo(mutableSetOf(), ::VoiceName)) }
             is EngineEvent.Word -> change { it.copy(number = higher(it.number, event.word)) }
+            is EngineEvent.Heard -> change { it.copy(heard = later(it.heard, event.word)) }
             // Leave taken from an open microphone: the server has stopped taking it; the phone lets it go.
             is EngineEvent.Leave -> if (!event.has && isSending(mine)) {
                 closeNow(mine) { it.copy(hasLeave = false) }
@@ -556,6 +559,15 @@ class RoomVoice(
         internal fun higher(held: Long?, word: String?): Long? {
             val arrived = stateNumber(word) ?: return held
             return if (held == null || arrived > held) arrived else held
+        }
+
+        /**
+         * What was heard is taken by the number it was said with, for the same reason: the voice server hands the
+         * reciter's phone what he carries, and an old word can come back into the room with him.
+         */
+        internal fun later(held: PlaceHeard?, word: String): PlaceHeard? {
+            val arrived = placeHeardFrom(word) ?: return held
+            return if (held == null || arrived.said > held.said) arrived else held
         }
     }
 }

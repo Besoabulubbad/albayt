@@ -11,6 +11,7 @@ import app.albayt.core.tracking.EngineState
 import app.albayt.core.tracking.Hearing
 import app.albayt.core.tracking.Mark
 import app.albayt.core.tracking.Mode
+import app.albayt.core.tracking.RunNumbers
 import app.albayt.core.tracking.TrackingEvent
 import app.albayt.core.tracking.TrackingNumbers
 import app.albayt.core.tracking.TrackingOpening
@@ -43,17 +44,25 @@ internal val TRIED = TrackingNumbers(
 )
 
 /**
+ * A run of words, which reads on though no word of it is sure. **It did not pass:** on recordings it had not seen it
+ * showed one wrong ayah that [TRIED] alone does not (docs/research/verse-tracking.md, "A run of words"). So it is off,
+ * and whoever starts the program asks for it by name (`server/follow.sh --run`).
+ */
+internal val RUN = RunNumbers(confidence = 0.05, words = 3, elsewhere = 4)
+
+/**
  * One live, followed by the app's own rules over what the engine reports. It begins with no place and no range, until
  * it is told the ayah a person put ([puts]) and the portion the reciter announced ([holdsTo]). [ayahs] is how many
  * ayahs each surah has, [words] how many words each ayah has and [alike] what [readAlike] says of each word, in the
- * Mushaf's order, all from the verse data. Every moment is the program's own, in milliseconds. What each act answers is
- * what is shown after it ([said]).
+ * Mushaf's order, all from the verse data. With [runs] a run of words is taken too ([RUN]). Every moment is the
+ * program's own, in milliseconds. What each act answers is what is shown after it ([said]).
  */
 @JsExport
-class Follow(ayahs: Array<Int>, words: Array<Int>, alike: Array<Int>, at: Double) {
+class Follow(ayahs: Array<Int>, words: Array<Int>, alike: Array<Int>, runs: Boolean, at: Double) {
     private val quran = Counts(ayahs, words, alike)
     private var state: TrackingState = run {
-        val opened = startTracking(TrackingRange.Anywhere, quran, moment(at), TRIED, mode = Mode.Open)
+        val numbers = if (runs) TRIED.copy(run = RUN) else TRIED
+        val opened = startTracking(TrackingRange.Anywhere, quran, moment(at), numbers, mode = Mode.Open)
         (opened as TrackingOpening.Opened).state
     }
     private var reports = 0L

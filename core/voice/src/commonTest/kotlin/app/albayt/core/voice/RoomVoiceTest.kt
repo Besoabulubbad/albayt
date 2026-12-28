@@ -4,6 +4,7 @@ import app.albayt.core.common.Cause
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.Moment
 import app.albayt.core.live.PersonId
+import app.albayt.core.live.word
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.InVoice
 import app.albayt.core.realtime.JoinRefusal
@@ -394,6 +395,44 @@ class RoomVoiceTest {
         assertEquals(13L, after("14.5"))
         assertEquals(13L, after("١٤"))
         assertEquals(40L, after("40"))
+    }
+
+    @Test
+    fun the_ayah_that_was_heard_is_taken_by_the_number_it_was_said_with_whenever_it_arrives() = runTest {
+        val voice = voice().also { joins(it) }
+        assertNull(voice.now().heard)
+        suspend fun told(word: String): String? {
+            engines.single().says(EngineEvent.Heard(word))
+            runCurrent()
+            return voice.now().heard?.word()
+        }
+        assertEquals("1 67:5 Following 41", told("1 67:5 Following 41"))
+        assertEquals("1 67:6 Unsure 42", told("1 67:6 Unsure 42"))
+        // The reciter's phone came back with the words of an old pass; a word twice; and one that is none.
+        listOf("1 67:5 Following 41", "9 67:9 Following 42", "2 67:7 Following", "67:7", "").forEach { old ->
+            assertEquals("1 67:6 Unsure 42", told(old), old)
+        }
+        // He went back: the ayah is an earlier one and the number is not.
+        assertEquals("1 67:2 Following 43", told("1 67:2 Following 43"))
+
+        // The connection drops: what was heard last is still there, and the next room begins with none.
+        engines.single().says(EngineEvent.Cut)
+        runCurrent()
+        assertEquals("1 67:2 Following 43", assertIs<VoiceState.Reconnecting>(voice.state.value).last.heard?.word())
+    }
+
+    /** It is on the reciter before this phone is in, so the library may say it before it has answered the joining. */
+    @Test
+    fun a_phone_that_comes_in_is_told_at_once_where_he_is() = runTest {
+        val voice = voice()
+        val joining = async { voice.join(pass) }
+        runCurrent()
+        engines.single().says(EngineEvent.Heard("3 2:255 Following 7"))
+        runCurrent()
+        engines.single().lets(word = "12")
+        joining.await()
+        assertEquals("3 2:255 Following 7", voice.now().heard?.word())
+        assertEquals(12L, voice.now().number)
     }
 
     @Test

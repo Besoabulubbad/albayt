@@ -112,7 +112,6 @@ open class LivesOnFirebaseTest {
         val accounts: AccountsOnFirebase,
         val sound: MutableStateFlow<VoiceState>,
         val network: MutableStateFlow<Boolean>,
-        val room: MutableStateFlow<HeardIn?>,
     ) {
         val lives get() = accounts.lives
         val link: LiveLink get() = lives.state.value
@@ -128,17 +127,20 @@ open class LivesOnFirebaseTest {
 
         private var said = 0L
 
-        /** The Mac says in the room of [live] what it heard. */
+        /** The Mac says in the room of [live] what it heard, on its reciter. */
         fun isTold(live: LiveId, count: Int, ayah: Ayah?, head: PlaceHead = PlaceHead.Following) {
             said += 1
-            room.value = HeardIn(live, PlaceHeard(count, ayah, head, said))
+            hears(live, inRoom(live)?.number, PlaceHeard(count, ayah, head, said))
         }
 
-        /** The phone is in the voice room of [live], whose word is [number]. */
-        fun hears(live: LiveId, number: Long?) {
-            val now = InVoice(VoiceName("me"), emptySet(), hasLeave = false, microphoneOpen = false, number)
+        /** The phone is in the voice room of [live], whose word is [number], and was told there what was [heard]. */
+        fun hears(live: LiveId, number: Long?, heard: PlaceHeard? = inRoom(live)?.heard) {
+            val now = InVoice(VoiceName("me"), emptySet(), hasLeave = false, microphoneOpen = false, number, heard)
             sound.value = VoiceState.In(VoiceRoom.OfLive(live), now)
         }
+
+        private fun inRoom(live: LiveId): InVoice? =
+            (sound.value as? VoiceState.In)?.takeIf { it.room == VoiceRoom.OfLive(live) }?.now
     }
 
     private val service = FakeService().apply { lives.keepsChatApart = chatApart }
@@ -147,7 +149,6 @@ open class LivesOnFirebaseTest {
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
         val sound = MutableStateFlow<VoiceState>(VoiceState.Left)
         val network = MutableStateFlow(true)
-        val heard = MutableStateFlow<HeardIn?>(null)
         val accounts = AccountsOnFirebase(
             FakeSheet(SheetAnswer.Chosen(word, null)),
             OwnSignIns(service),
@@ -159,12 +160,11 @@ open class LivesOnFirebaseTest {
             sound = sound,
             clock = testScheduler.timeSource,
             network = network,
-            heard = heard,
         )
         val made = assertNotNull(accounts.session.signIn(SignInProvider.Google).valueOrNull())
         service.records.getValue(made.id.value).role = role.name
         accounts.refresh()
-        return Phone(accounts, sound, network, heard)
+        return Phone(accounts, sound, network)
     }
 
     private suspend fun Phone.did(live: LiveId, ask: Ask) = assertEquals(
@@ -847,10 +847,18 @@ open class LivesOnFirebaseTest {
         val live = begun(reciter)
         phone.did(live, PresenceAsk.Enter())
         phone.isTold(live, count = 0, AYAH)
-        // His phone is gone from the room, and what it carried with it.
-        phone.room.value = null
+        val before = PlaceHeard(count = 0, AYAH, PlaceHead.Following, said = 1)
+        phone.isTold(live, count = 0, NEXT)
+        // This phone comes into the room anew while his is gone, and what he carried with it.
+        phone.hears(live, service.lives.number(live.value), heard = null)
+        assertEquals(NEXT to PlaceHead.Following, phone.wheel)
+        // He is back, with the words of an old pass on him, until the Mac says again where he is.
+        phone.hears(live, service.lives.number(live.value), before)
+        assertEquals(NEXT to PlaceHead.Following, phone.wheel)
+        phone.isTold(live, count = 0, AYAH)
         assertEquals(AYAH to PlaceHead.Following, phone.wheel)
-        // This phone loses the service: the live is held as it was last seen, at the ayah it was told last.
+        // This phone loses the room and the service: the live is held as it was last seen, at the ayah it was told last.
+        phone.sound.value = VoiceState.Left
         service.lives.failing = Asked.Failed(Cause.Offline)
         advanceTimeBy(14.seconds)
         assertEquals(AYAH, assertIs<LiveLink.Returning>(phone.link).seen.view.place)

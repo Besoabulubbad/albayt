@@ -115,7 +115,7 @@ test("a pass is refused with the rules' reason: before it begins, after it ends,
   ];
   for (const [who, phase, phone, expected] of tries) {
     const role = who === reciter ? "Reciter" : "Member";
-    const oracle = rules.voiceRefusal(JSON.stringify({ id: `room-${phase}`, ...live(phase) }), who.id, role, phone) ?? null;
+    const oracle = rules.voiceRefusal(JSON.stringify(live(phase)), who.id, role, phone) ?? null;
     assert.equal(oracle, expected, `the rules' own answer for ${phase}, ${phone}`);
     const called = await ask(who, `room-${phase}`, phone);
     if (expected === null) assert.ok(called.result?.done, JSON.stringify(called));

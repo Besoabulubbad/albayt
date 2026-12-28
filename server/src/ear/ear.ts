@@ -197,6 +197,11 @@ async function take(track: unknown, from: string): Promise<void> {
   }
 }
 
+/** A person put the place: with the same reciter, and nothing known of what was heard before. */
+function again(): void {
+  listening?.again();
+}
+
 function listenTo(who: string | null): void {
   if (who === to) return;
   to = who;
@@ -246,7 +251,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   // Not waited for: a break, or a leave, that comes while it is still connecting is heeded at once.
   if (told.kind === "enter") void enter(told.server, told.pass);
   else if (told.kind === "listen") listenTo(told.to);
-  else if (told.kind === "again") listening?.again();
+  else if (told.kind === "again") again();
   else {
     listenTo(null);
     const left = now.room;

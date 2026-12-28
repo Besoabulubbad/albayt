@@ -36,14 +36,14 @@ export class NotTaken extends Error {
 }
 
 export class Service {
-  private readonly place: Place;
+  private readonly where: Place;
   private readonly word: string;
   /** How far the service's clock is ahead of this Mac's, by the quickest answers: `[how long it took, how far]`. */
   private readonly clocks: [number, number][] = [];
   private lines = 0;
 
-  constructor(place: Place, word: string) {
-    this.place = place;
+  constructor(where: Place, word: string) {
+    this.where = where;
     this.word = word;
   }
 
@@ -57,7 +57,7 @@ export class Service {
     const left = Date.now();
     let answer: Response;
     try {
-      answer = await fetch(`${this.place.functions}/voiceProgram`, {
+      answer = await fetch(`${this.where.functions}/voiceProgram`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ data: { ...asked, word: this.word } }),
@@ -99,13 +99,13 @@ export class Service {
   async listen(told: (number: string, order: Record<string, unknown>) => Promise<OrderAnswer>, lost: (why: string) => void): Promise<Line> {
     const entered = await this.ask({ ask: "enter" });
     this.lines += 1;
-    const app = initializeApp({ apiKey: this.place.apiKey, projectId: this.place.project }, `line-${this.lines}`);
+    const app = initializeApp({ apiKey: this.where.apiKey, projectId: this.where.project }, `line-${this.lines}`);
     try {
       const auth = getAuth(app);
       const store = getFirestore(app);
-      if (this.place.emulators !== undefined) {
-        connectAuthEmulator(auth, this.place.emulators.auth, { disableWarnings: true });
-        connectFirestoreEmulator(store, this.place.emulators.store.host, this.place.emulators.store.port);
+      if (this.where.emulators !== undefined) {
+        connectAuthEmulator(auth, this.where.emulators.auth, { disableWarnings: true });
+        connectFirestoreEmulator(store, this.where.emulators.store.host, this.where.emulators.store.port);
       }
       await signInWithCustomToken(auth, entered.signIn as string);
       const line = new Line(app, entered.until as number);

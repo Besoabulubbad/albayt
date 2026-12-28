@@ -1,6 +1,5 @@
 package app.albayt.core.accounts
 
-import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceHeard
@@ -9,9 +8,6 @@ import app.albayt.core.realtime.SeenLive
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.TimeSource
-
-/** What the Mac that hears the reciter said in the voice room of [live]. */
-internal data class HeardIn(val live: LiveId, val place: PlaceHeard)
 
 /**
  * The place of one live as this phone was told it in the live's room (docs/specs/realtime.md, "The wheel that follows
@@ -28,8 +24,9 @@ internal class HeardPlace(
     /** When it was last told, or when he pressed play, whichever is later; null while he does not recite. */
     private var from: ComparableTimeMark? = null
 
+    /** What was said before the last it was told is not news: it can come back into the room with the reciter. */
     fun told(place: PlaceHeard) {
-        if (place == heard) return
+        if (place.said <= (heard?.said ?: -1)) return
         heard = place
         if (from != null) from = clock.markNow()
     }

@@ -47,7 +47,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -95,7 +94,7 @@ internal interface LivesNews {
  * - **The chat comes a part at a time** ([HeldChat]) from a service that keeps it apart from the live: this phone says
  *   how far it has read. At the room's word it asks for the chat alone, and the service answers with the live where
  *   more than the chat moved. From an older service the chat stands in each cut, whole, as before.
- * - **The ayah that was heard is not the service's to send.** The Mac says it in the live's room ([heard]), to every
+ * - **The ayah that was heard is not the service's to send.** The Mac says it in the live's room ([voice]), to every
  *   phone at once, and it stands before the service's place until a person puts another ([HeardPlace]). A phone in no
  *   room is given it with the service's answer that nothing is newer.
  * - **A connection that is lost** is found at the next asking, or at once where the phone itself says that it has none
@@ -109,7 +108,7 @@ internal interface LivesNews {
  *
  * [me] is who is signed in, or null; [ask] is one request to `house` as that person; [ended] is told when the
  * service no longer knows them; [blocked] is whom they blocked; [phone] is this phone as a live knows it, the one the
- * pass into the sound is asked with; [voice] is the sound this phone is in, and [heard] what the Mac says in its room.
+ * pass into the sound is asked with; [voice] is the sound this phone is in.
  */
 @Suppress("TooManyFunctions", "LongParameterList") // the asks, the watch, and what is read of each answer
 internal class LivesOnFirebase(
@@ -121,7 +120,6 @@ internal class LivesOnFirebase(
     private val voice: StateFlow<VoiceState>,
     private val news: LivesNews,
     private val blocked: () -> Set<PersonId> = { emptySet() },
-    private val heard: Flow<HeardIn?> = flowOf(null),
     private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) : Lives {
 
@@ -505,7 +503,8 @@ internal class LivesOnFirebase(
      */
     private suspend fun followThePlace(mine: Following) {
         val recites = shown.map { it.seen?.view?.phase == Phase.Reciting }.distinctUntilChanged()
-        combine(heard, recites) { said, _ -> said?.takeIf { it.live == mine.live }?.place }.collectLatest { said ->
+        val heard = voice.map { it.roomOf(mine.live)?.now?.heard }.distinctUntilChanged()
+        combine(heard, recites) { said, _ -> said }.collectLatest { said ->
             said?.let { placed(mine) { place.told(it) } }
             mine.place.silentIn()?.let { left ->
                 delay(left)

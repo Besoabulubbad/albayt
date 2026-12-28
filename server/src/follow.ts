@@ -11,18 +11,20 @@
  *
  * `server/follow.sh` starts it, both parts under the system's own lock (`server/ear/lock.sb`): neither may write a
  * file, or reach anything but the voice server. With `--times FILE` the script opens that one file before the lock and
- * hands it to this part alone, which writes down the places the ear reported and their times.
+ * hands it to this part alone, which writes down what the rules were told and what they told the wheels: places and
+ * their times (`ear/record.ts` reads it).
  */
 import { type ChildProcess, spawn } from "node:child_process";
 import { writeSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
-import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-import { Follow, readAlike } from "../tracking/albayt-tracking.mjs";
+import type { Follow } from "../tracking/albayt-tracking.mjs";
 import { earPass } from "./ear/pass.ts";
-import { type Mushaf, type Span, portionOf } from "./ear/portion.ts";
+import { type Span, portionOf } from "./ear/portion.ts";
+import { quranIn } from "./ear/quran.ts";
+import { type Rule, ayahWord, headOf } from "./ear/record.ts";
 import { type Said, type Told, saidBy } from "./ear/report.ts";
 import { Reciter, type Whom } from "./ear/who.ts";
 import { type Him, Wheel } from "./ear/wheel.ts";
@@ -51,15 +53,12 @@ const own = need("EAR");
 const voice = new VoiceServer(`http://127.0.0.1:${port}`, key, Date.now);
 
 // The Quran's own counts and the surahs' names, from the verse data the app is built with.
-const quran = new DatabaseSync(need("QURAN_DB"), { readOnly: true });
-const surahs = quran.prepare("SELECT name, ayahs FROM surah ORDER BY number").all() as { name: string; ayahs: number }[];
-const words = quran.prepare("SELECT SUM(is_end = 0) AS words FROM word GROUP BY surah, ayah ORDER BY surah, ayah").all() as { words: number }[];
-const texts = quran.prepare("SELECT text FROM word WHERE is_end = 0 ORDER BY surah, ayah, position").all() as { text: string }[];
-const quarters = quran.prepare("SELECT surah, ayah FROM quarter ORDER BY number").all() as Mushaf["quarters"];
-quran.close();
+const quran = quranIn(need("QURAN_DB"));
+const { surahs, quarters } = quran;
 const names = surahs.map(({ name }) => name);
-const alike = readAlike(texts.map(({ text }) => text));
-const newFollow = (): Follow => new Follow(surahs.map(({ ayahs }) => ayahs), words.map((ayah) => ayah.words), alike, Date.now());
+/** A run of words did not pass, so it is on only where it was asked for by name (docs/research/verse-tracking.md). */
+const rule: Rule = process.env.RUN === "yes" ? "run" : "today";
+const newFollow = (): Follow => quran.follow(rule === "run", Date.now());
 
 // The window.
 
@@ -112,8 +111,8 @@ const saidOnce = (words: string): void => {
 
 const TIMES = 3;
 const kept = process.env.TIMES === "yes";
-const row = (...parts: (string | number)[]): void => void (kept && writeSync(TIMES, `${parts.join("\t")}\n`));
-if (kept) row("# milliseconds", "of sound", "behind", "state", "surah:ayah:word:confidence");
+const row = (what: string, ...parts: (string | number)[]): void => void (kept && writeSync(TIMES, `${[Date.now(), what, ...parts].join("\t")}\n`));
+if (kept) writeSync(TIMES, `${headOf(rule)}\n`);
 
 // The live.
 
@@ -135,6 +134,8 @@ interface Live {
   /** The portion he announced was read, or one was typed in this live, which wins. */
   held: boolean;
   wheel: Wheel | null;
+  /** The last word of the service that was written down. */
+  written: string | null;
 }
 let live: Live | null = null;
 /** The portion the person at the Mac typed. It holds until another is, in every live whose reciter announced none. */
@@ -185,13 +186,14 @@ function heard(said: Said): void {
       earless = false;
       if (live === null) return;
       if (said.behind > 0) window.say(`The ear was ${(said.behind / 1000).toFixed(1)} seconds behind. It let go of them and hears from now.`);
+      row("began", said.behind);
       return show(live.follow.begins(Date.now()));
     case "sound":
       if (live !== null && live.whom === "take") window.say(said.arrives ? "His voice arrives." : "No sound from him: his microphone is closed, or his phone is away.");
       return;
     case "heard":
       if (live === null || live.whom !== "take") return;
-      row(Date.now(), said.sound, said.behind, said.state, placesOf(said.places));
+      row("heard", said.sound, said.behind, said.state, placesOf(said.places));
       return show(live.follow.hears(said.state, said.places, Date.now()));
     case "failed":
       saidOnce(said.part === "engine" ? "The engine failed. Another ear is started." : "The ear could not enter the live. Trying again.");
@@ -287,10 +289,11 @@ async function look(): Promise<void> {
   }
   if (live === null && newest !== undefined) {
     const fromItsBeginning = Date.now() - newest.madeAt < BEGINNING_MS;
-    const wheel = wheels ? new Wheel(newest.name, (room, who, word) => voice.write(room, who, "heard", word)) : null;
-    const none = { whom: "wait", taken: null, shown: null, inside: false, him: null, set: null, held: false } as const;
+    const wheel = wheels ? new Wheel(newest.name, turnedTo) : null;
+    const none = { whom: "wait", taken: null, shown: null, inside: false, him: null, set: null, held: false, written: null } as const;
     live = { ...none, room: newest.name, reciter: new Reciter(fromItsBeginning), follow: newFollow(), wheel };
-    live.follow.holdsTo(portion, Date.now());
+    row("live");
+    holdsTo(live, portion);
     window.say(`A live. Waiting for its reciter.${portion.length === 0 ? ` ${ASKS}` : ` It is held to ${asTyped(portion)}, as before.`}`);
   }
   if (live === null) return;
@@ -311,19 +314,34 @@ async function look(): Promise<void> {
   }
 }
 
+/** The word for every wheel, and once the voice server took it, what they were told. */
+async function turnedTo(room: string, who: string, word: string): Promise<boolean> {
+  const taken = await voice.write(room, who, "heard", word);
+  if (taken) row("said", ...word.split(" ").slice(0, 3));
+  return taken;
+}
+
+function holdsTo(live: Live, span: Span): void {
+  row("held", span.length === 0 ? "-" : asTyped(span));
+  live.follow.holdsTo(span, Date.now());
+}
+
 /** The portion he announced, once in a live. What is typed in it still wins. */
 function announced(live: Live, { words }: InRoom): void {
   const typed = live.held ? null : portionTyped(words.portion);
   const span = typed === null ? null : portionOf(typed, { surahs, quarters });
   if (span === null) return;
   live.held = true;
-  live.follow.holdsTo(span, Date.now());
+  holdsTo(live, span);
   window.say(`He announced ${asTyped(span as number[])}, and it is held to that.`);
 }
 
 /** Who the reciter is now; and what the service says of the place, when a person put it since. */
 function putAnew(live: Live, { name, coming, words }: InRoom, set: PlaceSet): PlaceSet | null {
   live.him = { name, coming };
+  const word = `${set.count}\t${ayahWord(set.ayah)}\t${set.reciting ? "reciting" : "break"}`;
+  if (word !== live.written) row("set", word);
+  live.written = word;
   if (live.set !== null && set.count <= live.set.count) return null;
   // Met in the middle of a live, on the same count: what this program itself heard before it was started again.
   const mine = live.set === null ? placeHeard(words.heard) : null;
@@ -334,6 +352,7 @@ function putAnew(live: Live, { name, coming, words }: InRoom, set: PlaceSet): Pl
 function puts(live: Live, set: PlaceSet): void {
   live.set = set;
   if (set.ayah === null) return turns(live);
+  row("put", ayahWord(set.ayah));
   const answer = live.follow.puts(...set.ayah, Date.now());
   tell({ kind: "again" });
   show(answer);
@@ -351,6 +370,7 @@ function follows(live: Live, whom: Whom): void {
   const taken = whom.kind === "take" ? whom.name : null;
   if (taken !== live.taken) {
     live.taken = taken;
+    row("recites", taken !== null ? "yes" : "no");
     const answer = live.follow.recites(taken !== null, Date.now());
     tell({ kind: "listen", to: taken });
     if (taken !== null) window.say("The reciter is in. The ear goes in to him, unseen, and nothing of his voice is kept.");
@@ -373,8 +393,10 @@ createInterface({ input: process.stdin }).on("line", (typed) => {
     const span = portionOf(typed, { surahs, quarters });
     if (span === null) return window.say("That is no portion of the Quran as I read it. For example: 67, or 67:1-15, or juz 29, or hizb 57.");
     portion = span;
-    if (live !== null) live.held = true;
-    live?.follow.holdsTo(span, Date.now());
+    if (live !== null) {
+      live.held = true;
+      holdsTo(live, span);
+    }
     return window.say(span.length === 0 ? "Held to nothing: the whole Quran." : `Held to ${asTyped(span)}. What he quotes from elsewhere is named, and moves nothing.`);
   }
   if (live?.whom !== "say") return;
@@ -384,7 +406,7 @@ createInterface({ input: process.stdin }).on("line", (typed) => {
   });
 });
 
-window.say(`Hears a live's reciter and says the ayah here, ${wheels ? "and on the wheel of every phone in the live" : "and nowhere else"}. Ctrl-C ends it.${!kept ? "" : " The places and their times are written down, and nothing else."}`);
+window.say(`Hears a live's reciter and says the ayah here, ${wheels ? "and on the wheel of every phone in the live" : "and nowhere else"}. Ctrl-C ends it.${rule === "run" ? " It also follows a run of words none of which is sure (--run), a rule that did not pass its trial." : ""}${!kept ? "" : " The places and their times are written down, and nothing else."}`);
 startTheEar();
 for (;;) {
   await look();
