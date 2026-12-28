@@ -56,8 +56,7 @@ env:
     visible: "مباشر ، تلاوة"
     timeout: 30000
 
-# He recites, and the wheel goes with him. (He was at the first ayah for as long as it took to come here, and the trial's
-# engine names an ayah once: what the head says of that one is not asked.)
+# He recites, and the wheel goes with him.
 - extendedWaitUntil:
     visible: "الفاتحة ١"
     timeout: 20000
