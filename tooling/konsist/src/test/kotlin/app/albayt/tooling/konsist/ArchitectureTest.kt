@@ -445,6 +445,17 @@ class ArchitectureTest {
             }
     }
 
+    /** Found only by the iPhone's own check until 28 December 2026: names with a comma had broken it for two days. */
+    @Test
+    fun `a test the iphone runs too has a name its compiler takes`() {
+        scope.files
+            .filter { file -> SHARED_TESTS.any { it in file.path } }
+            .flatMap { it.functions() }
+            .assertFalse(
+                additionalMessage = "Kotlin/Native refuses each of $REFUSED_IN_A_NAME in a name.",
+            ) { function -> function.name.any { it in REFUSED_IN_A_NAME } }
+    }
+
     private fun ownFeature(path: String): String = path.substringAfter("/feature/").substringBefore("/")
 
     /** The file's text without its comments: a rule about code is not broken by a sentence that names it. */
@@ -473,6 +484,10 @@ class ArchitectureTest {
 
         /** A call of any of Compose's fields: `BasicTextField(`, `BasicSecureTextField(`, Material's. */
         val FIELD = Regex("""\b(Basic|BasicSecure|Outlined|Secure|OutlinedSecure)?TextField\(""")
+        val SHARED_TESTS = listOf("/commonTest/", "/iosTest/")
+
+        /** `NativeIdentifierChecker` in Kotlin's compiler. */
+        const val REFUSED_IN_A_NAME = """.;,()[]{}/<>:\$&~*?#|§%@"""
         val TEST_SOURCES = listOf("/commonTest/", "/androidHostTest/", "/androidDeviceTest/", "/iosTest/", "/test/")
         val MATERIAL_PACKAGES = listOf("androidx.compose.material3", "androidx.compose.material.")
         const val ACCOUNTS = "app.albayt.core.accounts."

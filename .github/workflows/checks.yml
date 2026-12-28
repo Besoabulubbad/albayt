@@ -1,26 +1,36 @@
-# The pull-request gate (ADR 0011): static analysis → architecture and unit tests → dependency health → the APK the
-# owner hands out (`direct` flavour, ADR 0010). iOS runs in pr-ios.yml when iOS-relevant code changes.
-name: PR checks
+# The whole check, from nothing, on a machine that is not ours: once a week, and by hand (docs/guides/working-rhythm.md).
+# Every change passes the same script on the developer's machine before it is merged, so this does not run at each
+# merge. It is there to say that what holds there holds elsewhere too: a slower machine finds what a fast one hides.
+# From stage 7 of docs/plan.md it runs on every pull request as well, and main asks for it: `pull_request:` below.
+name: Checks
 
 on:
-  pull_request:
+  schedule:
+    - cron: "17 3 * * 0" # Sunday, 03:17 UTC
+  workflow_dispatch:
 
 permissions:
   contents: read
   checks: write
-  pull-requests: write
 
 concurrency:
-  group: pr-${{ github.ref }}
-  cancel-in-progress: true
+  group: checks-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   verify:
     name: Build and verify (Android + JVM)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+
+      # ADR 0013: QPC page fonts come from Quran Foundation at runtime and must never be committed.
+      - name: No Mushaf page fonts in the repository
+        run: |
+          if git ls-files | grep -E "(^|/)(p[0-9]{1,3}|QCF[0-9_]*P?[0-9]{1,3})\.(ttf|otf|woff2?)$"; then
+            echo "::error::QPC page fonts must not be committed (ADR 0013)"; exit 1
+          fi
 
       # The free runner has ~14 GB free; drop preinstalled toolchains this project never uses.
       - name: Free disk space
@@ -38,18 +48,8 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      # ADR 0013: QPC page fonts come from Quran Foundation at runtime and must never be committed.
-      - name: No Mushaf page fonts in the repository
-        run: |
-          if git ls-files | grep -E "(^|/)(p[0-9]{1,3}|QCF[0-9_]*P?[0-9]{1,3})\.(ttf|otf|woff2?)$"; then
-            echo "::error::QPC page fonts must not be committed (ADR 0013)"; exit 1
-          fi
-
-      - name: Static analysis (detekt, including the design and Quran rules)
-        run: ./gradlew detekt --continue
-
-      - name: Architecture and unit tests · dependency health · direct and play APKs
-        run: ./gradlew check buildHealth :app:android:assembleDirectDebug :app:android:assemblePlayDebug --continue
+      - name: What every change passes
+        run: tooling/check/change.sh --no-format
 
       - name: Test report
         uses: mikepenz/action-junit-report@v6
@@ -67,4 +67,3 @@ jobs:
           path: "**/build/outputs/roborazzi/**"
           if-no-files-found: ignore
           retention-days: 7
-
