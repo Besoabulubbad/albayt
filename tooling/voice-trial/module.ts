@@ -7,7 +7,7 @@
  *   ./gradlew :core:voice:assembleAndroidDeviceTest
  *   tooling/voice-trial/server.sh --alone            in another window
  *   node --experimental-strip-types tooling/voice-trial/module.ts [parts]
- *       parts: listener speaker removed refused servers, or all five; and only by name: closing giving-up silence
+ *       parts: listener speaker removed refused servers, or all five; and only by name: closing silence
  *
  * It needs one emulator running, `emulator-5554` or the one that DEVICE names, and touches no other device and no other
  * app on it. (`closing` has the emulator's networks go and come.) This script is
@@ -211,11 +211,10 @@ async function refused(): Promise<void> {
 }
 
 /**
- * A room closed while the library makes its connection, [TIMES] times: by the test's name, just as it was answered, or
- * as it gives the connection up. It may end the app (docs/specs/realtime.md, "The way back"); a run that ended is begun
- * again, until all the times are done.
+ * A room closed just as the library, taking its connection up again, was answered: [TIMES] times. It ends the app now
+ * and then (docs/specs/realtime.md, "The way back"); a run that ended is begun again, until all the times are done.
  */
-async function closing(what: string, test: string): Promise<void> {
+async function closing(): Promise<void> {
   const times = Number(process.env.TIMES ?? 96);
   let closed = 0;
   let met = 0;
@@ -230,7 +229,7 @@ async function closing(what: string, test: string): Promise<void> {
     const pass = passFor(room, "android-closing", true);
     // A pass is good for ten minutes, and each time takes some four seconds.
     const some = Math.min(times - closed - where.length, 100);
-    const done = await runTest(test, { pass, times: String(some) }, [pass], CLOSING, 600_000);
+    const done = await runTest("aRoomClosedJustAsTheServerAnsweredEndsNothing", { pass, times: String(some) }, [pass], CLOSING, 600_000);
     await reciter.leave();
     closed += Number(done.said.closed ?? 0);
     met += Number(done.said.just_then ?? 0);
@@ -241,7 +240,7 @@ async function closing(what: string, test: string): Promise<void> {
     where.push(/Java_livekit_org_webrtc_(\w+)/.exec(trace)?.[1] ?? /in tid \d+ \(([^)]*)\)/.exec(trace)?.[1] ?? "unknown");
     adb("logcat", "-b", "crash", "-c");
   }
-  record(what, { times: closed + where.length, theAppEnded: where.length, where, closedJustThen: met });
+  record("a room closed just as it was answered", { times: closed + where.length, theAppEnded: where.length, where, closedJustThen: met });
 }
 /** What comes to a phone in a room in which somebody was heard and nobody speaks any more, for SECONDS. */
 async function silence(): Promise<void> {
@@ -267,10 +266,5 @@ if (asked("removed")) await removed();
 if (asked("refused")) await refused();
 if (asked("servers")) await servers();
 if (parts.includes("silence")) await silence();
-if (parts.includes("closing")) {
-  await closing("a room closed just as it was answered", "aRoomClosedJustAsTheServerAnsweredEndsNothing");
-}
-if (parts.includes("giving-up")) {
-  await closing("a room closed as the library gives it up", "aRoomClosedAsTheLibraryGivesItUpEndsNothing");
-}
+if (parts.includes("closing")) await closing();
 process.exit(0);

@@ -769,7 +769,7 @@ Since 28 December 2026 one way for whoever recites and whoever listens, and it i
 
 - **The phone has no network at all, and nothing came for a second.** Nothing is being agreed then. A network that is back before that second is over is given the whole time, since the library is taking the connection up just then (`Reach`, held by `ReachTest`).
 - **The voice server has said nothing for four or five seconds.**
-- **The library says that it gives the connection up** and will make another (`RoomEvent.Reconnecting`; in 2.32.0 it says so before it closes its own, and says nothing of one that it takes up again). So this is the start of an agreement and not its middle. The microphone is taken back first and then the room is left, and an answer of the server's could fall between the two: tried by itself, below.
+- **The library says that it gives the connection up** and will make another (`RoomEvent.Reconnecting`; in 2.32.0 it says so before it closes its own, and says nothing of one that it takes up again). So this is the start of an agreement and not its middle. The microphone is taken back first and then the room is left, and an answer of the server's could fall between the two. *This moment was not tried by itself yet.*
 
 And where [the count](#a-microphone-is-what-it-is-said-to-be) does not bear out what is said of the microphone, which is any moment.
 

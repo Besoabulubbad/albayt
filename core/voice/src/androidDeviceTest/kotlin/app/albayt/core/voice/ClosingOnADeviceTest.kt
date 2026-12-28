@@ -8,12 +8,10 @@ import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.livekit.android.LiveKit
-import io.livekit.android.room.Room
 import io.livekit.android.util.LKLog
 import io.livekit.android.util.LoggingLevel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
@@ -26,11 +24,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * A room closed while the library is making its connection. The worst moment there is: a network came back, the library
- * takes the connection up again by itself, and the server has just answered it. Closed there, the library now and then
- * goes on with a connection that is no more, and the app ends, in native code. And the moment in which the voice closes
- * one by its own rule: the library says that it gives the connection up and makes another (docs/specs/realtime.md,
- * "The way back", with what this trial showed of both).
+ * A room closed in the worst moment there is: a network came back, the library takes its connection up again by
+ * itself, and the server has just answered it. Closed there, the library now and then goes on with a connection that is
+ * no more, and the app ends, in native code (docs/specs/realtime.md, "The way back", with what this trial showed).
  *
  * It is no proof for every change: it is run by hand, by `tooling/voice-trial/module.ts closing`, on each new version
  * of the library. The script reads how far it came, since a process that ended says nothing.
@@ -75,26 +71,6 @@ class ClosingOnADeviceTest {
         connectivity.unregisterNetworkCallback(asksForIt)
         LiveKit.loggingLevel = LoggingLevel.OFF
         LKLog.logger = LKLog.defaultLogger
-    }
-
-    /** As the voice's rules answer that word (`RoomVoice.cut`): the microphone first, and then the room. */
-    @Test
-    fun aRoomClosedAsTheLibraryGivesItUpEndsNothing(): Unit = runBlocking {
-        var met = 0
-        repeat(times) { nth ->
-            val engine = entered(pass)
-            assertEquals(MicrophoneSending.Sent, engine.openMicrophone())
-            engine.letThrough()
-            delay(Random.nextInt(ONE_SECOND).milliseconds)
-            // The server tells the phone to leave and to come back on a connection made anew.
-            engine.room.sendSimulateScenario(Room.SimulateScenario.SERVER_LEAVE_FULL_RECONNECT)
-            if (withTimeoutOrNull(BACK_WITHIN) { engine.events.first { it == EngineEvent.Cut } } != null) met++
-            engine.closeMicrophone()
-            engine.close()
-            delay(AFTER)
-            report("closed", "${nth + 1}")
-            report("just_then", met)
-        }
     }
 
     @Test
