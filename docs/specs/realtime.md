@@ -737,6 +737,7 @@ The voice server carries sound, and one thing more ([the trial](../research/voic
 "At 'play', and whenever a person leaves the stage, [the service] removes each person who held the microphone ... and they come back in with a fresh listener's pass" (ADR 0058). The module says **out, removed** and joins nothing by itself: it has no door. Whoever plays asks the door for a new pass and joins again.
 
 - That may happen with the screen off, where Android lets no app start a foreground service. So **the hold on the sound is kept, as a listener's, for fifteen seconds** after a removal (**proposed**; `RoomVoice.REJOIN_WITHIN`), and a joining within them needs no new start. A person who is not let back in is held no longer than that; one who leaves is let go at once.
+- **How long they are out:** the phone asks for the new pass two seconds after it was put out (`COMES_BACK_AFTER`), since every pass made until the second after the removal is taken back with it. In the owner's two lives of 28 December 2026 whoever was let down from the stage was in the room again after 2.3 to 2.8 seconds. Out of the room nothing is heard, so they miss that much of whoever speaks. Nothing is changed for it.
 - A person a moderator removed is refused a new pass by the rules (`voiceRefusal`), and stays out.
 
 ### A microphone is what it is said to be
