@@ -126,9 +126,6 @@ internal fun LiveFoot(
     stage: (@Composable () -> Unit)? = null,
 ) {
     val asks: (@Composable () -> Unit)? = ask?.let { says -> { AskButton(says, enabled, onIntent) } }
-    val besideTheStage = @Composable {
-        if (stage != null) LiveBottomRow(round = stage, wide = asks) else if (asks != null) LiveBottomRow(round = asks)
-    }
     when (standing) {
         Standing.None -> FootRow(stage, chat, asks)
         is Standing.Listens ->
