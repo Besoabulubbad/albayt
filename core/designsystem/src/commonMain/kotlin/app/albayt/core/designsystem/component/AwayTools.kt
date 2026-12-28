@@ -12,9 +12,9 @@ import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 
 /**
- * What a moderator has over the foot of a live while its reciter is away (design v10 M8): a switch for everyone, [title]
- * with [toggle], as a row of one; and beside it what [end]s the live, a chip in the danger's colour. Where the two have
- * no room beside each other, [end] goes under the switch, at the end.
+ * What a moderator has over the foot of a live while its reciter is away (design v10 M8): a switch for everyone,
+ * [title] with [toggle], as a row of one; and beside it what [end]s the live, a chip in the danger's colour. Where the
+ * two have no room beside each other, [end] goes under the switch, at the end.
  *
  * [longest] is the longest that [title] comes to say: by it the room is judged, so that turning the switch never moves
  * it from under the finger.

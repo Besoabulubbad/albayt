@@ -39,10 +39,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The pieces of whoever runs a live (design v10 M1, M2, M5, M7, M8), laid out for real and read as a finger and a screen
- * reader meet them: the row of the place with the flag that comes and goes in it, a line that takes the fullest form that
- * fits, a person of the stage and what was reported of one, each with what may be done about them, what stands over the
- * foot while the reciter is away, and the dark line beside a phone on its side.
+ * The pieces of whoever runs a live (design v10 M1, M2, M5, M7, M8), laid out for real and read as a finger and a
+ * screen reader meet them: the row of the place with the flag that comes and goes in it, a line that takes the
+ * fullest form that fits, a person of the stage and what was reported of one, each with what may be done about them,
+ * what stands over the foot while the reciter is away, and the dark line beside a phone on its side.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -245,7 +245,12 @@ class ToolsPiecesTest {
     @Test
     fun what_was_reported_of_a_person_is_heard_as_one_and_each_act_with_whose_it_is() {
         fun act(label: String, what: String) = ToolAct(label, "$label: عمر", does(what))
-        val acts = listOf(act("أبقِها", "keep"), act("احذف", "delete"), act("أوقف الكتابة", "stop"), act("أخرِج", "out"))
+        val acts = listOf(
+            act("أبقِها", "keep"),
+            act("احذف", "delete"),
+            act("أوقف الكتابة", "stop"),
+            act("أخرِج", "out"),
+        )
         show {
             Column {
                 ReportRow("عمر", "٣ بلاغات ، مخفية", acts, words = "كلمات الرسالة")

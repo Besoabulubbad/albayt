@@ -83,8 +83,8 @@ fun ReportsRow(reports: ToolAct, modifier: Modifier = Modifier) = Row(
 ) { ReportsChip(reports) }
 
 /**
- * The [goTo] of a [ToolRow] by itself, for a line that holds more than it: a chip, or without [inWords] a glass alone in
- * a circle as tall as the chip. A screen reader hears the same of both.
+ * The [goTo] of a [ToolRow] by itself, for a line that holds more than it: a chip, or without [inWords] a glass alone
+ * in a circle as tall as the chip. A screen reader hears the same of both.
  */
 @Composable
 fun ToolGoTo(goTo: ToolAct, inWords: Boolean) = if (inWords) ToolChip(goTo) else ToolMark(goTo, AppIcon.Search)

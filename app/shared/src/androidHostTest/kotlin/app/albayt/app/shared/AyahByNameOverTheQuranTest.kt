@@ -47,21 +47,24 @@ class AyahByNameOverTheQuranTest {
     @After
     fun close() = stopKoin()
 
-    private suspend fun named(text: String): AyahKey? = (find(text) as AppResult.Success).value
+    private suspend fun named(text: String, inSurah: Int? = null): AyahKey? =
+        (find(text, inSurah) as AppResult.Success).value
 
     private fun digits(number: Int): String = "$number".map { '٠' + (it - '0') }.joinToString("")
 
     @Test
-    fun every_ayah_is_itself_by_its_numbers_and_by_the_name_of_its_surah(): Unit = runBlocking {
+    fun every_ayah_is_itself_by_its_numbers_by_the_name_of_its_surah_and_in_it_by_its_number(): Unit = runBlocking {
         var ayahs = 0
         for (surah in surahs) {
             for (ayah in 1..surah.ayahCount) {
                 val key = AyahKey(surah.number, ayah)
                 assertEquals(key, named("${digits(surah.number)}:${digits(ayah)}"))
                 assertEquals(key, named("سورة ${surah.name} ${digits(ayah)}"))
+                assertEquals(key, named(digits(ayah), inSurah = surah.number))
                 ayahs++
             }
             assertNull(named("${surah.number}:${surah.ayahCount + 1}"), "past the end of ${surah.name}")
+            assertNull(named("${surah.ayahCount + 1}", inSurah = surah.number), "past the end of ${surah.name}")
         }
         assertEquals(6236, ayahs)
     }
@@ -101,6 +104,7 @@ class AyahByNameOverTheQuranTest {
 
     @Test
     fun words_that_name_no_place_are_no_ayah(): Unit = runBlocking {
-        for (text in listOf("", "  ", "واشكروا لي", "البقرة ٢٨٧", "١١٥:١", "٢:١٥٣-١٠٠")) assertNull(named(text), "«$text»")
+        val none = listOf("", "  ", "واشكروا لي", "البقرة ٢٨٧", "١١٥:١", "٢:١٥٣-١٠٠", "١٥٣")
+        for (text in none) assertNull(named(text), "«$text»")
     }
 }

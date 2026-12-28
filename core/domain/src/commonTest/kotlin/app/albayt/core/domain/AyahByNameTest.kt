@@ -45,7 +45,7 @@ class AyahByNameTest {
 
     private suspend fun named(place: Reference?): AyahKey? {
         search.place = AppResult.Success(place)
-        return (find("ما كُتب") as AppResult.Success).value
+        return (find("ما كُتب", inSurah = 2) as AppResult.Success).value
     }
 
     private val find = FirstAyahOfAPlace(words, search, quran, GetQuranIndex(quran, quran), TestDispatcherProvider())
@@ -73,14 +73,28 @@ class AyahByNameTest {
     }
 
     @Test
+    fun a_number_by_itself_is_an_ayah_of_the_surah_that_is_recited_and_never_a_page() = runAppTest {
+        // The search has it for a page: it is not asked.
+        search.place = AppResult.Success(Reference.Page(3))
+        suspend fun ayah(text: String, surah: Int?) = (find(text, surah) as AppResult.Success).value
+        for (typed in listOf("١٥٣", "153", " ١٥٣ ", "۱۵۳")) assertEquals(AyahKey(2, 153), ayah(typed, surah = 2), typed)
+        assertEquals(AyahKey(1, 7), ayah("٧", surah = 1))
+        for (typed in listOf("٠", "٨", "٢٨٦", "99999999999999999999")) assertEquals(null, ayah(typed, surah = 1), typed)
+        assertEquals(null, ayah("٧", surah = null), "none is recited")
+        assertEquals(null, search.asked)
+        assertEquals(AyahKey(2, 5), ayah("صفحة ٧", surah = 1), "a page is named as one")
+    }
+
+    @Test
     fun what_could_not_be_read_is_told_and_is_no_place_that_is_not_there() = runAppTest {
         search.place = AppResult.Failure(AppError.Unexpected())
-        assertIs<AppResult.Failure>(find("البقرة ١٥٣"))
+        assertIs<AppResult.Failure>(find("البقرة ١٥٣", inSurah = null))
         quran.broken = true
         for (place in listOf(Reference.Page(3), Reference.Juz(2), Reference.Hizb(2))) {
             search.place = AppResult.Success(place)
-            assertIs<AppResult.Failure>(find("ما كُتب"), "$place")
+            assertIs<AppResult.Failure>(find("ما كُتب", inSurah = null), "$place")
         }
+        assertIs<AppResult.Failure>(find("١٥٣", inSurah = 2))
     }
 
     private class Names : QuranSearch {
