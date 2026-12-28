@@ -47,8 +47,9 @@ import kotlin.time.Instant
  *   live begins. A visitor is offered none: a reminder is sent to the phone of an account.
  * - **Who looks** is the session's to say ([Viewer]): whoever may recite has the line that sets a live (S0), and a
  *   live they set is marked theirs.
- * - **There may be no listener behind the seam,** so the schedule is asked again with each minute's beat while the
- *   page stands, as it is whenever the page comes on screen.
+ * - **The page follows the seam's state,** which may move by itself: the real service says when the schedule moved.
+ *   That word may be lost, and it is not sent for the count of who listens, so the schedule is asked again with each
+ *   minute's beat while the page stands, as it is whenever the page comes on screen.
  * - **A refusal is said in its own words,** and a failure in its cause's, with «أعد المحاولة» where that can help.
  *
  * Counted (tracking plan): `live_remind` with `on`, when a choice was kept; and the dead end of [screen], `offline`
@@ -102,7 +103,7 @@ class ScheduleViewModel(
         }
         launch { notices.state.collect { state -> setState { copy(told = told(state)) } } }
         // The lines say "in nine hours": they follow the phone's clock while the page stands. So does the schedule:
-        // a service that sends nothing by itself is asked again with each beat, quietly.
+        // what the service said by itself may be lost, so it is asked again with each beat, quietly.
         launch {
             beats.collect {
                 setState { copy(part = part.at(clock.now())) }

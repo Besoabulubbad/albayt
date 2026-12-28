@@ -36,8 +36,8 @@ export type PhoneWord =
  * for a verse, a name or a text: the words of a notification are the phone's own. [quiet]: the phone shows nothing
  * for it, so it is not sent as urgent.
  *
- * A live's words go to the phones of each person who asked, one by one, as an account's do: nothing is sent to a
- * subject any phone could join (ADR 0054, amended).
+ * A live's words go to the phones of each person who asked, one by one, as an account's do: nothing that says
+ * anything of a live is sent to a subject any phone could join (ADR 0054, amended). What is sent to one is [Moved].
  */
 export interface Told {
   to: { fid: string };
@@ -46,8 +46,25 @@ export interface Told {
   quiet?: true;
 }
 
+/** The subject the phones of people who are signed in listen to, for the one word that is sent to it. */
+export const LIVES = "lives";
+
+/**
+ * The one message that goes to a subject: the lives' schedule moved (ADR 0054, amended a third time). Any phone that
+ * holds the project's settings can join a subject, with no account, so it says that and nothing else: no live, no
+ * title, no person, no time, not whether something was added or taken away. A phone that hears it asks for the
+ * schedule as whoever is signed in on it, and one nobody is signed in on is answered nothing. It is quiet, and one
+ * takes the place of another that has not arrived.
+ */
+export interface Moved {
+  to: { topic: typeof LIVES };
+  data: { kind: "lives-moved" };
+  ttlMs: number;
+  quiet: true;
+}
+
 /** `gone`: the phone's address is no longer registered, and is taken off its account. */
-export type Tell = (message: Told) => Promise<"sent" | "gone" | "failed">;
+export type Tell = (message: Told | Moved) => Promise<"sent" | "gone" | "failed">;
 
 export interface House {
   db: Firestore;
@@ -152,6 +169,31 @@ export async function tellPhones(house: House, id: string, word: PhoneWord, ttlM
     if (result === "gone") await forgetPhone(house, id, phone.id);
   }
   return sent;
+}
+
+/** Later than this the minute's asking has told an open page already, and a return to the app asks by itself. */
+export const MOVED_LIVES_MS = 60_000;
+
+/**
+ * How long whoever pressed waits, at most, for the word to be taken. Most often it has left by then, and what is not
+ * waited for is Cloud Messaging's answer, which changes nothing. It is waited for at all because a function may do no
+ * work once it has answered.
+ */
+export const MOVED_WAITS_MS = 500;
+
+/**
+ * Says to every phone that listens that the lives' schedule moved. Asked once what moved is kept, so that the phone
+ * that asks at the word finds it. It never fails, and holds nobody longer than [MOVED_WAITS_MS]: a word that did not
+ * leave is what the minute's asking of an open page is for.
+ */
+export async function tellMoved(house: House): Promise<void> {
+  const word = house.tell({ to: { topic: LIVES }, data: { kind: "lives-moved" }, ttlMs: MOVED_LIVES_MS, quiet: true });
+  let limit: NodeJS.Timeout | undefined;
+  const enough = new Promise<void>((resolve) => {
+    limit = setTimeout(resolve, MOVED_WAITS_MS);
+  });
+  await Promise.race([word.catch(() => {}), enough]);
+  clearTimeout(limit);
 }
 
 /**

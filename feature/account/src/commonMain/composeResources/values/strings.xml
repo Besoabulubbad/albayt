@@ -309,8 +309,10 @@
     <string name="keep_told">ليصلك خبر التحديث</string>
     <string name="keep_told_number">رقم عشوائي لهذا التثبيت</string>
     <string name="keep_told_text">عند خدمة الإشعارات ، ليبلغ هاتفك خبر النسخة الجديدة فور نشرها. لا اسم ولا رقم هاتف.</string>
-    <!-- Where the same number is kept with the account, as the phone's address (ADR 0054, its amendment) -->
-    <string name="keep_told_text_account">عند خدمة الإشعارات ، ليبلغ هاتفك خبر النسخة الجديدة فور نشرها. وهو نفسه عنوان هاتفك المحفوظ مع حسابك.</string>
+    <!-- While somebody is signed in the phone also hears that the lives' schedule moved (ADR 0054, amended a third time) -->
+    <string name="keep_told_text_signed_in">عند خدمة الإشعارات ، ليبلغ هاتفك خبر النسخة الجديدة فور نشرها ، وأن مواعيد البث تغيّرت ما دمت داخلًا بحسابك. لا اسم ولا رقم هاتف.</string>
+    <!-- And where the same number is kept with the account, as the phone's address (ADR 0054, its amendment) -->
+    <string name="keep_told_text_account">عند خدمة الإشعارات ، ليبلغ هاتفك خبر النسخة الجديدة فور نشرها ، وأن مواعيد البث تغيّرت ما دمت داخلًا بحسابك. وهو نفسه عنوان هاتفك المحفوظ مع حسابك.</string>
     <string name="keep_counted">ما نعدّه</string>
     <string name="keep_switch">ساعدنا بتحسين البيت</string>
     <string name="keep_switch_on">نعدّ ما يُستخدم في البيت بأعداد مجهولة ، لنحسّنه. يعمل الآن ، وتوقفه من هنا متى شئت.</string>

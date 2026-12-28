@@ -30,8 +30,12 @@ import app.albayt.core.common.Cause
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Portion
+import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveCard
+import app.albayt.core.realtime.Realtime
+import app.albayt.core.realtime.Schedule
 import app.albayt.core.realtime.ScheduleState
+import app.albayt.core.realtime.serviceModule
 import app.albayt.core.realtime.standInModule
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.CastMember
@@ -39,6 +43,7 @@ import app.albayt.core.realtime.standin.LiveScript
 import app.albayt.core.realtime.standin.Push
 import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.testing.RecordingSink
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import org.junit.After
@@ -48,6 +53,7 @@ import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import org.koin.core.module.Module
 import org.koin.dsl.module
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -73,6 +79,8 @@ import kotlin.time.Instant
  * - A visitor: the schedule, no reminder, and the card that says one needs an account, with the way in.
  * - A reciter: his line (S0), a live set from «بث جديد» (S1), seen on ذِكر, changed, and taken off.
  * - The live goes on air: its card on ذِكر, with no button, and «مباشر» on the main page's row. It ends: both go.
+ * - The same on a phone that knows of a live only what it last asked, as a real one does: a page that stands open
+ *   follows the service's word, with nobody's press and no minute passed.
  * - The schedule cannot be known: E3's words, the service's own line, and «أعد المحاولة».
  * - A person who holds a role sees the same and is not counted.
  * - A build with no service shows none of it, page by page.
@@ -363,6 +371,65 @@ class LiveScheduleJourneyTest {
         assertEquals(emptyList(), sent.events.filter { it.startsWith("live_") }, "nothing of a live is counted")
     }
 
+    /**
+     * The owner's own case, 27 December 2026: he began a live on one phone, and the other, open on ذِكر, did not show
+     * it until he left the page and came back. What the word sets going on a phone is that its schedule is asked for
+     * once more, by nothing on the page (`ScheduleWordTest`, in the module that hears it): so that is what is done
+     * here for the word.
+     */
+    @Test
+    fun an_open_page_follows_a_live_begun_and_ended_elsewhere_at_the_services_word_with_no_press() {
+        val asked = AskedPhone(phone)
+        notificationsAllowed(true)
+        start(signedIn = Cast.sara, service = serviceModule { asked })
+        tap(DHIKR)
+        see("البث القادم")
+        see(EVENING)
+        // The page asked as it came on screen, and asks no more until its minute is over.
+        until { asked.times > 0 }
+        compose.waitForIdle()
+        val before = asked.times
+
+        // It begins on another phone. This one is not told what, and the page, by itself, goes on as it was.
+        runBlocking { house.script.stepTo(LiveScript.PEOPLE_ENTER) }
+        compose.waitForIdle()
+        see("البث القادم")
+        gone("مباشر الآن")
+        assertEquals(before, asked.times, "neither the page nor its minute asked meanwhile")
+        // The word: the card is there, on the page that was open all along.
+        runBlocking { asked.schedule.refresh() }
+        see("مباشر الآن")
+        see(EVENING)
+        gone("البث القادم")
+
+        // The main page, which never asks for the schedule itself, follows the same word: it is over.
+        back()
+        see(ON_AIR)
+        val onTheMainPage = asked.times
+        runBlocking { house.script.stepTo(LiveScript.ENDS) }
+        compose.waitForIdle()
+        see(ON_AIR)
+        assertEquals(onTheMainPage, asked.times)
+        runBlocking { asked.schedule.refresh() }
+        gone(ON_AIR)
+    }
+
+    /** [real] as a phone of the real service is: it knows of the schedule what it was last answered, and no more. */
+    private class AskedPhone(real: Realtime) : Realtime by real {
+        /** How often the schedule was asked for. */
+        var times = 0
+            private set
+
+        override val schedule: Schedule = object : Schedule by real.schedule {
+            override val state = MutableStateFlow(real.schedule.state.value)
+
+            override suspend fun refresh(): Answer<Unit, Nothing> = real.schedule.refresh().also {
+                times += 1
+                state.value = real.schedule.state.value
+            }
+        }
+    }
+
     @Test
     fun a_schedule_that_cannot_be_known_says_why_and_never_that_a_live_is_on_air() {
         notificationsAllowed(true)
@@ -415,7 +482,7 @@ class LiveScheduleJourneyTest {
 
     @Test
     fun a_build_with_no_service_shows_none_of_it_on_the_main_page_on_dhikr_or_on_the_radios_page() {
-        start(service = false)
+        start(service = null)
         // The main page: ذِكر's row has no mark and no state.
         gone(ON_AIR)
         compose.onNode(hasText(DHIKR)).assertExists()
@@ -442,11 +509,11 @@ class LiveScheduleJourneyTest {
      * The app starts: over the stand-in, as a visitor or with [signedIn] kept from an earlier start; or with no
      * [service] at all, as every published build starts.
      */
-    private fun start(signedIn: CastMember? = null, service: Boolean = true) {
+    private fun start(signedIn: CastMember? = null, service: Module? = standInModule(house, PHONE)) {
         if (signedIn != null) runBlocking { phone.signInAs(signedIn) }
         startKoin {
             modules(
-                appModules + listOfNotNull(standInModule(house, PHONE).takeIf { service }) + module {
+                appModules + listOfNotNull(service) + module {
                     single<Context> { app }
                     single<AnalyticsSink> { sent }
                     single<AppClock> { clock }

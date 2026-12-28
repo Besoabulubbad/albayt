@@ -18,10 +18,12 @@
  *   once: one that then fails to leave is not sent again.
  * - **A word names nothing:** its kind and the live's id. The phone asks the schedule and writes the words itself.
  *   Nothing here has a field for a verse.
+ * - **When the schedule moved, every phone that listens is told so, and nothing else** ([scheduleMoved], [after]).
  */
+import { isDeepStrictEqual } from "node:util";
 import { FieldValue, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { type AccountRecord, type Answer, type House, type PhoneWord, Failed } from "./house.js";
-import { accountOf, done, refused, tellPhones } from "./house.js";
+import { accountOf, done, refused, tellMoved, tellPhones } from "./house.js";
 import { onceMore } from "./once-more.js";
 import * as rules from "./rules.js";
 
@@ -155,6 +157,32 @@ function keep(tx: Transaction, db: Firestore, live: KeptLive): void {
 
 // What is told.
 
+/**
+ * What a page of the schedule draws of [live], or null for one it lists nowhere: one that ended, and one whose chat
+ * alone is left. Every live that runs is on air to a card, whether it is recited, in a break or waiting for its
+ * reciter. The count of its listeners is on the card too and is not here ([scheduleMoved]).
+ */
+function drawn(live: rules.RuledLive | null) {
+  if (live === null) return null;
+  const { title, portion, reciter, at, repeat, days, phase } = live;
+  if (rules.RUNNING.includes(phase)) return { title, portion, reciter, at, repeat, days, is: "OnAir" };
+  return TO_COME.includes(phase) ? { title, portion, reciter, at, repeat, days, is: phase } : null;
+}
+
+/**
+ * Whether the schedule moved, from [was] to [now]: this is when the word leaves that every phone listening is sent
+ * (`house.ts`, [tellMoved]). **It is sent when** a live is set, changed or cancelled; is about to begin; begins, early
+ * or late; ends, however it ended, or was never begun; and is set again for its next time.
+ *
+ * **It is not sent for** a pause and a play, or a reciter whose connection drops or returns: the card says «مباشر
+ * الآن» through all of them. **Nor for a listener who comes or goes,** though the card does count them: a word to a
+ * subject anyone may join would then tell the hours of what happens inside a live, and a full one would have every
+ * phone asking all the while. The count is brought by the minute's asking, as before. Seats, hands, questions and
+ * messages are on no card. A reciter's new name or picture is their account's, and comes with the next asking.
+ */
+export const scheduleMoved = (was: rules.RuledLive | null, now: rules.RuledLive | null): boolean =>
+  !isDeepStrictEqual(drawn(was), drawn(now));
+
 export interface Left {
   /** What the rules said must be told. */
   tell: rules.LiveTell[];
@@ -162,6 +190,8 @@ export interface Left {
   reminded: string[];
   /** The live as it was kept before, for the next time of one that repeats. */
   was: KeptLive;
+  /** What the change did to the live is something a page of the schedule draws ([scheduleMoved]). */
+  moved: boolean;
 }
 
 /** Who asked to be reminded of [live]. Read twice, it is read. */
@@ -186,8 +216,29 @@ export interface Told {
  * Sends what the rules said must be told after a change to one live, and does what they left to the service: the
  * next time of a live that repeats, and letting go of the reminders of one that is over. Of two words for the
  * people who asked, the later alone is sent: a live begun before anyone looked at it is told of as begun.
+ *
+ * The next time comes first, and then the word that the schedule moved, so that whoever asks at that word is given
+ * both. The people who asked are told beside it: neither waits for the other, and neither is lost with the other.
  */
 export async function after(house: House, left: Left, gone: boolean, at: number, told: Told): Promise<void> {
+  const parts = await Promise.allSettled([onTheSchedule(house, left, at, told), toThePeople(house, left, gone, told)]);
+  for (const part of parts) if (part.status === "rejected") throw part.reason;
+}
+
+/** The next time of a live that repeats, and the word to every phone that listens: also when no next time could be set. */
+async function onTheSchedule(house: House, left: Left, at: number, told: Told): Promise<void> {
+  const next = left.tell.find((each) => each.to === "TheService" && each.what === "NextTimeIs");
+  let setAgain = false;
+  try {
+    setAgain = next !== undefined && (await again(house, left.was, next, at));
+    if (setAgain) told.again += 1;
+  } finally {
+    if (left.moved || setAgain) await tellMoved(house);
+  }
+}
+
+/** The words to those who asked, and then nothing is kept of who they were where the live is over. */
+async function toThePeople(house: House, left: Left, gone: boolean, told: Told): Promise<void> {
   const { db } = house;
   const live = left.was.id;
   const to = (what: string): boolean => left.tell.some((each) => each.to === "Reminded" && each.what === what);
@@ -203,8 +254,6 @@ export async function after(house: House, left: Left, gone: boolean, at: number,
   }
   // Deleted twice, its reminders are gone.
   if (gone) await onceMore(() => db.recursiveDelete(state(db, live)));
-  const next = left.tell.find((each) => each.to === "TheService" && each.what === "NextTimeIs");
-  if (next !== undefined && (await again(house, left.was, next, at))) told.again += 1;
 }
 
 /**
@@ -214,7 +263,8 @@ export async function after(house: House, left: Left, gone: boolean, at: number,
  */
 async function again(house: House, was: KeptLive, next: rules.LiveTell, at: number): Promise<boolean> {
   const { db } = house;
-  const reciter = (await db.doc(`accounts/${was.reciter}`).get()).data() as AccountRecord | undefined;
+  // Read twice, it is read.
+  const reciter = (await onceMore(() => db.doc(`accounts/${was.reciter}`).get())).data() as AccountRecord | undefined;
   if (reciter === undefined) return false;
   const plan: rules.Plan = {
     title: was.title,
@@ -228,7 +278,8 @@ async function again(house: House, was: KeptLive, next: rules.LiveTell, at: numb
   const hour = momentOf(plan.day, plan.minute, was.zone);
   const opened = rules.setLive(id, { id: was.reciter, role: reciter.role }, plan, hour, at);
   if ("refused" in opened) return false;
-  await state(db, id).set({ ...opened.live, zone: was.zone });
+  // Under the id that was drawn for it: written twice, it is one live.
+  await onceMore(() => state(db, id).set({ ...opened.live, zone: was.zone }));
   return true;
 }
 
@@ -273,6 +324,7 @@ export async function setLive(house: House, by: string, asked: Record<string, un
   if ("refused" in opened) return refused(opened.refused);
   const live: KeptLive = { ...opened.live, zone };
   await state(db, id).set(live);
+  await tellMoved(house);
   return done({ live: id });
 }
 
@@ -303,7 +355,9 @@ async function change(
     } else if (gone) {
       tx.delete(state(db, id));
     }
-    return { answer, gone, left: { tell: answer.tell ?? [], reminded, was: kept } };
+    // Refused, nothing was kept, and the schedule is what it was.
+    const moved = scheduleMoved(kept, live ?? (gone ? null : kept));
+    return { answer, gone, left: { tell: answer.tell ?? [], reminded, was: kept, moved } };
   });
   // A live that is not there has ended: nothing of one that is over is kept.
   if (outcome === null) return refused("LiveEnded");
@@ -373,7 +427,8 @@ export async function passTime(house: House, at: number): Promise<Told> {
       // A live time did nothing to is not written again.
       if (live.revision === kept.revision) return null;
       keep(tx, db, live);
-      return { gone: live.phase === "Ended", left: { tell: answer.tell, reminded, was: kept } };
+      const moved = scheduleMoved(kept, live);
+      return { gone: live.phase === "Ended", left: { tell: answer.tell, reminded, was: kept, moved } };
     });
     if (outcome !== null) await after(house, outcome.left, outcome.gone, at, told);
   }
@@ -387,12 +442,15 @@ export async function passTime(house: House, at: number): Promise<Told> {
 export async function forgetPerson(house: House, id: string): Promise<void> {
   const { db } = house;
   const kept = await db.collection("plans").get();
+  let moved = false;
   for (const each of kept.docs) {
     const live = each.data() as KeptLive;
     if (live.reciter === id && TO_COME.includes(live.phase)) {
       await db.recursiveDelete(each.ref);
+      moved = true;
     } else {
       await each.ref.collection("reminded").doc(id).delete();
     }
   }
+  if (moved) await tellMoved(house);
 }

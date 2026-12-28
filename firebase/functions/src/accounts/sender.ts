@@ -3,20 +3,20 @@
  * that both can be read by a test with no emulator and no project.
  */
 import type { Message } from "firebase-admin/messaging";
-import type { Told } from "./house.js";
+import type { Moved, Told } from "./house.js";
 
 /**
  * A data message and nothing else: no `notification` part, so Android shows nothing by itself and the app writes the
  * words, in its own language. A word a phone shows is sent as urgent, so that a phone at rest is woken for it; one
- * it shows nothing for is not.
+ * it shows nothing for is not. Of two words to the subject that wait for a phone, the later alone is given to it.
  */
-export function asSent(message: Told): Message {
+export function asSent(message: Told | Moved): Message {
   const quiet = "quiet" in message && message.quiet === true;
-  return {
-    ...message.to,
-    data: { ...message.data },
-    android: { priority: quiet ? "normal" : "high", ttl: message.ttlMs },
-  };
+  const android = { priority: quiet ? ("normal" as const) : ("high" as const), ttl: message.ttlMs };
+  if ("topic" in message.to) {
+    return { ...message.to, data: { ...message.data }, android: { ...android, collapseKey: message.data.kind } };
+  }
+  return { ...message.to, data: { ...message.data }, android };
 }
 
 /**

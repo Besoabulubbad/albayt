@@ -35,7 +35,7 @@ import { logger } from "firebase-functions/v2";
 import type { DocumentReference, DocumentSnapshot, Firestore, QueryDocumentSnapshot, Transaction } from "firebase-admin/firestore";
 import * as chats from "./chat.js";
 import { type Answer, type House, Failed, accountOf, done, refused } from "./house.js";
-import { type KeptLive, type Told, after, remindedOf } from "./lives.js";
+import { type KeptLive, type Told, after, remindedOf, scheduleMoved } from "./lives.js";
 import { onceMore } from "./once-more.js";
 import { type Order, carryOut, mustCarryOut, say, voiceIsThere } from "./orders.js";
 import * as rules from "./rules.js";
@@ -250,6 +250,8 @@ interface Happened {
   subjectNames: Record<string, string>;
   subjectLines?: Record<string, string>;
   changed: boolean;
+  /** Of a change: the live's line in the schedule as it was, and whether a page of the schedule draws it otherwise. */
+  line: { was: rules.RuledLive; moved: boolean } | null;
 }
 
 /**
@@ -395,8 +397,10 @@ function keep(
   const lately = (before.kept?.told ?? []).filter((each) => each.at > at - WAITS.toldKeptFor && stillThere(each, people));
   const told = [...lately, ...inside].slice(-MOST_TOLD);
   const subjects = subjectsOf(before);
-  const happened: Happened = { before, moved, now, faces, told, ...subjects, changed };
-  if (!changed) return happened;
+  const kept = { before, moved, now, faces, told, ...subjects, changed };
+  if (!changed) return { ...kept, line: null };
+  const [card, was] = [rules.planOfLive(now), rules.planOfLive(before.live)];
+  const happened: Happened = { ...kept, line: { was, moved: scheduleMoved(was, card) } };
   if (now.phase === "Ended") {
     tx.delete(planned(db, id));
     // One that was never begun was in nobody's hands: there is nobody to say its end to.
@@ -408,7 +412,6 @@ function keep(
     const holders = [...new Set([...(moved.holders ?? moved.held), ...taken(moved.owed)])];
     tx.set(onAir(db, id), { ...now, zone: before.zone, holders, faces, told, ...subjects } satisfies OnAir);
   }
-  const [card, was] = [rules.planOfLive(now), rules.planOfLive(before.live)];
   if (!running(now.phase) || card.phase !== was.phase || card.listeners !== was.listeners) {
     tx.set(planned(db, id), { ...card, zone: before.zone } satisfies KeptLive);
   }
@@ -482,7 +485,7 @@ async function followed(house: House, id: string, step: Happened, at: number): P
   if (now.phase === "Ended" && before.kept !== null) {
     work.push(onceMore(() => db.recursiveDelete(heardOf(db, id))), chats.clearChat(db, id));
   }
-  if (step.changed) work.push(outside(house, step, at));
+  if (step.line !== null) work.push(outside(house, step, step.line, at));
   await Promise.all(work);
 }
 
@@ -491,15 +494,18 @@ async function closeRoom(house: House, id: string, over: boolean): Promise<void>
   if (closed && over) await onAir(house.db, id).update({ roomClosed: true }).catch(() => {});
 }
 
-/** What the rules told the service itself, and those who asked to be reminded: the schedule's own work (`lives.ts`). */
-async function outside(house: House, step: Happened, at: number): Promise<void> {
+/**
+ * What the rules told the service itself, those who asked to be reminded, and every phone that listens for the
+ * schedule: the schedule's own work (`lives.ts`).
+ */
+async function outside(house: House, step: Happened, line: NonNullable<Happened["line"]>, at: number): Promise<void> {
   const { before, moved, now } = step;
   const gone = now.phase === "Ended";
   const tell = moved.tell.filter((each) => each.to === "Reminded" || each.what === "NextTimeIs");
-  if (tell.length === 0 && !gone) return;
+  if (tell.length === 0 && !gone && !line.moved) return;
   const told: Told = { soon: 0, began: 0, off: 0, again: 0 };
   const reminded = tell.some((each) => each.to === "Reminded") ? await remindedOf(house.db, now.id) : [];
-  await after(house, { tell, reminded, was: { ...rules.planOfLive(before.live), zone: before.zone } }, gone, at, told);
+  await after(house, { tell, reminded, was: { ...line.was, zone: before.zone }, moved: line.moved }, gone, at, told);
 }
 
 // What a phone is answered.

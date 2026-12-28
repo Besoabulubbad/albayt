@@ -2,7 +2,7 @@
 
 The first real side of the seam to the service, on Android: the session, the person's own account, roles with the
 owner's page, the request to become a reciter, what the phone is told of the account, the lives' schedule
-(`ScheduleOnFirebase`), a live (`LivesOnFirebase`), and the pass into a room's sound (`VoiceDoorOnFirebase`), on
+(`ScheduleOnFirebase`) with the service's word that it moved (`ScheduleWord`), a live (`LivesOnFirebase`), and the pass into a room's sound (`VoiceDoorOnFirebase`), on
 Firebase (ADR 0054, ADR 0057, ADR 0059).
 
 - `commonMain`: the rules (`AccountsOnFirebase` for the session and the account, `HouseOnFirebase` for roles and
@@ -37,6 +37,7 @@ inside the command if the build asks for it.
   taking back, and its sweep after thirty days.
 - `EmulatorFlowTest`: the sign-in from its first press to its end.
 - `EmulatorHouseTest`: the owner's pages' own steps through the seam, and what the function itself sends to whom.
-- `EmulatorHouse`: the emulators as a house for the four. There is no listener, so after each change it has
-  every other phone return to the app, which is when a phone asks again. It begins with an empty database, and
+- `EmulatorHouse`: the emulators as a house for the four. Its phones hear no word of the
+  service's but those that are made to (`told`), so after each change it has every other phone return to the app,
+  which is when a phone asks again. It begins with an empty database, and
   time passes in it when a test says so.
