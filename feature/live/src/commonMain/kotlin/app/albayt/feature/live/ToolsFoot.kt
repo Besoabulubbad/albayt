@@ -161,6 +161,9 @@ private fun NudgeByItself(tools: ToolsAre, enabled: Boolean, does: (ToolIntent) 
     tallest = { Nudge(tools, enabled, does, Modifier.fillMaxWidth(), atAWord = true) },
 ) { Nudge(tools, enabled, does, Modifier.fillMaxWidth()) }
 
+/** What the line of a short screen has, from the fullest: each has less than the one before it. */
+private enum class InLine { AllInWords, StepsAsArrows, WayAsItsGlass, WithoutAsk }
+
 /**
  * Everything beside the hand on a short screen, in the fullest form that stands in one line. The flag is measured in it
  * whether it is there or not, and takes its room from the nudge when it comes: nothing else of the line moves.
@@ -173,16 +176,17 @@ private fun InOneLine(
     row: PlaceActs,
     does: (ToolIntent) -> Unit,
     onAsk: () -> Unit,
-) = FirstThatFits(forms = 4) { nth, atItsWidest ->
+) = FirstThatFits(forms = InLine.entries.size) { nth, atItsWidest ->
+    val form = InLine.entries[nth]
     Row(
         horizontalArrangement = Arrangement.spacedBy(Space.s8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (ask != null && nth < 3) ShortAsk(ask, enabled, onAsk)
+        if (ask != null && form < InLine.WithoutAsk) ShortAsk(ask, enabled, onAsk)
         Nudge(tools, enabled, does, Modifier.weight(1f), atAWord = atItsWidest || tools.marked != null)
         if (atItsWidest) ToolFlagAtItsWidest() else row.reports?.let { ToolFlag(it) }
-        ToolGoTo(row.goTo, inWords = nth < 2)
-        ToolSteps(row.back, row.on, inWords = nth == 0)
+        ToolGoTo(row.goTo, inWords = form < InLine.WayAsItsGlass)
+        ToolSteps(row.back, row.on, inWords = form == InLine.AllInWords)
     }
 }
 

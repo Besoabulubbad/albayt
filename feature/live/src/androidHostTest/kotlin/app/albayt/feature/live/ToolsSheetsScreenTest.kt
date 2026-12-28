@@ -1,19 +1,19 @@
 package app.albayt.feature.live
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
@@ -306,7 +306,8 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
     private fun away(tools: ToolsAre = TOOLS.copy(away = AwayIs()), returning: Boolean = false) =
         show(tools, LiveSamples.wheel(1, fixed = FixedWhy.LastRecited), Phase.ReciterAway, returning = returning)
 
-    private fun switch(words: String) = compose.onNode(hasText(words) and isToggleable())
+    private fun switch(words: String) =
+        compose.onNode(hasText(words) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
 
     @Test
     fun in_a_break_the_flag_has_a_row_over_the_foot_and_the_foot_stays() {
@@ -329,7 +330,7 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
 
         away()
         reads("انقطع اتصال القارئ ، ننتظر عودته")
-        switch("المحادثة مغلقة").assertIsOff()
+        switch("المحادثة مغلقة").assert(hasStateDescription("مغلقة"))
         assertEquals<LiveIntent>(LiveIntent.InChat(ChatIntent.Turn(true)), press(switch("المحادثة مغلقة")))
         assertEquals<ToolIntent>(EndIntent.Ask, does("أنهِ البث"))
         assertTrue(named("أنهِ البث").getBoundsInRoot().bottom <= top(named(STAGE_NAME)), "over the foot")
@@ -354,7 +355,7 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
     fun with_the_chat_on_they_stand_over_its_field_and_wait_while_somebody_writes() {
         val tools = TOOLS.copy(away = AwayIs(), reports = theReports)
         opens(awayWith(theChat()).copy(tools = tools))
-        switch("المحادثة مفتوحة للجميع").assertIsOn()
+        switch("المحادثة مفتوحة للجميع").assert(hasStateDescription("مفتوحة للجميع"))
         for (words in listOf("أنهِ البث", FLAG)) {
             compose.onAllNodes((hasText(words) or hasContentDescription(words)) and button).assertCountEquals(1)
             assertTrue(named(words).getBoundsInRoot().bottom <= top(field), "$words over the field")
