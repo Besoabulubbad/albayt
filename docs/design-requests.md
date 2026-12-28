@@ -272,7 +272,9 @@ The final package left three choices to the owner. The owner handed them to engi
     - **Signing out in a live leaves it,** for the same reason, where the seam had it go on as a visitor's listening.
     - **When the voice server is gone the reciter counts as away** (ADR 0059 names the rule; how it is carried out is this). He returns only once it is there. A live with a moderator in it waits for him with no limit, as the rules have it for any reciter who is away: the moderator ends it.
     - **What stays of a live that is over:** how it ended, when, and its last number, for ten minutes, with no title and no person. What was told in a live is kept for a minute.
-    - **A chat keeps its newest 400 messages** while the live runs, because a live is one record of the database and a record has a size. An older one goes as if it were deleted.
+    - **A phone is sent a chat's newest 400 messages** and shows no more than those. *Since 28 December 2026 each message is a record of its own ([the chat's page](specs/live-chat-apart.md)): an older one is kept too, until the live is over, and shown to nobody.*
+    - **A deleted message keeps its place with no words and no writer until the live is over,** so that every phone that shows it learns that it is gone (28 December 2026).
+    - **In a burst the room is told of messages twice a second at most,** and who writes waits for that, half a second at most (28 December 2026).
     - **A live whose reciter deletes his account ends at once,** and nothing of any deleted account stays in a live.
     - **A live has no subjects of a question yet:** they are the owner's to set (O7), so nothing can be asked about an ayah.
 - **The service's orders to the voice server, and the program on the Mac** (no frame; engineering, 27 December 2026, to ADR 0059, which leaves these to engineering; `docs/specs/realtime.md`, "The service's orders to the voice server"). No screen is changed by them. Decided, not asked:

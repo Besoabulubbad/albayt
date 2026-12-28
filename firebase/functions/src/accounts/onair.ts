@@ -11,9 +11,12 @@
  *   what the card shows has changed.
  * - **When it is over nothing of it stays but its end:** how it ended, when, and its last number, with no title, no
  *   person and no word of the chat, for ten minutes, so that a phone that was in it can say that it ended.
- * - **Every state has a number,** the rules' own count of its changes. A phone takes a state only when its number is
- *   higher than the one it holds, and the number is set as the voice room's word after each change (`orders.ts`), so
- *   that a phone in the room knows at once that there is something newer to ask for.
+ * - **Its chat is kept apart** (`chat.ts`; docs/specs/live-chat-apart.md): a message never touches the live's record,
+ *   and no press of the reciter's asks how the chat stands.
+ * - **Every state has a number:** the rules' own count of the live's changes, a million times, with the count of its
+ *   chat's changes added ([numberOf]). A phone takes a state only when its number is higher than the one it holds, and
+ *   the number is set as the voice room's word after each change (`orders.ts`), so that a phone in the room knows at
+ *   once that there is something newer to ask for. A change of the live is always higher than any message before it.
  * - **A phone that is not heard from has dropped.** Each phone of a live has one small document of its own under it
  *   (`heard/{…}`), written again each time it asks. One that was silent too long has dropped, at the moment it was
  *   next due; the rules do the rest. So a renewal writes nothing to the live, and fifty phones do not wait for
@@ -30,6 +33,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/v2";
 import type { DocumentReference, DocumentSnapshot, Firestore, QueryDocumentSnapshot, Transaction } from "firebase-admin/firestore";
+import * as chats from "./chat.js";
 import { type Answer, type House, Failed, accountOf, done, refused } from "./house.js";
 import { type KeptLive, type Told, after, remindedOf } from "./lives.js";
 import { onceMore } from "./once-more.js";
@@ -51,6 +55,8 @@ export const WAITS = {
    * His is known to have dropped once the rules' ten seconds from that moment are over, and he is away with it.
    */
   silentAfter: 40_000,
+  /** The room is told of messages at most this often by one server: those who write wait for it, and nobody else. */
+  chatWordEvery: 500,
   /** That a listener's phone was heard is not written again this soon: it is told to be back by when it was ([stillHere]). */
   heardAgainAfter: 20_000,
   /** How a live ended is kept this long after it, for the phones that were in it. */
@@ -60,8 +66,17 @@ export const WAITS = {
 } as const;
 
 const MOST_TOLD = 50;
-/** The newest messages of a chat that are kept: a live is one document, and a document has a size (1 MiB). */
+/** The newest messages of a chat that a phone is sent. */
 const MOST_MESSAGES = 400;
+const A_CHANGE_OF_THE_LIVE = 1_000_000;
+
+/**
+ * The number of a live's state: one whole number that only rises, which is all that the program beside the voice
+ * server and an app of any age know of it. Two parts of it are read here and nowhere else.
+ */
+const numberOf = (live: number, chat = 0): number => live * A_CHANGE_OF_THE_LIVE + chat;
+const ofTheLive = (number: number): number => Math.floor(number / A_CHANGE_OF_THE_LIVE);
+const ofTheChat = (number: number): number => number % A_CHANGE_OF_THE_LIVE;
 const TRIES = 4;
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/;
 
@@ -302,7 +317,7 @@ async function judged(
   const silent = await stillSilent(tx, phones, at);
   const moved = judge(before.live, before.kept?.holders ?? [], silent.map(asSilent(before.live)));
   const wanted: Order[] = [
-    ...(moved.room === "MakeRoom" ? [{ kind: "MakeRoom" as const, number: moved.live.number }] : []),
+    ...(moved.room === "MakeRoom" ? [{ kind: "MakeRoom" as const, number: numberOf(moved.live.number) }] : []),
     ...(moved.needs ?? []),
   ];
   const needs = wanted.filter((order) => !carried.some((each) => same(each, order)));
@@ -351,7 +366,6 @@ function speaksOf(live: rules.WholeLive): Set<string> {
     ...live.stage.map((seat) => seat.person),
     ...live.hands.map((hand) => hand.person),
     ...live.removed,
-    ...live.chat.messages.map((message) => message.by),
     ...live.chat.stopped,
     ...Object.keys(live.chat.reportedPeople),
   ]);
@@ -370,7 +384,9 @@ function keep(
   by?: Asker,
 ): Happened {
   const now = moved.live;
-  now.chat.messages = now.chat.messages.slice(-MOST_MESSAGES);
+  // Put in where a rule needed them, and kept apart.
+  now.chat.messages = [];
+  delete now.chat.lately;
   const changed = now.number !== before.live.number;
   const people = speaksOf(now);
   const known = { ...before.kept?.faces, ...(by === undefined ? {} : { [by.id]: by.face }) };
@@ -460,9 +476,12 @@ async function followed(house: House, id: string, step: Happened, at: number): P
       }),
     );
   }
-  if (step.changed && running(now.phase)) work.push(say(house, id, now.number));
+  if (step.changed && running(now.phase)) work.push(say(house, id, numberOf(now.number)));
   // The end is kept by now. Deleted twice, its phones are gone.
-  if (now.phase === "Ended" && before.kept !== null) work.push(onceMore(() => db.recursiveDelete(heardOf(db, id))));
+  if (now.phase === "Ended") liveHere.delete(id);
+  if (now.phase === "Ended" && before.kept !== null) {
+    work.push(onceMore(() => db.recursiveDelete(heardOf(db, id))), chats.clearChat(db, id));
+  }
   if (step.changed) work.push(outside(house, step, at));
   await Promise.all(work);
 }
@@ -485,10 +504,21 @@ async function outside(house: House, step: Happened, at: number): Promise<void> 
 
 // What a phone is answered.
 
-/** The accounts [by] blocked, whose messages they are not sent. Asked for only when there is a message to keep back. */
-async function blockedBy(db: Firestore, by: string, live: rules.WholeLive): Promise<string[]> {
-  if (!live.chat.messages.some((message) => message.by !== by)) return [];
-  return (await db.collection(`accounts/${by}/blocked`).get()).docs.map((each) => each.id);
+/** Who blocked nobody, by this server's last look: for a phone that says so itself, and for a while. */
+const blockedNobody = new Map<string, number>();
+const TRUSTED_FOR = 5 * 60_000;
+
+/**
+ * The accounts [by] blocked, whose messages they are not sent. Asked for only when there is a message to keep back;
+ * and not each time of a phone that says its person blocked nobody ([nobody]), which only they lose by if it is not so.
+ */
+async function blockedBy(db: Firestore, by: string, messages: chats.Message[], nobody: boolean): Promise<string[]> {
+  if (!messages.some((message) => message.by !== by)) return [];
+  if (nobody && Date.now() - (blockedNobody.get(by) ?? 0) < TRUSTED_FOR) return [];
+  const blocked = (await db.collection(`accounts/${by}/blocked`).get()).docs.map((each) => each.id);
+  if (blocked.length > 0) blockedNobody.delete(by);
+  else blockedNobody.set(by, Date.now());
+  return blocked;
 }
 
 /** How soon a phone is to ask again: in the voice room, where [due] is what is left until it is next due, and out of it. */
@@ -499,6 +529,75 @@ const every = (live: rules.WholeLive, by: string, due: number = WAITS.every) =>
 
 /** What of a live a phone's answer is made of. One that began before the subjects were an owner's to set has no names. */
 type Sent = { now: rules.WholeLive; faces: Record<string, Face>; told: ToldInside[] } & Partial<Subjects>;
+
+/**
+ * What a phone says of the chat it holds. One that says nothing ([apart] false) is an app from before the chat was
+ * kept apart, and is sent the whole of it in the live's cut, as it always was.
+ */
+interface Reading {
+  apart: boolean;
+  /** How far it has read, as it was last told, or null for one that holds nothing of it. */
+  upTo: number | null;
+  /** Its person blocked nobody, as the phone knows it. */
+  blockedNobody: boolean;
+}
+
+function readingOf(asked: Record<string, unknown>): Reading {
+  const upTo = asked.chat ?? null;
+  if (upTo !== null && (typeof upTo !== "number" || !Number.isInteger(upTo) || upTo < 0)) throw new Failed("invalid-argument", "Chat");
+  return { apart: asked.chat !== undefined, upTo, blockedNobody: asked.blocked === 0 };
+}
+
+/**
+ * The messages [by] is sent of [chat], by the rules: they are put into the live and cut with it. Those who run the
+ * live are sent every reported one each time, which are few; everyone, what changed since their phone last read.
+ */
+function messagesFor(chat: chats.Chat, reading: Reading): chats.Message[] {
+  if (!reading.apart || reading.upTo === null) return chat.newest(MOST_MESSAGES);
+  const changed = chat.since(reading.upTo);
+  const names = new Set(changed.map((each) => each.message));
+  return [...changed, ...chat.reported().filter((each) => !names.has(each.message))];
+}
+
+/**
+ * [sent], with one message more of every writer whose words the phone shows and who is not among them: the rules say
+ * of the people a cut names who they are and which of them run the live, and a phone that is sent only what changed
+ * shows the older words still. They are named by it and not sent again.
+ */
+function withEveryWriter(chat: chats.Chat, reading: Reading, sent: chats.Message[]): chats.Message[] {
+  if (!reading.apart || reading.upTo === null) return sent;
+  const least = new Map<string, chats.Message>();
+  const reports = (each: chats.Message): number => Object.keys(each.reports).length;
+  for (const each of chat.newest(MOST_MESSAGES)) {
+    const other = least.get(each.by);
+    if (other === undefined || reports(each) < reports(other)) least.set(each.by, each);
+  }
+  const there = new Set(sent.map((each) => each.message));
+  return [...sent, ...[...least.values()].filter((each) => !there.has(each.message))];
+}
+
+/** What of the chat goes with an answer to a phone that reads it apart: what it now shows, and what it shows no more. */
+function chatPart(chat: chats.Chat, reading: Reading, sent: chats.Message[], view: Record<string, unknown>) {
+  const inside = (view.me as { way: string | null }).way === "Inside";
+  const shown = new Map((view.messages as { message: string }[]).map((each) => [each.message, each]));
+  return {
+    // Whoever is not inside is sent none, and has read nothing when they come in.
+    upTo: inside ? chat.last : null,
+    whole: reading.upTo === null || !inside,
+    messages: sent.flatMap((each) => {
+      const seen = shown.get(each.message);
+      return seen === undefined ? [] : [{ ...seen, order: each.order }];
+    }),
+    gone: sent.filter((each) => !shown.has(each.message)).map((each) => each.message),
+    reported: (view.running as { reportedMessages: unknown[] } | null)?.reportedMessages ?? null,
+  };
+}
+
+const withoutTheGone = (messages: chats.Message[]): rules.WholeLive["chat"]["messages"] =>
+  messages.filter((each) => !each.gone).map(chats.ruled);
+
+const facesOf = (messages: chats.Message[]): Record<string, Face> =>
+  Object.fromEntries(messages.filter((each) => !each.gone).map((each) => [each.by, each.face]));
 
 /** A subject as a phone is sent it: with the line under its name where the live kept one. */
 function sentSubject(id: string, kept: Partial<Subjects>): { id: string; name: string; about?: string } {
@@ -513,15 +612,27 @@ async function cut(
   live: Sent,
   newer: number | null,
   at: number,
+  reading: Reading,
+  chat: chats.Chat | null,
   due: number = WAITS.every,
+  own: rules.LiveTell[] = [],
 ): Promise<Answer> {
-  const since = live.told.filter((each) => newer !== null && each.n > newer);
-  const blocked = await blockedBy(house.db, by.id, live.now);
-  const seen = rules.onAirSeen(live.now, by, by.phone, blocked, since, at);
+  const messages = chat === null ? [] : messagesFor(chat, reading);
+  const blocked = await blockedBy(house.db, by.id, messages, reading.blockedNobody);
+  const cuts = chat === null ? [] : withEveryWriter(chat, reading, messages);
+  const whole = { ...live.now, chat: { ...live.now.chat, messages: withoutTheGone(cuts) } };
+  // With nothing read of the chat the phone must not think that it has all of it: a message may have come in the very
+  // moment of the press. Its number is one below the room's word for this change, so it asks once more by itself.
+  const number = chat === null ? numberOf(live.now.number) - 1 : numberOf(live.now.number, chat.count);
+  const since = live.told.map((each) => ({ ...each, n: numberOf(each.n) })).filter((each) => newer !== null && each.n > newer);
+  const said = [...since, ...own.map((each) => ({ ...each, n: number, at }))];
+  const seen = rules.onAirSeen(whole, by, by.phone, blocked, said, at);
+  const faces = { ...facesOf(cuts), ...live.faces };
   return done({
-    number: live.now.number,
-    view: seen.view,
-    faces: Object.fromEntries(seen.named.filter((id) => id in live.faces).map((id) => [id, live.faces[id]])),
+    number,
+    view: { ...seen.view, number, ...(reading.apart ? { messages: [] } : {}) },
+    ...(reading.apart ? { chat: chat === null ? null : chatPart(chat, reading, messages, seen.view) } : {}),
+    faces: Object.fromEntries(seen.named.filter((id) => id in faces).map((id) => [id, faces[id]])),
     voices: voicesOf(seen.view, live.now.id),
     // The subjects a question is asked under, as they were when the live began («مواضيع الأسئلة», O7).
     subjects: (live.now.subjects ?? []).map((id) => sentSubject(id, live)).filter((each) => each.name !== ""),
@@ -539,7 +650,7 @@ const voicesOf = (view: Record<string, unknown>, live: string): Record<string, s
 
 /** A live that is over, to a phone that was in it: how it ended, when, and the number of its end. */
 const overAnswer = (over: { number: number; endReason: string | null; endedAt: number | null }): Answer =>
-  done({ number: over.number, over: { reason: over.endReason, at: over.endedAt } });
+  done({ number: numberOf(over.number), over: { reason: over.endReason, at: over.endedAt } });
 
 const newerOf = (value: unknown): number | null => {
   if (value === undefined || value === null) return null;
@@ -547,22 +658,129 @@ const newerOf = (value: unknown): number | null => {
   return value;
 };
 
-// The two asks.
+// A message: the chat's own requests, which never touch the live's record.
+
+/** The rules' requests about one message, which name it. A report of a person names none, and is the live's. */
+const OF_A_MESSAGE = ["Write", "DeleteMessage", "Report", "TakeBackReport", "Keep"];
+
+function messageOf(what: Record<string, unknown>): string | null {
+  if (!OF_A_MESSAGE.includes(what.ask as string) || what.message === undefined || what.message === null) return null;
+  return named(what.message, "Message");
+}
+
+/** The words of a live's messages that wait to be told to its room, so that a burst of them is told of together. */
+const chatWords = new Map<string, { number: number; saidAt: number; waits: Promise<void> | null }>();
+
+/** Tells the room that there is something newer in the chat: twice a second at most, and whoever wrote waits for it. */
+async function sayOfTheChat(house: House, id: string, number: number): Promise<void> {
+  for (const [each, was] of chatWords) if (was.waits === null && Date.now() - was.saidAt > 60_000) chatWords.delete(each);
+  const word = chatWords.get(id) ?? { number: 0, saidAt: 0, waits: null };
+  chatWords.set(id, word);
+  word.number = Math.max(word.number, number);
+  word.waits ??= new Promise((over) => setTimeout(over, Math.max(0, word.saidAt + WAITS.chatWordEvery - Date.now()))).then(() => {
+    [word.waits, word.saidAt] = [null, Date.now()];
+    return say(house, id, word.number);
+  });
+  await word.waits;
+}
+
+/** The live as it is kept at this moment. Read twice, it is read. */
+const keptNow = async (db: Firestore, id: string) =>
+  (await onceMore(() => onAir(db, id).get())).data() as OnAir | Over | undefined;
+
+/** Why nothing can be asked of a live that no record is kept of. */
+async function noSuchLive(db: Firestore, id: string): Promise<Answer> {
+  const plan = (await planned(db, id).get()).get("phase") as string | undefined;
+  return refused(plan !== undefined && !running(plan) ? "NotBegun" : "LiveEnded");
+}
+
+/**
+ * A request about one message. The rules judge it on the live and the chat put together, as they judge everything;
+ * what is kept is the message's own record. The live is read and never held, so nobody waits for a message and no
+ * message waits for the reciter.
+ */
+async function askOfAMessage(
+  house: House,
+  asker: Asker,
+  id: string,
+  message: string,
+  what: object,
+  newer: number | null,
+  reading: Reading,
+  at: number,
+): Promise<Answer> {
+  const { db } = house;
+  const writes = (what as { ask: string }).ask === "Write";
+  const [kept, before, lately] = await Promise.all([
+    keptNow(db, id),
+    writes ? chats.chatOf(db, id) : null,
+    writes ? chats.latelyOf(db, id, asker.id) : [],
+  ]);
+  if (kept === undefined) return noSuchLive(db, id);
+  if (isOver(kept)) return refused("LiveEnded");
+  const judge = (messages: chats.RuledMessage[]) => {
+    const whole = { ...kept, chat: { ...kept.chat, messages, lately: { [asker.id]: lately } } };
+    return rules.onAirAsk(whole, kept.holders, [], asker, asker.phone, what, at);
+  };
+  let moved: rules.MovedLive;
+  if (writes) {
+    // One under this name is there already, also when it was deleted since: it says no more whose it was, and the
+    // rules take no message of nobody's.
+    const same = before?.messages.get(message);
+    moved = judge(same === undefined ? [] : [{ ...chats.ruled(same), by: same.gone ? asker.id : same.by }]);
+    const written = moved.live.chat.messages.find((each) => each.message === message);
+    if (moved.refused !== undefined || written === undefined) return refused(moved.refused ?? "AlreadySo");
+    const wrote = moved.live.chat.lately?.[asker.id] ?? [];
+    if (!(await chats.made(db, id, written, asker.face, wrote))) return refused("AlreadySo");
+  } else {
+    moved = await chats.changed(db, id, message, (now) => {
+      const said = judge(now === null ? [] : [now]);
+      if (said.refused !== undefined) return { said, becomes: undefined };
+      return { said, becomes: said.live.chat.messages.find((each) => each.message === message) ?? null };
+    });
+    if (moved.refused !== undefined) return refused(moved.refused);
+  }
+  // The live once more, now that the message is kept. It may have ended meanwhile, and its chat been cleared: then
+  // the message goes too, so that nothing of a live that is over is left.
+  const now = await keptNow(db, id);
+  if (now === undefined || isOver(now)) {
+    if (writes) await chats.takenBack(db, id, message, asker.id);
+    return refused("LiveEnded");
+  }
+  const [chat, backIn] = await Promise.all([
+    chats.chatOf(db, id),
+    stillHere(db, id, now, asker.id, asker.phone, at, true),
+  ]);
+  // A chat that is kept after its live has no room to tell.
+  if (running(now.phase)) await sayOfTheChat(house, id, numberOf(now.number, chat.count));
+  const live: Sent = { now, faces: now.faces, told: now.told, ...subjectsOf(now) };
+  // What the rules told of it is for its asker's own phone: everyone else sees it in the chat itself.
+  const own = moved.tell.filter((each) => INSIDE.includes(each.to));
+  return cut(house, asker, live, newer, at, reading, chat, backIn, own);
+}
+
+// The asks.
 
 /**
  * One request of a live (`what`, by its name in the rules), from one phone of whoever asks: judged by the rules, and
  * answered with their refusal, or with the live as it now is for this person. With `newer`, the number the phone
- * holds, it is also told what was told since.
+ * holds, it is also told what was told since; with `chat`, how far it has read there, it is sent what came after.
  */
 export async function askLive(house: House, by: string, asked: Record<string, unknown>, at: number): Promise<Answer> {
   const id = named(asked.live, "Live");
   const newer = newerOf(asked.newer);
   const what = asked.what;
   if (typeof what !== "object" || what === null || !rules.isAsk(what)) throw new Failed("invalid-argument", "What");
+  const reading = readingOf(asked);
   const asker = await askerOf(house, by, asked.phone);
+  const message = messageOf(what as Record<string, unknown>);
+  if (message !== null) return askOfAMessage(house, asker, id, message, what, newer, reading, at);
+  const wrote = await wordsOf(house.db, id, what as Record<string, unknown>);
+  const judge: Judge = (live, holders, silent) =>
+    rules.onAirAsk({ ...live, chat: { ...live.chat, messages: wrote } }, holders, silent, asker, asker.phone, what, at);
   let step: Happened | Over | null;
   try {
-    step = await move(house, id, at, (live, holders, silent) => rules.onAirAsk(live, holders, silent, asker, asker.phone, what, at), asker);
+    step = await move(house, id, at, judge, asker);
   } catch (error) {
     if (error instanceof NoVoice) return refused("VoiceNotThere");
     throw error;
@@ -573,16 +791,32 @@ export async function askLive(house: House, by: string, asked: Record<string, un
   const link = linkOf(step.now, by, asker.phone);
   if (link !== undefined && !link.lost) noteHeard(id, by, asker.phone, hearing(step.now, by, asker.phone, at));
   if (step.moved.refused !== undefined) return refused(step.moved.refused);
-  await blocks(house, by, what as Record<string, unknown>);
+  const blocked = await blocks(house, by, what as Record<string, unknown>);
+  // A press asks nothing of the chat where the phone holds it by itself; one that comes in, or that blocked somebody,
+  // is sent all of it.
+  const comes = ["Enter", "Begin"].includes((what as { ask: string }).ask);
+  const chat = reading.apart && newer !== null && !blocked && !comes ? null : await chats.chatOf(house.db, id);
   // What this request brought is told to its asker, whatever number their phone held.
-  return cut(house, asker, step, newer ?? step.before.live.number, at);
+  return cut(house, asker, step, newer ?? numberOf(step.before.live.number), at, blocked ? { ...reading, upTo: null, blockedNobody: false } : reading, chat);
+}
+
+/**
+ * A person who left can still be stopped from writing if they wrote: the one request of the live's own whose rule
+ * asks what is in the chat.
+ */
+async function wordsOf(db: Firestore, id: string, what: Record<string, unknown>): Promise<chats.RuledMessage[]> {
+  if (what.ask !== "StopWriting") return [];
+  const theirs = [...(await chats.chatOf(db, id)).messages.values()].find((each) => !each.gone && each.by === what.person);
+  return theirs === undefined ? [] : [chats.ruled(theirs)];
 }
 
 /** «احجب»: the list is the account's own, kept across lives (the rules' `Notice.Blocked`, for the service). */
-async function blocks(house: House, by: string, what: Record<string, unknown>): Promise<void> {
-  if (what.ask !== "Block" || typeof what.person !== "string" || !NAME.test(what.person)) return;
+async function blocks(house: House, by: string, what: Record<string, unknown>): Promise<boolean> {
+  if (what.ask !== "Block" || typeof what.person !== "string" || !NAME.test(what.person)) return false;
   const { db } = house;
   if ((await db.doc(`accounts/${what.person}`).get()).exists) await db.doc(`accounts/${by}/blocked/${what.person}`).set({ at: Date.now() });
+  blockedNobody.delete(by);
+  return true;
 }
 
 /**
@@ -594,13 +828,15 @@ export async function seeLive(house: House, by: string, asked: Record<string, un
   const id = named(asked.live, "Live");
   const phone = named(asked.phone, "Phone");
   const newer = newerOf(asked.newer);
-  const [found, silent] = await Promise.all([onceMore(() => onAir(db, id).get()), silentIn(db, id, at)]);
-  const kept = found.data() as OnAir | Over | undefined;
-  if (isOver(kept)) return overAnswer(kept);
-  if (kept === undefined) {
-    const plan = (await planned(db, id).get()).get("phase") as string | undefined;
-    return refused(plan !== undefined && !running(plan) ? "NotBegun" : "LiveEnded");
+  const reading = readingOf(asked);
+  const [kept, silent] = await Promise.all([keptNow(db, id), silentIn(db, id, at)]);
+  if (isOver(kept)) {
+    // Over somewhere else: this server remembers nothing of it any more.
+    chats.forgetChatHere(id);
+    liveHere.delete(id);
+    return overAnswer(kept);
   }
+  if (kept === undefined) return noSuchLive(db, id);
   let now: Sent = { now: kept, faces: kept.faces, told: kept.told, ...subjectsOf(kept) };
   const due = silent.length > 0 || rules.onAirAt(kept, kept.holders, [], at).live.number !== kept.number;
   if (due) {
@@ -611,18 +847,65 @@ export async function seeLive(house: House, by: string, asked: Record<string, un
     now = step;
   }
   const live = now.now;
+  liveHere.set(id, now);
   const link = linkOf(live, by, phone);
   let backIn: number = WAITS.every;
+  let chat: chats.Chat | null = null;
   if (link !== undefined && !link.lost) {
-    const same = newer === live.number;
+    chat = await chats.chatOf(db, id);
+    const number = numberOf(live.number, chat.count);
+    const same = newer === number;
     backIn = await stillHere(db, id, live, by, phone, at, !same);
-    if (same) return done({ number: live.number, same: true, ...every(live, by) });
+    if (same) return done({ number, same: true, ...every(live, by) });
   } else if (!live.removed.includes(by)) {
     // Whoever only listened from the card is in no chat that is kept after a live: for them it is over.
     return live.phase === "AfterChat" ? overAnswer(live) : refused("NotInTheLive");
   }
   const role = live.people[by]?.role ?? (await accountOf(house, by)).role;
-  return cut(house, { id: by, role, phone, face: { name: null, picture: null } }, now, newer, at, backIn);
+  return cut(house, { id: by, role, phone, face: { name: null, picture: null } }, now, newer, at, reading, chat, backIn);
+}
+
+/** The lives as this server last read them, for the phones that ask of the chat alone. */
+const liveHere = new Map<string, Sent>();
+const MOST_LIVES_HERE = 50;
+
+/**
+ * What came into the chat since this phone last read, for one whose live is as the room's word (`word`) says it is:
+ * only the chat moved. A server that has read as far as the word says answers from its memory. It is no word that
+ * the phone is still there, which its own time is for (`seeLive`). Whatever is not so simple is answered as `seeLive`
+ * answers it, with the live.
+ */
+export async function seeChat(house: House, by: string, asked: Record<string, unknown>, at: number): Promise<Answer> {
+  const { db } = house;
+  const id = named(asked.live, "Live");
+  const phone = named(asked.phone, "Phone");
+  const [newer, word] = [newerOf(asked.newer) ?? 0, newerOf(asked.word) ?? 0];
+  const reading = readingOf(asked);
+  let live = liveHere.get(id);
+  if (live === undefined || live.now.number < ofTheLive(word)) {
+    const kept = await keptNow(db, id);
+    if (kept === undefined || isOver(kept)) return seeLive(house, by, asked, at);
+    live = { now: kept, faces: kept.faces, told: kept.told, ...subjectsOf(kept) };
+    if (liveHere.size >= MOST_LIVES_HERE) liveHere.delete(liveHere.keys().next().value as string);
+    liveHere.set(id, live);
+  }
+  const link = linkOf(live.now, by, phone);
+  const simple = reading.apart && live.now.number === ofTheLive(newer) && link !== undefined && !link.lost && link.way === "Inside";
+  if (!simple) return seeLive(house, by, asked, at);
+  const chat = await chats.chatOf(db, id, ofTheChat(word));
+  const messages = messagesFor(chat, reading);
+  const blocked = await blockedBy(db, by, messages, reading.blockedNobody);
+  const role = live.now.people[by].role;
+  const cuts = withEveryWriter(chat, reading, messages);
+  const whole = { ...live.now, chat: { ...live.now.chat, messages: withoutTheGone(cuts) } };
+  const seen = rules.onAirSeen(whole, { id: by, role }, phone, blocked, [], at);
+  const faces = { ...facesOf(cuts), ...live.faces };
+  return done({
+    number: numberOf(live.now.number, chat.count),
+    chat: chatPart(chat, reading, messages, seen.view),
+    moderators: seen.view.moderators,
+    faces: Object.fromEntries(seen.named.filter((who) => who in faces).map((who) => [who, faces[who]])),
+  });
 }
 
 // What happens to a live though nobody asks it.
@@ -653,6 +936,10 @@ export async function forgetInLives(house: House, person: string, at: number): P
     if (live.get("over") === true) continue;
     const step = await move(house, live.id, at, (now, holders, silent) => rules.onAirForget(now, holders, silent, person, at));
     if (step === null || isOver(step) || step.now.phase === "Ended") continue;
+    if (await chats.forgetWriter(db, live.id, person)) {
+      const chat = await chats.chatOf(db, live.id);
+      if (running(step.now.phase)) await sayOfTheChat(house, live.id, numberOf(step.now.number, chat.count));
+    }
     const phones = await heardOf(db, live.id).where("person", "==", person).get();
     for (const phone of phones.docs) await phone.ref.delete();
   }

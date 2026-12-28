@@ -4,6 +4,7 @@
  * only gives their text answers a type.
  */
 import * as kotlin from "../../rules/albayt-rules.mjs";
+import type { RuledMessage } from "./chat.js";
 
 export type Role = "Visitor" | "Member" | "Reciter" | "Moderator" | "SeniorModerator" | "Owner" | "TopOwner";
 export type HouseAsk =
@@ -239,7 +240,8 @@ export interface WholeLive {
   stage: { person: string; phone: string; micOpen: boolean }[];
   hands: { person: string }[];
   removed: string[];
-  chat: { messages: { by: string }[]; stopped: string[]; reportedPeople: Record<string, unknown> };
+  /** Its messages, and when each person wrote lately, are kept apart (`chat.ts`) and put in where a rule needs them. */
+  chat: { messages: RuledMessage[]; stopped: string[]; reportedPeople: Record<string, unknown>; lately?: Record<string, number[]> };
 }
 
 /** A phone the service has not heard from, and the last moment it did. */

@@ -77,6 +77,7 @@ class Store {
     path,
     doc: (name = "live-1") => this.doc(`${path}/${name}`),
     get: () => this.answered(`ask ${path}`, () => ({ docs: [], empty: true, size: 0 })),
+    orderBy: () => ({ get: () => this.answered(`ask ${path}`, () => ({ docs: [], empty: true, size: 0 })) }),
     where: () => ({ get: () => this.answered(`ask ${path}`, () => ({ docs: [], empty: true, size: 0 })) }),
   });
 
@@ -175,8 +176,8 @@ test("an order is written once more when its writing was answered unknown, and t
 test("each reading of a live's asks is read once more when it was answered unknown, and no other failure is", async () => {
   const readings: [string, string, (store: Store) => Promise<unknown>, unknown][] = [
     ["whether the program is there", "get private/voice", (store) => orders.voiceIsThere(store.house), true],
-    ["the live", `get ${LIVE}`, seen, { done: { number: 7, over: { reason: "ByTheReciter", at: 900 } } }],
-    ["the phones that fell silent", `ask ${LIVE}/heard`, seen, { done: { number: 7, over: { reason: "ByTheReciter", at: 900 } } }],
+    ["the live", `get ${LIVE}`, seen, { done: { number: 7_000_000, over: { reason: "ByTheReciter", at: 900 } } }],
+    ["the phones that fell silent", `ask ${LIVE}/heard`, seen, { done: { number: 7_000_000, over: { reason: "ByTheReciter", at: 900 } } }],
   ];
   for (const [what, call, read, given] of readings) {
     const fresh = (...codes: number[]): Store => {

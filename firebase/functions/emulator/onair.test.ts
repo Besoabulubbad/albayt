@@ -116,6 +116,8 @@ async function begun(at: number, listeners: Person[] = [], by = as("Reciter"), m
 const cardOf = async (live: string, at: number) =>
   ((await did("house", as("Member").token, { ask: "schedule", trial: { now: at } })).lives as { id: string; phase: string; listeners: number }[]).find((each) => each.id === live);
 
+/** A change of the live in the number of its state, beside which its chat's changes are counted (`numberOf`, `onair.ts`). */
+const A_CHANGE = 1_000_000;
 const words = (orders: Ordered[]): number[] => orders.filter((order) => order.kind === "SetWord").map((order) => order.word as number);
 const acts = (orders: Ordered[]): string[] => orders.filter((order) => order.kind !== "SetWord").map((order) => order.kind);
 
@@ -208,7 +210,8 @@ test("a live from its beginning to its end: each phone is sent its own cut, and 
   const spoken = mac.take();
   assert.deepEqual(acts(spoken), [], "nobody but the reciter ever held a microphone, and nothing was asked for one");
   assert.deepEqual(words(spoken), [...words(spoken)].sort((a, b) => a - b), "the word only rises");
-  assert.equal(words(spoken).at(-1), plays.number);
+  // The word of a press says nothing of the chat; the state a phone is sent counts its one message too.
+  assert.equal(words(spoken).at(-1), plays.number - 1);
 
   const ended = await reciter.ask(END, NOW + 10 * SECOND);
   assert.deepEqual([ended.view.phase, ended.view.endReason, ended.view.messages.length], ["Ended", "ByTheReciter", 0]);
@@ -221,7 +224,7 @@ test("a live from its beginning to its end: each phone is sent its own cut, and 
   // What is kept is that it ended, with nobody in it and no word of it; ten minutes later that is gone too.
   const kept = [...(await everything()).entries()].filter(([path]) => path.includes(live));
   assert.deepEqual(kept.map(([path]) => path), [`liveStates/${live}`]);
-  assert.deepEqual(kept[0][1], { over: true, phase: "Ended", number: ended.number, endReason: "ByTheReciter", endedAt: NOW + 10 * SECOND, roomClosed: true, reciter: "", people: {}, removed: [] });
+  assert.deepEqual(kept[0][1], { over: true, phase: "Ended", number: ended.number / A_CHANGE, endReason: "ByTheReciter", endedAt: NOW + 10 * SECOND, roomClosed: true, reciter: "", people: {}, removed: [] });
   assert.ok(!(await allText()).includes("السلام عليكم"));
   assert.equal((await clock("tick", NOW + 10 * MINUTE)).forgotten, 0);
   assert.equal((await clock("tick", NOW + 10 * MINUTE + 10 * SECOND)).forgotten, 1);
@@ -229,7 +232,7 @@ test("a live from its beginning to its end: each phone is sent its own cut, and 
   const left = [...(await everything()).entries()].filter(([path]) => !path.startsWith("voiceOrders/"));
   assert.ok(!JSON.stringify(left).includes(live), "nothing at all is left of it");
   assert.equal(await listener.notSeen(NOW + 11 * MINUTE), "LiveEnded");
-  t.diagnostic(`${ended.number} states in ten seconds`);
+  t.diagnostic(`${ended.number / A_CHANGE} states in ten seconds`);
 });
 
 test("a live has the question subjects as they are when it begins, and keeps them whatever the owner sets", async () => {
@@ -594,7 +597,13 @@ test("every request the rules refuse is refused from outside with their reason, 
     ["TopOwner", new Phone(as("TopOwner"), live)],
     ["Member", new Phone(speaker, live, "another-phone")],
   ];
-  const kept = async () => (await look(`liveStates/${live}`)) as { number: number; holders: string[]; phase: string };
+  // The live and its chat put together, as the service hands them to the rules: each message is a record of its own.
+  const kept = async () => {
+    const now = (await look(`liveStates/${live}`)) as { number: number; holders: string[]; phase: string; chat: object };
+    const said = [...(await everything())].filter(([path, each]) => path.startsWith(`liveStates/${live}/chat/`) && (each as { gone?: true }).gone !== true);
+    const messages = said.map(([path, each]) => ({ message: path.split("/")[3], ...(each as { by: string; text: string; at: number; reports: object }) }));
+    return { ...now, chat: { ...now.chat, messages } };
+  };
   let refusedOnes = 0;
   const walk = async (at: number): Promise<void> => {
     const before = await kept();
@@ -606,7 +615,9 @@ test("every request the rules refuse is refused from outside with their reason, 
         refusedOnes += 1;
       }
     }
-    assert.equal((await kept()).number, before.number, `nothing changed in ${before.phase}`);
+    const after = await kept();
+    assert.deepEqual([after.number, after.chat], [before.number, before.chat], `nothing changed in ${before.phase}`);
+    assert.equal(before.chat.messages.length, 1);
   };
   await walk(NOW + SECOND);
   await reciter.ask("Resume", NOW + 2 * SECOND);

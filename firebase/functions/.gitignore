@@ -2,4 +2,5 @@ lib/
 lib-guard/
 lib-once-more/
 lib-heard/
+lib-chat/
 node_modules/
