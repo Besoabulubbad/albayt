@@ -1284,6 +1284,23 @@ private val livePromises = listOf(
         assertEquals(Refusal.LiveEnded, member.lives.ask(live, PresenceAsk.Leave).refusalOrNull())
         assertEquals(LiveLink.Out, member.lives.state.value)
     },
+    Promise("one who floods the chat is told to slow down, and nobody else is") {
+        val reciter = phone(Who.Reciter)
+        val member = phone(Who.Member)
+        val other = phone(Who.OtherMember)
+        val live = begun(reciter)
+        listOf(member, other).forEach { it.lives.ask(live, PresenceAsk.Enter()).done() }
+        reciter.lives.ask(live, ChatAsk.OpenChat).done()
+        repeat(10) { member.lives.ask(live, ChatAsk.Write(MessageId("m$it"), "سلام")).done() }
+        assertEquals(Refusal.TooSoon, member.lives.ask(live, ChatAsk.Write(MessageId("more"), "سلام")).refusalOrNull())
+        // One of the ten that is sent again is there already: a phone that sends again is no flood.
+        assertEquals(Refusal.AlreadySo, member.lives.ask(live, ChatAsk.Write(MessageId("m3"), "سلام")).refusalOrNull())
+        // Deleting is no way round it.
+        member.lives.ask(live, ChatAsk.DeleteMessage(MessageId("m9"))).done()
+        assertEquals(Refusal.TooSoon, member.lives.ask(live, ChatAsk.Write(MessageId("more"), "سلام")).refusalOrNull())
+        other.lives.ask(live, ChatAsk.Write(MessageId("theirs"), "سلام")).done()
+        assertEquals(10, reciter.seen().view.messages.size)
+    },
     Promise("a blocked person's messages are kept from the one who blocked, and the list is the account's") {
         val reciter = phone(Who.Reciter)
         val member = phone(Who.Member)

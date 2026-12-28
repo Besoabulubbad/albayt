@@ -48,17 +48,31 @@ private fun LiveState.switchChat(by: Asker, open: Boolean): Verdict {
     }
 }
 
-/** "Nobody can write while it is off. A message is at most 300 characters." Line breaks become spaces. */
+/**
+ * "Nobody can write while it is off. A message is at most 300 characters." Line breaks become spaces. And one person
+ * who floods is told to slow down ([LiveNumbers.messagesAtOnce]); everybody else writes on. A message that arrived
+ * already is said to be there, however many came after it: it is a phone that sends again, and no flood.
+ */
 private fun LiveState.write(by: Asker, ask: ChatAsk.Write): Verdict {
     val text = ask.text.replace(LINE_BREAK, " ")
+    val lately = chat.lately
+        .mapValues { (_, wrote) -> wrote.filter { asOf - it < numbers.messagesWithin } }
+        .filterValues { it.isNotEmpty() }
+    val mine = lately[by.id].orEmpty()
     return when {
         !chat.open -> no(Refusal.ChatClosed)
         by.id in chat.stopped -> no(Refusal.StoppedFromWriting)
         text.isBlank() -> no(Refusal.EmptyMessage)
         text.characters() > numbers.messageLength -> no(Refusal.TooLong)
         chat.messages.any { it.id == ask.id } -> no(Refusal.AlreadySo)
+        mine.size >= numbers.messagesAtOnce -> no(Refusal.TooSoon)
         else -> yes(
-            copy(chat = chat.copy(messages = chat.messages + Message(ask.id, by.id, text, asOf))),
+            copy(
+                chat = chat.copy(
+                    messages = chat.messages + Message(ask.id, by.id, text, asOf),
+                    lately = lately + (by.id to mine + asOf),
+                ),
+            ),
             everyone(Notice.Wrote(ask.id)),
         )
     }

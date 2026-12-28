@@ -29,8 +29,10 @@ internal fun <T : Any> readOrNull(read: () -> T): T? = try {
 
 internal fun Tree.text(field: String): String = this[field] as? String ?: throw NotThat(field)
 
-internal fun Tree.long(field: String): Long {
-    val number = (this[field] as? Number)?.toDouble() ?: throw NotThat(field)
+internal fun Tree.long(field: String): Long = longOf(this[field], field)
+
+private fun longOf(value: Any?, field: String): Long {
+    val number = (value as? Number)?.toDouble() ?: throw NotThat(field)
     if (number != floor(number)) throw NotThat(field)
     return number.toLong()
 }
@@ -67,6 +69,9 @@ internal inline fun <reified T : Enum<T>> Tree.oneOf(field: String): T {
 }
 
 internal fun Tree.moment(field: String): Moment = Moment(long(field))
+
+internal fun Tree.moments(field: String): List<Moment> =
+    (this[field] as? List<*> ?: throw NotThat(field)).map { Moment(longOf(it, field)) }
 
 internal fun Tree.person(field: String): PersonId = PersonId(id(field))
 

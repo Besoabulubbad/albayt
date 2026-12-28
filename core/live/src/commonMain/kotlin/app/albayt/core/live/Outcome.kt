@@ -80,7 +80,7 @@ enum class Refusal {
     /** Nothing but spaces. */
     EmptyMessage,
 
-    /** One nudge in ten seconds for each moderator. */
+    /** One nudge in ten seconds for each moderator; and one person's messages, faster than anybody types. */
     TooSoon,
 
     /** The five seconds of «تراجع» have passed. */

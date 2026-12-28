@@ -108,6 +108,9 @@ H4 and H4b are built (24 December 2026). The board gives one evening in one city
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **A guard against one person who floods the chat** (L4a, L4b, S3d; engineering, 28 December 2026; `docs/specs/live-rules.md`, "The chat"). The answers leave it to engineering: "far above normal use", and it says only «تمهّل قليلًا». Decided, not asked:
+  - **Ten messages within any fifteen seconds,** for whoever writes, the reciter and the moderators too. Found by a trial in which four messages a second made a whole live fall.
+  - **No countdown and no wait shown.** The message stays on the page as one that was not sent. *The words are not on the page yet:* until the chat's page says «تمهّل قليلًا» for it, it says of the eleventh what it says of any message that was not sent, with its way to send it again.
 - **An ayah taller than its room in the wheel** (L3a, L3d, Z7; engineering, 27 December 2026; `docs/specs/screens/live.md`, "The wheel" and "What is read keeps its place"). The answers say that the ayah being recited is never cut; the board draws none that is taller than its band. Decided, not asked
   - **It has the empty part of the foot's room too.** No word of it moves when the foot comes to say something: the band's lower edge rises.
   - **A small arrow on the band's edge** where there is more of it, below or above, on the accent's tint. A fade over the last line was the other way: it would have dimmed words that are being read.

@@ -43,6 +43,7 @@ private fun Chat.without(person: PersonId): Chat = copy(
     messages = messages.filterNot { it.by == person }.map { it.copy(reports = it.reports - person) },
     stopped = stopped - person,
     reportedPeople = (reportedPeople - person).mapValues { it.value - person }.filterValues { it.isNotEmpty() },
+    lately = lately - person,
 )
 
 private fun SetPlace.withoutItsSetter(person: PersonId, reciter: PersonId): SetPlace =

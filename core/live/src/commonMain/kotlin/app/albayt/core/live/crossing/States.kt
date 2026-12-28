@@ -144,6 +144,7 @@ private fun Chat.asTree(): Tree = mapOf(
     },
     "stopped" to stopped.map { it.value },
     "reportedPeople" to reportedPeople.entries.associate { (person, reports) -> person.value to reports.asTree() },
+    "lately" to lately.entries.associate { (person, wrote) -> person.value to wrote.map { it.ms } },
 )
 
 private fun Tree.chat() = Chat(
@@ -161,6 +162,10 @@ private fun Tree.chat() = Chat(
     reportedPeople = tree("reportedPeople").let { people ->
         people.keys.associate { PersonId(it) to people.tree(it).reports() }
     },
+    // A live kept by a service from before the guard says nothing of it.
+    lately = maybe("lately") { tree(it) }?.let { people ->
+        people.keys.associate { PersonId(it) to people.moments(it) }
+    }.orEmpty(),
 )
 
 private fun Map<PersonId, Moment>.asTree(): Tree = entries.associate { (person, at) -> person.value to at.ms }

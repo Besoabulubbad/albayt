@@ -105,7 +105,7 @@ The first that applies is the answer.
 |---|---|---|
 | Turn the chat on or off | The reciter | In both states. Pressing play turns it off |
 | Turn the chat on or off | A moderator | Only while the reciter is away; otherwise "the reciter is here". In the kept chat the reciter and the moderators hold it, and turning it off ends it (**proposed**, point 37) |
-| Write | Anyone inside | While the chat is on, unless stopped. At most 300 characters; line breaks become spaces; nothing but spaces is refused |
+| Write | Anyone inside | While the chat is on, unless stopped. At most 300 characters; line breaks become spaces; nothing but spaces is refused. An eleventh message within fifteen seconds is "too soon" |
 | Delete a message | Its writer; those who run it | At any time |
 | Stop a person writing | Those who run it | Never the reciter. Until the live ends, its kept chat included |
 | Report a message | Anyone inside, but its writer | Once for each person. The third different person hides it from everyone |
@@ -115,7 +115,7 @@ The first that applies is the answer.
 | Block a person | Anyone inside | Never the reciter, nor one who runs the live and is in it: their words say what is happening in it. The live does not change: the list is the account's, kept across lives. Only the one who blocked, and the service, are told |
 
 - The messages stay in the live while the chat is off, and go when the live ends: at the end itself, or at the end of the kept chat.
-- No waiting between messages, and no guard against flooding is built.
+- **No waiting between messages, and a guard against one person who floods** (28 December 2026): ten messages within any fifteen seconds, for whoever writes, and the next is refused as "too soon" until the first of the ten is fifteen seconds old. It is a message every second and a half, kept up for fifteen seconds: short answers come in bursts of three to five, and nobody who types reaches ten. A message that was deleted since counts, whoever deleted it. One that is sent again because its answer was lost is "there already", and never "too soon". The design leaves the number to engineering and asks that it be "far above normal use" and say only «تمهّل قليلًا».
 - The reciter holds, in his own live, what a moderator holds over people and messages (**proposed**; the documents give it to him over people, L3c, and are silent on messages). The nudge is the one thing he does not hold.
 - An owner who recites loses nothing an owner may do in a live: he holds a moderator's acts as an owner does anywhere, and they are the ones the reciter holds. Nobody mutes, takes down, stops or removes him, another owner neither.
 
@@ -181,6 +181,7 @@ Each is a field of one value (`LiveNumbers`), with the design's number as its st
 | The reciter is away after | 10 seconds |
 | An unattended live ends after | 10 minutes |
 | The longest message; its counter shows from | 300 characters; 250 |
+| One person's messages within fifteen seconds | 10 |
 | Reports that hide a message | 3 |
 | One nudge in | 10 seconds |
 | «تراجع» | 5 seconds |
@@ -382,4 +383,4 @@ This page's own:
 - The place the listening engine finds, and everything of its modes and its range: `:core:tracking`, which hands the live a place only when it is sure.
 - Whether an ayah exists in the Quran: the rules hold none of the Quran's data, and a place is checked where the text is.
 - That the service sends a phone only its cut, proven from outside (layer 2 of [testing/live.md](../testing/live.md)). The cut itself is above, and the seam that carries it is [realtime.md](realtime.md).
-- What a name may be (the map's point 12), a visitor's pass (point 10), what a blocked person's voice does (point 40), and a guard against flooding the chat: not decided, not built.
+- What a name may be (the map's point 12), a visitor's pass (point 10), and what a blocked person's voice does (point 40): not decided, not built.

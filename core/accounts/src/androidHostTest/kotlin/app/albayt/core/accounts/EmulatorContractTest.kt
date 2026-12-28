@@ -59,6 +59,6 @@ class EmulatorContractTest {
 
     private companion object {
         val AREAS = Area.entries.toSet()
-        const val PROMISES = 41
+        const val PROMISES = 42
     }
 }

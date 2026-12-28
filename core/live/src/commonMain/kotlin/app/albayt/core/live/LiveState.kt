@@ -77,6 +77,11 @@ data class Chat(
     val stopped: Set<PersonId> = emptySet(),
     /** Reports of a person, with no message: who was reported, by whom and when. */
     val reportedPeople: Map<PersonId, Map<PersonId, Moment>> = emptyMap(),
+    /**
+     * When each person wrote within the last [LiveNumbers.messagesWithin]: what the guard against flooding counts. A
+     * message that was deleted since is counted too, so deleting is no way round it.
+     */
+    val lately: Map<PersonId, List<Moment>> = emptyMap(),
 )
 
 /** A question is an ayah and a subject; there is no typing (the brief, 7.4). [by] never leaves the service. */
