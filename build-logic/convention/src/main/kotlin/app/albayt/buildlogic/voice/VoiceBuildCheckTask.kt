@@ -8,6 +8,7 @@ import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
@@ -37,6 +38,8 @@ import org.gradle.api.tasks.TaskAction
  * - **Plain traffic to one host at most:** the voice server of the build's own setting, when that is a plain address
  *   on the house's Wi-Fi, and never plain traffic at large. A build with no such setting allows none.
  * - **The leave to reach the local network only for a voice server that is there.**
+ * - **For one house, no published place to take its next version from.** No published version has the voice: an update
+ *   from there would take the live off that house's phones.
  */
 @CacheableTask
 abstract class VoiceBuildCheckTask : DefaultTask() {
@@ -59,6 +62,10 @@ abstract class VoiceBuildCheckTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val made: DirectoryProperty
 
+    /** Every place this build asks for its next version, as written into it; an empty text where it asks nowhere. */
+    @get:Input
+    abstract val versionsFrom: ListProperty<String>
+
     @get:OutputFile
     abstract val report: RegularFileProperty
 
@@ -66,7 +73,8 @@ abstract class VoiceBuildCheckTask : DefaultTask() {
     fun check() {
         val config = made.get().asFile.resolve("xml/${VoiceNetwork.CONFIG}.xml").takeIf { it.exists() }?.readText()
         val setting = VoiceSetting.of(address.get())
-        val problems = problemsIn(manifest.get().asFile.readText(), setting, config, held(classpath.get()))
+        val problems = problemsIn(manifest.get().asFile.readText(), setting, config, held(classpath.get())) +
+            versions(setting, versionsFrom.get())
         val said = if (problems.isEmpty()) "ok: ${if (setting == null) "nothing of the voice" else "the voice"}" else null
         report.get().asFile.writeText((said ?: problems.joinToString("\n")) + "\n")
         if (problems.isNotEmpty()) {
@@ -122,6 +130,15 @@ abstract class VoiceBuildCheckTask : DefaultTask() {
         fun problemsIn(merged: String, setting: VoiceSetting?, config: String?, held: Set<String>): List<String> =
             (if (setting == null) nothing(merged, held) else carried(held) + library(merged)) +
                 network(merged, setting, config)
+
+        /** What is wrong in the places [asked] for the next version by a build given [setting]: each as one line. */
+        fun versions(setting: VoiceSetting?, asked: List<String>): List<String> =
+            if (setting?.plainHost == null) {
+                emptyList()
+            } else {
+                asked.filter { it.startsWith("https://") }
+                    .map { "it is for one house and takes its next version from $it, where none has the voice" }
+            }
 
         /** A build that was given no voice server: nothing of the voice is in it. */
         private fun nothing(merged: String, held: Set<String>): List<String> {

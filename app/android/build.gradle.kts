@@ -1,5 +1,7 @@
 import app.albayt.buildlogic.release.ReleaseFilesTask
 import app.albayt.buildlogic.release.ReleaseVersion
+import app.albayt.buildlogic.voice.VoiceBuildCheckTask
+import app.albayt.buildlogic.voice.VoiceSetting
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ResValue
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
@@ -49,6 +51,13 @@ googleServices {
  */
 val voiceServer: Provider<String> = providers.gradleProperty("albayt.voiceServer").map { it.trim() }.orElse("")
 val carriesVoice: Boolean = voiceServer.get().isNotEmpty()
+
+/**
+ * Whether this build is for one house: its voice server is a plain address on that house's Wi-Fi (ADR 0059). Such a
+ * build asks no published place for its next version. No published version has the voice, so one taken from there
+ * would take the live off that house's phones.
+ */
+val forOneHouse: Boolean = VoiceSetting.of(voiceServer.get())?.plainHost != null
 
 android {
     namespace = "app.albayt"
@@ -139,21 +148,28 @@ androidComponents {
         variant.resValues.put(variant.makeResValueKey("string", "emulators_mac"), mac.map { ResValue(it) })
     }
     onVariants(selector().withFlavor("distribution" to "direct")) { variant ->
-        // Where the handed-out app asks for its next version (ADR 0041). Only a release asks by itself: a
-        // developer's build asks nowhere, unless a trial names a place (`-Palbayt.updateFeed=https://…`).
-        val release = variant.buildType == "release"
-        val published = if (release) "$releases/latest/download/latest.json" else ""
+        // Where the handed-out app asks for its next version (ADR 0041). Only a release for everyone asks by itself:
+        // a developer's build, and one for one house, ask nowhere, unless a trial names a place
+        // (`-Palbayt.updateFeed=https://…`).
+        val asks = variant.buildType == "release" && !forOneHouse
+        val published = if (asks) "$releases/latest/download/latest.json" else ""
         val feed = providers.gradleProperty("albayt.updateFeed").orElse(published)
         variant.resValues.put(variant.makeResValueKey("string", "update_feed"), feed.map { ResValue(it) })
         // The earlier place, asked too by a person who chose early versions (ADR 0043): the small file of the
         // standing release `early`, which every tried version is copied to (`-Palbayt.updateFeedEarly=` for a trial).
-        val publishedEarly = if (release) "$releases/download/early/latest.json" else ""
+        val publishedEarly = if (asks) "$releases/download/early/latest.json" else ""
         val early = providers.gradleProperty("albayt.updateFeedEarly").orElse(publishedEarly)
         variant.resValues.put(variant.makeResValueKey("string", "update_feed_early"), early.map { ResValue(it) })
         // Each version's own small file, asked when the phone was told of that version and the two places above do
         // not name it yet where it asks (ADR 0049). The app puts the version's name in the place of `{version}`.
-        val own = if (release) "$releases/download/v{version}/latest.json" else ""
+        val own = if (asks) "$releases/download/v{version}/latest.json" else ""
         variant.resValues.put(variant.makeResValueKey("string", "update_feed_version"), provider { ResValue(own) })
+        val name = variant.name.replaceFirstChar(Char::uppercase)
+        tasks.named<VoiceBuildCheckTask>("check${name}VoiceRules") {
+            versionsFrom.add(feed)
+            versionsFrom.add(early)
+            versionsFrom.add(own)
+        }
         // The voice server's address, written into the build that carries the voice and into no other. What a plain
         // address adds to the app (plain traffic to that one host, the local network's question) is written by the
         // build (`make…VoiceNetwork`, build-logic).
