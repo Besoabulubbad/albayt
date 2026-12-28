@@ -186,6 +186,8 @@ Only its shape: a pass is asked for a room (a live, or the room of a request to 
 
 - **For a live:** to a phone the live holds, while it runs. Not before it begins, not to a removed person, not for the chat kept after it (`LiveState.voiceRefusal`).
 - **For a request's room:** to its person and those who answer, while the room is open.
+- **Who may speak by it:** a live's own reciter alone, while he holds a role that may recite: by his account as it is at that moment, and by the live. Everybody else's pass says outright that they may not, and a person of the stage is given leave by an order. One whose role was taken while he recited is given a listener's pass from then on, also when the role comes back (since 28 December 2026; [what a changed app could do](#what-a-changed-app-could-do)).
+- **What the room is told of its person by it:** a name made for that room, which is not the account's id. Of a live's own reciter it is told one word more, that he is the reciter (since 28 December 2026), and the voice server hands that to everyone in the room, who know it already. Only his pass says it, and nobody can say it of themselves: no pass lets a phone change what is said of its person. The program that [hears the reciter](#the-program-that-hears-the-reciter) knows him by it.
 - **A pass is taken back** when the rules would no longer give it: its phone left, the room closed, its time passed.
 
 Behind it, Firebase: "a pass that a function makes after checking the person's role", with the voice server's key in the secret store. Whoever plays the sound hands the pass to the voice (`Voice.join`): [The voice](#the-voice).
@@ -236,6 +238,8 @@ Built 27 December 2026 ([ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-
 
 - **It only reaches out.** One connection to the database, over which it is told of each order as it is written, and the function `voiceProgram`. Nothing on the Mac listens for it.
 - **What it holds:** the voice server's key, and one word of its own, both in a folder outside the repository. No key of Google's.
+- **It keeps whom the voice server refuses** (since 28 December 2026), since the voice server has that in its memory alone and has forgotten it once it was stopped. Before a leave is taken or a person removed, the program writes three things in the same folder: the second up to which whatever they were given is refused, the room, and the person by the name the pass gives them there. No account and no name, and nothing of it is printed. The file is its user's alone to read, and a line is taken out as it runs out, some eleven minutes later, also at a start.
+- **When it begins it tells the voice server all of them again, and takes no order until every one was taken.** Only an order makes a room, so there is no moment in which one is open to whom it should not be. A pass that a person was honestly given since then is as good as it was: they are told to the same second as the first time.
 - **Its sign-in.** For its word, `voiceProgram` hands it a custom sign-in under one fixed name with two claims. The database's rules let that sign-in read the orders and write an order's answer, once, and nothing else; and they hold it to its own end, whatever Firebase's library would renew. **It is no person's:** `account`, `house` and `voicePass` refuse it, so it can make no account and be given no pass.
 - **That it is there** is said to `voiceProgram`, with the word, and not written to the database, so that the sign-in's two things stay two. It is said only when the orders are heard and the voice server answers.
 - **To shut a lost Mac out:** change the two secrets. The word is checked at every asking, so no new sign-in is given and it is no longer there; the sign-in it holds ends within the half hour.
@@ -269,11 +273,11 @@ server/follow.sh --times <file>   # the same, and writes down the places it hear
 - **`follow.ts` has the voice server's key and hears nothing.** Once a second it looks at the rooms and at who holds the leave to speak, says whom the ear may take, and hands the ear's reports to `:core:tracking` (`:server:rules`).
 - **The ear (`server/src/ear/ear.ts`) hears him and has nothing,** not even the key. It is given a pass for one room: hidden, for listening, and able to send neither sound nor data. What it may say back is a handful of words and numbers (`report.ts`); any other line is dropped.
 
-**Whose voice.** The room alone tells it, so nothing was deployed for this:
+**Whose voice.** The voice server's room tells it:
 
-- **The reciter is the first who holds the leave to speak:** his pass alone brings it. He is known by his name in the room from then on, also after his phone was lost.
-- **While he recites he is the only one who holds it,** since his play takes it from everybody else. As soon as another holds it, it is a break, and nobody is heard, also not he.
-- **In a live that was open before the program,** nobody is heard until the person at the Mac presses Enter alone while he recites.
+- **The reciter is known by his pass and by nothing else:** `voicePass` gives it to the live's own reciter alone, and it says that he is the one ([the pass](#the-pass-into-the-voice-voicedoor)). So he is known whenever the program was started, and after his phone was lost. Nobody is taken for him because they were first: in a room [made again](#the-room-made-again) in the middle of a break, a person of the stage can be back before him and hold the leave to speak alone. Nor is anybody heard in the room of a request to recite, where no pass says it.
+- **While he recites he is the only one who holds that leave,** since his play takes it from everybody else. As soon as another holds it, it is a break, and nobody is heard, also not he.
+- **A service that does not say it yet** leaves him unknown: nobody is heard, and the window says «استراحة ، لا نسمع أحدًا» for the whole live.
 - **What it cannot see:** a break in which he gave nobody the microphone. What he says then is heard, held to be talk and not kept, as when he stops to explain.
 - **Of two lives at once it hears one:** the newer of those open when it looks, and it stays with that one until it ends or its reciter is gone. The other goes on by hand. To hear both comes before it is switched on ([the plan](../research/verse-tracking.md#in-five-requests), step 5).
 
@@ -285,9 +289,20 @@ server/follow.sh --times <file>   # the same, and writes down the places it hear
 
 **It leaves the room as it found it.** To the voice server the ear is one more person, who would keep an abandoned room open or, gone again before the reciter came, have it closed on him. So it goes in only when he is there, and out when the last person is.
 
+### What a changed app could do
+
+The service never believes an app: who hears and who is heard is held by the pass and the voice server. Two ways past that were found on 28 December 2026, while the room made again was built. Each was tried, with the real functions in the emulator and, for the first, a real voice server. Both are closed by the change that brought this section: on the real project, from the moment the program on the Mac was started again with it and `voicePass` deployed.
+
+**Who could have used them:** somebody signed in, on the Wi-Fi of the house the voice server is in, since it is reached from nowhere else, with an app changed for it; ours does neither of the two. Only builds made for that house carried the voice until 28 December 2026. Since that day the early versions do, from 0.21.2 on, and no version for everyone (ADR 0059, amended).
+
+| What was so, since a live first had its sound (27 December 2026) | What a changed app could do | What holds now |
+|---|---|---|
+| **A voice server that was stopped and started had forgotten whom it refuses,** and nobody told it again. The live's room was made again when its reciter, who had been away, entered | It had to have saved what it was given, and to use it within the eleven minutes that is good. A person who had been removed was in and heard the live. One whose leave to speak had been taken was in and could speak, also while the reciter recited. Whoever is in stays in after the pass has run out, so until the live ended | The program tells the voice server again before any room is made (above). `again.test.ts` ends and starts a real one in the middle of a live, for both ways in which its room is made again |
+| **A reciter whose role was taken in the middle of his live was given his next pass as its reciter.** The live said rightly that he was away, and his leave was taken; but the pass was judged on a reading of the live that left out whether he still held the role | He could speak on in that live, until it ended or he was removed from it | The pass asks his account and the live, both. `onair.test.ts` takes a role in the middle of a live and asks for the pass; and in every state of a live, what the pass reads of it is compared with the live read whole (`OnAirEdgeTest`) |
+
 ### Proven, and what is not
 
-`server/try.sh` runs `tooling/voice-trial/orders.test.ts` (9 tests): the Firebase emulator suite, the voice server on this Mac, and the program between them as a process of its own. `firebase/functions/emulator/voice-orders.test.ts` (6) holds the program's sign-in from outside. [ADR 0059's Confirmation](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md#confirmation) names the test of each line, and [the times](../research/voice-server.md#the-services-orders-27-december-2026).
+`server/try.sh` runs `tooling/voice-trial/orders.test.ts` (10 tests): the Firebase emulator suite, the voice server on this Mac, and the program between them as a process of its own; and `again.test.ts` (5), in which a voice server and the program are ended without a word and started again in the middle of a live. The program's own tests are `server/test`, with neither: twelve of the orders and of whom it refuses, and eleven of the part that hears the reciter ([how a recitation is followed](../testing/verse-tracking.md)). `firebase/functions/emulator/voice-orders.test.ts` (6) holds the program's sign-in from outside. [ADR 0059's Confirmation](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md#confirmation) names the test of each line, and [the times](../research/voice-server.md#the-services-orders-27-december-2026).
 
 *Not measured:* any time on the real project. Which change of a live needs which order is said in [A live, on Firebase](#a-live-on-firebase). *Not wired here:* **the room of a request to recite** is made by no order yet, so its pass opens nothing, and its name holds the account's id, which no order may: both come with that room's screen.
 
@@ -499,6 +514,7 @@ An app that holds the chat by itself also says how far it has read (`chat`) and 
 | When | The order | If it is not done |
 |---|---|---|
 | A live begins; its reciter returns to it | Its room is made | It does not begin, or he does not return: "the voice server is not there" when the program was not heard from, else the ordinary failure |
+| Its reciter asks for his pass into the sound | Its room is made, where it is not there any more ([the room made again](#the-room-made-again)) | Nothing: he has his pass all the same, and his phone tries again |
 | A person of the stage opens their microphone | Leave is given | It is not open |
 | The reciter plays, and somebody holds leave | It is taken from each, a muted person too, before the recitation is said to go on | It is a break still |
 | A person leaves the stage or the live | Leave is taken | They have not left the stage |
@@ -508,6 +524,17 @@ An app that holds the chat by itself also says how far it has read (`chat`) and 
 | The live is over | Its room is closed | It is asked again ten minutes later |
 
 The reciter's own leave is in his pass, so none is ordered: when his live begins he is in no room yet.
+
+#### The room made again
+
+Since 28 December 2026. The voice server forgets a live's room when it is stopped and started, and closes one by itself twenty seconds after the last phone left it (`departure_timeout`). The live goes on all the while. Until then only a reciter who began it or returned to it had its room made, so after either nobody heard anybody in that live again. Now `voicePass` has it made whenever the live's own reciter asks for his pass:
+
+- **For him alone,** by the rules' own word on who recites, and only where they give him the pass. No other pass makes a room: whoever listens, stands on the stage or moderates finds it there once he has asked.
+- **Never for a live that is over.** The order is written in the same transaction that reads the live as running. An end that comes a moment later orders the closing after it, and one that came a moment before leaves nothing to order.
+- **A room that is there stays as it is:** the voice server answers with the one it has. Everybody stays in it, nobody's leave is touched, and its word is not set back. Two passes asked for at once make one room.
+- **It is not waited for.** Nearly always the room is there, and waiting for the Mac's answer would make every return of his later. Where it was gone, his phone finds none with the pass that had it made, and is in it with its next, two seconds after. *Tried,* with a voice server really stopped and started: he was in with his second try, 2.2 seconds after both were there again, and two others with their first after he had asked.
+- **It is never undone,** as the room of a beginning is when nobody answered: that would put everybody out of a live that runs. And an order that could not be written keeps no pass from him.
+- **What the others' phones do.** Each asks for a pass every two seconds for thirty seconds ([the way back](#the-way-back)), so it finds the room by itself at most two seconds after it was made. After the thirty seconds a phone tries no more by itself, until its person looks at the live's page again or presses «أعد المحاولة», there or on the live's card ([live-heard-beside.md](live-heard-beside.md)).
 
 **With its sound, whole:** `tooling/voice-trial/live.test.ts` runs the functions in the emulator suite, the voice server on this Mac and the program between them, every pass `voicePass`'s and every order written by the live's own asks. The reciter is heard by those who entered; a place moved is the room's word on a listener's phone 35 to 62 ms after his press; a person of the stage is heard once the live says that their microphone is open, and not before; when the reciter is told that he recites again they had been silent for 31 and 45 ms; a removed person's kept pass opens nothing; and the end puts everyone out. **A new pass asked for right after leave was taken may be refused by the voice server for up to about two seconds,** since passes and what takes them back are dated by the second: whoever plays asks for another until one is taken (`JoinRefusal.PassNotTaken`).
 
@@ -742,7 +769,7 @@ Not an area of the service: the voice server is another server, entered with the
 
 The voice names a person as the room does, and the service says who that is: every cut of a live carries, for each person **on its stage**, their name in the live's room (`voices`; `voicesOf` in `firebase/functions/src/accounts/onair.ts`, by the same `identity` the pass is made with). Since 27 December 2026.
 
-- **It says nothing that was not known.** The name is made from the room and the account by a digest, is not the account's id, and is another one in every live. Everyone in the room is told it by the voice server the moment that person enters, and the stage's people, with their faces, are in the same cut already. What is new is only which of the two belong together, and that is what a listener hears: who is speaking.
+- **It says nothing that was not known.** The name is made from the room and the account by a digest, is not the account's id, and is another one in every live. Everyone in the room is told it by the voice server the moment that person enters, with one word more of the reciter, that he is the one; and the stage's people, with their faces, are in the same cut already. What is new is only which of the two belong together, and that is what a listener hears: who is speaking.
 - **Only the stage's.** Nobody who only listens is named, and nobody whom the cut does not name.
 - **A service older than the app says none,** and an app older than the service reads past it. The page then knows what the rules say: while the live is recited, whoever is heard is its reciter.
 
@@ -807,7 +834,7 @@ Since 28 December 2026 one way for whoever recites and whoever listens, and it i
 - **The live's sound comes back in by itself** (`VoiceLiveSound`): it asks for a fresh pass and joins, on a connection made anew. A pass of its own each time, since one is good for ten minutes, and is taken back from a reciter who was away.
 - **Tried for thirty seconds,** the rules' own time for a phone that lost its live: twice a second while the service is not reached, which costs nobody anything, and every two seconds where it answers and the voice server is not there. One try is waited for five seconds. Nothing of a try is shown: the page says that the phone is returning, and after the thirty seconds why it is not back, with «أعد المحاولة».
 - **What only the live can say ends it at once:** that it is over, that the person was removed.
-- **A voice server that was stopped and started again is a cut like any other.** It has forgotten its rooms, and the service makes one only for a reciter who begins or returns; so until the room is there again each try finds none.
+- **A voice server that was stopped and started again is a cut like any other.** It has forgotten its rooms, so until the live's is there again each try finds none. The reciter's phone has it made by asking for its pass ([the room made again](#the-room-made-again)), and the others find it with their next try.
 
 **Why not the library's own.** LiveKit's library takes a lost connection up again by itself (2.32.0). On the walk, what a phone sent on such a connection was heard after 5 seconds, after 12, or not at all, and a listener heard again after 1.4 to 6. And a connection that is closed while the library is agreeing on it with the server can end the app, in native code. That is the moment in which a network comes back.
 

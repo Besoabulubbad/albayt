@@ -17,17 +17,23 @@ import app.albayt.core.live.Way
 import app.albayt.core.live.voiceRefusal as ruleOfTheVoice
 
 /**
- * [voiceRefusal][ruleOfTheVoice] over a live as the service keeps it. The live itself is not built yet, so [live]
- * holds only what this rule reads: `{"id","phase","reciter","removed":[id],"people":{id:{"role","phones":
- * {phone:{"way":"Inside"|"Card","lost":bool}}}}}`. The refusal's name, or null when the pass may be given.
+ * [voiceRefusal][ruleOfTheVoice] over a live as the service keeps it, of which only this is read: `{"id","phase",
+ * "reciter","reciterHolds":bool,"removed":[id],"people":{id:{"role","phones":{phone:{"way":"Inside"|"Card",
+ * "lost":bool}}}}}`. The refusal's name, or null when the pass may be given.
  */
 @JsExport
 fun voiceRefusal(live: String, byId: String, byRole: String, device: String): String? =
     liveFrom(read(live)).ruleOfTheVoice(asker(byId, byRole, device))?.name
 
-/** Whether [byId] is the reciter of [live], who is the one a pass lets speak from its first moment. */
+/**
+ * Whether [byId] is the reciter of [live], who is the one a pass lets speak from its first moment: while he holds a
+ * role that may recite, by his account as it is now ([byRole]) and by the live. One whose role was taken while it ran
+ * is not, also where the live could not be told of it, and though the role came back; nor is he of a live that does
+ * not say.
+ */
 @JsExport
-fun isReciter(live: String, byId: String): Boolean = liveFrom(read(live)).isReciter(PersonId(byId))
+fun isReciter(live: String, byId: String, byRole: String): Boolean =
+    role(byRole).recites && liveFrom(read(live)).isReciter(PersonId(byId))
 
 private fun liveFrom(kept: dynamic): LiveState {
     val start = Moment(0)
@@ -45,6 +51,7 @@ private fun liveFrom(kept: dynamic): LiveState {
         plan = Plan(title = "", portion = Portion.Hizb(1), day = LocalDay(0), minute = 0),
         at = null,
         reciter = PersonId(kept.reciter.unsafeCast<String>()),
+        reciterHolds = kept.reciterHolds == true,
         subjects = emptySet(),
         phase = Phase.valueOf(kept.phase.unsafeCast<String>()),
         asOf = start,

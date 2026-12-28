@@ -118,8 +118,6 @@ async function turn(withIt: boolean): Promise<void> {
     program = spawn(join(REPO, "server/follow.sh"), [], { env: { ...process.env, VOICE_PORT: String(PORT) }, stdio: ["pipe", "pipe", "pipe"] });
     program.stdout?.on("data", (part: Buffer) => (says += String(part)));
     await sleep(6000);
-    // The live began before it did: it asks for Enter while he recites, which he does.
-    program.stdin?.write("\n");
     ear = execFileSync("/usr/bin/pgrep", ["-P", String(program.pid)], { encoding: "utf8" }).trim();
   }
   await sleep(2000);

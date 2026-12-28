@@ -222,10 +222,13 @@ test("a mute by an order lands within a second, and its person opens the microph
 
 test("a removed person stays out: the old pass, one made in the same moment, and none is given after", async () => {
   const [reciter, removed]: Person[] = await Promise.all([member(), member()]);
+  await change(`accounts/${reciter.id}`, { role: "Reciter" });
   const room = aRoom("removed").replace(/[^A-Za-z0-9_-]/g, "");
   const state = (gone: string[]) => ({
     phase: "Reciting",
+    number: 1,
     reciter: reciter.id,
+    reciterHolds: true,
     removed: gone,
     people: {
       [reciter.id]: { role: "Reciter", phones: { r: { way: "Inside", lost: false } } },
@@ -337,6 +340,33 @@ test("a voice server that does not answer, and a program that is gone, are never
   for (const path of await orders()) await change(path, { at: Date.now() - 61_000 });
   await call("trialClock", null, { ask: "tick", now: Date.now() });
   assert.deepEqual(await orders(), []);
+});
+
+test("a program that begins takes no order before the voice server took again whom it refuses", async () => {
+  const room = aRoom("again");
+  await done(room, { kind: "MakeRoom", number: 1 });
+  await done(room, { kind: "Remove", person: "removed" });
+  await stop();
+  asked.length = 0;
+  deaf = true;
+  output = "";
+  start();
+  await until("it says why it does not listen", () => output.includes("did not take again whom it refuses"), 10_000);
+  // It is there, and the database holds an order for it: nothing is asked for that order, whatever is asked again and again.
+  const late = await carry(aRoom("not-yet"), { kind: "MakeRoom", number: 1 });
+  assert.deepEqual(late, { carried: false, why: "NotAnswered" });
+  assert.deepEqual([...new Set(asked)], ["RemoveParticipant"], "the refusals alone, and none of them was taken");
+  assert.ok(!output.includes("Listening"), output);
+  // As soon as the voice server answers it is told them, and only then is an order heard.
+  asked.length = 0;
+  deaf = false;
+  const next = aRoom("then");
+  const began = now();
+  while (!(await carry(next, { kind: "MakeRoom", number: 1 })).carried) assert.ok(now() - began < 30_000, output);
+  assert.ok(asked.includes("CreateRoom"));
+  const told = asked.slice(0, asked.indexOf("CreateRoom")).filter((method) => method === "RemoveParticipant").length;
+  assert.ok(told >= 1 && !asked.slice(asked.indexOf("CreateRoom")).includes("RemoveParticipant"), JSON.stringify(asked));
+  for (const never of [room, next, identity("removed", room)]) assert.ok(!output.includes(never), "nothing of them is printed");
 });
 
 test("a wrong word lets no program in, and the program prints no room, person, key or word", async () => {

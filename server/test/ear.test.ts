@@ -6,33 +6,27 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { saidBy } from "../src/ear/report.ts";
 import { type Mushaf, portionOf } from "../src/ear/portion.ts";
-import { type InRoom, Reciter } from "../src/ear/who.ts";
+import { type InRoom, whomToHear } from "../src/ear/who.ts";
 import { type Shown, awayLine, breakLine, differs, lineOf } from "../src/ear/window.ts";
 
+/** A room of these people. The one called "him" came in with the reciter's pass. */
 const room = (speak: string[], listen: string[] = []): InRoom[] => [
-  ...speak.map((name) => ({ name, maySpeak: true })),
-  ...listen.map((name) => ({ name, maySpeak: false })),
+  ...speak.map((name) => ({ name, maySpeak: true, recites: name === "him" })),
+  ...listen.map((name) => ({ name, maySpeak: false, recites: name === "him" })),
 ];
 
-test("in a live seen from its beginning the first who may speak is its reciter, and nobody else is ever taken", () => {
-  const who = new Reciter(true);
-  assert.deepEqual(who.whom(room([], ["a listener"])), { kind: "wait" });
-  assert.deepEqual(who.whom(room(["him"], ["a listener"])), { kind: "take", name: "him" });
-  assert.deepEqual(who.whom(room(["him", "a guest"])), { kind: "break" }, "a break: also not him");
-  assert.deepEqual(who.whom(room(["a guest"], ["him"])), { kind: "break" }, "he is away, and a guest speaks");
-  assert.deepEqual(who.whom(room(["a guest"])), { kind: "break" });
-  assert.deepEqual(who.whom(room([], ["him"])), { kind: "wait" });
-  assert.deepEqual(who.whom(room(["him"], ["a guest"])), { kind: "take", name: "him" }, "he pressed play");
+test("the reciter is known by his pass alone, and is heard while nobody else may be", () => {
+  assert.deepEqual(whomToHear([]), { kind: "wait" });
+  assert.deepEqual(whomToHear(room([], ["a listener"])), { kind: "wait" });
+  assert.deepEqual(whomToHear(room(["him"], ["a listener", "a guest"])), { kind: "take", name: "him" });
+  assert.deepEqual(whomToHear(room([], ["him", "a listener"])), { kind: "wait" });
 });
 
-test("in a live that was open before, nobody is taken until the person at the Mac says that he recites", () => {
-  const who = new Reciter(false);
-  assert.deepEqual(who.whom(room(["a guest"])), { kind: "say" }, "one alone may speak, and may be a guest");
-  assert.equal(who.recitesNow(room(["a guest", "him"])), false, "two may speak: it is a break");
-  assert.deepEqual(who.whom(room(["him"])), { kind: "say" });
-  assert.equal(who.recitesNow(room(["him"])), true);
-  assert.deepEqual(who.whom(room(["him"])), { kind: "take", name: "him" });
-  assert.deepEqual(who.whom(room(["a guest"])), { kind: "break" });
+test("where anybody else may be heard it is a break: nobody is taken, whoever came first", () => {
+  assert.deepEqual(whomToHear(room(["him", "a guest"])), { kind: "break" }, "also not him");
+  assert.deepEqual(whomToHear(room(["a guest", "him"])), { kind: "break" });
+  assert.deepEqual(whomToHear(room(["a guest"], ["a listener"])), { kind: "break" }, "alone: he is away, or not back yet in a room made again");
+  assert.deepEqual(whomToHear(room(["a guest", "another"])), { kind: "break" });
 });
 
 test("the ear can say a few words and numbers, and a line of anything else is dropped", () => {
