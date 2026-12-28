@@ -7,7 +7,7 @@ import kotlin.test.assertFailsWith
 /** What the program on the Mac is told, over a Quran of two surahs made for the test: 3 and 2 ayahs, 6 words each. */
 class FollowTest {
     private var now = 1_000.0
-    private val follow = Follow(arrayOf(3, 2), Array(5) { 6 }, now).also { it.begins(now) }
+    private val follow = Follow(arrayOf(3, 2), Array(5) { 6 }, Array(30) { 0 }, now).also { it.begins(now) }
 
     private fun hears(word: String, vararg places: Double): dynamic {
         now += 500
@@ -88,7 +88,19 @@ class FollowTest {
         val before = follow.said()
         assertEquals(before, follow.hears("a word of its own", arrayOf(1.0, 2.0, 1.0, 0.9), now))
         assertEquals(before, follow.hears("locked", arrayOf(1.0, 2.0, 1.0), now))
-        assertFailsWith<IllegalArgumentException> { Follow(arrayOf(3, 2), Array(4) { 6 }, now) }
+    }
+
+    @Test
+    fun counts_that_do_not_agree_are_refused() {
+        assertFailsWith<IllegalArgumentException> { Follow(arrayOf(3, 2), Array(4) { 6 }, Array(24) { 0 }, now) }
+        assertFailsWith<IllegalArgumentException> { Follow(arrayOf(3, 2), Array(5) { 6 }, Array(29) { 0 }, now) }
+    }
+
+    @Test
+    fun what_reads_the_same_elsewhere_is_counted_from_the_words_it_is_given() {
+        // Two rows of four, the same but for their first word.
+        val words = "بيت ورد شجر قمر نجم ورد شجر قمر".split(" ").toTypedArray()
+        assertEquals(listOf(0, 1, 2, 3, 0, 1, 2, 3), readAlike(words).toList())
     }
 
     @Test

@@ -24,8 +24,9 @@ interface QuranShape {
     fun wordsIn(ayah: Ayah): Int
 
     /**
-     * How many words in a row, up to and with word [word] of [ayah], are read the same at another place of the Quran, and
-     * 0 when that word is nowhere else ([wordsReadAlike]). By so many words nobody can tell the two places apart.
+     * How many words in a row, up to and with word [word] of [ayah], are read the same at another place of the
+     * Quran, and 0 when that word is nowhere else ([wordsReadAlike]). By so many words nobody can tell the two
+     * places apart. Asked only for a word that is in the Quran.
      */
     fun alike(ayah: Ayah, word: Int): Int
 

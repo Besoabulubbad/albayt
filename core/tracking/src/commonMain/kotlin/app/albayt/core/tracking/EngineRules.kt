@@ -46,8 +46,7 @@ private class Judge(val state: TrackingState, val numbers: TrackingNumbers, val 
             EngineState.Locked -> {
                 // A place that is not in the Quran is none.
                 val lock = named.maxByOrNull { it.confidence }?.takeIf { quran.has(it.ayah, it.word) }
-                val run = numbers.run?.let { if (lock == null) from.run else quran.readOn(from.run, lock, numbers, it.confidence) }
-                locked(heard.copy(run = run), from.pending, lock)
+                locked(heard.copy(run = after(from.run, lock)), from.pending, lock)
             }
         }
     }
@@ -111,6 +110,12 @@ private class Judge(val state: TrackingState, val numbers: TrackingNumbers, val 
         } else {
             waits.copy(pending = Pending(lock.ayah, lock.word, now, least))
         }
+    }
+
+    /** The run once [lock] is heard, or none while the numbers ask for none. */
+    private fun after(run: Run?, lock: Candidate?): Run? {
+        val asked = numbers.run ?: return null
+        return if (lock == null) run else quran.readOn(run, lock, numbers, asked.confidence)
     }
 
     /** The words up to [lock] read on for long enough, whether from the [shown] place or somewhere else. */

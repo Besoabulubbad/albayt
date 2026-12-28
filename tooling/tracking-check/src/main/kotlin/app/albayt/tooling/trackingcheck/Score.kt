@@ -7,6 +7,7 @@ import app.albayt.core.tracking.EngineState
 import app.albayt.core.tracking.Hearing
 import app.albayt.core.tracking.Mode
 import app.albayt.core.tracking.QuranShape
+import app.albayt.core.tracking.RunNumbers
 import app.albayt.core.tracking.TrackingNumbers
 import app.albayt.core.tracking.TrackingRange
 import java.io.File
@@ -55,7 +56,8 @@ fun rangeOf(file: File, recited: List<Recited>): TrackingRange {
 
 /**
  * Numbers written as `ahead,back,confidence,jump confidence,jump locks,quiet seconds`, and after them, when a new ayah
- * is to need more than the next word, `new ayah's locks,new ayah's confidence`.
+ * is to need more than the next word, `new ayah's locks,new ayah's confidence`, and after those, when words that read
+ * on are to be proof, `a run's least confidence,words of the ayah,more than elsewhere`.
  */
 fun numbers(written: String): TrackingNumbers {
     val part = written.split(',').map(String::toDouble).iterator()
@@ -69,7 +71,9 @@ fun numbers(written: String): TrackingNumbers {
         lateWithin = 0,
     )
     if (!part.hasNext()) return numbers
-    return numbers.copy(newAyahLocks = part.next().toInt(), newAyahConfidence = part.next())
+    val sure = numbers.copy(newAyahLocks = part.next().toInt(), newAyahConfidence = part.next())
+    if (!part.hasNext()) return sure
+    return sure.copy(run = RunNumbers(part.next(), words = part.next().toInt(), elsewhere = part.next().toInt()))
 }
 
 /** One recording: what the engine reported of it, and what was recited in it. */
