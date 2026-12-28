@@ -72,6 +72,8 @@ export function fromValue(value: Value): unknown {
   if ("integerValue" in value) return Number(value.integerValue);
   if ("doubleValue" in value) return value.doubleValue;
   if ("stringValue" in value) return value.stringValue;
+  // The database's own moment, as it writes it (`2026-12-28T00:00:00.000Z`).
+  if ("timestampValue" in value) return value.timestampValue;
   if ("arrayValue" in value) {
     return (((value.arrayValue as { values?: Value[] }).values ?? []) as Value[]).map(fromValue);
   }

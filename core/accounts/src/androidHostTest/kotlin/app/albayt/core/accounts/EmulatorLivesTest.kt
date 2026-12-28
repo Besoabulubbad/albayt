@@ -205,11 +205,15 @@ class EmulatorLivesTest {
         here.did(live, PresenceAsk.Enter())
         reciter.did(live, StateAsk.StartBreak)
         reciter.did(live, ChatAsk.OpenChat)
-        here.did(live, ChatAsk.Write(MessageId("m1"), "كلمة"))
+        // Words that stand nowhere else in a live: «كلمة» alone is in the line under a question's subject.
+        here.did(live, ChatAsk.Write(MessageId("m1"), WRITTEN))
         val id = here.view.me.person.value
         assertEquals(Answer.Done(Unit), elsewhere.accounts.session.deleteAccount())
         val kept = assertNotNull(house.document("liveStates/${live.value}")).toString()
-        assertFalse(id in kept || "كلمة" in kept, "nothing of them is in the live")
+        assertFalse(id in kept || WRITTEN in kept, "nothing of them is in the live")
+        // Their message is a record beside it, and what stays there says only that it is gone.
+        val message = assertNotNull(house.document("liveStates/${live.value}/chat/m1")).toString()
+        assertFalse(id in message || WRITTEN in message || "ريم" in message, "nor in its chat")
         // Their other phone learns of it as it next says that it is there.
         here.shows("out of the live") { it == LiveLink.Out }
         assertIs<SessionState.SignedOut>(here.accounts.session.state.value)
@@ -218,5 +222,6 @@ class EmulatorLivesTest {
 
     private companion object {
         val PLAN = Plan("تلاوة", Portion.Hizb(1), LocalDay(0), minute = 0)
+        const val WRITTEN = "كلام من سيحذف حسابه"
     }
 }

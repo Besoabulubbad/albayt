@@ -3,9 +3,9 @@ import { execFileSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { pathToFileURL } from "node:url";
-import type { House } from "../src/accounts/house.ts";
 import type * as Lives from "../src/accounts/lives.ts";
 import type * as Onair from "../src/accounts/onair.ts";
+import { Store, anotherLive } from "./store.ts";
 
 /**
  * How seldom it is written that a phone was heard, and that nobody loses their place by it (docs/specs/realtime.md,
@@ -25,66 +25,6 @@ before(async () => {
 });
 after(() => rmSync(out, { recursive: true, force: true }));
 
-type Doc = Record<string, unknown>;
-
-/** The database, as far as a live that runs asks of it. */
-class Store {
-  readonly docs = new Map<string, Doc>();
-  /** The writings, by the document's place; the orders to the voice server are not among them. */
-  readonly writes: string[] = [];
-  private lives = 0;
-
-  private set = (path: string, doc: Doc): void => {
-    this.docs.set(path, structuredClone(doc));
-    this.writes.push(path);
-  };
-  private snapshot = (path: string) => {
-    const doc = this.docs.get(path);
-    return { id: path.split("/").at(-1) as string, exists: doc !== undefined, ref: this.doc(path), data: () => structuredClone(doc), get: (field: string) => doc?.[field] };
-  };
-  private under = (path: string, is: (doc: Doc) => boolean) => {
-    const found = [...this.docs].filter(([each, doc]) => each.startsWith(`${path}/`) && !each.slice(path.length + 1).includes("/") && is(doc));
-    return { docs: found.map(([each]) => this.snapshot(each)), empty: found.length === 0, size: found.length };
-  };
-  doc = (path: string): Record<string, unknown> => ({
-    path,
-    id: path.split("/").at(-1),
-    get: async () => this.snapshot(path),
-    set: async (doc: Doc) => this.set(path, doc),
-    update: async (doc: Doc) => {
-      const was = this.docs.get(path) ?? {};
-      // The one operation of the database's own that a live asks for: names taken off a list.
-      const taken = Object.entries(doc).map(([field, value]) => {
-        const off = (value as { elements?: unknown[] } | null)?.elements;
-        return [field, off === undefined ? value : (was[field] as unknown[]).filter((each) => !off.includes(each))];
-      });
-      this.set(path, { ...was, ...Object.fromEntries(taken) });
-    },
-    collection: (name: string) => this.collection(`${path}/${name}`),
-    onSnapshot: (next: (doc: object) => void) => (setImmediate(() => next({ exists: true, get: () => "Done" })), () => {}),
-  });
-  collection = (path: string) => ({
-    path,
-    doc: (name = `live-${(this.lives += 1)}`) => this.doc(`${path}/${name}`),
-    get: async () => this.under(path, () => true),
-    where: (field: string, is: string, value: unknown) => ({
-      get: async () => this.under(path, (doc) => (is === "<=" ? (doc[field] as number) <= (value as number) : doc[field] === value)),
-    }),
-  });
-  batch = () => ({ create: () => {}, delete: () => {}, commit: async () => {} });
-  runTransaction = async (work: (tx: object) => Promise<unknown>) =>
-    work({
-      get: async (ref: { path: string }) => this.snapshot(ref.path),
-      getAll: async (...refs: { path: string }[]) => refs.map((ref) => this.snapshot(ref.path)),
-      set: (ref: { path: string }, doc: Doc) => this.set(ref.path, doc),
-      delete: (ref: { path: string }) => void this.docs.delete(ref.path),
-    });
-  recursiveDelete = async (ref: { path: string }) => {
-    for (const path of [...this.docs.keys()]) if (`${path}/`.startsWith(`${ref.path}/`)) this.docs.delete(path);
-  };
-  readonly house = { db: this } as unknown as House;
-}
-
 const SECOND = 1000;
 const NOW = Date.UTC(2027, 0, 1, 15, 0);
 type Seen = { number: number; same?: boolean; every: number; apartEvery: number; view: { listeners: number; place: { ayah: number } | null } };
@@ -95,7 +35,7 @@ async function live() {
   store.docs.set("private/voice", { heard: Date.now() });
   for (const [id, role] of [["ahmad", "Reciter"], ["sara", "Member"]]) store.docs.set(`accounts/${id}`, { role, name: null, picture: null });
   const plan = { title: "تلاوة", portion: { kind: "Hizb", number: 3 }, day: 20_819, minute: 900, repeat: "Once", days: [] };
-  for (let skip = (drawn += 1); skip > 1; skip -= 1) store.collection("plans").doc();
+  anotherLive(store);
   const set = (await lives.setLive(store.house, "ahmad", { plan, zone: "UTC", now: true }, NOW)) as { done: { live: string } };
   const id = set.done.live;
   const given = async (answer: Promise<unknown>): Promise<Seen> => {
@@ -112,10 +52,9 @@ async function live() {
   };
   await ask("ahmad", { ask: "Begin" }, NOW);
   const entered = await ask("sara", { ask: "Enter", way: "Inside" }, NOW);
-  store.writes.length = 0;
-  return { ask, see, there, entered, wrote: (who: string) => store.writes.filter((path) => path.endsWith(`/heard/${who}:p`)).length };
+  store.since();
+  return { ask, see, there, entered, wrote: (who: string) => store.log.filter((line) => line.startsWith("write ") && line.endsWith(`/heard/${who}:p`)).length };
 }
-let drawn = 0;
 
 test("an hour of ayahs writes that a listener was heard a third as often as they ask, and the reciter each time", async () => {
   const { ask, see, wrote, entered } = await live();

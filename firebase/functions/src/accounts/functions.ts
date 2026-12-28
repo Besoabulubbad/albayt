@@ -94,7 +94,7 @@ export function accountsFunctions(inEmulator: boolean) {
     // Refused before anything is read: someone with no sign-in needs an account.
     if (by === undefined || !isAPerson(request.auth)) throw new HttpsError("unauthenticated", "NeedsAccount");
     const asked = (typeof request.data === "object" && request.data !== null ? request.data : {}) as Asked;
-    const limit = asked.ask === "live" || asked.ask === "seeLive" ? inALive : limiter;
+    const limit = asked.ask === "live" || asked.ask === "seeLive" || asked.ask === "seeChat" ? inALive : limiter;
     if (!limit.allow(by)) throw new HttpsError("resource-exhausted", "TooMany");
     const ask = typeof asked.ask === "string" && Object.hasOwn(asks, asked.ask) ? asked.ask : null;
     if (ask === null) throw new HttpsError("invalid-argument", "Ask");
@@ -164,6 +164,7 @@ export function accountsFunctions(inEmulator: boolean) {
         // A live that runs (`onair.ts`): every request of it, and what it is for whoever asks.
         live: (by, asked, at) => onair.askLive(theHouse(), by, asked, at),
         seeLive: (by, asked, at) => onair.seeLive(theHouse(), by, asked, at),
+        seeChat: (by, asked, at) => onair.seeChat(theHouse(), by, asked, at),
       }),
     ),
     tick: onSchedule({ schedule: "every 1 minutes", region: REGION, maxInstances: 1, timeoutSeconds: 50 }, async () => {
