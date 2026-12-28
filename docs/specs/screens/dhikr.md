@@ -129,7 +129,7 @@ Built 26 December 2026 with the live's part. No frame draws it (the map's part 1
 - **The top bar** has the way back and «مواعيد البث», E3's own word for what the page lists.
 - **One list.** The lives on air first, each with «مباشر الآن» before who recites it, and no bell; then every live to come by its hour, each with its bell, as on ذِكر. Under a row's line stand what it recites and, for a live that repeats, on which days: «الحزب ١ ، يتكرر: كل يوم», «سورة الكهف ، يتكرر: الجمعة». The days are in the week's own order, from Saturday.
 - **Its other states are ذِكر's own:** grey blocks while the schedule is on its way, E3's card with no connection, the cause's line for any other failure, and «لا بث الآن» when it holds no live. «ذكّرني» asks first in the same sheet, and the same card under the list says what a reminder brings, or for a visitor that one needs an account.
-- **The radio's dock shows here** while the radio plays: it is a page of ذِكر with no dial of its own ("The radio's dock" below). The recitation's does not.
+- **The radio's dock shows here** while the radio plays: it is a page of ذِكر with no dial of its own ("The radio's dock" below). So does a live's while one is heard beside the app ([live-heard-beside.md](../live-heard-beside.md), "The dock"). The recitation's does not.
 - **Counted:** `screen_view` of `live_schedule`, reached from `dhikr`; `screen_state` of `live_schedule` with `offline`, `error` or `empty`, once in a visit; `live_remind` as on ذِكر.
 - **Checked by** the tests of the live's part above; `ScreenViewsTest` (its name and its door); `DockJourneyTest` (each sound's dock on it); and its pictures: the list, empty, without a connection, with a service that does not answer, with the sheet, and with the line over it.
 
@@ -220,7 +220,7 @@ Built 26 December 2026 (stage 5, version 14 of [its map](../stage-5-map.md), in 
 Built 25 December 2026 (stage 4, version 7 of [its map](../stage-4-map.md)), in `:feature:dhikr`. The board draws it on air; the other states are ours, from the words the answers give ([design-requests.md](../../design-requests.md), "Decided, not asked").
 
 - **Opened from** the words of the radio's card on the ذِكر page, and from the words of the radio's dock on the main page. Back walks out the way it was entered. The row «الإذاعة» of الإعدادات opens it too, with its settings open over it ("The radio's settings (R3)" below).
-- **No dock shows here** (ADR 0051): the page holds the radio's own control, its dial.
+- **The radio's dock does not show here** (ADR 0051): the page holds the radio's own control, its dial. A live's does, while one is heard beside the app: the dial is another sound's.
 - **The top bar** has the way back, «إذاعة القرآن», and at its end the gear, which opens the radio's settings (R3, below) in a sheet over the page. It is there in every state of the radio. A screen reader hears it as «إعدادات الإذاعة».
 - **The head** is the dial, the reciter's name, «علي جابر», one line under it, and under that what comes next:
 

@@ -192,6 +192,9 @@ interface VoiceHold {
 
     /** Lets it go. Safe to ask twice. */
     fun release()
+
+    /** Says it when the person swiped the app away while the sound was held here. */
+    val swipedAway: Flow<Unit>
 }
 
 /** What only the phone knows, asked each time it matters. */

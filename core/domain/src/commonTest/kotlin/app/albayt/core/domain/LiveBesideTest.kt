@@ -464,6 +464,36 @@ class LiveBesideTest {
         assertEquals(before, listeners())
     }
 
+    /** The app swiped away leaves the voice's room, and nobody is there to press anything: the live is left with it. */
+    @Test
+    fun a_room_that_is_left_from_outside_leaves_the_live_with_nothing_said() = runAppTest { dispatchers ->
+        recited()
+        val before = listeners()
+        val beside = beside(dispatchers)
+        beside.listen(live)
+        runCurrent()
+        assertEquals(before + 1, listeners())
+        voice.leave()
+        pass(5.seconds)
+        assertNull(way())
+        assertEquals(before, listeners())
+        assertEquals(LiveHeard.None, beside.state.value)
+        // And the live's page, which closes as the app does, after the sound or before it.
+        listOf("after" to true, "before" to false).forEach { (order, soundFirst) ->
+            val page = beside.page(live)
+            entering(page)
+            pass(1.seconds)
+            assertEquals(Way.Inside, way(), order)
+            if (soundFirst) voice.leave() else page.closed()
+            runCurrent()
+            if (soundFirst) page.closed() else voice.leave()
+            pass(5.seconds)
+            assertNull(way(), "the page closed $order the sound")
+            assertEquals(before, listeners(), order)
+            assertEquals(LiveHeard.None, beside.state.value, order)
+        }
+    }
+
     @Test
     fun the_lives_end_ends_it_with_nothing_said() = runAppTest { dispatchers ->
         recited()

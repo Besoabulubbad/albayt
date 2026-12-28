@@ -475,6 +475,26 @@ class VoiceLiveSoundTest {
         assertEquals(Sound.Live, sounds.playing.value)
     }
 
+    /** The app swiped away leaves the room from under this ([Voice.leave]); it is not to go back in by itself. */
+    @Test
+    fun a_room_left_from_outside_on_the_way_back_into_it_stays_left() = runAppTest { dispatchers ->
+        mapOf("let down from speaking" to { voice.sentOut(SentOut.Removed) }, "cut off" to { voice.dropped() })
+            .forEach { (how, goes) ->
+                val sound = sound(dispatchers)
+                sound.join(live)
+                if (how == "cut off") voice.joins = Answer.Failed(Cause.Offline)
+                goes()
+                advanceTimeBy(900.milliseconds)
+                val before = voice.passes.size
+                voice.leave()
+                voice.joins = Answer.Done(Unit)
+                advanceTimeBy(60.seconds)
+                assertEquals(before, voice.passes.size, "$how: nothing was joined again")
+                assertEquals(SoundState.Off, sound.state.value, how)
+                assertEquals(VoiceState.Left, voice.state.value, how)
+            }
+    }
+
     @Test
     fun a_person_a_moderator_removed_is_given_no_pass_and_the_sound_is_off() = runAppTest { dispatchers ->
         val sound = sound(dispatchers)

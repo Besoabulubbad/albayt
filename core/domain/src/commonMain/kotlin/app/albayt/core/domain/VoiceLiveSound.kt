@@ -163,7 +163,7 @@ internal class VoiceLiveSound(
                 VoiceState.Out(room, SentOut.Removed) -> {
                     said.value = SoundState.Joining
                     delay(comesBackAfter)
-                    enter(room)
+                    enter(room, back = true)
                 }
                 is VoiceState.Reconnecting -> comeBack(room, end.last)
                 else -> over(end)
@@ -174,8 +174,13 @@ internal class VoiceLiveSound(
         said.value = whyNot
     }
 
-    /** Asks for the pass and joins with it. Null once the phone is in the room; else what there is to say of it. */
-    private suspend fun enter(room: VoiceRoom): SoundState? {
+    /**
+     * Asks for the pass and joins with it. Null once the phone is in the room; else what there is to say of it.
+     *
+     * On the way [back] a room that was left meanwhile stays left. It was not left by this: the app was swiped away,
+     * and nobody is there to hear it.
+     */
+    private suspend fun enter(room: VoiceRoom, back: Boolean = false): SoundState? {
         var passes = 0
         while (true) {
             val pass = when (val given = door.ask(room)) {
@@ -183,6 +188,7 @@ internal class VoiceLiveSound(
                 is Answer.Refused -> return notGiven(given.why)
                 is Answer.Failed -> return SoundState.Failed(given.cause)
             }
+            if (back && passes == 0 && voice.state.value == VoiceState.Left) return SoundState.Off
             val answer = withContext(offMain) { voice.join(pass) }
             passes++
             if (answer.refusalOrNull() == JoinRefusal.PassNotTaken && passes < PASSES) continue
@@ -200,7 +206,7 @@ internal class VoiceLiveSound(
         var whyNot: SoundState? = SoundState.Failed(Cause.Lost)
         withTimeoutOrNull(comesBackWithin) {
             while (whyNot is SoundState.Failed) {
-                withTimeoutOrNull(TRIED_FOR) { whyNot = enter(room) }
+                withTimeoutOrNull(TRIED_FOR) { whyNot = enter(room, back = true) }
                 val cause = (whyNot as? SoundState.Failed)?.cause?.takeUnless { isIn(room) } ?: break
                 delay(if (cause == Cause.Offline || cause == Cause.Lost) AGAIN_SOON else AGAIN)
             }
