@@ -108,13 +108,16 @@ class ConnectionsTest {
         val network = checkNotNull(connectivity.activeNetwork)
         shadowOf(connectivity).setNetworkCapabilities(network, wifi)
         assertTrue(Connections.connected(context))
+        assertFalse(Connections.none(context))
         // A Wi-Fi that answers every address with its own sign-in page was not seen to reach the internet.
         val unproven = ShadowNetworkCapabilities.newInstance()
         shadowOf(unproven).addCapability(NET_CAPABILITY_INTERNET)
         shadowOf(connectivity).setNetworkCapabilities(network, unproven)
         assertFalse(Connections.connected(context))
+        assertFalse(Connections.none(context), "one that came back a moment ago is there, before it was seen to")
         shadowOf(connectivity).setActiveNetworkInfo(null)
         assertFalse(Connections.connected(context), "no network at all")
+        assertTrue(Connections.none(context))
     }
 
     private companion object {

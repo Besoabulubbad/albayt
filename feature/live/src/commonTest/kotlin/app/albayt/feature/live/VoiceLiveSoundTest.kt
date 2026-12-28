@@ -26,14 +26,17 @@ import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -281,25 +284,176 @@ class VoiceLiveSoundTest {
         assertEquals(SoundState.Off, sound.state.value)
     }
 
-    // ---- The voice server's word
-
+    /** As after a cut: a room that is left lets go of the phone's leave to sound with the screen off. */
     @Test
-    fun a_dropped_connection_is_on_and_returning_until_it_is_back_or_lost() = runAppTest { dispatchers ->
+    fun the_live_it_is_in_already_is_joined_anew_without_being_left_in_between() = runAppTest { dispatchers ->
         val sound = sound(dispatchers)
         sound.join(live)
+        val seen = mutableListOf<VoiceState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { voice.state.collect { seen += it } }
+        joining(sound)
+        assertEquals(SoundState.On(), sound.state.value)
+        assertEquals(2, door.asked.size, "with a pass of its own")
+        assertEquals(VoiceState.Joining(room), seen[1])
+        assertFalse(VoiceState.Left in seen, "$seen")
+        // Nor where the connection has dropped and it is on its way back by itself.
+        door.answers = Answer.Failed(Cause.Offline)
+        voice.dropped()
+        runCurrent()
+        door.answers = null
+        joining(sound)
+        assertEquals(SoundState.On(), sound.state.value)
+        assertFalse(VoiceState.Left in seen, "$seen")
+    }
+
+    // ---- The voice server's word
+
+    /** One way back for whoever listens and whoever recites, and it waits for no word of a page. */
+    @Test
+    fun a_dropped_connection_is_returning_until_a_joining_with_a_fresh_pass_is_done() = runAppTest { dispatchers ->
+        val sound = sound(dispatchers)
+        voice.joinsWithLeave = true
+        sound.join(live)
+        sound.openMicrophone()
+        val waits = CompletableDeferred<Unit>()
+        voice.joinWaits = waits
+        voice.dropped()
+        runCurrent()
+        assertEquals(SoundState.On(maySpeak = true, microphoneOpen = false, returning = true), sound.state.value)
+        assertEquals(2, door.asked.size, "tried at once")
+        waits.complete(Unit)
+        runCurrent()
+        assertEquals(SoundState.On(maySpeak = true), sound.state.value, "a microphone is opened by its person's page")
+        assertEquals(door.given, voice.passes, "each joining with a pass of its own")
+    }
+
+    @Test
+    fun without_a_network_it_is_tried_twice_a_second_and_said_to_be_returning_for_thirty_seconds() =
+        runAppTest { dispatchers ->
+            val sound = sound(dispatchers)
+            sound.join(live)
+            door.answers = Answer.Failed(Cause.Offline)
+            voice.dropped()
+            advanceTimeBy(10.seconds)
+            runCurrent()
+            assertEquals(1 + 21, door.asked.size)
+            assertEquals(SoundState.On(returning = true), sound.state.value)
+            // The network is back.
+            door.answers = null
+            advanceTimeBy(501.milliseconds)
+            runCurrent()
+            assertEquals(SoundState.On(), sound.state.value)
+
+            door.answers = Answer.Failed(Cause.Offline)
+            voice.dropped()
+            advanceTimeBy(29.seconds)
+            runCurrent()
+            assertEquals(SoundState.On(returning = true), sound.state.value)
+            advanceTimeBy(2.seconds)
+            runCurrent()
+            assertEquals(SoundState.Failed(Cause.Offline), sound.state.value)
+            assertEquals(VoiceState.Left, voice.state.value, "nothing holds the sound any more")
+            val asked = door.asked.size
+            advanceTimeBy(60.seconds)
+            assertEquals(asked, door.asked.size)
+            // Asked again, it joins as ever.
+            door.answers = null
+            joining(sound)
+            assertEquals(SoundState.On(), sound.state.value)
+        }
+
+    /** The voice server stopped and was started again: each phone finds the room once it is there. */
+    @Test
+    fun a_voice_server_that_is_away_is_asked_for_every_two_seconds_until_the_room_is_there_again() =
+        runAppTest { dispatchers ->
+            val sound = sound(dispatchers)
+            sound.join(live)
+            voice.joins = Answer.Failed(Cause.Gone)
+            voice.dropped()
+            advanceTimeBy(9.seconds)
+            runCurrent()
+            assertEquals(1 + 5, door.asked.size)
+            assertEquals(SoundState.On(returning = true), sound.state.value, "nothing of the tries is shown")
+            voice.joins = Answer.Done(Unit)
+            advanceTimeBy(2.seconds)
+            runCurrent()
+            assertEquals(SoundState.On(), sound.state.value)
+
+            voice.joins = Answer.Failed(Cause.Gone)
+            voice.dropped()
+            advanceTimeBy(31.seconds)
+            runCurrent()
+            assertEquals(SoundState.Failed(Cause.Gone), sound.state.value, "and why it is not back")
+        }
+
+    @Test
+    fun a_try_that_is_not_answered_is_given_up_after_five_seconds_and_another_is_made() = runAppTest { dispatchers ->
+        val sound = sound(dispatchers)
+        sound.join(live)
+        voice.joinWaits = CompletableDeferred()
+        voice.dropped()
+        advanceTimeBy(4.9.seconds)
+        runCurrent()
+        assertEquals(2, voice.passes.size)
+        voice.joinWaits = null
+        advanceTimeBy(700.milliseconds)
+        runCurrent()
+        assertEquals(3, voice.passes.size)
+        assertEquals(SoundState.On(), sound.state.value)
+    }
+
+    /** The thirtieth second, and a try's fifth: the phone is in the room, and nobody has been told yet. */
+    @Test
+    fun a_time_that_is_over_just_as_the_phone_is_in_again_finds_it_in_the_room() = runAppTest { dispatchers ->
+        val late = AnswersTooLate(voice)
+        val sound = sound(dispatchers, late)
+        joining(sound)
+        voice.joins = Answer.Failed(Cause.Gone)
+        voice.dropped()
+        advanceTimeBy(27.seconds)
+        assertEquals(SoundState.On(returning = true), sound.state.value)
+        voice.joins = Answer.Done(Unit)
+        late.isLate = true
+        advanceTimeBy(4.seconds)
+        runCurrent()
+        assertIs<VoiceState.In>(voice.state.value)
+        assertEquals(SoundState.On(), sound.state.value, "the thirty seconds are over")
+        val tries = voice.passes.size
+
+        // And it is followed as ever: another cut, whose first try is in the room at the end of its five seconds.
         voice.dropped()
         runCurrent()
         assertEquals(SoundState.On(returning = true), sound.state.value)
-        voice.back()
+        advanceTimeBy(6.seconds)
         runCurrent()
         assertEquals(SoundState.On(), sound.state.value)
+        assertEquals(tries + 1, voice.passes.size, "not joined anew though it is in")
+    }
+
+    @Test
+    fun a_live_that_ended_meanwhile_or_a_person_who_leaves_is_not_tried_for_any_more() = runAppTest { dispatchers ->
+        val sound = sound(dispatchers)
+        sound.join(live)
+        door.answers = Answer.Refused(PassRefusal.OfLive(Refusal.LiveEnded))
         voice.dropped()
         runCurrent()
-        voice.lost()
+        assertEquals(SoundState.Off, sound.state.value, "the page says why, from the live")
+        assertEquals(VoiceState.Left, voice.state.value)
+
+        door.answers = null
+        joining(sound)
+        door.answers = Answer.Failed(Cause.Offline)
+        voice.dropped()
+        advanceTimeBy(3.seconds)
+        sound.leave()
         runCurrent()
-        assertEquals(SoundState.Failed(Cause.Lost), sound.state.value)
-        sound.join(live)
-        assertEquals(SoundState.On(), sound.state.value, "joining again is the way back")
+        val asked = door.asked.size
+        door.answers = null
+        advanceTimeBy(60.seconds)
+        runCurrent()
+        assertEquals(asked, door.asked.size)
+        assertEquals(SoundState.Off, sound.state.value)
+        assertEquals(VoiceState.Left, voice.state.value)
     }
 
     @Test
@@ -473,6 +627,14 @@ private class PassesNotTaken(private val voice: FakeVoice, var times: Int) : Voi
         voice.joins = if (times-- > 0) Answer.Refused(JoinRefusal.PassNotTaken) else Answer.Done(Unit)
         return voice.join(pass)
     }
+}
+
+/** A voice that is in the room, and whose answer that it is does not come in time. */
+private class AnswersTooLate(private val voice: FakeVoice) : Voice by voice {
+    var isLate = false
+
+    override suspend fun join(pass: VoicePass): Answer<Unit, JoinRefusal> =
+        voice.join(pass).also { if (isLate) awaitCancellation() }
 }
 
 /** The app's engine, of which only its being emptied is asked here. */

@@ -436,6 +436,36 @@ open class LivesOnFirebaseTest {
         assertIs<LiveLink.In>(phone.link)
     }
 
+    /** Each second of it is one in which nobody hears the reciter, or the listener hears nobody. */
+    @Test
+    fun a_phone_whose_network_is_back_looks_at_once_and_not_when_it_would_next_have_tried() = runTest {
+        val reciter = phone("ahmad", Role.Reciter)
+        val phone = phone("reem")
+        val live = begun(reciter)
+        phone.did(live, PresenceAsk.Enter())
+        reciter.accounts.session.signOut()
+        service.lives.failing = Asked.Failed(Cause.Offline)
+        phone.network.value = false
+        // The last try was a tenth of a second ago, and the next is due in almost two seconds.
+        advanceTimeBy(1.seconds + 600.milliseconds + 2.seconds + 100.milliseconds)
+        assertIs<LiveLink.Returning>(phone.link)
+        service.lives.failing = null
+        phone.network.value = true
+        advanceTimeBy(500.milliseconds)
+        assertIs<LiveLink.In>(phone.link)
+
+        // A network that is there and does not carry yet is asked again soon, and not after the whole wait.
+        service.lives.failing = Asked.Failed(Cause.Offline)
+        phone.network.value = false
+        advanceTimeBy(5.seconds)
+        phone.network.value = true
+        advanceTimeBy(500.milliseconds)
+        assertIs<LiveLink.Returning>(phone.link)
+        service.lives.failing = null
+        advanceTimeBy(600.milliseconds)
+        assertIs<LiveLink.In>(phone.link)
+    }
+
     @Test
     fun after_thirty_seconds_the_phone_stops_trying_and_entering_again_is_the_way_back() = runTest {
         val reciter = phone("ahmad", Role.Reciter)

@@ -122,6 +122,7 @@ class ReciteViewModel(
     private var entering: Job? = null
     private var asking: Job? = null
     private var saying: Job? = null
+    private val isInFront = MutableStateFlow(true)
     private var failures = 0
 
     /** The live as it was last sent, and whether the phone was then trying to return to it. */
@@ -200,7 +201,11 @@ class ReciteViewModel(
             ReciteIntent.Return -> enter()
             ReciteIntent.StartBreak -> ask(StateAsk.StartBreak)
             ReciteIntent.Resume -> ask(StateAsk.Resume)
-            ReciteIntent.InFront -> mend()
+            ReciteIntent.InFront -> {
+                isInFront.value = true
+                mend()
+            }
+            ReciteIntent.Hidden -> isInFront.value = false
             is ReciteIntent.Shown -> shownPage(intent.page)
             ReciteIntent.Turned -> setState { copy(mushaf = mushaf.copy(turnTo = null)) }
             is ReciteIntent.RetryPage -> load(intent.page, again = true)
@@ -273,7 +278,9 @@ class ReciteViewModel(
 
     private fun enter() {
         if (entering?.isActive == true) return
-        setState { copy(page = RecitePage.Loading, said = null) }
+        // One he was in before he lost it: his Mushaf left the screen, and opens again at the page he was at.
+        val opening = goesOnFrom.at ?: currentState.mushaf.opening
+        setState { copy(page = RecitePage.Loading, said = null, mushaf = mushaf.copy(opening = opening)) }
         asksToBeIn(PresenceAsk.Enter(Way.Inside)) { setState { copy(page = RecitePage.Lost(it)) } }
     }
 
@@ -354,6 +361,7 @@ class ReciteViewModel(
         if (this.view?.revision != view.revision) seenAt = clock.now()
         room.value = VoicesOfRoom(seen.voices, view.phase, view.reciter)
         numbers = view.numbers
+        val before = this.view
         this.view = view
         this.returning = returning
         setState { copy(title = view.title) }
@@ -367,22 +375,27 @@ class ReciteViewModel(
             }
             else -> {
                 chat.seen(seen, returning)
-                hourOf(view)
-                if (was?.phase != view.phase) ownMicrophoneIn(view, entered = was == null)
-                if (currentState.portion == null) launch { portion(view.portion) }
-                if (view.phase == Phase.Reciting) goesOn(view.place) else rests(view.place)
-                view.place?.let(::readPlace)
-                view.running?.questions.orEmpty().keys.forEach(::readPlace)
-                // Whoever left the stage, or a recitation that goes on, leaves nothing to be done about them.
-                if (view.phase == Phase.Reciting || view.stage.none { it.person == currentState.about?.person }) {
-                    setState { copy(about = null) }
-                }
+                runs(view, was)
+                val isBack = was?.returning == true && !returning
+                asTheRulesHaveIt(before, view, isBack)
+                if (isBack) mend()
                 heard()
-                if (was?.returning == true && !returning) {
-                    say(ReciteSaid.Returned(view.phase != Phase.Reciting))
-                    mend()
-                }
+                if (isBack) say(ReciteSaid.Returned(view.phase != Phase.Reciting))
             }
+        }
+    }
+
+    /** The live runs, and he recites it: what the page follows of it, which [was] as it is shown. */
+    private fun runs(view: LiveView, was: RecitedLive?) {
+        hourOf(view)
+        if (was?.phase != view.phase) ownMicrophoneIn(view, entered = was == null)
+        if (currentState.portion == null) launch { portion(view.portion) }
+        if (view.phase == Phase.Reciting) goesOn(view.place) else rests(view.place)
+        view.place?.let(::readPlace)
+        view.running?.questions.orEmpty().keys.forEach(::readPlace)
+        // Whoever left the stage, or a recitation that goes on, leaves nothing to be done about them.
+        if (view.phase == Phase.Reciting || view.stage.none { it.person == currentState.about?.person }) {
+            setState { copy(about = null) }
         }
     }
 
@@ -482,7 +495,8 @@ class ReciteViewModel(
      */
     private fun tellTheLive(view: LiveView, heard: Heard) {
         val open = when (heard) {
-            Heard.Yes -> true
+            // One that is being closed, as a break begins, is told once it is closed.
+            Heard.Yes -> if (wantsToBeHeard(view)) true else return
             Heard.ClosedByHim, Heard.InBreak, Heard.MicrophoneClosed -> false
             else -> return
         }
@@ -573,6 +587,19 @@ class ReciteViewModel(
         openedInBreak = false
     }
 
+    /**
+     * A microphone he opened in a break, after a cut: "back within ten seconds of a cut he finds it as he left it.
+     * Later the live is in a break, and it is closed" (docs/specs/live-rules.md, "Ruled", 2). The page was away, or
+     * never learned that it was, and cannot tell the one from the other. The live says it: nothing closes his
+     * microphone there but these ten seconds, and he himself, whose press the live is told of a moment later.
+     */
+    private fun asTheRulesHaveIt(before: LiveView?, now: LiveView, isBack: Boolean) {
+        if (now.me.seat?.micOpen == true) return
+        val isHis = told != null || telling?.isActive == true
+        val wasOpen = before?.me?.seat?.micOpen == true
+        if (isBack || wasOpen && !isHis) openedInBreak = false
+    }
+
     /** One press on his own microphone: what is open is closed at once, and what is closed is opened. */
     private fun turnTheMicrophone() {
         when (view?.phase.takeIf { !returning }) {
@@ -588,8 +615,10 @@ class ReciteViewModel(
         inTurn { opening = sound.openMicrophone() }
     }
 
+    /** What is opening is ended by it: he does not wait to be silent until he has been heard. */
     private fun closeMicrophone() {
         microphoneAsked = false
+        microphone?.cancel()
         inTurn { sound.closeMicrophone() }
     }
 
@@ -608,8 +637,14 @@ class ReciteViewModel(
         }
     }
 
+    /**
+     * Whether he is heard now. **What leaves his phone comes before everything else that is so:** while his microphone
+     * is open the page says that it is, also in the moment in which it is being closed for him; and it says so of no
+     * microphone that is not (docs/specs/screens/live.md, "Never unheard without knowing it").
+     */
     @Suppress("CyclomaticComplexMethod") // one line for each thing the sound can say: the list is the point
     private fun heardNow(view: LiveView): Heard {
+        if ((sound.state.value as? SoundState.On)?.isSent == true) return Heard.Yes
         if (returning) return Heard.Cut
         return when (val state = sound.state.value) {
             SoundState.NotBuilt, SoundState.Joining, SoundState.Off -> Heard.Joining
@@ -621,7 +656,6 @@ class ReciteViewModel(
                 view.phase == Phase.Reciting && closedByHim -> Heard.ClosedByHim
                 view.phase != Phase.Reciting && !openedInBreak -> Heard.InBreak
                 !state.maySpeak -> Heard.NoLeave
-                state.microphoneOpen -> Heard.Yes
                 microphoneBusy > 0 -> Heard.Joining
                 else -> notOpened()
             }
@@ -653,7 +687,8 @@ class ReciteViewModel(
      * What can be mended without him is: his connection is back, or the page is in front again. A sound that failed,
      * or that was left while the phone was away, is joined again; a microphone the phone did not allow is asked for
      * again, since its leave may have been given in the phone's settings meanwhile. A sound that stopped because
-     * another began, or another phone of his took it, is his to bring back.
+     * another began, or another phone of his took it, is his to bring back. One whose connection dropped comes back by
+     * itself ([VoiceLiveSound]), and his microphone is opened once it has.
      */
     private fun mend() {
         val view = view ?: return
@@ -661,8 +696,9 @@ class ReciteViewModel(
         when (val state = sound.state.value) {
             is SoundState.Failed, SoundState.Off -> joinTheSound()
             is SoundState.Stopped -> if (state.why == SoundStop.RoomClosed) joinTheSound()
-            is SoundState.On ->
-                if (opening == MicrophoneOpening.NotAllowedByPhone && wantsToBeHeard(view)) openMicrophone()
+            is SoundState.On -> if (opening == MicrophoneOpening.NotAllowedByPhone && wantsToBeHeard(view)) {
+                openMicrophone()
+            }
             SoundState.NotBuilt, SoundState.Joining, SoundState.NeedsLocalNetwork -> Unit
         }
     }
@@ -898,10 +934,12 @@ class ReciteViewModel(
 
     // One line over the page.
 
+    /** For a moment; and one that comes while he does not see the page waits until he does. */
     private fun say(said: ReciteSaid) {
         setState { copy(said = said) }
         saying?.cancel()
         saying = launch {
+            isInFront.first { it }
             delay(SAID_FOR)
             setState { if (this.said == said) copy(said = null) else this }
         }

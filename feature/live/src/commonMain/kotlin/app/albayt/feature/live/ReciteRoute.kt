@@ -19,6 +19,7 @@ import app.albayt.core.navigation.Navigator
 import app.albayt.core.platform.ScreenAwake
 import app.albayt.core.platform.rememberLocalNetworkPermission
 import app.albayt.core.platform.rememberMicrophonePermission
+import app.albayt.core.platform.rememberScreenIsMadeAgain
 import app.albayt.core.ui.CollectEffects
 import kotlinx.coroutines.flow.flowOf
 import org.koin.compose.koinInject
@@ -81,9 +82,10 @@ fun ReciteRoute(
         onBackCompleted = { viewModel.onIntent(ReciteIntent.Back) },
     )
     if (onAir) KeepScreenLit(koinInject<ScreenAwake>())
+    val isMadeAgain = rememberScreenIsMadeAgain()
     LifecycleResumeEffect(viewModel) {
         viewModel.onIntent(ReciteIntent.InFront)
-        onPauseOrDispose { }
+        onPauseOrDispose { if (!isMadeAgain()) viewModel.onIntent(ReciteIntent.Hidden) }
     }
     ReciteScreen(
         state = state,

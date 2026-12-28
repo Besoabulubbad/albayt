@@ -1,6 +1,7 @@
 package app.albayt.core.voice
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -13,27 +14,27 @@ import kotlin.time.Duration.Companion.seconds
  * It knows no clock: each count comes with its moment.
  */
 internal class Reach(private val lostAfter: Duration = LOST_AFTER) {
-    var isLost = false
-        private set
-
     private var last: Long? = null
     private var since = Duration.ZERO
+    private var wasOffline = false
+
+    /** Nothing has come since the count before the last. */
+    var isQuiet = false
+        private set
 
     /**
-     * [count] in all has come by the moment [at]. Answers true when the server is found to be lost, false when it
-     * answers again, and null while nothing changed. A count that is lower than the last is a connection made anew,
-     * which has not said anything yet.
+     * [count] in all has come by the moment [at]. True once the server is found to be lost: nothing came for
+     * [lostAfter], or for a second only where the phone has no network at all ([isOffline]). One that came back in less
+     * than that second is given the whole time anew: the library takes its connection up again by itself then, and a
+     * connection that is closed in the middle of that can end the app (docs/specs/realtime.md, "The way back").
      */
-    fun heard(count: Long, at: Duration): Boolean? {
+    fun isLost(count: Long, at: Duration, isOffline: Boolean = false): Boolean {
         val before = last
         last = count
-        if (before == null || count > before) {
-            since = at
-            return if (isLost) false.also { isLost = false } else null
-        }
-        val lostNow = !isLost && at - since >= lostAfter
-        if (lostNow) isLost = true
-        return true.takeIf { lostNow }
+        isQuiet = before != null && count <= before
+        if (!isQuiet || wasOffline && !isOffline) since = at
+        wasOffline = isOffline
+        return at - since >= if (isOffline) LOST_OFFLINE_AFTER else lostAfter
     }
 
     companion object {
@@ -43,9 +44,26 @@ internal class Reach(private val lostAfter: Duration = LOST_AFTER) {
         /** The same for the way it hears by: in a silent room the two ask "are you there" more rarely. */
         val HEARING_LOST_AFTER = 5.seconds
 
-        /** How often the count is taken. */
+        /** With no network at all nothing can come, and a second of nothing is enough. */
+        val LOST_OFFLINE_AFTER = 1.seconds
+
+        /** How often the count is taken; and once nothing has come, how soon it is taken again. */
         val LOOKS_EVERY = 1.seconds
+        val LOOKS_AGAIN_AFTER = 500.milliseconds
     }
+}
+
+/** What says that the server is there on one of the two ways: WebRTC's own counts of the way, by its names for them. */
+internal enum class ServerIsThere(val counts: List<String>) {
+    /**
+     * Sound that comes, an answer to the phone's own "are you there", and the server asking the same of the phone. In a
+     * silent room the first is missing, and the second alone comes every two or three seconds: one lost on the way
+     * would be a cut that was none (docs/specs/realtime.md, "The Android side").
+     */
+    ByWhatItHears(listOf("bytesReceived", "responsesReceived", "requestsReceived")),
+
+    /** What the server asks is left out: it says nothing of whether what the phone sends arrives. */
+    ByWhatItAnswers(listOf("bytesReceived", "responsesReceived")),
 }
 
 /**
@@ -58,21 +76,20 @@ internal class Ways {
     private val hears = Reach(Reach.HEARING_LOST_AFTER)
     private var speaks = Reach()
 
-    /** The way it speaks by is looked at until it is back, also by a phone that has stopped speaking for it. */
-    val isSpeakingLost get() = speaks.isLost
-    private val isLost get() = hears.isLost || speaks.isLost
+    /** Nothing has come by one of the two since the look before the last. */
+    val isQuiet: Boolean get() = hears.isQuiet || speaks.isQuiet
 
     /**
      * How much has come in all by the moment [at] on the way it hears by ([hearing]) and on the one it speaks by
-     * ([speaking]); null for one that is not looked at, or did not say. Answers true when the phone is found to be cut
-     * off, false when both ways are there again, and null while nothing changed.
+     * ([speaking]); null for one that is not looked at, or did not say. True once the phone is found to be cut off.
+     * [isOffline]: the phone has no network at all.
      */
-    fun heard(hearing: Long?, speaking: Long?, at: Duration): Boolean? {
-        val before = isLost
+    fun areLost(hearing: Long?, speaking: Long?, at: Duration, isOffline: Boolean = false): Boolean {
         // Nothing has come yet by a way nobody in the room has needed.
-        if (hearing != null && (hearing > 0 || hears.isLost)) hears.heard(hearing, at)
+        val hearsNothing = hearing != null && hearing > 0 && hears.isLost(hearing, at, isOffline)
         // A microphone that opens again is not judged by when the last one was heard.
-        if (speaking != null) speaks.heard(speaking, at) else if (!speaks.isLost) speaks = Reach()
-        return isLost.takeIf { it != before }
+        if (speaking == null) speaks = Reach()
+        val speaksToNobody = speaking != null && speaks.isLost(speaking, at, isOffline)
+        return hearsNothing || speaksToNobody
     }
 }

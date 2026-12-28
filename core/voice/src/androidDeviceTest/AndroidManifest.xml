@@ -6,5 +6,8 @@
          one host of its setting (ADR 0059); this test, which nobody is handed, takes them whole. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
+    <!-- `ClosingOnADeviceTest` holds the phone's mobile network beside its Wi-Fi. The app never asks for it. -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+
     <application android:usesCleartextTraffic="true" />
 </manifest>

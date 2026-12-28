@@ -272,13 +272,14 @@ internal class AccountsOnFirebase(
         livesSide.follow(account)
         noticesSide?.follow(account)
         scheduleWord?.follow(account)
-        // Between two networks a phone has none for a moment, and nobody needs to hear of that.
         scope.launch {
+            // Between two networks a phone has none for a moment, and nobody needs to hear of that. After a longer one
+            // the live is looked at the moment there is a network again, and not when it would next have been tried.
+            var hadNone = false
             network.collectLatest { there ->
-                if (!there) {
-                    delay(BETWEEN_NETWORKS)
-                    livesSide.lookNow()
-                }
+                if (!there) delay(BETWEEN_NETWORKS)
+                if (!there || hadNone) livesSide.lookNow()
+                hadNone = !there
             }
         }
         scope.launch {

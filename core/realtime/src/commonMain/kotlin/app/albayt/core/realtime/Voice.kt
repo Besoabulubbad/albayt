@@ -39,7 +39,11 @@ data class InVoice(
     val speaking: Set<VoiceName>,
     /** Whether the voice server lets this phone send its microphone now. It is given and taken by the service. */
     val hasLeave: Boolean,
-    /** Whether this phone's microphone is open and sent. Never true without [hasLeave]. */
+    /**
+     * Whether this phone's microphone is open and sent: true exactly while what it gives leaves the phone. That is
+     * counted where it leaves, and never taken from the word of a library; where it cannot be counted, the microphone
+     * closes. Never true without [hasLeave].
+     */
     val microphoneOpen: Boolean,
     /**
      * The number of the live's state as the service last wrote it into the room (the voice server's research,
@@ -59,7 +63,11 @@ sealed interface VoiceState {
     /** In the room, hearing whoever the voice server lets through. */
     data class In(val room: VoiceRoom, val now: InVoice) : VoiceState
 
-    /** The connection dropped and the phone is trying again by itself; [last] is the room as it last was. */
+    /**
+     * The connection dropped, and the phone is on its way back; [last] is the room as it last was. The way back is a
+     * joining like the first, with a fresh pass, by whoever joined ([Voice.join]): the state stays this until one of
+     * them is done, or the room is left. The phone's microphone closed with the connection, and coming back opens none.
+     */
     data class Reconnecting(val room: VoiceRoom, val last: InVoice) : VoiceState
 
     /** The voice server let this phone go. Nothing failed: [why] says what the server did. */
@@ -140,7 +148,9 @@ interface Voice {
 
     /**
      * Joins the room [pass] is for, leaving any other first. Done once the phone is in the room; the sound follows
-     * by itself. The pass is shown to the voice server and to nothing else, and is never written anywhere.
+     * by itself. The pass is shown to the voice server and to nothing else, and is never written anywhere. The room the
+     * phone is in, or lost a moment ago, is joined on a connection made anew, and what holds the sound with the screen
+     * off is not let go of in between.
      */
     suspend fun join(pass: VoicePass): Answer<Unit, JoinRefusal>
 
@@ -150,7 +160,10 @@ interface Voice {
      */
     suspend fun openMicrophone(): Answer<Unit, MicrophoneRefusal>
 
-    /** Closes this phone's microphone: nothing is sent, and the phone's microphone is let go. */
+    /**
+     * Closes this phone's microphone, also one that is still opening: nothing is sent from the moment it is asked, and
+     * the phone's microphone is let go.
+     */
     suspend fun closeMicrophone()
 
     /** Leaves the room, if the phone is in one or joining one. */

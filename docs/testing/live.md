@@ -129,6 +129,15 @@ A result says how long after the network was back, or after a press, the person 
 - **Whoever spoke was not told on the way back that their microphone is closed:** the live's own line had covered it a second after the cut.
 - **A hand or a seat could be lost to a cut of eleven seconds** (#406), found in the code before the drive.
 
+**And on the reciter's side,** the same night (an emulator with Android 13, over the same functions; a voice counts in his microphone, and what came of it is known by that voice at another phone's ear), with somebody on the stage, two questions asked and the chat on:
+
+- **He was heard for twenty seconds under a page that said that he was not,** after any cut in which his microphone was open; then he was silenced, and no press of his healed it. What a person is told of their microphone and what leaves their phone are one thing now, whatever the voice library does, and that is held by a test ([realtime.md](../specs/realtime.md#a-microphone-is-what-it-is-said-to-be)).
+- **The app could end as his network came back,** in the voice library's own native code (its makers' issue 1090): once in some fifty cuts with the screen off. The way back is the app's own now, for whoever recites and whoever listens, and closes no connection in that moment by itself. The fault is the library's still, and can be met by a person who leaves the page just then ([what was tried, and what to do when the library is mended](../specs/realtime.md#the-way-back)).
+- **In a break his microphone opened by itself after any cut.** After more than ten seconds it is closed now, as the owner ruled.
+- **A live he had lost and returned to had his Mushaf at its first page,** and not where he was.
+- **What was said to a dark screen was gone when he looked at it.** It waits for him now.
+- **A voice server that is stopped and started again has forgotten the room, and nothing brings it back:** the service makes one only for a reciter who begins or returns. Not mended yet.
+
 | Side | What happens | Who | What must be so | On an emulator | On the owner's phones |
 |---|---|---|---|---|---|
 | Listener | The network gone for 5 seconds | Listens | In the live still, and counted. Told, and hears again by itself | As it must. Told within two seconds: «انقطع الاتصال ، نعيد المحاولة.», then «عدت إلى البث». Heard again 1.4 s after the network was back. *Before the mend (below): eight seconds of silence, and nothing said* | Not run yet |
@@ -155,6 +164,21 @@ A result says how long after the network was back, or after a press, the person 
 | Listener | The reciter gone for longer than the live waits, with one listening | Listens | After ten seconds, a break that waits for him. It ends ten minutes after he dropped, however many listen (the owner, 27 December 2026): «انتهى البث ، انقطع اتصال القارئ» | As it must: it ended ten minutes and three seconds after he dropped, with one listening | Not run yet |
 | Listener | | On the stage, microphone open | The same, and the seat is kept while he is waited for | As it must, and the microphone that was open stayed open while he was waited for. For the last two seconds the page said «توقّف صوت البث.» before it said that the live is over | Not run yet |
 | Listener | The voice server silent for 12 seconds, the network there | Listens | Told, and hears again by itself | As it must: «جارٍ وصل الصوت» after 6 s, gone and heard again as soon as the server answered. A break of a minute in which nobody spoke said nothing of the kind | Not run yet |
+| Reciter | The network gone for a second | Recites | The live goes on. He is told if it lasts, and heard again by himself | As it must. They missed two and a half seconds of him, and he was told in between | Not run yet |
+| Reciter | | In a break, his microphone open | The same | As it must. They missed two seconds | Not run yet |
+| Reciter | The network gone for 5 seconds | Recites | The live goes on as a recitation. He is told that nobody hears him; then heard again by himself, with his page, his place, the stage and the questions as they were | As it must. Told after two and a half seconds: «انقطع الاتصال ، فلا يسمعك أحد. نعيد المحاولة.»; then «عدت إلى البث» and «يسمعك المستمعون الآن.», heard 0.9 s after the network was back | Not run yet |
+| Reciter | | In a break, his microphone open | The same, and the ayah shown, what he had typed and the chat too | As it must. Heard again after 1.2 s | Not run yet |
+| Reciter | | The screen off, in both | The same | As it must: after 0.7 s while he recited, and 0.8 s in a break. *Before the mend the app ended here once* | Not run yet |
+| Reciter | The network gone for 20 seconds | Recites | After ten seconds a break that waits for him, and whoever listens is told that he is away. When he is back he is told that it is one; his microphone is closed, and his play goes on from where he was | As it must. Whoever listens was told after 13 s; he was back 0.7 s after his network: «عدت إلى البث ، وهو في استراحة. اضغط التشغيل لتكمل.» | Not run yet |
+| Reciter | | In a break, his microphone open | The same, and his microphone is closed when he is back | As it must; back after 0.8 s | Not run yet |
+| Reciter | | The screen off, in both | The same, and what he is told waits until he looks | As it must; back after 1.0 and 0.9 s. *That it waits is held by a test and not walked* | Not run yet |
+| Reciter | The network gone for 2 minutes | Recites | After thirty seconds «تعذّر الاتصال». A press once the network is back returns him to a break, at the page he was at | As it must. It waits for the press also once the network is back | Not run yet |
+| Reciter | The app swiped away, and opened again | Recites | Nobody hears him, at once; after ten seconds a break that waits for him. The app opens on its main page, and «عُد إلى بثك» returns him | As it must: silent within a second. His Mushaf opens at the live's place | Not run yet |
+| Reciter | The way back pressed | Recites, or in a break | It asks whether to end the live, and leaves nothing by itself; with no connection it asks whether to go out | Held by tests, not walked | Not run yet |
+| Reciter | The screen off for a minute, or another app in front for half of one | Recites, or in a break with his microphone open | He is heard without a gap | As it must, in all four | Not run yet |
+| Reciter | The voice server silent for 10 seconds, the network there | Recites | Told that nobody hears him, and heard again by himself. The live goes on | As it must. Told after four seconds; heard 1.1 s after the server answered | Not run yet |
+| Reciter | | In a break, his microphone open | The same | As it must; after 2.4 s | Not run yet |
+| Reciter | The voice server stopped for 10 seconds, and started again | Recites, or in a break | The same as silent | **Not so yet:** he is told, and nobody hears anybody again in that live | Not run yet |
 
 ### 6. Load and time
 

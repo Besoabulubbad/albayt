@@ -2,6 +2,7 @@ package app.albayt.core.voice
 
 import android.content.Context
 import android.util.Log
+import app.albayt.core.common.Connections
 import app.albayt.core.realtime.LEVELS_EVERY
 import io.livekit.android.LiveKit
 import io.livekit.android.events.DisconnectReason
@@ -14,7 +15,6 @@ import io.livekit.android.room.participant.Participant
 import io.livekit.android.room.participant.ParticipantPermission
 import io.livekit.android.room.track.AudioTrack
 import io.livekit.android.room.track.Track
-import io.livekit.android.room.track.TrackException
 import io.livekit.android.room.track.TrackPublication
 import io.livekit.android.util.flow
 import kotlinx.coroutines.CancellationException
@@ -46,7 +46,7 @@ import kotlin.time.TimeSource
  * turns the library's words into the few the voice's rules know ([VoiceEngine]) and decides nothing. The pass is
  * handed to the library and written nowhere; the library's own log is off, as it is by default.
  */
-internal class LiveKitEngine(context: Context) : VoiceEngine {
+internal class LiveKitEngine(private val context: Context) : VoiceEngine {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val said = Channel<EngineEvent>(Channel.UNLIMITED)
     override val events: Flow<EngineEvent> = said.receiveAsFlow()
@@ -64,9 +64,9 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     @Volatile
     private var closed = false
 
-    /** This phone's microphone as it was last sent; null while it is closed. */
+    /** This phone's microphone, while the server has it; null while it is closed. */
     @Volatile
-    private var sent: Track? = null
+    private var own: Track? = null
 
     override suspend fun join(address: VoiceAddress, word: String): JoinResult {
         // Listening begins before the room is asked for, so that nothing it says on the way in is missed.
@@ -120,21 +120,21 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
         when (event) {
             is RoomEvent.ActiveSpeakersChanged -> said.trySend(EngineEvent.Speaking(names(event.speakers)))
             is RoomEvent.RoomMetadataChanged -> said.trySend(EngineEvent.Word(event.newMetadata))
-            // This phone never mutes its own microphone, it stops sending it; so a mute is always from outside.
-            is RoomEvent.TrackMuted -> if (ownMicrophone(event.participant, event.publication)) {
+            // This phone never mutes its own microphone, it stops sending it; so a mute is always from outside. And
+            // one it has closed itself is not its own any more when the library says so.
+            is RoomEvent.TrackMuted -> if (isOwnNow(event.participant, event.publication)) {
                 said.trySend(EngineEvent.MicrophoneClosed)
             }
-            is RoomEvent.TrackUnpublished -> if (ownMicrophone(event.participant, event.publication)) {
+            is RoomEvent.TrackUnpublished -> if (isOwnNow(event.participant, event.publication)) {
                 said.trySend(EngineEvent.MicrophoneClosed)
             }
             is RoomEvent.TrackPublished -> if (ownMicrophone(event.participant, event.publication)) {
                 said.trySend(EngineEvent.MicrophoneSent)
             }
-            is RoomEvent.Reconnecting -> said.trySend(EngineEvent.Reconnecting)
-            is RoomEvent.Reconnected -> {
-                said.trySend(EngineEvent.Reconnected)
-                // What the library published again on the way back it may not have said, for the same reason.
-                if (microphone() != null) said.trySend(EngineEvent.MicrophoneSent)
+            // It has given the connection up and would make another by itself.
+            is RoomEvent.Reconnecting -> {
+                Log.i(TAG, "voice: the library gives the connection up")
+                said.trySend(EngineEvent.Cut)
             }
             // A joining that failed is answered by the joining itself.
             is RoomEvent.Disconnected -> if (inRoom) {
@@ -150,60 +150,107 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
      * library is asked at all; what the server answers to an app that asks anyway is tried from outside
      * (tooling/voice-trial/voice.test.ts).
      *
-     * It is open once its sound leaves the phone, and not when the library says so. Once in some hundred returns to a
-     * room the library's connection was half made: an offer of its own was never answered, and what was published
-     * after it waited behind that answer for ever, called published (27 December 2026, 2.32.0).
+     * It is open once something of it leaves the phone, and not when the library says so. Once in some hundred returns
+     * to a room the library's connection was half made: an offer of its own was never answered, and what was published
+     * after it waited behind that answer for ever, called published (27 December 2026, 2.32.0). A server that does not
+     * answer in time to what is published is the same dead connection.
+     *
+     * What leaves until then is silence: WebRTC sends a track that is not enabled, and nothing of the microphone in it.
      */
     override suspend fun openMicrophone(): MicrophoneSending {
-        val before = packets().orEmpty()
-        val published = try {
-            room.localParticipant.setMicrophoneEnabled(true) && microphone()?.track?.also { sent = it } != null
-        } catch (expected: TrackException.PublishException) {
-            false
+        // One at most is ever sent.
+        closeMicrophone()
+        val before = sent().orEmpty()
+        val leaves = when (publish()) {
+            false -> false
+            null -> null
+            true -> withTimeoutOrNull(LEAVES_WITHIN) {
+                while (isOwn(microphone()) && sent().orEmpty().none { (way, sent) -> sent > (before[way] ?: 0L) }) {
+                    delay(LEAVES_LOOK)
+                }
+                isOwn(microphone())
+            }
         }
-        if (!published) return MicrophoneSending.NotTaken
-        val leaves = withTimeoutOrNull(LEAVES_WITHIN) {
-            while (packets().orEmpty().none { (way, sent) -> sent > (before[way] ?: 0L) }) delay(LEAVES_LOOK)
+        return when (leaves) {
+            true -> MicrophoneSending.Sent
+            // Not taken by the server, or closed since.
+            false -> MicrophoneSending.NotTaken
+            null -> {
+                Log.i(TAG, "voice: nothing leaves this phone: the connection is dead")
+                MicrophoneSending.NothingLeaves
+            }
         }
-        if (leaves == null) {
-            Log.i(TAG, "voice: nothing leaves this phone: the connection is dead")
-            return MicrophoneSending.NothingLeaves
+    }
+
+    override fun letThrough() {
+        own?.enabled = true
+    }
+
+    /**
+     * Sends the microphone as a track of its own, and whether the server took it; null when it did not answer in time.
+     *
+     * **Never the library's own track** (`setMicrophoneEnabled`), which is one and the same each time and is sent under
+     * one name. A server that has not seen the last one end keeps a new request by that name until it does. A cut
+     * swallows that word: so each opening after it was answered only by the end of the one before, and the reciter was
+     * heard for the twenty seconds the library waits, and silenced, however often he tried (28 December 2026, 2.32.0).
+     */
+    private suspend fun publish(): Boolean? {
+        if (closed) return false
+        val track = room.localParticipant.createAudioTrack()
+        track.enabled = false
+        var taken: Boolean? = false
+        try {
+            taken = withTimeoutOrNull(TAKEN_WITHIN) { room.localParticipant.publishAudioTrack(track) }
+            if (taken == true) own = track
+        } catch (cancelled: CancellationException) {
+            // The caller's own cancelling is thrown on. Any other is the library's: it was closed, or gave up.
+            currentCoroutineContext().ensureActive()
+            Log.i(TAG, "voice: a microphone was not taken (${cancelled.javaClass.simpleName})")
+        } catch (@Suppress("TooGenericExceptionCaught") other: Exception) {
+            Log.i(TAG, "voice: a microphone was not taken (${other.javaClass.simpleName})")
+        } finally {
+            if (taken != true) letGo(track)
         }
-        return MicrophoneSending.Sent
+        if (taken == null) Log.i(TAG, "voice: the server did not answer in time to a microphone")
+        return taken
     }
 
     /**
      * While the phone is in the room, whether anything still comes from the server ([Ways]): a connection that is gone
-     * is said long before the library gives it up. One the library resumes by itself is said by nobody else, so it is
-     * looked at until the server was heard again.
+     * is said long before the library gives it up, and one the library resumes by itself is said by nobody else.
      */
     private fun watchTheWays() {
         scope.launch {
             val ways = Ways()
             val began = TimeSource.Monotonic.markNow()
-            while (!closed) {
-                val hearing = received(room::getSubscriberRTCStats)
-                val speaking = if (sent != null || ways.isSpeakingLost) received(room::getPublisherRTCStats) else null
-                when (ways.heard(hearing, speaking, began.elapsedNow())) {
-                    true -> said.trySend(EngineEvent.Reconnecting)
-                    false -> said.trySend(EngineEvent.Reconnected)
-                    null -> Unit
+            while (true) {
+                val hearing = received(room::getSubscriberRTCStats, ServerIsThere.ByWhatItHears)
+                val speaking = if (own == null) {
+                    null
+                } else {
+                    received(room::getPublisherRTCStats, ServerIsThere.ByWhatItAnswers)
                 }
-                delay(Reach.LOOKS_EVERY)
+                if (ways.areLost(hearing, speaking, began.elapsedNow(), Connections.none(context))) break
+                delay(if (ways.isQuiet) Reach.LOOKS_AGAIN_AFTER else Reach.LOOKS_EVERY)
             }
+            Log.i(TAG, "voice: the server is not heard any more")
+            said.trySend(EngineEvent.Cut)
         }
     }
 
     /**
-     * How much has come from the server on one [way]: its data, and its answers to "are you there". Null when the
-     * library did not say in time.
+     * How much has come from the server on one [way], [by] what says that it is there. Null when the library did not
+     * say in time.
      */
-    private suspend fun received(way: (RTCStatsCollectorCallback) -> Unit): Long? =
-        counted(way, "candidate-pair", COUNTS)?.values?.sum()
+    private suspend fun received(way: (RTCStatsCollectorCallback) -> Unit, by: ServerIsThere): Long? =
+        counted(way, "candidate-pair", by.counts)?.values?.sum()
 
-    /** How many packets of sound have left this phone, by each of the ways it has sent any. */
-    private suspend fun packets(): Map<String, Long>? =
-        counted(room::getPublisherRTCStats, "outbound-rtp", listOf("packetsSent"))
+    override suspend fun sent(): Map<String, Long>? =
+        if (closed) null else counted(room::getPublisherRTCStats, "outbound-rtp", listOf("packetsSent"))
+
+    override fun doubted(why: Doubt) {
+        Log.i(TAG, "voice: the count does not bear out what is said of the microphone: $why")
+    }
 
     /**
      * WebRTC's own counts of a [type] of thing on one [way], by its id, each the sum of [what]; null when not said in
@@ -230,16 +277,24 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
         }
 
     /**
-     * Not a mute, which would leave the phone's microphone running: the track is taken back and stopped.
-     *
-     * While the library makes a dropped connection anew it holds the track aside, published nowhere, and publishes it
-     * again when it is done (`LocalParticipant.republishTracks`, 2.32.0). So it is stopped where it is, and what the
-     * library then publishes is silent, until the voice's rules take it back ([EngineEvent.MicrophoneSent]).
+     * Not a mute, which would leave the phone's microphone running: the track is taken back, stopped, and let go of, so
+     * that the library has nothing it could send again by itself (`LocalParticipant.republishTracks`, 2.32.0). One it
+     * sent all the same the voice's rules take back ([EngineEvent.MicrophoneSent]).
      */
     override suspend fun closeMicrophone() {
-        val published = microphone()?.track
-        if (published != null) room.localParticipant.unpublishTrack(published) else sent?.stop()
-        sent = null
+        val track = own
+        // First of all, and by the phone alone: from here on nothing of the person leaves it.
+        track?.enabled = false
+        own = null
+        if (closed) return
+        microphone()?.track?.let { room.localParticipant.unpublishTrack(it) }
+        track?.let(::letGo)
+    }
+
+    /** A track of ours that is not sent, or not any more: stopped, and never to be used again. */
+    private fun letGo(track: Track) {
+        track.stop()
+        track.dispose()
     }
 
     private fun microphone(): TrackPublication? =
@@ -286,6 +341,7 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     override fun close() {
         if (closed) return
         closed = true
+        own?.enabled = false
         room.disconnect()
         room.release()
         scope.cancel()
@@ -295,18 +351,23 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     private fun ownMicrophone(who: Participant, what: TrackPublication): Boolean =
         who is LocalParticipant && what.source == Track.Source.MICROPHONE
 
+    private fun isOwnNow(who: Participant, what: TrackPublication): Boolean = ownMicrophone(who, what) && isOwn(what)
+
+    /** What the library publishes, or did a moment ago, is the microphone this phone has open now. */
+    private fun isOwn(what: TrackPublication?): Boolean = own.let { it != null && it === what?.track }
+
     private fun names(people: List<Participant>): Set<String> =
         people.mapNotNullTo(mutableSetOf()) { it.identity?.value }
 
     internal companion object {
         private const val TAG = "albayt"
 
-        /** Of WebRTC's own statistics of a way: what came on it, and how many checks were answered. */
-        private val COUNTS = listOf("bytesReceived", "responsesReceived")
-
         /** A connection that is whole sends its first packet some two tenths of a second after it is asked to. */
         private val LEAVES_WITHIN = 4.seconds
         private val LEAVES_LOOK = 50.milliseconds
+
+        /** The server answers within two or three times the way there and back. The library waits twenty seconds. */
+        private val TAKEN_WITHIN = 4.seconds
         private const val UNAUTHORIZED = 401
         private const val FORBIDDEN = 403
         private const val NOT_FOUND = 404

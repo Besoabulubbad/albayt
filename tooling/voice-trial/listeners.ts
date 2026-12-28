@@ -23,22 +23,29 @@
  *   /mic?who=0&open=1                        opens the microphone of their seat, or closes it (open=0)
  *   /about?who=0&surah=1&ayah=2&subject=0    asks about an ayah
  *   /state                                   what each of them is sent: the state, the chat, and what was done to them
- *   /sound?ms=10000                          what reached the ear of the first from the app's microphone: how many frames
- *                                            of ten milliseconds, and the longest wait between two
+ *   /voice?port=18556                        a voice counts in the emulator's microphone from now on (`EmulatorMicrophone`):
+ *                                            asked for only while the app has that microphone open
+ *   /sound?ms=10000                          what reached the first of them of the app's sound: how many packets, how many
+ *                                            were lost on the way, and the longest wait between two looks with a new one
  *   /kept?text=...                           whether the service holds these words anywhere, in any document
  *   /server?gone=10000                       the voice server is stopped, and started again after so long
  *   /server?still=10000                      it is there and says nothing for so long: a network that swallows
  *
  * What the first of them is told and hears is written here as it changes, each line with its hour: the state, the
- * place, the ayah that is shown, the stage, the chat, and every wait of more than half a second for the next frame of
- * the app's sound. So a reciter who loses his network, leaves his page or locks his phone is followed from outside.
+ * place, the ayah that is shown, the stage, the chat, and every second in which nothing came of the app's sound. So a
+ * reciter who loses his network, leaves his page or locks his phone is followed from outside.
+ *
+ * What came is known by the voice in it, once there is one. Without one it is counted in packets, by the listening
+ * phone's own statistics: a quiet microphone sends about one in 400 ms. The frames a library hands out prove nothing:
+ * where no packet comes it goes on handing out silence.
  */
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { type Person, allText, did, member } from "../../firebase/functions/emulator/world.ts";
+import { EmulatorMicrophone } from "./emulator-microphone.ts";
 import { InLive, type Seen, closed, open } from "./in-live.ts";
-import { PORT, now, sleep } from "./world.ts";
+import { PORT, VOICE, now, sleep } from "./world.ts";
 
 const NAMES = ["سارة", "عمر", "نور"];
 const say = (words: string): void => console.log(`# ${new Date().toISOString().slice(11, 23)} ${words}`);
@@ -85,9 +92,17 @@ const server = (): number =>
   Number(execFileSync("lsof", ["-nP", "-t", `-iTCP:${PORT}`, "-sTCP:LISTEN"]).toString().trim().split("\n")[0]);
 let ours: ChildProcess | undefined;
 
-/** Stopped for good, with every room in it, and started again with the same key, as its keeper on the Mac would. */
+/**
+ * Stopped for good, with every room in it, and started again with the same key, as its keeper on the Mac would. Only
+ * one of the trial's own: on the usual port it may be the one that somebody holds a live on.
+ */
 async function restarted(gone: number): Promise<void> {
-  process.kill(server(), "SIGTERM");
+  if (process.env.VOICE_PORT === undefined) throw new Error("give the trial a voice server of its own: VOICE_PORT");
+  const it = server();
+  process.kill(it, "SIGTERM");
+  // Told once, it waits for everyone in its rooms to go. Told again, it stops.
+  await sleep(300);
+  process.kill(it, "SIGTERM");
   await sleep(gone);
   ours = spawn(new URL("server.sh", import.meta.url).pathname, ["--alone"], { stdio: "ignore" });
 }
@@ -96,8 +111,11 @@ const does: Record<string, (url: URL) => Promise<object>> = {
   "/in": async (url) => {
     const live = await onAir();
     inside = people.slice(0, number(url, "n", people.length)).map((person) => new InLive(person, live));
-    for (const one of inside) await one.ask({ ask: "Enter", way: "Inside" });
-    await inside[0].hears();
+    // Each is in the live's voice room too, as a phone is: nobody can be let speak who is not there.
+    for (const one of inside) {
+      await one.ask({ ask: "Enter", way: "Inside" });
+      await one.hears();
+    }
     return { inside: NAMES.slice(0, inside.length) };
   },
   "/out": async (url) => {
@@ -146,12 +164,18 @@ const does: Record<string, (url: URL) => Promise<object>> = {
       return { name: NAMES[n], phase, chatOpen, stopped: me.stoppedWriting, removed: me.removed, messages: messages.length, last: messages.slice(-5).map(({ text }) => text) };
     })),
   }),
+  "/voice": async (url) => {
+    voice ??= new EmulatorMicrophone(number(url, "port", 18_556));
+    await voice.speak();
+    return {};
+  },
   "/sound": async (url) => {
     const last = number(url, "ms", 10_000);
-    const heard = [...who(url).sound.heard.values()].flatMap(({ sounds }) => sounds.map(({ at }) => at));
-    const came = heard.filter((at) => at >= now() - last).sort((a, b) => a - b);
-    const waits = came.slice(1).map((at, n) => at - came[n]);
-    return { frames: came.length, longestWaitMs: Math.round(Math.max(0, ...waits)) };
+    await sleep(last);
+    const looks = came.filter(({ at }) => at >= now() - last);
+    const waits = looks.slice(1).map(({ at }, n) => at - looks[n].at);
+    const sum = (what: "packets" | "lost"): number => looks.reduce((all, look) => all + look[what], 0);
+    return { packets: sum("packets"), lost: sum("lost"), longestWaitMs: Math.round(Math.max(0, ...waits)) };
   },
   "/server": async (url) => {
     const gone = number(url, "gone", 0);
@@ -186,14 +210,51 @@ setInterval(() => {
     if (words !== "nothing newer") last = words;
   });
 }, 500);
+/** Each look at which something new had come of the app's sound to the first of them: how much, and how much was lost. */
+const came: { at: number; packets: number; lost: number }[] = [];
+let counted = { packets: 0, lost: 0 };
+
+/** What the first of them has been sent of sound until now. Nobody but the app sends any: the three are only let speak. */
+async function countsPackets(): Promise<void> {
+  const room = inside[0]?.sound?.room;
+  if (room === undefined) return;
+  const sum = { packets: 0, lost: 0 };
+  // A phone with one connection for both ways has all of it under the way it speaks by.
+  const { publisherStats, subscriberStats } = await room.getRtcStats();
+  for (const { stats } of [...publisherStats, ...subscriberStats]) {
+    if (stats.case !== "inboundRtp" || stats.value.stream?.kind !== "audio") continue;
+    sum.packets += Number(stats.value.received?.packetsReceived ?? 0);
+    sum.lost += Number(stats.value.received?.packetsLost ?? 0);
+  }
+  // A track that begins anew counts from nothing again.
+  const packets = sum.packets >= counted.packets ? sum.packets - counted.packets : sum.packets;
+  const lost = Math.max(0, sum.lost >= counted.lost ? sum.lost - counted.lost : sum.lost);
+  counted = sum;
+  if (packets === 0) return;
+  came.push({ at: now(), packets, lost });
+  if (came.length > 6000) came.shift();
+}
+let notCounted = "";
+setInterval(() => void countsPackets().catch((error: Error) => {
+  // Said once: a count that fails is not a count of nothing.
+  if (error.message !== notCounted) say(`the packets cannot be counted: ${(notCounted = error.message).slice(0, 160)}`);
+}), 100);
+
+/** The voice in the app's microphone, once it was given one: the first of them hears it, or nothing of him. */
+let voice: EmulatorMicrophone | undefined;
+function heardAt(): number | undefined {
+  if (voice === undefined) return came.at(-1)?.at;
+  const loud = [...(inside[0]?.sound?.heard.values() ?? [])].map(({ sounds }) => sounds.findLast((each) => each.loud > VOICE)?.at ?? 0);
+  return Math.max(0, ...loud) || undefined;
+}
 setInterval(() => {
-  const latest = Math.max(0, ...[...(inside[0]?.sound?.heard.values() ?? [])].map(({ sounds }) => sounds.at(-1)?.at ?? 0));
-  if (latest === 0) return;
+  const latest = heardAt();
+  if (latest === undefined) return;
   const waited = now() - latest;
-  if (waited > 500 && !quiet) say(`ear: nothing for ${Math.round(waited)} ms`);
-  if (waited <= 500 && quiet) say("ear: the sound is here again");
-  quiet = waited > 500;
-}, 100);
+  if (waited > 1000 && !quiet) say("ear: nothing of him for a second");
+  if (waited <= 1000 && quiet) say("ear: he is heard");
+  quiet = waited > 1000;
+}, 50);
 
 // Each says that they are there, as the app does: a phone that is not heard from has left.
 setInterval(() => inside.forEach((one) => void one.see().catch(() => {})), 5000);

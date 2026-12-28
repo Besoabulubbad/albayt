@@ -28,21 +28,21 @@ class VoiceService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent == null || !intent.hasExtra(SPEAKS)) {
+        val whose = Held.entries.find { it.name == intent?.getStringExtra(WHOSE) }
+        if (whose == null) {
             stopSelf()
             return START_NOT_STICKY
         }
-        val speaks = intent.getBooleanExtra(SPEAKS, false)
         // A phone that does not let the microphone be named (it gives that only to an app on screen) still holds
         // the sound as a listener's; that the microphone is not held is then the phone's own word, and it cuts it.
-        val held = stands(speaks) || (speaks && stands(speaks = false))
+        val held = stands(whose) || (whose != Held.Listener && stands(Held.Listener))
         if (!held) stopSelf()
         return START_NOT_STICKY
     }
 
-    /** Stands in the foreground as a listener's or a speaker's hold; false when the phone refuses that. */
-    private fun stands(speaks: Boolean): Boolean = try {
-        ServiceCompat.startForeground(this, NOTIFICATION, notification(speaks), kinds(speaks))
+    /** Stands in the foreground as the hold of [whose]; false when the phone refuses that. */
+    private fun stands(whose: Held): Boolean = try {
+        ServiceCompat.startForeground(this, NOTIFICATION, notification(whose), kinds(whose))
         true
     } catch (expected: SecurityException) {
         false
@@ -50,7 +50,7 @@ class VoiceService : Service() {
         false
     }
 
-    private fun notification(speaks: Boolean): Notification {
+    private fun notification(whose: Held): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         // Quiet: it says that something is playing, and asks for nothing.
         manager.createNotificationChannel(
@@ -63,7 +63,7 @@ class VoiceService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(look?.smallIcon ?: android.R.drawable.stat_sys_headset)
             .apply { look?.let { color = it.accent } }
-            .setContentTitle(getString(if (speaks) R.string.voice_speaking else R.string.voice_listening))
+            .setContentTitle(getString(words(whose)))
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -74,32 +74,35 @@ class VoiceService : Service() {
     internal companion object {
         private const val CHANNEL = "playback"
         private const val NOTIFICATION = 5801
-        private const val SPEAKS = "app.albayt.voice.speaks"
+        private const val WHOSE = "app.albayt.voice.whose"
 
-        /** The start that holds the sound as a listener's or, with [speaks], as a speaker's. */
-        fun asking(context: Context, speaks: Boolean): Intent =
-            Intent(context, VoiceService::class.java).putExtra(SPEAKS, speaks)
+        /** The start that holds the sound as [whose]. */
+        fun asking(context: Context, whose: Held): Intent =
+            Intent(context, VoiceService::class.java).putExtra(WHOSE, whose.name)
+
+        /** «ميكروفونك مفتوح» is said of one that is open, and of no other. */
+        fun words(whose: Held): Int = if (whose == Held.Speaker) R.string.voice_speaking else R.string.voice_listening
 
         /**
          * The kinds of foreground service asked of the phone: "media playback" for a person who listens, and
-         * "microphone" with it for a person who speaks. Android names kinds since 10 and the microphone's since
-         * 11; before that a service in the foreground is asked for nothing more.
+         * "microphone" with it for a person who speaks, or was speaking a moment ago. Android names kinds since 10 and
+         * the microphone's since 11; before that a service in the foreground is asked for nothing more.
          */
-        fun kinds(speaks: Boolean, sdk: Int = Build.VERSION.SDK_INT): Int = when {
+        fun kinds(whose: Held, sdk: Int = Build.VERSION.SDK_INT): Int = when {
             sdk < Build.VERSION_CODES.Q -> 0
-            speaks && sdk >= Build.VERSION_CODES.R ->
+            whose != Held.Listener && sdk >= Build.VERSION_CODES.R ->
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
             else -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         }
     }
 }
 
-/** The hold on Android: [VoiceService], started for a listener or a speaker, and stopped. */
+/** The hold on Android: [VoiceService], started as whose the sound is held, and stopped. */
 internal class AndroidVoiceHold(context: Context) : VoiceHold {
     private val context = context.applicationContext
 
-    override fun hold(speaks: Boolean): Boolean = try {
-        ContextCompat.startForegroundService(context, VoiceService.asking(context, speaks))
+    override fun hold(whose: Held): Boolean = try {
+        ContextCompat.startForegroundService(context, VoiceService.asking(context, whose))
         true
     } catch (expected: IllegalStateException) {
         // Android 12 and later: an app that is off the screen may not start one.

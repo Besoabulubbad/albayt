@@ -36,15 +36,15 @@ class VoiceServiceTest {
     private val playback = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
     private val microphone = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
 
-    private fun started(speaks: Boolean): VoiceService =
-        Robolectric.buildService(VoiceService::class.java, VoiceService.asking(app, speaks))
+    private fun started(whose: Held): VoiceService =
+        Robolectric.buildService(VoiceService::class.java, VoiceService.asking(app, whose))
             .create().startCommand(0, 1).get()
 
     private fun Notification.title() = extras.getCharSequence(Notification.EXTRA_TITLE).toString()
 
     @Test
     fun the_kinds_asked_for_a_person_who_speaks_include_the_microphone() {
-        val speaker = VoiceService.kinds(speaks = true)
+        val speaker = VoiceService.kinds(Held.Speaker)
         assertEquals(microphone, speaker and microphone, "without it the phone cuts the microphone off screen")
         assertEquals(playback, speaker and playback)
         assertEquals(playback or microphone, speaker)
@@ -52,21 +52,21 @@ class VoiceServiceTest {
 
     @Test
     fun the_kinds_asked_for_a_listener_are_playback_alone() {
-        assertEquals(playback, VoiceService.kinds(speaks = false))
+        assertEquals(playback, VoiceService.kinds(Held.Listener))
     }
 
     @Test
     fun the_kinds_follow_what_each_android_knows() {
         // Android names kinds since 10, and the microphone's since 11.
-        assertEquals(0, VoiceService.kinds(speaks = true, sdk = Build.VERSION_CODES.P))
-        assertEquals(playback, VoiceService.kinds(speaks = true, sdk = Build.VERSION_CODES.Q))
-        assertEquals(playback or microphone, VoiceService.kinds(speaks = true, sdk = Build.VERSION_CODES.R))
-        assertEquals(playback, VoiceService.kinds(speaks = false, sdk = Build.VERSION_CODES.R))
+        assertEquals(0, VoiceService.kinds(Held.Speaker, sdk = Build.VERSION_CODES.P))
+        assertEquals(playback, VoiceService.kinds(Held.Speaker, sdk = Build.VERSION_CODES.Q))
+        assertEquals(playback or microphone, VoiceService.kinds(Held.Speaker, sdk = Build.VERSION_CODES.R))
+        assertEquals(playback, VoiceService.kinds(Held.Listener, sdk = Build.VERSION_CODES.R))
     }
 
     @Test
     fun the_service_started_for_a_speaker_stands_in_the_foreground_as_playback_and_microphone() {
-        val service = started(speaks = true)
+        val service = started(Held.Speaker)
         assertEquals(playback or microphone, service.foregroundServiceType)
         val shown = assertNotNull(shadowOf(service).lastForegroundNotification)
         assertEquals("ميكروفونك مفتوح", shown.title())
@@ -75,33 +75,43 @@ class VoiceServiceTest {
 
     @Test
     fun the_service_started_for_a_listener_stands_in_the_foreground_as_playback_alone() {
-        val service = started(speaks = false)
+        val service = started(Held.Listener)
         assertEquals(playback, service.foregroundServiceType)
         assertEquals("تستمع الآن", shadowOf(service).lastForegroundNotification.title())
     }
 
     @Test
     fun a_listener_who_opens_the_microphone_and_closes_it_changes_the_kinds_of_the_same_service() {
-        val service = started(speaks = false)
-        service.onStartCommand(VoiceService.asking(app, speaks = true), 0, 2)
+        val service = started(Held.Listener)
+        service.onStartCommand(VoiceService.asking(app, Held.Speaker), 0, 2)
         assertEquals(playback or microphone, service.foregroundServiceType)
         assertEquals("ميكروفونك مفتوح", shadowOf(service).lastForegroundNotification.title())
-        service.onStartCommand(VoiceService.asking(app, speaks = false), 0, 3)
+        service.onStartCommand(VoiceService.asking(app, Held.Listener), 0, 3)
         assertEquals(playback, service.foregroundServiceType)
+        assertEquals("تستمع الآن", shadowOf(service).lastForegroundNotification.title())
+    }
+
+    /** With the screen off the kind could not be taken again, and nothing says "open" of a microphone that is not. */
+    @Test
+    fun a_speaker_whose_connection_dropped_keeps_the_microphones_kind_under_a_listeners_words() {
+        val service = started(Held.Speaker)
+        service.onStartCommand(VoiceService.asking(app, Held.SpeakerAway), 0, 2)
+        assertEquals(playback or microphone, service.foregroundServiceType)
         assertEquals("تستمع الآن", shadowOf(service).lastForegroundNotification.title())
     }
 
     @Test
     fun a_phone_that_lets_nothing_be_held_ends_the_service_and_nothing_breaks() {
-        val service = Robolectric.buildService(VoiceService::class.java, VoiceService.asking(app, true)).create().get()
+        val asked = VoiceService.asking(app, Held.Speaker)
+        val service = Robolectric.buildService(VoiceService::class.java, asked).create().get()
         shadowOf(service).setThrowInStartForeground(SecurityException("the app is not on screen"))
-        service.onStartCommand(VoiceService.asking(app, speaks = true), 0, 1)
+        service.onStartCommand(VoiceService.asking(app, Held.Speaker), 0, 1)
         assertTrue(shadowOf(service).isStoppedBySelf)
     }
 
     @Test
     fun the_notification_is_quiet_on_the_boards_own_category_and_opens_nothing_by_itself() {
-        val service = started(speaks = false)
+        val service = started(Held.Listener)
         val channel = service.getSystemService(NotificationManager::class.java).notificationChannels.single()
         assertEquals("التشغيل", channel.name.toString())
         assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
@@ -125,14 +135,14 @@ class VoiceServiceTest {
     @Test
     fun the_hold_starts_the_service_for_a_listener_or_a_speaker_and_stops_it() {
         val hold = AndroidVoiceHold(app)
-        assertTrue(hold.hold(speaks = false))
+        assertTrue(hold.hold(Held.Listener))
         val listener = shadowOf(app).nextStartedService
         assertEquals(ComponentName(app, VoiceService::class.java), listener.component)
-        assertEquals(VoiceService.asking(app, false).extras.toString(), listener.extras.toString())
+        assertEquals(VoiceService.asking(app, Held.Listener).extras.toString(), listener.extras.toString())
 
-        assertTrue(hold.hold(speaks = true))
+        assertTrue(hold.hold(Held.Speaker))
         val speaker = shadowOf(app).nextStartedService
-        assertEquals(VoiceService.asking(app, true).extras.toString(), speaker.extras.toString())
+        assertEquals(VoiceService.asking(app, Held.Speaker).extras.toString(), speaker.extras.toString())
 
         hold.release()
         assertEquals(ComponentName(app, VoiceService::class.java), shadowOf(app).nextStoppedService.component)

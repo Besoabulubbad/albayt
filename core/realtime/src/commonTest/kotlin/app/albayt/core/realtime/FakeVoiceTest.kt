@@ -108,13 +108,22 @@ class FakeVoiceTest {
     @Test
     fun `a dropped connection and each way a room ends is said as the real voice says it`() = runTest {
         val voice = FakeVoice()
+        voice.joinsWithLeave = true
         voice.join(pass)
         voice.number(2)
+        voice.openMicrophone()
         voice.dropped()
-        assertEquals(2L, assertIs<VoiceState.Reconnecting>(voice.state.value).last.number)
+        val last = assertIs<VoiceState.Reconnecting>(voice.state.value).last
+        assertEquals(2L, last.number)
+        assertFalse(last.microphoneOpen, "it closes with the connection")
         assertEquals(Answer.Failed(Cause.Lost), voice.openMicrophone())
-        voice.back()
-        assertIs<VoiceState.In>(voice.state.value)
+        // The way back is another joining, and a try that fails leaves the phone on its way.
+        voice.joins = Answer.Failed(Cause.Offline)
+        assertEquals(Answer.Failed(Cause.Offline), voice.join(pass))
+        assertEquals(VoiceState.Reconnecting(room, last), voice.state.value)
+        voice.joins = Answer.Done(Unit)
+        voice.join(pass)
+        assertFalse(voice.now().microphoneOpen, "and does not open by coming back")
 
         voice.sentOut(SentOut.Removed)
         assertEquals(VoiceState.Out(room, SentOut.Removed), voice.state.value)
