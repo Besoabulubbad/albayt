@@ -76,7 +76,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0057](0057-the-sign-ins-libraries-on-android.md) | The sign-in's libraries on Android (Firebase Authentication, Credential Manager, Google's id library), what each sends, and the two left out | accepted | 2026-12-26 |
 | [0058](0058-the-voice-server-and-its-library.md) | The voice server is LiveKit on our own machine, with its libraries in the app: what each sends, what is switched off, what the service must do at "play" | accepted | 2026-12-26 |
 | [0059](0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md) | The first voice is for phones on the house's Wi-Fi; the service's orders are fetched by a program on the Mac, which opens nothing to the internet | accepted | 2026-12-26 |
-| [0060](0060-the-recitation-followed-by-tilawa-on-the-mac.md) | The recitation is followed by Tilawa, on the Mac beside the voice server, switched off until our own reciters are measured; a new ayah needs two words | proposed | 2026-12-27 |
+| [0060](0060-the-recitation-followed-by-tilawa-on-the-mac.md) | The recitation is followed by Tilawa, on the Mac beside the voice server, switched off until our own reciters are measured; a new ayah needs two words | accepted for the owner's own lives in early versions, 2026-12-28; proposed for everyone | 2026-12-27 |
 
 ## How these were decided
 

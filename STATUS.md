@@ -18,7 +18,7 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | The Mushaf, search and listening ([map](docs/specs/stage-2-map.md)) | 12 of 15 | The advanced search's own page; what the search offers when nothing is found; choosing the ayah for «استمع حتى» |
 | المرجعيات and «دراسة» ([map](docs/specs/stage-3-map.md)) | 3 of 11, 1 under way | The list of the collections, and all of «دراسة»: words and roots, a root's places, «المتشابهة», notes inside it, «الدراسة مباشرة», its lock |
 | ذِكر and the radio ([map](docs/specs/stage-4-map.md)) | 11 of 14 | More stations, the iPhone's player, and the proof of two phones side by side |
-| The live, accounts and roles ([map](docs/specs/stage-5-map.md)) | 10 of 18, 3 under way | The moderators, the rest of an account, the iPhone's side, tracking, the proof |
+| The live, accounts and roles ([map](docs/specs/stage-5-map.md)) | 11 of 18, 3 under way | The moderators, the rest of an account, the iPhone's side, what the tracking still owes, the proof |
 | Outside the app: widgets, shortcuts, notifications | not started | All of it |
 | The stores and real hosting | begun | The first upload waits for the list under "Waiting on" |
 
@@ -27,20 +27,22 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.19.1, on 27 December 2026 |
-| Published to early versions | 0.21.2, on 28 December 2026 |
-| Being built | The live: its moderators; and the program that hears the reciter and moves the ayah by itself ([ADR 0060](docs/adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md), proposed) |
+| Published to early versions | 0.22.1, on 28 December 2026 |
+| Being built | The live: its moderators |
 
-**What 0.21.2 brings**
+**What 0.22.1 brings** (for early versions; 0.22.0 is left free for a version for everyone)
 
-- **The live has its sound in early versions** (the owner, 28 December 2026: "send the version online man I want to update other phones and test"; [ADR 0059](docs/adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md), amended). Until now each phone was given it by a cable. It is heard on the Wi-Fi of the house the voice server is in; elsewhere the page says that the sound could not be reached.
-- **A listener's phone is told of a break by the sound's own room.** A phone without the sound is in no room and asks every ten seconds, so what the reciter did showed late on it (the owner, the same day: "it take long itme to change").
-- **The file is larger,** 34 MB where 0.21.0 was 11: it holds the voice library for both kinds of processor.
-- **A version for everyone has none of it,** and is made apart from the early one ([release.md](docs/guides/release.md#a-version-with-the-live-of-one-house)).
+- **The ayah follows the reciter by itself** (the owner, 28 December 2026: "I would like to give it to me on an update ready to use"). A program on the machine that holds the voice server hears the reciter, and every phone in the live moves from ayah to ayah with the recitation. On the reciter's own phone the page goes with it, and turns by itself.
+- **A person's word stands.** An ayah pressed by the reciter or a moderator is on every phone at once, nothing heard before it undoes it, and the following goes on from there. When the program loses the place, the last sure ayah stays and the page says so. In a break nothing moves.
+- **It is on where that program was started** ([ADR 0060](docs/adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md), for the owner's own lives), and the place is moved by hand everywhere else. Nothing of a voice is written down: the program keeps which ayah it took, when, and which ayahs were put by hand.
+- **A live is heard beside the rest of the app** ([live-heard-beside.md](docs/specs/live-heard-beside.md)): from its card on ذِكر with «استمع», or by going back from its page. A line at the foot of the other pages says the ayah and stops it.
+- **Whoever spoke in a break hears the recitation from its first word.** Until now they missed its first two seconds, while their phone came back as a listener's.
+- **A voice server that stops and starts in the middle of a live** gives its people their room back by itself.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 
 - **The reciter** has a level before the live, a microphone that fills with the voice and closes with a press, and a word when no sound goes out. In a break up to eight others are let on to speak, what was asked about each ayah is answered, and a chat is opened and closed.
-- **Whoever listens** sees the voice, follows ayah by ayah, raises a hand, asks about an ayah, writes in the chat, reports and blocks, and is told who runs the live.
+- **Whoever listens** sees the voice, follows ayah by ayah, raises a hand, asks about an ayah, writes in the chat, reports and blocks, and is told who runs the live. They may listen while they use the rest of the app.
 - **When a network, an app or a person goes and comes back,** the live goes on. The phone finds its own way back within a second or so of its network, the live waits ten minutes for its reciter, and a person is told that they are heard exactly while they are.
 
 The first was held on 27 December 2026 ([what it showed](docs/research/voice-server.md#the-first-real-live-27-december-2026)).
@@ -62,8 +64,8 @@ In order, as it was set on 27 December 2026. A step is done when what stands at 
 | 1.5 | The chat, which the reciter opens and closes, with «بلّغ» and «احجب», and «المحجوبون» in الإعدادات | Done, in early versions |
 | 1.6 | **Coming and going:** a network lost and back, the app closed and opened, a page left and returned to, on both sides; a live that begins shows on an open page at once | Built, and walked on an emulator ([what was tried](docs/testing/live.md#coming-and-going)); two real phones are next |
 | 1.7 | The moderators: who joins, who is muted or taken down, the messages and the reports, a nudge to the reciter, the ayah moved by hand | Being built |
-| 1.8 | **The recitation followed by itself.** The app hears the reciter and moves the ayah. Its trial is done: over a whole recitation of the Quran and hours of six other reciters it never jumped to an ayah that was not being recited, and was never wrong for longer than 2.8 seconds, for a mark that comes about a second later ([its result](docs/research/verse-tracking.md)). On 28 December it heard a teacher who recites quickly, in a speaking voice, and stops to explain: it showed no wrong ayah, and only 27 of the 67 in his longer passages. It had heard nearly all of them rightly, and the rule that held them back is being mended. Until it is switched on the place is moved by hand | After 1.7. *Waits for* two answers of ADR 0060, and for our own reciters: ten to fifteen minutes from one of them first |
-| 1.9 | Listening from ذِكر without entering, a live that goes on while the rest of the app is used, its control outside the app; a call, a headset pulled, on real phones | After 1.8 |
+| 1.8 | **The recitation followed by itself.** The program beside the voice server hears the reciter and moves the ayah on every phone. Over a whole recitation of the Quran and hours of six other reciters it never jumped to an ayah that was not being recited, and was never wrong for longer than 2.8 seconds ([its result](docs/research/verse-tracking.md)). With a teacher who recites quickly, in a speaking voice, and stops to explain, it showed no wrong ayah, and only 27 of the 67 in the longer passages: there it stands still often, and a press moves it on | In early versions, for the owner's own lives. *Next:* the quick, spoken recitation, by what those lives show. For everyone it *waits for* two answers of ADR 0060, and for our own reciters: ten to fifteen minutes from one of them first |
+| 1.9 | Listening from ذِكر without entering, a live that goes on while the rest of the app is used; its control outside the app; a call, a headset pulled, on real phones | The first two done, in early versions. The rest after 1.7 |
 
 *Done when* a live of an hour, each role taken by somebody, ends with nothing to mend. No version for everyone has a live until then.
 
@@ -128,7 +130,7 @@ What the design leaves open is decided by engineering and written in [design-req
 
 ## What is true of the app today
 
-- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.19.1 for everyone, 0.21.2 for early versions. It updates itself. The iPhone app is built and not handed out.
+- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.19.1 for everyone, 0.22.1 for early versions. It updates itself. The iPhone app is built and not handed out.
 - **With no account:** the Mushaf, the search, listening, downloads, the shelf, the radio and the moon. **With one,** in early versions while Google's sign-in is on trial: a name and a picture, the lives' schedule and its reminders, asking to become a reciter; and «إدارة البيت» for those who run it.
 - **Only the early versions have a live in them,** since 0.21.2. It is heard between phones in one house, by a voice server on a machine in it (ADR 0059). No version for everyone has one.
 - **What is sent:** anonymous counts of what is used, on until the person turns them off, and never for a person who holds a role ([the tracking plan](docs/analytics/tracking-plan.md)).

@@ -248,7 +248,7 @@ Built 27 December 2026 ([ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-
 
 ### The program that hears the reciter
 
-*For a trial in the owner's house* (28 December 2026; [the plan](../research/verse-tracking.md#7-from-the-trial-to-a-live), request 1; [ADR 0060](../adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md) is proposed). It says which ayah the reciter is at **in its own window and nowhere else.** The service, the phones and everybody in the live learn nothing of it. `server/start.sh` does not start it, and no live waits for it.
+*For a trial in the owner's house* (28 December 2026; [the plan](../research/verse-tracking.md#7-from-the-trial-to-a-live), request 1; [ADR 0060](../adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md) is proposed for everyone). It says which ayah the reciter is at **in its own window and nowhere else.** The service, the phones and everybody in the live learn nothing of it. `server/start.sh` does not start it, and no live waits for it.
 
 ```bash
 server/follow.sh --setup          # once: fetches the engine and the voice client by number and SHA-256 (about 160 MB)
@@ -293,7 +293,7 @@ server/follow.sh --wheel          # the same, and the phones follow it too ("The
 
 ### The wheel that follows him
 
-*Built 28 December 2026, engineering's, behind a switch, and deployed nowhere yet.* It is request 2 of [the plan](../research/verse-tracking.md#in-five-requests). [ADR 0060](../adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md) is proposed, so it is behind a switch on the Mac and for a trial in the owner's house.
+*Built 28 December 2026, engineering's, behind a switch, and out since that day for the owner's own lives, in early versions.* It is request 2 of [the plan](../research/verse-tracking.md#in-five-requests). [ADR 0060](../adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md) is accepted for those lives alone, so it stays behind a switch on the Mac.
 
 ```bash
 server/follow.sh           # as above: says the ayah in its own window, and nowhere else

@@ -4,6 +4,13 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.21.2** (28 December 2026, for early versions).
+
+- **The live has its sound in early versions** (the owner, 28 December 2026: "send the version online man I want to update other phones and test"; [ADR 0059](docs/adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md), amended). Until now each phone was given it by a cable. It is heard on the Wi-Fi of the house the voice server is in; elsewhere the page says that the sound could not be reached.
+- **A listener's phone is told of a break by the sound's own room.** A phone without the sound is in no room and asks every ten seconds, so what the reciter did showed late on it (the owner, the same day: "it take long itme to change").
+- **The file is larger,** 34 MB where 0.21.0 was 11: it holds the voice library for both kinds of processor.
+- **A version for everyone has none of it,** and is made apart from the early one ([release.md](docs/guides/release.md#a-version-with-the-live-of-one-house)).
+
 **Version 0.21.0** (28 December 2026, for early versions).
 
 - **An open page follows the lives at once.** A live that is set, changed, begun or ended is on ذِكر and on the main page of whoever has them open, without leaving and coming back. The service sends one empty word that something changed, and the phone asks for the schedule (ADR 0054, amended). Until now it took up to a minute.
