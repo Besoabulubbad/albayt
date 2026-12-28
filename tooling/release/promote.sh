@@ -3,6 +3,10 @@
 #
 #   tooling/release/promote.sh v0.1.2 --early   to the earlier place: offered to whoever chose «النسخ المبكرة»
 #   tooling/release/promote.sh v0.1.2           the newest version for everyone
+#
+# A version with the live of one house goes to the earlier place and no further (ADR 0059): its small file says
+# `earlyOnly`. While that place holds one, no version without the live passes its number: the phones that have the
+# live would be offered it, and lose the live with it.
 set -euo pipefail
 
 tag="${1:?usage: promote.sh v0.1.2 [--early]}"
@@ -17,19 +21,34 @@ trap 'rm -rf "$work"' EXIT
 # The number Android compares, as a small file states it.
 code() { sed -n 's/.*"versionCode": *\([0-9][0-9]*\).*/\1/p' "$1" | head -1; }
 
+# Whether a small file says that its version holds the live of one house.
+early_only() { grep -q '"earlyOnly": *true' "$1"; }
+
+# Reads both small files, the version's own and the one the earlier place holds now, and stops before anything is
+# changed if the version may not go where it is asked to: $1 is `early` or `everyone`.
+new=0 now=0
+may_move() {
+    gh release download "$tag" --repo "$repo" --pattern latest.json --dir "$work/new"
+    new="$(code "$work/new/latest.json")"
+    [[ -n "$new" ]] || { echo "The small file of $tag names no version" >&2; exit 1; }
+    local held=false
+    if gh release download early --repo "$repo" --pattern latest.json --dir "$work/now" > /dev/null 2>&1; then
+        now="$(code "$work/now/latest.json")"
+        if early_only "$work/now/latest.json"; then held=true; fi
+    fi
+    if early_only "$work/new/latest.json"; then
+        [[ "$1" == early ]] || { echo "$tag holds the live of one house: it is for the earlier place alone (ADR 0059)" >&2; exit 1; }
+    elif $held && (( new > ${now:-0} )); then
+        echo "The earlier place holds a version with the live, and $tag has none and a higher number: its phones would" >&2
+        echo "lose the live. Publish one with the live above $tag first (docs/guides/release.md)." >&2
+        exit 1
+    fi
+}
+
 # The earlier place is the standing release `early`. It holds one file: the small file of the newest tried version,
 # which names that version's own app file. It only ever moves forward.
 to_early() {
-    gh release download "$tag" --repo "$repo" --pattern latest.json --dir "$work/new"
-    local new now=0
-    new="$(code "$work/new/latest.json")"
-    [[ -n "$new" ]] || { echo "The small file of $tag names no version" >&2; exit 1; }
-
-    if gh release view early --repo "$repo" > /dev/null 2>&1; then
-        if gh release download early --repo "$repo" --pattern latest.json --dir "$work/now" > /dev/null 2>&1; then
-            now="$(code "$work/now/latest.json")"
-        fi
-    else
+    if ! gh release view early --repo "$repo" > /dev/null 2>&1; then
         gh release create early --repo "$repo" --prerelease --title "النسخ المبكرة" \
             --notes-file "$here/early-page.md" > /dev/null
     fi
@@ -57,12 +76,14 @@ tell_phones() {
 }
 
 if [[ "${2:-}" == "--early" ]]; then
+    may_move early
     to_early
     tell_phones
     exit 0
 fi
 [[ -z "${2:-}" ]] || { echo "usage: promote.sh v0.1.2 [--early]" >&2; exit 2; }
 
+may_move everyone
 gh release edit "$tag" --repo "$repo" --prerelease=false --latest
 gh release view "$tag" --repo "$repo" --json tagName,isPrerelease,url
 # Whoever chose early versions is never behind everyone.

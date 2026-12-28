@@ -72,6 +72,19 @@ class ReleaseVersionTest {
     }
 
     @Test
+    fun `a version with the live of one house says that it is for the earlier place alone`() {
+        val app = File.createTempFile("albayt", ".apk").apply {
+            deleteOnExit()
+            writeBytes(ByteArray(1))
+        }
+        val version = ReleaseVersion.parse("0.1.1")
+        val text = ReleaseFile.write(version, "https://example.org/a.apk", app, "", version, 26, earlyOnly = true)
+        // Written this way, with no space: `promote.sh` reads it (docs/guides/release.md).
+        assertTrue("\"earlyOnly\":true" in text, text)
+        assertTrue("earlyOnly" !in ReleaseFile.write(version, "https://example.org/a.apk", app, "", version, 26))
+    }
+
+    @Test
     fun `a file that would lock everyone out or be fetched in the clear is refused`() {
         val app = File.createTempFile("albayt", ".apk").apply {
             deleteOnExit()

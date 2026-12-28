@@ -55,8 +55,12 @@ jobs:
           test -n "$GOOGLE_SERVICES_JSON" || { echo "::error::The app's Firebase settings are not in the repository's secrets"; exit 1; }
           printf '%s' "$GOOGLE_SERVICES_JSON" > app/android/google-services.json
 
+      # A version with the live of one house says so in its tag: a line of its message, "live: house" (ADR 0059).
+      # It is given that house's voice server, goes to the earlier place alone, and its small file says so. Any other
+      # version is given none, and holds nothing of the voice. Which of the two it is, is checked on what was built.
       - name: Build the signed app file and the small file beside it
         env:
+          HOUSE_VOICE_SERVER: ${{ secrets.ALBAYT_VOICE_SERVER }}
           ALBAYT_KEYSTORE: ${{ runner.temp }}/albayt.jks
           ALBAYT_KEYSTORE_PASSWORD: ${{ secrets.ALBAYT_KEYSTORE_PASSWORD }}
           ALBAYT_KEY_ALIAS: ${{ secrets.ALBAYT_KEY_ALIAS }}
@@ -65,9 +69,15 @@ jobs:
           # The checkout leaves the tag pointing at the commit; fetched again, it carries its own message.
           git fetch --force origin "refs/tags/$VERSION_TAG:refs/tags/$VERSION_TAG"
           notes="$(git tag -l --format='%(contents:subject)' "$VERSION_TAG")"
-          ./gradlew :app:android:directReleaseFiles \
+          voice=()
+          if git tag -l --format='%(contents:body)' "$VERSION_TAG" | grep -qx 'live: house'; then
+            test -n "$HOUSE_VOICE_SERVER" || { echo "::error::The house's voice server is not in the repository's secrets"; exit 1; }
+            voice=("-Palbayt.voiceServer=$HOUSE_VOICE_SERVER")
+          fi
+          ./gradlew :app:android:directReleaseFiles :app:android:checkDirectReleaseVoiceRules \
             -Palbayt.version="${VERSION_TAG#v}" \
-            -Palbayt.releaseNotes="$notes"
+            -Palbayt.releaseNotes="$notes" \
+            "${voice[@]}"
 
       # The app shows no advertising: the file must ask for nothing on advertising's behalf (ADR 0048).
       - name: Check that the app file asks for no advertising permission

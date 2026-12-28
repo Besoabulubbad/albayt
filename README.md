@@ -71,7 +71,7 @@ One recites, and only the reciter is heard. The others follow on their own phone
 - **Who may speak is held by the server.** The service decides it and the voice server keeps to it, so a changed app that goes on sending is not heard.
 - **Nothing is recorded,** and what is written in a live is deleted with it.
 - **The voice server is ours to run,** on open software, with no fee for each minute or each listener.
-- **Where it stands:** it is used today between phones in one house, and no published version has it yet. Raising a hand, questions about an ayah, the conversation and the moderator's tools are being built.
+- **Where it stands:** on trial. It is used today between phones in one house, and of the published versions only the early ones have it. Raising a hand, questions about an ayah and the conversation are in it; the moderator's tools are being built.
 
 ## Ease
 

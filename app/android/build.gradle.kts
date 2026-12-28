@@ -43,8 +43,8 @@ googleServices {
  * `~/.gradle/gradle.properties`, never in the repository. It is an address and never a key: the way in is a pass a
  * function makes (ADR 0054).
  *
- * **A build carries the voice library only when it is given this.** With no setting, which is every build that is
- * published today, the `direct` app holds nothing of LiveKit: not the module, not the library, not its native code,
+ * **A build carries the voice library only when it is given this.** With no setting, which is every version for
+ * everyone, the `direct` app holds nothing of LiveKit: not the module, not the library, not its native code,
  * not the microphone's permission, not the service. So it is as it was, to the byte of what it holds. With the
  * setting it holds all of it, and the file is larger by the library (docs/research/voice-server.md, "The module in
  * the app"). Either way `check…VoiceRules` reads what the build really holds against the setting it was given.
@@ -54,8 +54,8 @@ val carriesVoice: Boolean = voiceServer.get().isNotEmpty()
 
 /**
  * Whether this build is for one house: its voice server is a plain address on that house's Wi-Fi (ADR 0059). Such a
- * build asks no published place for its next version. No published version has the voice, so one taken from there
- * would take the live off that house's phones.
+ * version is published to the earlier place alone, and its small file says so (`earlyOnly`): `promote.sh` then never
+ * makes it the newest for everyone.
  */
 val forOneHouse: Boolean = VoiceSetting.of(voiceServer.get())?.plainHost != null
 
@@ -148,22 +148,20 @@ androidComponents {
         variant.resValues.put(variant.makeResValueKey("string", "emulators_mac"), mac.map { ResValue(it) })
     }
     onVariants(selector().withFlavor("distribution" to "direct")) { variant ->
-        // Where the handed-out app asks for its next version (ADR 0041). Only a release for everyone asks by itself:
-        // a developer's build, and one for one house, ask nowhere, unless a trial names a place
-        // (`-Palbayt.updateFeed=https://…`).
+        // Where the handed-out app asks for its next version (ADR 0041). Only a release asks by itself: a developer's
+        // build asks nowhere, unless a trial names a place (`-Palbayt.updateFeed=https://…`).
         val release = variant.buildType == "release"
-        val asks = release && !forOneHouse
-        val published = if (asks) "$releases/latest/download/latest.json" else ""
+        val published = if (release) "$releases/latest/download/latest.json" else ""
         val feed = providers.gradleProperty("albayt.updateFeed").orElse(published)
         variant.resValues.put(variant.makeResValueKey("string", "update_feed"), feed.map { ResValue(it) })
         // The earlier place, asked too by a person who chose early versions (ADR 0043): the small file of the
         // standing release `early`, which every tried version is copied to (`-Palbayt.updateFeedEarly=` for a trial).
-        val publishedEarly = if (asks) "$releases/download/early/latest.json" else ""
+        val publishedEarly = if (release) "$releases/download/early/latest.json" else ""
         val early = providers.gradleProperty("albayt.updateFeedEarly").orElse(publishedEarly)
         variant.resValues.put(variant.makeResValueKey("string", "update_feed_early"), early.map { ResValue(it) })
         // Each version's own small file, asked when the phone was told of that version and the two places above do
         // not name it yet where it asks (ADR 0049). The app puts the version's name in the place of `{version}`.
-        val own = if (asks) "$releases/download/v{version}/latest.json" else ""
+        val own = if (release) "$releases/download/v{version}/latest.json" else ""
         variant.resValues.put(variant.makeResValueKey("string", "update_feed_version"), provider { ResValue(own) })
         val name = variant.name.replaceFirstChar(Char::uppercase)
         tasks.named<VoiceBuildCheckTask>("check${name}VoiceRules") {
@@ -192,14 +190,9 @@ androidComponents {
                 notes.set(providers.gradleProperty("albayt.releaseNotes").orElse(""))
                 downloadFrom.set("$releases/download")
                 into.set(layout.buildDirectory.dir("release"))
-                // "No version for everyone carries a plain address" (ADR 0059): the files a release publishes are
-                // never made from a build that was given the house's own voice server.
-                val plainVoice = voiceServer.map { it.trim().startsWith("ws://") }
-                doFirst {
-                    check(!plainVoice.get()) {
-                        "albayt.voiceServer is a plain address of the house's Wi-Fi: no release is published with it (ADR 0059)."
-                    }
-                }
+                // "No version for everyone carries a plain address" (ADR 0059): the small file of one that does says
+                // that it is for the earlier place alone, and `promote.sh` keeps to that.
+                earlyOnly.set(forOneHouse)
             }
         }
     }

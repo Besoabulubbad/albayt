@@ -204,15 +204,20 @@ class VoiceBuildCheckTest {
     }
 
     @Test
-    fun `a build for one house takes its next version from no published place`() {
-        val published = "https://github.com/Besoabulubbad/albayt/releases/latest/download/latest.json"
-        val found = VoiceBuildCheckTask.versions(house, listOf(published, "", ""))
+    fun `a build for one house asks the earlier place for its next version, where alone the live is`() {
+        val releases = "https://github.com/Besoabulubbad/albayt/releases"
+        val everyone = "$releases/latest/download/latest.json"
+        val earlier = "$releases/download/early/latest.json"
+        val own = "$releases/download/v{version}/latest.json"
+        assertEquals(emptyList(), VoiceBuildCheckTask.versions(house, listOf(everyone, earlier, own)))
+        val found = VoiceBuildCheckTask.versions(house, listOf(everyone, "", own))
         assertEquals(1, found.size)
-        assertTrue(published in found.single())
+        assertTrue(everyone in found.single())
+        // A developer's build asks nowhere.
         assertEquals(emptyList(), VoiceBuildCheckTask.versions(house, listOf("", "", "")))
         // Every other build asks where it is told to: one with no voice, and one whose voice server anybody reaches.
-        assertEquals(emptyList(), VoiceBuildCheckTask.versions(null, listOf(published)))
-        assertEquals(emptyList(), VoiceBuildCheckTask.versions(outside, listOf(published)))
+        assertEquals(emptyList(), VoiceBuildCheckTask.versions(null, listOf(everyone)))
+        assertEquals(emptyList(), VoiceBuildCheckTask.versions(outside, listOf(everyone)))
     }
 
     @Test

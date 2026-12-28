@@ -4,6 +4,15 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.21.0** (28 December 2026, for early versions).
+
+- **An open page follows the lives at once.** A live that is set, changed, begun or ended is on ذِكر and on the main page of whoever has them open, without leaving and coming back. The service sends one empty word that something changed, and the phone asks for the schedule (ADR 0054, amended). Until now it took up to a minute.
+- **An app that stayed closed after its update says so.** The new version sees for itself that it was just updated, and brings up its notice.
+- **On an unfolded phone the Mushaf's page keeps the shape it was printed in.**
+- **A keyboard no longer turns the page by itself,** and a search that worked is never said to have failed.
+- **Nobody is called an owner:** the role is «المشرف العام» (ADR 0040, as amended).
+- **«ما نحفظه عنك»** says what a question, a message and a block keep, and for how long; and «المحجوبون» in الإعدادات holds whom a person blocked. Both are for a signed-in person, and stay empty until a live is open to them.
+
 **Version 0.20.0** (27 December 2026, for early versions).
 
 - **A page has its whole room from its first frame.** Every page ended above the phone's keyboard, so a result opened from the search was drawn small and then jumped to its size. Only a page with a field in it ends there now ([shell.md](docs/specs/screens/shell.md), "The keyboard").
