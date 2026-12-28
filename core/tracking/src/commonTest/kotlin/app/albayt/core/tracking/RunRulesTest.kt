@@ -27,7 +27,7 @@ class RunRulesTest {
 
     /** THE TESTS' OWN, measured nowhere: three words of the ayah, and four more than elsewhere. */
     private val asked = RunNumbers(confidence = HEARD, words = 3, elsewhere = 4)
-    private val numbers = testNumbers(followsAhead = 4, followsBack = 2, jumpLocks = 2)
+    private val numbers = testNumbers(followsAhead = 5, followsBack = 2, jumpLocks = 2)
         .copy(newAyahLocks = 2, newAyahConfidence = NEAR_ENOUGH, run = asked)
 
     private fun drive(numbers: TrackingNumbers = this.numbers, range: TrackingRange = TrackingRange.Anywhere) =
@@ -37,8 +37,9 @@ class RunRulesTest {
     private fun Drive.faintly(surah: Int, ayah: Int, words: Iterable<Int>, confidence: Double = 0.2) =
         words.forEach { hear(locked(surah, ayah, it, confidence)) }
 
-    /** The wheel on the first ayah of the second surah, put there by a person: no run yet. */
-    private fun putAt(ayah: Ayah, numbers: TrackingNumbers = this.numbers) = drive(numbers).also { it.act(Act.GoTo(ayah)) }
+    /** The wheel on [ayah], put there by a person: no run yet. */
+    private fun putAt(ayah: Ayah, numbers: TrackingNumbers = this.numbers) =
+        drive(numbers).also { it.act(Act.GoTo(ayah)) }
 
     @Test
     fun `the next ayah comes when enough of its own words are named though none is sure`() {
@@ -163,9 +164,9 @@ class RunRulesTest {
     @Test
     fun `where two places read alike the wheel waits until they no longer do`() {
         assertEquals(listOf(1, 2, 3, 4, 0, 0), (1..6).map { quran.alike(Ayah(2, 1), it) })
-        val drive = putAt(Ayah(1, 3))
+        val drive = putAt(Ayah(1, 1))
         drive.faintly(2, 1, 1..4)
-        assertEquals(Place(Ayah(1, 3)), drive.place, "four words, and all four are read the same in 1:1")
+        assertEquals(Place(Ayah(1, 1)), drive.place, "four words, and all four are read the same in 1:1")
         drive.faintly(2, 1, 5..5)
         assertEquals(Place(Ayah(2, 1), 5), drive.place, "the fifth is in no other place")
     }
@@ -238,10 +239,12 @@ class RunRulesTest {
     fun `words read the same whatever their marks hamzas and alefs`() {
         // Words of the test's own, no verse: "a house of stone", written twice with other marks and another alef.
         val plain = listOf("\u0628\u064A\u062A", "\u062D\u062C\u0627\u0631\u0629")
-        val marked = listOf("\u0628\u064E\u064A\u0652\u062A\u064C", "\u062D\u0650\u062C\u064E\u0670\u0631\u064E\u0629\u064D\u06DA")
+        val stone = "\u062D\u0650\u062C\u064E\u0670\u0631\u064E\u0629\u064D\u06DA"
+        val marked = listOf("\u0628\u064E\u064A\u0652\u062A\u064C", stone)
         val other = "\u0634\u062C\u0631"
         assertEquals(listOf(1, 2, 0, 1, 2), wordsReadAlike(plain + other + marked).toList())
-        assertEquals(listOf(1, 0, 1), wordsReadAlike(listOf("\u0633\u0624\u0644", other, "\u0633\u0648\u0644")).toList())
+        val hamzas = listOf("\u0645\u0624\u062A\u0645\u0631", other, "\u0645\u0648\u062A\u0645\u0631")
+        assertEquals(listOf(1, 0, 1), wordsReadAlike(hamzas).toList())
         assertEquals(emptyList(), wordsReadAlike(emptyList()).toList())
         assertEquals(listOf(0), wordsReadAlike(plain.take(1)).toList())
     }

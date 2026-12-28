@@ -61,9 +61,8 @@ internal fun QuranShape.bearsOut(run: Run, lock: Candidate, elsewhere: Boolean, 
  * For each of the Quran's [words], in the Mushaf's order: how many words in a row, up to and with it, are read the same
  * at another place, and 0 for a word that is nowhere else. It is what [QuranShape.alike] answers, worked out once.
  *
- * Two words are read the same here when their letters are the same without the marks, the hamzas and the alefs, so that
- * two that differ by no more than those (لله and الله) are not told apart by it: a run is then asked for more words, and
- * never for fewer.
+ * Two words are read the same here when their letters are the same without the marks, the hamzas and the alefs. Two
+ * that differ by no more than those are not told apart by it: a run is then asked for more words, and never for fewer.
  */
 fun wordsReadAlike(words: List<String>): IntArray {
     val names = HashMap<String, Int>()

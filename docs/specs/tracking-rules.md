@@ -234,10 +234,10 @@ The numbers refuse to be made unless a jump needs more than the next word: a hig
 
 Layer 2 of [testing/verse-tracking.md](../testing/verse-tracking.md), which names the test for each of its lines. In short:
 
-- **Each rule on its own:** @@CASES@@ named cases over a small Quran made of counts, @@RUNCASES@@ of them the run's, and what reads the same over words made up for the test.
-- **The promises, after every event of every sequence of a small case:** 448,000 sequences of three events (forty kinds of event, from seven starts: each mode, cold and with a place, in the recitation and in a break).
+- **Each rule on its own:** 64 named cases over a small Quran made of counts, 20 of them the run's, and what reads the same over words made up for the test.
+- **The promises, after every event of every sequence of a small case:** 512,000 sequences of three events (forty kinds of event, from eight starts: each mode, cold and with a place, in the recitation and in a break, and with a run's numbers).
 - **The same promises through generated sequences:** 300 sequences of 200 events, each over a generated Quran with generated numbers, half of them with a run's, with time, breaks, late and repeated reports and repeated presses in them. The test counts each run for itself, from everything the engine was heard to say, and holds the rules to its own count.
-- **Order:** every row of four reports of eight kinds, in every one of its 24 orders of arrival, with repeats, gives exactly what it gives in order (196,608 arrivals); and through 300 shuffled streams, at every moment what was taken is what the reports up to there give in order.
+- **Order:** every row of four reports of eight kinds, in every one of its 24 orders of arrival, with repeats, gives exactly what it gives in order (294,912 arrivals); and through 300 shuffled streams, at every moment what was taken is what the reports up to there give in order.
 - **The Quran's own counts,** read from the bundled verse data on Android: all 6,236 ayahs and the sixty hizbs. Every word of the Quran is shown when it is locked on, and a word past an ayah's end never is; the next ayah walks the whole Quran and the previous one walks it back; locked to each hizb in turn, the wheel never leaves it. What reads the same at another place is worked out for every word a second time, in another way, and the two agree.
 - The common tests run on the JVM, on Node and on Android.
 

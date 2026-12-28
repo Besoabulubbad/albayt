@@ -185,7 +185,8 @@ class RealQuranTrackingTest {
         // until no row is there twice. The rules sort the places instead.
         val letters = quran.texts.values.flatten().map { word ->
             word.filter { it.isLetter() && it !in "\u0621\u0622\u0623\u0625\u0627\u0671\u0640" }
-                .replace('\u0624', '\u0648').replace('\u0626', '\u064A').replace('\u0649', '\u064A').replace('\u0629', '\u0647')
+                .replace('\u0624', '\u0648').replace('\u0626', '\u064A')
+                .replace('\u0649', '\u064A').replace('\u0629', '\u0647')
                 .filter { it in '\u0628'..'\u064A' }
         }
         val counted = IntArray(letters.size)
@@ -197,7 +198,9 @@ class RealQuranTrackingTest {
             if (again.none { it }) break
             again.forEachIndexed { at, twice -> if (twice) counted[at] = length }
             val names = times.keys.withIndex().associate { it.value to it.index }
-            rows = letters.indices.map { at -> if (at > 0 && again[at - 1]) names[rows[at - 1]] to letters[at] else null }
+            rows = letters.indices.map { at ->
+                if (at > 0 && again[at - 1]) names[rows[at - 1]] to letters[at] else null
+            }
             length++
         }
         assertEquals(counted.toList(), quran.alike.toList())
