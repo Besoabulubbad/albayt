@@ -5,6 +5,9 @@
 #
 # The app's own two pages are laid out and moved by the app's own code (feature/live, TwoPhones.kt), frame by frame,
 # in the light and the dark look. Whoever asked their device for less movement is given one moment of it, still.
+#
+# In README.md the still's dark look is asked for as "prefers-color-scheme:dark", with no space. GitHub's own script turns
+# every source on that says it with one, for whoever set GitHub itself to dark, and they would be given the still.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${QPC_WOFF_DIR:?the folder of the page fonts, which are not kept in the repository}"
