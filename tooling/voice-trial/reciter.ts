@@ -342,7 +342,7 @@ createServer((ask, answer) => {
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
-    microphone?.close();
+    microphone?.quiet();
     void Promise.all([closed(), program?.end()]).finally(() => {
       ears?.gone();
       process.exit(0);

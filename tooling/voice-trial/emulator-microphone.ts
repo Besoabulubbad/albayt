@@ -19,9 +19,9 @@ const packages = createRequire(join(import.meta.dirname, "../../firebase/functio
 const RATE = 48_000;
 const PACKET = (RATE / 50) * 2; // twenty milliseconds of one channel, two bytes each
 
-/** A minute of a voice counting, 48,000 samples a second in one channel, made once. */
-function voice(): Buffer {
-  const file = join(KEPT, "counting.wav");
+/** A minute of a voice counting, 48,000 samples a second in one channel, made once; or [given], a file of that form. */
+function voice(given?: string): Buffer {
+  const file = given ?? join(KEPT, "counting.wav");
   if (!existsSync(file)) {
     mkdirSync(KEPT, { recursive: true });
     const words = Array.from({ length: 60 }, (_, i) => String(i + 1)).join(" ");
@@ -39,11 +39,15 @@ interface Way {
 
 export class EmulatorMicrophone {
   private way: Way | null = null;
-  private readonly sound = voice();
+  private readonly sound: Buffer;
   private readonly client: { injectAudio: (ended: (error: Error | null) => void) => Way };
 
-  /** [port]: the emulator's own for its controller (`-grpc`). It throws for an emulator that has the Mac's sound. */
-  constructor(port: number) {
+  /**
+   * [port]: the emulator's own for its controller (`-grpc`). It throws for an emulator that has the Mac's sound.
+   * [given]: another voice than the one that counts, brought by hand and kept outside the repository.
+   */
+  constructor(port: number, given?: string) {
+    this.sound = voice(given);
     const process = execFileSync("lsof", ["-nP", "-t", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" }).trim().split("\n")[0];
     const command = execFileSync("ps", ["-o", "command=", "-p", process], { encoding: "utf8" });
     if (!command.includes(" -no-audio ")) throw new Error("start the emulator with -no-audio: a voice for it opens this Mac's own microphone otherwise");
