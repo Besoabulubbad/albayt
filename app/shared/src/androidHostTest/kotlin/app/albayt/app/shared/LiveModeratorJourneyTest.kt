@@ -122,7 +122,7 @@ class LiveModeratorJourneyTest {
     fun a_moderator_moves_the_place_nudges_the_reciter_and_runs_the_stage_until_the_role_is_gone() {
         start()
         tap("ذِكر")
-        tap("انضم للبث")
+        tap("ادخل البث")
         movesThePlace()
         nudgesAtAWordAndTakesItBack()
         answersInTheBreakWhoAskedWhileHeRecited()
