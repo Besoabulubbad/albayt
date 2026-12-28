@@ -94,7 +94,11 @@ fun ChatList(
         }
         if (!place.follows) {
             ToTheEnd(toTheEnd(place.cameSince(entries)), Modifier.align(Alignment.BottomCenter)) {
-                scope.launch { if (still) list.scrollToItem(0) else list.animateScrollToItem(0) }
+                scope.launch {
+                    if (still) list.scrollToItem(0) else list.animateScrollToItem(0)
+                    // Told here too: a list that is set at its end at once never says that it moved.
+                    place.rests()
+                }
             }
         }
     }
