@@ -162,7 +162,15 @@ private fun AnsweredRow(
 private fun Answer(answer: RequestAnswer, filled: Boolean) {
     val press = answer.onClick
     if (press != null) {
-        Chip(answer.label, selected = filled, onClick = press, Measure.chip, action = true, said = answer.said)
+        Chip(
+            answer.label,
+            selected = filled,
+            onClick = press,
+            Measure.chip,
+            icon = answer.icon,
+            action = true,
+            said = answer.said,
+        )
     } else {
         // Its look and nothing of its press: the whole of it is one thing that says that it is off.
         Box(
@@ -171,6 +179,6 @@ private fun Answer(answer: RequestAnswer, filled: Boolean) {
                 role = Role.Button
                 disabled()
             },
-        ) { Chip(answer.label, selected = filled, onClick = {}, action = true) }
+        ) { Chip(answer.label, selected = filled, onClick = {}, icon = answer.icon, action = true) }
     }
 }

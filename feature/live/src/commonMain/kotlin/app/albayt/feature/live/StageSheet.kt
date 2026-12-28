@@ -14,11 +14,11 @@ import app.albayt.core.designsystem.component.PersonVoice
 import app.albayt.core.designsystem.component.RequestAnswer
 import app.albayt.core.designsystem.component.RequestRow
 import app.albayt.core.designsystem.component.RowList
-import app.albayt.core.designsystem.component.SectionHeader
+import app.albayt.core.designsystem.component.SheetPart
 import app.albayt.core.designsystem.component.SheetText
+import app.albayt.core.designsystem.component.SheetTitle
 import app.albayt.core.designsystem.component.StageRow
 import app.albayt.core.designsystem.component.SystemLine
-import app.albayt.core.designsystem.component.WarningLine
 import app.albayt.core.designsystem.component.lastOf
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.live.Phase
@@ -34,6 +34,7 @@ import app.albayt.feature.live.resources.live_mute_said
 import app.albayt.feature.live.resources.live_people_count
 import app.albayt.feature.live.resources.live_people_title
 import app.albayt.feature.live.resources.live_person_acts
+import app.albayt.feature.live.resources.live_requests_count
 import app.albayt.feature.live.resources.live_requests_wait
 import app.albayt.feature.live.resources.live_strip_speaking
 import app.albayt.feature.live.resources.live_take_down
@@ -43,7 +44,6 @@ import app.albayt.feature.live.resources.recite_accept_said
 import app.albayt.feature.live.resources.recite_decline
 import app.albayt.feature.live.resources.recite_decline_said
 import app.albayt.feature.live.resources.recite_no_requests
-import app.albayt.feature.live.resources.recite_requests
 import app.albayt.feature.live.resources.recite_stage
 import app.albayt.feature.live.resources.recite_stage_full
 import org.jetbrains.compose.resources.stringResource
@@ -86,14 +86,15 @@ internal fun StageSheet(
         if (short) {
             SheetText(title = title, text = format.parts(onStage, listenersLine(live.listeners, format)))
         } else {
-            SectionHeader(title, value = onStage)
+            SheetTitle(title, value = onStage)
         }
         Requests(now, live, format, enabled = !now.busy && page?.takesPresses == true, does)
-        SectionHeader(stringResource(Res.string.recite_stage))
-        RowList(inSheet = true) {
-            live.stage.forEachIndexed { index, person ->
-                if (index > 0) Divider()
-                Seated(person, voices(person), format, enabled = !now.busy && page?.takesPresses == true, does)
+        SheetPart(stringResource(Res.string.recite_stage)) {
+            RowList(inSheet = true) {
+                live.stage.forEachIndexed { index, person ->
+                    if (index > 0) Divider()
+                    Seated(person, voices(person), format, enabled = !now.busy && page?.takesPresses == true, does)
+                }
             }
         }
         (state.standing as? Standing.Listens)?.let { OwnRequest(it.hand, page?.takesPresses == true, onIntent) }
@@ -112,31 +113,35 @@ private fun Requests(
     if (requests.isEmpty()) return SystemLine(stringResource(Res.string.recite_no_requests))
     val inBreak = live.phase != Phase.Reciting
     val full = live.stage.size >= live.seats
-    SectionHeader(stringResource(Res.string.recite_requests), value = format.digits(requests.size))
-    RowList(inSheet = true) {
-        requests.forEachIndexed { index, request ->
-            if (index > 0) Divider()
-            val name = nameOf(request)
-            RequestRow(
-                name = name,
-                line = waitedWords(request.minutes, format),
-                decline = RequestAnswer(
-                    stringResource(Res.string.recite_decline),
-                    stringResource(Res.string.recite_decline_said, format.isolate(name)),
-                    { does(ToolIntent.Decline(request.id)) }.takeIf { enabled && inBreak },
-                ),
-                accept = RequestAnswer(
-                    stringResource(Res.string.recite_accept),
-                    stringResource(Res.string.recite_accept_said, format.isolate(name)),
-                    { does(ToolIntent.Accept(request.id)) }.takeIf { enabled && inBreak && !full },
-                ),
-                picture = request.picture,
-            )
+    SheetPart(
+        title = stringResource(Res.string.live_requests_count, format.digits(requests.size)),
+        note = when {
+            !inBreak -> stringResource(Res.string.live_requests_wait)
+            full -> stringResource(Res.string.recite_stage_full)
+            else -> null
+        },
+    ) {
+        RowList(inSheet = true) {
+            requests.forEachIndexed { index, request ->
+                if (index > 0) Divider()
+                val name = nameOf(request)
+                RequestRow(
+                    name = name,
+                    line = waitedWords(request.minutes, format),
+                    decline = RequestAnswer(
+                        stringResource(Res.string.recite_decline),
+                        stringResource(Res.string.recite_decline_said, format.isolate(name)),
+                        { does(ToolIntent.Decline(request.id)) }.takeIf { enabled && inBreak },
+                    ),
+                    accept = RequestAnswer(
+                        stringResource(Res.string.recite_accept),
+                        stringResource(Res.string.recite_accept_said, format.isolate(name)),
+                        { does(ToolIntent.Accept(request.id)) }.takeIf { enabled && inBreak && !full },
+                    ),
+                    picture = request.picture,
+                )
+            }
         }
-    }
-    when {
-        !inBreak -> SystemLine(stringResource(Res.string.live_requests_wait))
-        full -> WarningLine(stringResource(Res.string.recite_stage_full))
     }
 }
 
@@ -166,6 +171,7 @@ private fun Seated(
             stringResource(Res.string.live_mute),
             stringResource(Res.string.live_mute_said, format.isolate(name)),
             { does(ToolIntent.Mute(person.id)) }.takeIf { enabled },
+            AppIcon.MicClosed,
         ).takeIf { mayAct && person.micOpen },
         takeDown = RequestAnswer(
             stringResource(Res.string.live_take_down),
