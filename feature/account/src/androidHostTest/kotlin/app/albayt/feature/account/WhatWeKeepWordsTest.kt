@@ -29,6 +29,7 @@ class WhatWeKeepWordsTest {
     @Test
     fun a_phone_nobody_is_signed_in_on_listens_for_new_versions_alone() {
         shown(WhatWeKeepUiState(counts = true, counting = true, told = true))
+        assertEquals(1, saying(HEAD_OF_THE_ROW))
         assertEquals(1, saying("خبر النسخة الجديدة فور نشرها. لا اسم ولا رقم هاتف."))
         assertEquals(0, saying("مواعيد البث تغيّرت"))
     }
@@ -48,6 +49,11 @@ class WhatWeKeepWordsTest {
     @Test
     fun a_build_that_is_told_of_no_version_has_no_such_row() {
         shown(WhatWeKeepUiState(counts = true, counting = true, signedIn = true))
-        assertEquals(0, saying("رقم عشوائي لهذا التثبيت"))
+        // Not the row's own title: the row of the usage counts begins with the same words.
+        assertEquals(0, saying(HEAD_OF_THE_ROW))
+    }
+
+    private companion object {
+        const val HEAD_OF_THE_ROW = "ليصلك خبر التحديث"
     }
 }
