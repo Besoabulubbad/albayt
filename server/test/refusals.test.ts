@@ -1,6 +1,6 @@
 /** Whom the voice server was told to refuse, it is told again after it was started again (docs/specs/realtime.md). */
 import assert from "node:assert/strict";
-import { appendFileSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -102,6 +102,28 @@ test("a line holds three things, is its owner's alone, and is gone when it can r
   assert.equal(await program(kept).tellAgain(), true);
   assert.deepEqual([refused, readFileSync(kept, "utf8")], [[], ""]);
   alone();
+});
+
+test("a disk that takes nothing ends no live, and is tidied the next time", async () => {
+  const kept = file();
+  const running = program(kept);
+  for (const [at, who] of [[0, "a"], [10, "b"]] as const) {
+    passes(at);
+    await running.carryOut(order("TakeLeave", who));
+  }
+  passes(STANDS_S + 1);
+  rmSync(dirname(kept), { recursive: true });
+  running.forget();
+  mkdirSync(dirname(kept));
+  running.forget();
+  assert.equal(readFileSync(kept, "utf8"), `${AT + 11} r b\n`);
+});
+
+test("a line that names nobody does not keep the program from listening for ever", async () => {
+  const kept = file();
+  writeFileSync(kept, `${AT} r\n\nnot a line of ours\n${AT}  c\n${AT} r c\n`);
+  assert.equal(await program(kept).tellAgain(), true);
+  assert.deepEqual(refused, [{ room: "r", who: "c", until: AT }]);
 });
 
 test("a file that others could read is its owner's alone again at the next start", () => {

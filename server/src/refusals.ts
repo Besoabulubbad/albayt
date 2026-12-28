@@ -39,12 +39,14 @@ export interface PutsOut extends Hands {
 export const STANDS_S = 11 * 60 + 10;
 
 const lineOf = ({ until, room, who }: Refusal): string => `${until} ${room} ${who}\n`;
-/** The whole lines of [text]. What follows the last end of a line was not written to its own. */
+/**
+ * The whole lines of [text]. What follows the last end of a line was not written to its own, and a line without its three
+ * parts names nobody: the voice server would never take it, and no order would ever be heard for it.
+ */
 const refusalsIn = (text: string): Refusal[] =>
-  text.slice(0, text.lastIndexOf("\n") + 1).split("\n").filter(Boolean).map((line) => {
-    const [until, room, who] = line.split(" ");
-    return { until: Number(until), room, who };
-  });
+  text.slice(0, text.lastIndexOf("\n") + 1).split("\n").map((line) => line.split(" "))
+    .filter((parts) => parts.length === 3 && parts.every(Boolean))
+    .map(([until, room, who]) => ({ until: Number(until), room, who }));
 
 const stillStanding = (refusals: Refusal[]): Refusal[] => refusals.filter(({ until }) => until + STANDS_S > Date.now() / 1000);
 
@@ -60,7 +62,7 @@ export class Refusals implements Hands {
     this.file = file;
     this.standing = stillStanding(existsSync(file) ? refusalsIn(readFileSync(file, "utf8")) : []);
     this.before = [...this.standing];
-    this.write();
+    this.write(this.standing);
   }
 
   carryOut(order: Order): Promise<boolean> {
@@ -79,17 +81,22 @@ export class Refusals implements Hands {
     return true;
   }
 
-  /** What can refuse nothing any more is taken out of the file: asked now and then for as long as the program runs. */
+  /**
+   * What can refuse nothing any more is taken out of the file: asked now and then for as long as the program runs. A disk
+   * that takes nothing is asked again the next time, and ends no live: a line too many refuses nobody wrongly.
+   */
   forget(): void {
     const stand = stillStanding(this.standing);
     if (stand.length === this.standing.length) return;
-    this.standing = stand;
-    this.write();
+    try {
+      this.write(stand);
+      this.standing = stand;
+    } catch {}
   }
 
   /** The whole file anew, in one step: whoever reads it finds the old one or the new one. */
-  private write(): void {
-    writeFileSync(`${this.file}.new`, this.standing.map(lineOf).join(""), { mode: 0o600, flush: true });
+  private write(refusals: Refusal[]): void {
+    writeFileSync(`${this.file}.new`, refusals.map(lineOf).join(""), { mode: 0o600, flush: true });
     renameSync(`${this.file}.new`, this.file);
   }
 }
