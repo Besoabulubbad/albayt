@@ -10,21 +10,27 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
 import app.albayt.core.common.AppClock
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.live.Ask
 import app.albayt.core.live.Ayah
+import app.albayt.core.live.ChatAsk
+import app.albayt.core.live.EndReason
 import app.albayt.core.live.LiveView
+import app.albayt.core.live.MessageId
 import app.albayt.core.live.Notice
 import app.albayt.core.live.PlaceAsk
 import app.albayt.core.live.PresenceAsk
+import app.albayt.core.live.Reported
 import app.albayt.core.live.Role.Member
 import app.albayt.core.live.StageAsk
 import app.albayt.core.live.StateAsk
@@ -63,16 +69,25 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
- * A moderator runs a live from the listener's page (design v10 M1, M2, M2b, M5; docs/specs/screens/live.md, "The
- * moderator's tools"), in the real shell over the app's own Quran, with the stand-in for the service, which runs the
- * real rules. The reciter and a listener are on phones of their own, and what the moderator does is read there.
+ * A moderator runs a live from the listener's page (design v10 M1, M2, M2b, M3 by hand, M5, M7, M8;
+ * docs/specs/screens/live.md, "The moderator's tools"), in the real shell over the app's own Quran, with the stand-in
+ * for the service, which runs the real rules. The reciter and the listeners are on phones of their own, and what the
+ * moderator does is read there.
  *
  * They move the place, mark a word and nudge the reciter at it, take it back, and are told of the ten seconds; see who
  * asks to join while he recites, and answer in the break; mute and remove somebody; are let onto the stage themselves
  * and keep the tools there; and lose the tools, and nothing else, with their role.
+ *
+ * In another live they go to an ayah by its number and by the name of its surah; delete a message that a listener
+ * reported; and while the reciter is away close the chat, and end the live.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -100,6 +115,9 @@ class LiveModeratorJourneyTest {
     private val sent = RecordingSink()
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
     private val live get() = house.scriptedLive
+
+    /** When a button was last pressed. */
+    private var tapped: TimeMark? = null
 
     /** What the reciter's phone is told, as it comes. */
     private val toldHim = CopyOnWriteArrayList<Notice>()
@@ -131,6 +149,75 @@ class LiveModeratorJourneyTest {
         losesTheRoleAndListensOn()
         // Whoever holds a role is never counted, and nothing of a live is counted yet.
         assertEquals(emptyList(), sent.events.filter { "live_" in it })
+    }
+
+    @Test
+    fun a_moderator_goes_to_an_ayah_answers_a_report_and_holds_the_live_while_its_reciter_is_away() {
+        start()
+        tap("ذِكر")
+        tap("ادخل البث")
+        goesToAnAyahByItsNumberAndByItsSurah()
+        deletesWhatAListenerReported()
+        closesTheChatAndEndsItWhileHeIsAway()
+        assertEquals(emptyList(), sent.events.filter { "live_" in it })
+    }
+
+    private fun goesToAnAyahByItsNumberAndByItsSurah() {
+        tap(GO_TO)
+        see("الموضع الآن: البقرة ١٤٢")
+        types("١٥٣")
+        tap(GO)
+        until { his().place == Ayah(2, 153) }
+        gone(GO)
+        see("البقرة ١٥٣")
+        tap(GO_TO)
+        see("الموضع الآن: البقرة ١٥٣")
+        types("الملك")
+        tap(GO)
+        until { his().place == Ayah(67, 1) }
+        gone(GO)
+        see("الملك ١")
+    }
+
+    private fun deletesWhatAListenerReported() {
+        val words = "كلام خارج موضوع الآيات."
+        val message = MessageId("message")
+        asks(reciter, StateAsk.StartBreak)
+        asks(reciter, ChatAsk.OpenChat)
+        asks(sara, PresenceAsk.Enter())
+        asks(sara, ChatAsk.Write(message, words))
+        val omar = house.phone("omars-phone")
+        runBlocking { omar.signInAs(Cast.omar) }
+        asks(omar, PresenceAsk.Enter())
+        asks(omar, ChatAsk.Report(Reported.AMessage(message)))
+        tap("البلاغات ، ١")
+        see("سارة ، بلاغ واحد ، $words")
+        assertEquals(listOf(words), his().messages.map { it.text })
+        tap("احذف: \u2068سارة\u2069")
+        until { his().messages.isEmpty() }
+        see(NOTHING_WAITS)
+        goesBack()
+        gone(NOTHING_WAITS)
+        gone("البلاغات ، ١")
+    }
+
+    private fun closesTheChatAndEndsItWhileHeIsAway() {
+        runBlocking {
+            reciter.dropConnection()
+            house.pass(11.seconds)
+        }
+        see("انقطع اتصال القارئ ، ننتظر عودته")
+        see("المحادثة مفتوحة للجميع")
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).performClick()
+        until { !saras().chatOpen }
+        see("المحادثة مغلقة")
+        tap("أنهِ البث")
+        see("ينتهي للجميع ، ولا يعود القارئ إليه.")
+        // The answer is the last of the two: the first is the page's own button, under the sheet.
+        tap("أنهِ البث")
+        until { saras().endReason == EndReason.ByAModerator }
+        see("انتهى البث")
+        gone("أنهِ البث")
     }
 
     private fun movesThePlace() {
@@ -216,8 +303,9 @@ class LiveModeratorJourneyTest {
 
     // ---- The live
 
-    /** The live as the reciter is sent it. */
+    /** The live as the reciter is sent it, and as a listener is. */
     private fun his(): LiveView = assertIs<LiveLink.In>(reciter.lives.state.value).seen.view
+    private fun saras(): LiveView = assertIs<LiveLink.In>(sara.lives.state.value).seen.view
 
     private fun asks(from: StandInPhone, ask: Ask) {
         runBlocking { assertIs<Answer.Done<*>>(from.lives.ask(live, ask), "$ask") }
@@ -274,7 +362,17 @@ class LiveModeratorJourneyTest {
         compose.waitUntil("the button «$label»", WAIT) {
             compose.onAllNodes(pressed).fetchSemanticsNodes().isNotEmpty()
         }
+        // As a person presses: what comes sooner after another press is the second tap of a double one.
+        tapped?.let { Thread.sleep((A_MOMENT - it.elapsedNow()).coerceAtLeast(Duration.ZERO).inWholeMilliseconds) }
         compose.onAllNodes(pressed).onLast().performClick()
+        tapped = TimeSource.Monotonic.markNow()
+        compose.waitForIdle()
+    }
+
+    /** Into the one field on the screen, in place of what stood in it. */
+    private fun types(words: String) {
+        until { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 1 }
+        compose.onNode(hasSetTextAction()).performTextReplacement(words)
         compose.waitForIdle()
     }
 
@@ -291,9 +389,13 @@ class LiveModeratorJourneyTest {
 
     /** The phone's own way back closes a sheet, and leaves the page under it. */
     private fun closesTheStage() {
+        goesBack()
+        gone("في البث")
+    }
+
+    private fun goesBack() {
         val activity = checkNotNull(screen).get()
         compose.runOnIdle { activity.onBackPressedDispatcher.onBackPressed() }
-        gone("في البث")
     }
 
     private companion object {
@@ -301,6 +403,10 @@ class LiveModeratorJourneyTest {
         const val NUDGE = "نكز القارئ"
         const val STAGE = "طلبات الانضمام والمنصة"
         const val NEXT_WORD = "علّم الكلمة التالية"
+        const val GO_TO = "اذهب إلى آية"
+        const val GO = "انقل الموضع إلى هذه الآية"
+        const val NOTHING_WAITS = "لا بلاغات الآن."
+        val A_MOMENT = 400.milliseconds
         const val WAIT = 30_000L
     }
 }
