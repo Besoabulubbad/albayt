@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sound of a live on this phone, in one set of words for every place that says it: the live's page, its card on
+     ذِكر, its dock (docs/specs/live-heard-beside.md). -->
+<resources>
+    <!-- On the card (W2d), with the four bars of a sound after it while something is heard. %1$s is the ayah's address -->
+    <string name="heard_card">تستمع الآن</string>
+    <string name="heard_card_place">تستمع الآن ، %1$s</string>
+    <string name="heard_card_break">تستمع الآن ، استراحة</string>
+    <string name="heard_card_away">انقطع اتصال القارئ ، ننتظر عودته</string>
+    <!-- In the dock (W2e), after the on-air dot while something is heard -->
+    <string name="heard_dock">مباشر ، تلاوة</string>
+    <string name="heard_dock_place">مباشر ، تلاوة ، %1$s</string>
+    <string name="heard_dock_break">مباشر ، استراحة</string>
+    <string name="heard_dock_away">انقطع اتصال القارئ</string>
+    <!-- Being joined, or joined again after its connection dropped -->
+    <string name="heard_joining">جارٍ وصل الصوت</string>
+
+    <!-- Not heard: %1$s is the cause's own line; another phone of the same person hears it; the voice server closed the room -->
+    <string name="heard_failed">تعذّر وصل الصوت ، %1$s</string>
+    <string name="heard_elsewhere">يُسمع هذا البث من هاتف آخر لك.</string>
+    <string name="heard_closed">توقّف صوت البث.</string>
+
+    <!-- Before the phone's question about devices on its network, in the manner of X1: the voice server is on this Wi-Fi (ADR 0059). The line is the one decided with the voice; the title is ours; the two answers are X1's -->
+    <string name="heard_network_title">ليصلك صوت البث</string>
+    <string name="heard_network_text">صوت البث يأتي من جهاز على شبكة Wi-Fi هذه ، ويحتاج هاتفك إذنك ليصل إليه.</string>
+    <string name="heard_network_allow">اسمح</string>
+    <string name="heard_network_later">ليس الآن</string>
+    <!-- Ours: what to do when it was refused. «الأجهزة المجاورة» is Android's own name for that leave in its settings -->
+    <string name="heard_network_refused">لا يصل صوت البث إلا بإذن «الأجهزة المجاورة» في هاتفك.</string>
+</resources>

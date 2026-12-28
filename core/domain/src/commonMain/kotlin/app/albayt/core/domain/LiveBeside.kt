@@ -11,6 +11,8 @@ import app.albayt.core.live.Phase
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Way
+import app.albayt.core.model.HeardNow
+import app.albayt.core.model.HeardPlace
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.Lives
@@ -55,26 +57,6 @@ sealed interface LiveHeard {
     /** [live] was asked for or heard, and is not: [why]. It is said until a live is asked for again. */
     data class Over(val live: LiveId, val why: WhyNotHeard) : LiveHeard
 }
-
-/** What a phone that listens to a live is told of it. */
-sealed interface HeardNow {
-    /** Its sound is on its way. */
-    data object Joining : HeardNow
-
-    /** He recites, at [at] where the service has a place; never one the phone found by itself. */
-    data class Reciting(val at: HeardPlace?) : HeardNow
-
-    data object Break : HeardNow
-
-    /** The reciter's connection dropped, and the live waits for him. */
-    data object ReciterAway : HeardNow
-
-    /** This phone's own connection dropped, and it is on its way back. */
-    data object Returning : HeardNow
-}
-
-/** An ayah's address as a line names it: its surah's name, from the bundled text, and its number. */
-data class HeardPlace(val surah: String, val ayah: Int)
 
 /** Why a live that was asked for is not heard. */
 sealed interface WhyNotHeard {
