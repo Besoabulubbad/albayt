@@ -371,7 +371,11 @@ internal fun OnAirCard(
         modifier = Modifier.padding(horizontal = Space.screenGutter).padding(bottom = Space.cardGap),
         line = now?.onCard(format) ?: announced,
         lineOnAir = now?.isSounding == true,
-        lineRoom = if (listens) listOfNotNull(announced) + HEARD_WITHOUT_A_PLACE.map { it.onCard(format) } else emptyList(),
+        lineRoom = if (listens) {
+            listOfNotNull(announced) + HEARD_WITHOUT_A_PLACE.map { it.onCard(format) }
+        } else {
+            emptyList()
+        },
         listeners = format.number(live.listeners),
         listenersSaid = listenersSaid(live.listeners, format),
         listen = if (listens && !isOut) listenAct(live, now, why, onIntent) else null,

@@ -271,6 +271,7 @@ class RadioOnPageModelTest {
         notes(kit.quran),
         Analytics(RecordingSink()),
         kit.radio,
+        noLive(),
     )
 
     private companion object {

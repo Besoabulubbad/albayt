@@ -2,6 +2,7 @@ package app.albayt.feature.dhikr
 
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsConsent
+import app.albayt.core.analytics.RadioFrom
 import app.albayt.core.analytics.ScreenName
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.Cause
@@ -77,9 +78,17 @@ class ScheduleViewModelTest {
         beside: LiveBeside = beside(if (heard) voice else NoVoice, phone, air),
     ): ScheduleViewModel {
         if (!visitor && phone.session.state.value is SessionState.SignedOut) phone.signInAs(Cast.sara)
-        val counts = Analytics(sent, AnalyticsConsent.Unknown)
-        return ScheduleViewModel(schedule, phone.session, phone.notices, beside, air.radio, clock, counts, screen, beats)
-            .also { runCurrent() }
+        return ScheduleViewModel(
+            schedule,
+            phone.session,
+            phone.notices,
+            beside,
+            air.radio,
+            clock,
+            Analytics(sent, AnalyticsConsent.Unknown),
+            screen,
+            beats,
+        ).also { runCurrent() }
     }
 
     private val ScheduleViewModel.known: LivePart.Known get() = assertIs<LivePart.Known>(state.value.part)

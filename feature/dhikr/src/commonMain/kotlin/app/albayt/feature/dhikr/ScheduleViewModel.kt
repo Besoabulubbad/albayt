@@ -164,7 +164,8 @@ class ScheduleViewModel(
 
     /** The phone lets the app reach its network: the live whose sound waited for that is listened to, with no press. */
     private fun hearsAfterAll() {
-        (currentState.heard as? LiveHeard.Over)?.takeIf { it.why == WhyNotHeard.NeedsLocalNetwork }?.let { listen(it.live) }
+        val waits = currentState.heard as? LiveHeard.Over ?: return
+        if (waits.why == WhyNotHeard.NeedsLocalNetwork) listen(waits.live)
     }
 
     /**

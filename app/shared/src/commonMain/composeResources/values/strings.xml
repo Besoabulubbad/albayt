@@ -12,6 +12,9 @@
     <string name="shell_dock_radio_now">على الهواء ، الآن: سورة %1$s</string>
     <string name="shell_dock_radio_on_air">على الهواء</string>
     <string name="shell_dock_radio_stop">أوقف الإذاعة</string>
+    <!-- The dock of a live that is heard beside the app (W2e). Its line is core:ui's; its title is the live's own, and until that is known the first of these, the word of ذِكر's part. What its square does, as a screen reader hears it: ours, after the radio's -->
+    <string name="shell_dock_live">البث المباشر</string>
+    <string name="shell_dock_live_stop">أوقف البث</string>
     <!-- The app's own update (design v10 U1 to U5; words from design/v10/DESIGN-ANSWERS-v10.md, round 2, point 4) -->
     <string name="shell_update_available">تحديث متوفر</string>
     <string name="shell_update_version">الإصدار %1$s</string>

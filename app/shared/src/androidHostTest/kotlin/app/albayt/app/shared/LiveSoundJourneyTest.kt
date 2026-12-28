@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -26,6 +27,7 @@ import app.albayt.core.common.Cause
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.domain.Radio
+import app.albayt.core.live.Way
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.RadioState
@@ -72,7 +74,9 @@ import kotlin.time.Instant
  *
  * - From ذِكر's card the live's page opens and its sound is joined; nothing says any more that listening comes later.
  *   The radio that played is stopped. With the app off the screen the sound goes on, and coming back joins nothing
- *   twice. Back leaves the live and its sound, and the radio does not come back.
+ *   twice. Back goes on hearing it, beside the app: its card on ذِكر stops it, and the radio does not come back.
+ * - From «استمع» on the card it is heard without entering. Its dock on the main page opens its page, Back goes on
+ *   beside, and the reader's dock stops it: one sound all the way, joined once.
  * - A sound that fails says why, and «أعد المحاولة» joins it.
  * - A recitation and the radio, started from outside the page while the live is heard, each end the live's sound; the
  *   page says so, and «استمع» brings it back and stops them.
@@ -157,8 +161,14 @@ class LiveSoundJourneyTest {
         assertIs<VoiceState.In>(voice.state.value)
         assertEquals(1, voice.passes.size, "coming back joins nothing again")
 
-        // Back leaves the live and its sound; what it stopped does not come back by itself.
+        // Back goes on hearing it, beside the app; the card stops it, and what it stopped does not come back.
         back()
+        see("تستمع الآن ، البقرة ١٤٣")
+        gone(JOIN)
+        compose.until(WAIT) { way() == Way.Card }
+        assertIs<VoiceState.In>(voice.state.value)
+        assertEquals(1, voice.passes.size, "nothing was joined again")
+        tap("أوقف")
         see(JOIN)
         compose.until(WAIT) { voice.state.value == VoiceState.Left && phone.lives.state.value == LiveLink.Out }
         assertEquals(null, sounds.playing.value)
@@ -167,6 +177,50 @@ class LiveSoundJourneyTest {
         // Nothing of a live is counted yet.
         assertEquals(emptyList(), sent.events.filter { it.startsWith("live_") || "screen_name=live," in it })
         assertTrue(sent.events.any { it.startsWith("radio_stop") && "other_sound" in it }, "${sent.events}")
+    }
+
+    /** docs/specs/live-heard-beside.md, "How it is proven": the journey. */
+    @Test
+    fun a_live_is_heard_without_entering_and_its_docks_open_its_page_and_stop_it() {
+        start()
+        step(LiveScript.PLACE_SET)
+        tap(DHIKR)
+        see(EVENING)
+        tap(LISTEN)
+        see("تستمع الآن", substring = true)
+        compose.until(WAIT) { voice.state.value is VoiceState.In && way() == Way.Card }
+        // ذِكر is still in front, and its card is the one control.
+        see("تلاوة اليوم")
+        gone(STOP_LIVE)
+
+        // The main page: the dock. Its words open the live's own page, with no dock over it.
+        back()
+        see(STOP_LIVE)
+        step(LiveScript.PLACE_MOVES)
+        see("مباشر ، تلاوة ، البقرة ١٤٣", substring = true)
+        compose.onNode(hasText(EVENING) and hasText("مباشر ، تلاوة", substring = true)).performClick()
+        see(FOLLOWING)
+        compose.until(WAIT) { way() == Way.Inside }
+        gone(STOP_LIVE)
+
+        // Back, to the main page it was opened from: it goes on, beside.
+        back()
+        see(STOP_LIVE)
+        compose.until(WAIT) { way() == Way.Card }
+
+        // The person's own Mushaf, with the live under it.
+        tap(QURAN)
+        tap(FIRST_SURAH)
+        tap(WIFI_ONLY)
+        see("من ٦٠٤")
+        see(STOP_LIVE)
+        assertIs<VoiceState.In>(voice.state.value)
+        assertEquals(1, voice.passes.size, "one sound all the way, joined once")
+
+        compose.onNodeWithContentDescription(STOP_LIVE).performClick()
+        gone(STOP_LIVE)
+        compose.until(WAIT) { voice.state.value == VoiceState.Left && phone.lives.state.value == LiveLink.Out }
+        assertEquals(null, sounds.playing.value)
     }
 
     @Test
@@ -283,6 +337,9 @@ class LiveSoundJourneyTest {
         compose.waitForIdle()
     }
 
+    /** How this phone is in the live, as the service has it; null when it is not. */
+    private fun way(): Way? = (phone.lives.state.value as? LiveLink.In)?.seen?.view?.me?.way
+
     private fun shows(label: String, substring: Boolean = false): Boolean = compose
         .onAllNodes(hasText(label, substring) or hasContentDescription(label, substring))
         .fetchSemanticsNodes()
@@ -349,6 +406,9 @@ class LiveSoundJourneyTest {
         const val LOUD = 0.7f
         const val RETRY = "أعد المحاولة"
         const val LISTEN = "استمع"
+        const val STOP_LIVE = "أوقف البث"
+        const val FIRST_SURAH = "الفاتحة"
+        const val WIFI_ONLY = "على Wi-Fi فقط"
         const val JOINING = "جارٍ وصل الصوت"
         const val FAILED = "تعذّر وصل الصوت ، الخدمة لا تستجيب الآن ، حاول بعد قليل."
         const val OTHER_SOUND = "توقّف صوت البث لأن صوتًا آخر بدأ."

@@ -14,6 +14,8 @@ import app.albayt.core.domain.CollectionNames
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.ListeningSettings
+import app.albayt.core.domain.LiveBeside
+import app.albayt.core.domain.LiveHeard
 import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafOrder
 import app.albayt.core.domain.Notes
@@ -33,6 +35,7 @@ import app.albayt.core.model.RadioState
 import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.VerseCollection
+import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
@@ -66,6 +69,9 @@ import kotlin.time.Duration
  * While the radio plays ([Radio]) the reader holds its dock, lights the ayah on air and turns with it, by the rule
  * it follows a recitation with ([turnWith]); it lights nothing while that ayah is not known
  * (docs/specs/screens/reader.md, "The radio on the Mushaf page").
+ *
+ * While a live is heard beside the app ([LiveBeside]) the reader holds its dock in the same slot, and nothing else of
+ * it (docs/specs/live-heard-beside.md, "The dock").
  */
 @Suppress("LongParameterList") // where it opens, and one for each thing the reader asks of the app
 class MushafViewModel(
@@ -81,6 +87,7 @@ class MushafViewModel(
     private val notes: Notes,
     private val analytics: Analytics,
     private val radio: Radio,
+    private val beside: LiveBeside,
 ) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
 
     private val mushafFonts = downloads.fonts
@@ -112,6 +119,7 @@ class MushafViewModel(
         launch { listening.state.collect(::played) }
         launch { radio.state.collect { onRadio(it) } }
         launch { radio.ayahOnAir.collect(::airMoved) }
+        launch { beside.state.collect(::onLive) }
         launch {
             combine(settings.margins, settings.theme, settings.hideBars, settings.keepScreenOn, ::ReadingLook)
                 .collect { setState { copy(look = it) } }
@@ -152,6 +160,10 @@ class MushafViewModel(
         MushafIntent.Followed -> setState { copy(follow = null) }
         MushafIntent.StopRadio -> radio.stop()
         MushafIntent.OpenRadio -> sendEffect(MushafEffect.OpenRadio)
+        MushafIntent.StopLive -> beside.stop()
+        MushafIntent.OpenLive -> (beside.state.value as? LiveHeard.On)?.let { heard ->
+            sendEffect(MushafEffect.Open(LiveKey(heard.live.value)))
+        } ?: Unit
     }
 
     /**
@@ -209,6 +221,18 @@ class MushafViewModel(
         }
         if (dock == null) airWas = null
         setState { copy(radio = dock, notice = said.takeIf { had } ?: notice) }
+    }
+
+    /**
+     * What this phone hears of a live, beside the app: its dock stands in the player bar's slot while there is
+     * something to hear or on its way. One that is not heard any more while this page had its dock is said in the
+     * line at the page's foot, since the dock just goes; its card on ذِكر says why. One that ended is not: the
+     * reciter's own last words said so.
+     */
+    private fun onLive(now: LiveHeard) {
+        val had = currentState.live != null
+        val dock = (now as? LiveHeard.On)?.let { LiveOnPage(it.title, it.now) }
+        setState { copy(live = dock, notice = if (had && now is LiveHeard.Over) Notice.LiveNotHeard else notice) }
     }
 
     /**

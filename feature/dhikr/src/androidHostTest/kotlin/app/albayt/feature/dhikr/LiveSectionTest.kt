@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -246,7 +247,7 @@ class LiveSectionTest {
                 val card = compose.onNode(hasText(evening.title) and hasText("القارئ: ⁨أحمد⁩"))
                 assertTrue(card.fetchSemanticsNode().config[SemanticsProperties.Text].any { it.text == row.line }, said)
                 val buttons = compose.onAllNodes(button and hasAnyAncestor(hasScrollAction())).fetchSemanticsNodes()
-                    .flatMap { it.config[SemanticsProperties.Text] }.map { it.text }
+                    .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
                     .filter { it in CARD_BUTTONS }
                 assertEquals(setOfNotNull(row.first?.first, row.main), buttons.toSet(), said)
                 row.first?.let { (words, asks) ->
@@ -271,7 +272,8 @@ class LiveSectionTest {
 
     @Test
     fun a_second_failure_in_a_row_is_said_as_the_second() {
-        val failed = LiveHeard.Over(evening.id, WhyNotHeard.Failed(Cause.Service))
+        // The cause that has a sentence of its own for a second time (docs/specs/errors.md, part 2).
+        val failed = LiveHeard.Over(evening.id, WhyNotHeard.Failed(Cause.Unexpected))
         onDhikr(known(listOf(evening)), ScheduleUiState(canBeHeard = true, heard = failed))
         fun why() = compose.onNode(hasText("تعذّر وصل الصوت", substring = true)).fetchSemanticsNode()
             .config[SemanticsProperties.Text].single().text
