@@ -87,6 +87,8 @@ private fun Read(chat: ChatIs, format: AppFormatter, onChat: (ChatIntent) -> Uni
         title = stringResource(if (his) Res.string.recite_chat_closed else Res.string.live_chat_closed),
         text = stringResource(if (his) Res.string.recite_chat_closed_text else Res.string.live_chat_closed_text),
     )
+    // What was said is on its way: nothing is said of it, and least of all that there is none.
+    chat.isComing -> Unit
     chat.lines.none { it is ChatLine.Message } -> ChatNone(
         title = stringResource(Res.string.live_chat_empty),
         text = stringResource(Res.string.live_chat_empty_text),

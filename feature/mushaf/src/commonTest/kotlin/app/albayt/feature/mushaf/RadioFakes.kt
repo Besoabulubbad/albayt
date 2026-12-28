@@ -63,7 +63,7 @@ internal class OnAirKit(scope: TestScope, intoMs: Long = (FIRST_AYAH - 1) * AYAH
     val quran = onePageAnAyah()
 
     private val clock = SchedulerClock(scope.testScheduler)
-    private val one = OneSound()
+    val one = OneSound()
     private val station = RadioStation(
         FIRST_STATION,
         listOf(FATIHA_MS, BAQARA_AYAHS * AYAH_MS, IMRAN_AYAHS * AYAH_MS).map { StationSurah(lengthMs = it) },

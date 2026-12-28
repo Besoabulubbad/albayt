@@ -65,8 +65,10 @@ import app.albayt.core.navigation.WhatWeKeepKey
  * does not compile, so none gets a dock, or goes without it, by accident. Turning the decision back is a change to
  * this function alone.
  *
- * **A live has no dock yet** (W2e, the next piece of the map's version 11): it is heard only while its own page is
- * open, so no other page can stand under it. Its lines, one for each page, come with the dock.
+ * **A live's dock** (W2e; docs/specs/live-heard-beside.md) shows on the main page and on the pages of ذِكر that have
+ * no control of its own: «مواعيد البث», and the radio's page with its settings, whose dial is another sound's. ذِكر
+ * itself has the live's card, and the live's own page and the reciter's have its foot. The reader draws the live's
+ * dock itself, in its player bar's slot, as it draws the radio's.
  *
  * Only one sound plays at a time (ADR 0038, "One sound"), so the shell asks this for the one that plays, and the two
  * docks never show together.
@@ -77,7 +79,7 @@ import app.albayt.core.navigation.WhatWeKeepKey
 internal fun dockShowsOn(sound: Sound, key: AppNavKey): Boolean = when (sound) {
     Sound.Recitation -> recitationsDockShowsOn(key)
     Sound.Radio -> radiosDockShowsOn(key)
-    Sound.Live -> false
+    Sound.Live -> livesDockShowsOn(key)
 }
 
 @Suppress("CyclomaticComplexMethod") // one line for each page: the list is the point
@@ -167,6 +169,69 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     // The reader holds the radio's own control while the radio plays: its dock, in the slot of the reader's
     // player bar, drawn by the reader itself, on the page's side (design answers, "the radio's dock sits in that
     // same slot"; docs/specs/screens/reader.md, "The radio on the Mushaf page"). So the shell draws none under it.
+    is MushafKey -> false
+    // The Moon's pages.
+    MoonKey -> false
+    MoonMonthKey -> false
+    MoonCrescentKey -> false
+    MoonMomentsKey -> false
+    MoonSunKey -> false
+    MoonWhyKey -> false
+    MoonNowKey -> false
+    MoonRemindersKey -> false
+    // حسابي, الإعدادات and the pages under them.
+    AccountKey -> false
+    SignInKey -> false
+    PictureKey -> false
+    RulesKey -> false
+    // The owner's page («إدارة البيت», O2 to O8): pages of الإعدادات.
+    HouseKey -> false
+    HouseAccountsKey -> false
+    is HousePersonKey -> false
+    HouseRecordKey -> false
+    HousePartsKey -> false
+    is HouseChosenKey -> false
+    HouseSubjectsKey -> false
+    HouseAirKey -> false
+    // The request to become a reciter, and its answering: pages of حسابي and of «إدارة البيت».
+    RecitingRequestKey -> false
+    HouseRequestsKey -> false
+    is HouseRequestKey -> false
+    SettingsKey -> false
+    SettingsAppearanceKey -> false
+    SettingsTextFormKey -> false
+    SettingsMoonKey -> false
+    SettingsAccountNewsKey -> false
+    AboutKey -> false
+    SourcesKey -> false
+    WhatWeKeepKey -> false
+    BlockedKey -> false
+}
+
+@Suppress("CyclomaticComplexMethod") // one line for each page: the list is the point
+private fun livesDockShowsOn(key: AppNavKey): Boolean = when (key) {
+    // The main page.
+    HomeKey -> true
+    // ذِكر has the live's card, whose own button stops it.
+    DhikrKey -> false
+    // The radio's page and its settings: their dial is the radio's, and stops no live.
+    RadioKey -> true
+    RadioSettingsKey -> true
+    // «مواعيد البث» lists the live and has no control of it.
+    LiveScheduleKey -> true
+    // Written on: nothing stands over its field and its foot.
+    is LivePlanKey -> false
+    // The live's own page and the reciter's: the sound is theirs, at their foot.
+    is LiveKey -> false
+    is ReciteKey -> false
+    // قُرآن's pages are the recitation's place.
+    QuranHubKey -> false
+    is MushafSearchKey -> false
+    DownloadsKey -> false
+    is CollectionKey -> false
+    is NoteKey -> false
+    // The reader holds the live's dock itself, in the slot of its player bar: whoever follows the recitation in
+    // their own Mushaf is who listening beside the live is for.
     is MushafKey -> false
     // The Moon's pages.
     MoonKey -> false

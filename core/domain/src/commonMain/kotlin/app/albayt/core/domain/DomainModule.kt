@@ -58,6 +58,8 @@ val domainModule: Module = module {
     factoryOf(::LivePortions)
     singleOf(::LiveLeaving) // a live is left after its page has gone
     factoryOf(::LiveTurn)
+    singleOf(::liveSound)
+    singleOf(::LiveBeside) // a live goes on after its page has gone
     singleOf(::DeviceRadioChoices) bind RadioChoices::class
     single<SurahNames> {
         val quran = get<QuranReader>()

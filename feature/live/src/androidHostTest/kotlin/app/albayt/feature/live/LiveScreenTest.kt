@@ -41,6 +41,8 @@ import app.albayt.core.designsystem.component.DrawnVerse
 import app.albayt.core.designsystem.component.LocalVerseProbe
 import app.albayt.core.designsystem.component.VerseProbe
 import app.albayt.core.domain.LiveVerse
+import app.albayt.core.domain.SoundState
+import app.albayt.core.domain.SoundStop
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase

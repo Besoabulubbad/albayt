@@ -14,9 +14,12 @@ import app.albayt.core.realtime.VoicePass
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -64,7 +67,7 @@ class RoomVoiceTest {
     private var localNetworkAllowed = true
     private var address = VoiceAddress.of("wss://voice.example.org")!!
 
-    private fun TestScope.voice() = RoomVoice(
+    private fun TestScope.voice(scope: CoroutineScope = backgroundScope) = RoomVoice(
         address = address,
         engines = { FakeEngine(asked, "engine${engines.size + 1}").also { engines += it } },
         hold = hold,
@@ -78,7 +81,7 @@ class RoomVoiceTest {
             }
             override fun localNetworkAllowed() = localNetworkAllowed
         },
-        scope = backgroundScope,
+        scope = scope,
         rejoinWithin = 15.seconds,
     )
 
@@ -851,6 +854,30 @@ class RoomVoiceTest {
         voice.leave()
         assertNull(hold.speaks)
         assertEquals(VoiceState.Left, voice.state.value)
+    }
+
+    @Test
+    fun the_app_swiped_away_leaves_the_room_whoever_it_is_and_wherever_they_are_on_their_way() = runTest {
+        val ways = mapOf<String, suspend (RoomVoice) -> Unit>(
+            "listens" to {},
+            "speaks" to { it.openMicrophone() },
+            "was let down from speaking" to { engines.last().says(EngineEvent.Ended(RoomEnd.Removed)) },
+            "was cut off" to { engines.last().says(EngineEvent.Cut) },
+        )
+        ways.forEach { (who, way) ->
+            // One at a time: each voice hears the one hold there is.
+            val alive = CoroutineScope(backgroundScope.coroutineContext + Job())
+            val voice = voice(alive).also { joins(it) }
+            way(voice)
+            runCurrent()
+            assertTrue(hold.whose != null, who)
+            hold.swipedAway.emit(Unit)
+            runCurrent()
+            assertEquals(VoiceState.Left, voice.state.value, who)
+            assertTrue(engines.last().closed, who)
+            assertNull(hold.whose, who)
+            alive.cancel()
+        }
     }
 
     @Test

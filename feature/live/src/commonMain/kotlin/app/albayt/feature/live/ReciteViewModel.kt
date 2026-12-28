@@ -6,9 +6,13 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.LiveLeaving
 import app.albayt.core.domain.LivePortions
+import app.albayt.core.domain.LiveSound
+import app.albayt.core.domain.MicrophoneOpening
 import app.albayt.core.domain.MushafFonts
 import app.albayt.core.domain.PlaceInMushaf
 import app.albayt.core.domain.ReadMushaf
+import app.albayt.core.domain.SoundState
+import app.albayt.core.domain.SoundStop
 import app.albayt.core.live.Ask
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
@@ -240,7 +244,7 @@ class ReciteViewModel(
 
     /** The page is gone, whichever way: the sound is left, and the service hears that this phone went. */
     override fun onCleared() {
-        sound.leave()
+        sound.leave(live)
         leaving.leave(live)
         super.onCleared()
     }
@@ -441,7 +445,7 @@ class ReciteViewModel(
         beingHeard.now(Heard.InBreak, reciting = false)
         silence.recites(false)
         room.value = VoicesOfRoom()
-        sound.leave()
+        sound.leave(live)
     }
 
     /**
@@ -688,7 +692,7 @@ class ReciteViewModel(
      * or that was left while the phone was away, is joined again; a microphone the phone did not allow is asked for
      * again, since its leave may have been given in the phone's settings meanwhile. A sound that stopped because
      * another began, or another phone of his took it, is his to bring back. One whose connection dropped comes back by
-     * itself ([VoiceLiveSound]), and his microphone is opened once it has.
+     * itself ([LiveSound]), and his microphone is opened once it has.
      */
     private fun mend() {
         val view = view ?: return

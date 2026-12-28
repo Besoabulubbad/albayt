@@ -141,6 +141,17 @@ Built 26 December 2026 (stage 4 of [its map](../stage-4-map.md), point 20; the o
 - The scripted drive `tooling/flows/radio-in-reader.yaml`, written and not yet run.
 - Not seen or heard on a phone or an emulator.
 
+### A live on the Mushaf page
+
+Built 28 December 2026, in a build that has a sound for a live ([live-heard-beside.md](../live-heard-beside.md), "The dock").
+
+- **While a live is heard beside the app its dock stands in the player bar's slot,** in the radio's own frame: the live's title over what is heard of it («مباشر ، تلاوة ، البقرة ١٥٢»), and the square at its end, which stops it. Its sizes, its side of the paper and what a tap beside its parts does are the radio's dock's, above.
+- **A press on its words** opens the live's page on top of the Mushaf, and Back returns to the page with the live still heard.
+- **Nothing of the live is on the page itself:** its ayah is not lit, and the page does not turn with it. The verse the page was opened at keeps its light.
+- **A live whose sound stopped by itself is said** in the line at the page's foot, «توقّف صوت البث.», since a dock that goes is not seen by whoever reads. One that ended, or that the person stopped, is not said.
+- **An ayah played on the page leaves the live:** one sound.
+- **Checked by** `LiveOnPageModelTest` (the dock through a recitation, a break and the recitation again, with nothing lit and no page turned; its two parts; a sound that stopped and a live that ended; an ayah played), `LiveOnPageTest` (laid out: where it stands, every line it may have, the player bar in its place, the line at the foot, 200% at 320 dp), `LiveSoundJourneyTest` and the pictures `reader_live*`.
+
 ### The ayah bar, «علامة» and «أضف إلى مجموعة» (Q3, Q3c, Q3d)
 
 Built 24 December 2026, as the board draws them. Selecting is as before: a tap selects an ayah, a long press on another extends the selection, a tap on it again or Back clears it.

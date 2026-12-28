@@ -8,6 +8,7 @@ import app.albayt.core.domain.PageMargins
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.Passage
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.HeardNow
 import app.albayt.core.model.ListenUntil
 import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PageFont
@@ -79,6 +80,11 @@ data class MushafUiState(
     val radio: RadioOnPage? = null,
     val onAirAyah: AyahKey? = null,
     /**
+     * A live that is heard beside the app, or is on its way (docs/specs/live-heard-beside.md, "The dock"): its dock
+     * stands in the player bar's slot. The page neither lights nor follows its ayah: that is the live's own page's.
+     */
+    val live: LiveOnPage? = null,
+    /**
      * The reading settings as kept on the device; null until they are read. The reader draws nothing before, so a
      * page never opens in one look and jumps to another.
      */
@@ -145,6 +151,9 @@ data class NewName(val text: String = "", val taken: Boolean = false) {
  * [surah] is the name of the surah on air, null while it is not heard or its name cannot be read. Never an ayah.
  */
 data class RadioOnPage(val heard: Boolean = false, val surah: String? = null)
+
+/** A live as its dock in the reader says it: its [title], null while it is not known, and what is heard [now]. */
+data class LiveOnPage(val title: String?, val now: HeardNow)
 
 /** A tap outside the words with nothing selected: it hides the bar if it shows, and shows it if hidden. */
 internal fun MushafUiState.barTapped(): MushafUiState = if (barHeld) this else copy(barHidden = !barHidden)
@@ -224,7 +233,16 @@ data class ListeningRows(
  * seconds; the others say what happened and stay four. [RadioFailed] and [RadioNeedsConnection] say why the radio
  * that was playing under the page is over, in the words of its own page (R1).
  */
-enum class Notice { Saved, Removed, Copied, CopiedMany, ListeningUnavailable, RadioFailed, RadioNeedsConnection }
+enum class Notice {
+    Saved,
+    Removed,
+    Copied,
+    CopiedMany,
+    ListeningUnavailable,
+    RadioFailed,
+    RadioNeedsConnection,
+    LiveNotHeard,
+}
 
 sealed interface MushafIntent : UiIntent {
     /** [page] is on screen; [turned] when the reader swiped to it (it then becomes the reading's place). */
@@ -289,6 +307,12 @@ sealed interface MushafIntent : UiIntent {
 
     /** A tap on the words of the radio's dock: the radio's own page. */
     data object OpenRadio : Listen
+
+    /** Stop on the live's dock: the live is left, and the dock goes. */
+    data object StopLive : Listen
+
+    /** A tap on the words of the live's dock: the live's own page. */
+    data object OpenLive : Listen
 
     /** «أضف إلى مجموعة» (Q3d), which the line that says an ayah was saved opens. */
     sealed interface Collect : MushafIntent

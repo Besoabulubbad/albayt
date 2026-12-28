@@ -135,6 +135,12 @@ class RoomVoice(
         }
         .distinctUntilChanged()
 
+    init {
+        // What says that a room is heard went with the app, and the phone would go on playing with nothing in sight to
+        // stop it.
+        scope.launch { hold.swipedAway.collect { leave() } }
+    }
+
     /** What of the library's [levels] is so for this phone as it is in the room: its own only while it is sent. */
     private fun seen(levels: Map<String, Float>, state: VoiceState): Map<VoiceName, Float> {
         val now = (state as? VoiceState.In)?.now ?: return emptyMap()

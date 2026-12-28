@@ -48,6 +48,7 @@ class MoreNoteModelTest {
         notes(quran, written),
         Analytics(sent),
         silentRadio(),
+        noLive(),
     )
 
     @Test

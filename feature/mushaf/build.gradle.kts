@@ -16,6 +16,8 @@ kotlin {
             implementation(project(":core:data"))
             implementation(project(":core:quran"))
             implementation(project(":core:audio"))
+            implementation(project(":core:realtime")) // the live whose dock stands under the page
+            implementation(project(":core:live"))
             implementation(libs.kotlinx.datetime) // the test clock's time zone
         }
         // The reader's interaction tests (docs/testing/quran.md): real swipes through Compose's test rule.

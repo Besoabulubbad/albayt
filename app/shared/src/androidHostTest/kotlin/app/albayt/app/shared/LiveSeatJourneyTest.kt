@@ -134,7 +134,7 @@ class LiveSeatJourneyTest {
 
     private fun raisesAHandWhileHeRecites() {
         tap("ذِكر")
-        tap("انضم للبث")
+        tap("ادخل البث")
         see("مباشر ، تلاوة")
         until { voice.state.value is VoiceState.In }
         tap(HAND)
@@ -240,12 +240,21 @@ class LiveSeatJourneyTest {
         reciterAsks(StageAsk.Accept(Cast.sara.id))
         isGivenLeave()
         see("قُبل طلبك. $OPEN_NOW")
+        // A seat is one of nine: Back asks before it is given up, and the question changes nothing.
         tap("رجوع")
-        see("انضم للبث")
+        see("تغادر المنصة؟")
+        assertTrue(isSent(), "a question changes nothing")
+        tap("غادر")
+        see("افتح البث")
         until { !isSent() }
         until { view().stage.map { it.person } == listOf(Cast.reciter.id) }
         assertEquals(emptyList(), view().running?.hands)
         assertEquals(Phase.Break, view().phase, "the live goes on without them")
+        // Heard beside the app as a listener, until they stop it: that leaves the live.
+        until { voice.state.value is VoiceState.In }
+        tap("أوقف")
+        see("ادخل البث")
+        until { voice.state.value !is VoiceState.In }
     }
 
     /** They open their microphone, and the voice server gives them leave once the live let it. */

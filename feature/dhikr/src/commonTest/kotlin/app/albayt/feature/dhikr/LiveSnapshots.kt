@@ -3,9 +3,13 @@ package app.albayt.feature.dhikr
 import androidx.compose.runtime.Composable
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.domain.LiveHeard
+import app.albayt.core.domain.WhyNotHeard
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.Repeat
 import app.albayt.core.live.Weekday
+import app.albayt.core.model.HeardNow
+import app.albayt.core.model.HeardPlace
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
 import kotlinx.datetime.LocalDate
@@ -26,9 +30,26 @@ internal val liveSnapshots = listOf(
     SnapshotCase("dhikr_liveOnAir", fullMatrix = true, screen = SnapshotScreen.Page) {
         Live(LivePart.Known(listOf(evening), listOf(dawn, friday), now, zone), radio = radioOnAir)
     },
-    // The same in a build that has a sound for a live: the card's button, and no line under it.
-    SnapshotCase("dhikr_liveOnAirHeard", fullMatrix = true, screen = SnapshotScreen.Page) {
-        Live(LivePart.Known(listOf(evening), listOf(dawn, friday), now, zone), state = ScheduleUiState(heard = true))
+    // The same in a build that has a sound for a live: the card's two buttons, and no line under them.
+    SnapshotCase("dhikr_liveOnAirHeard", fullMatrix = true, screen = SnapshotScreen.Page) { Hears(LiveHeard.None) },
+    // W2d: it is heard where the person is, at the ayah the service says; and the card's other lines meanwhile.
+    SnapshotCase("dhikr_liveListening", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Hears(heard(HeardNow.Reciting(HeardPlace("البقرة", 152))))
+    },
+    SnapshotCase("dhikr_liveListeningJoining") { Hears(heard(HeardNow.Joining)) },
+    SnapshotCase("dhikr_liveListeningBreak") { Hears(heard(HeardNow.Break)) },
+    SnapshotCase("dhikr_liveListeningAway") { Hears(heard(HeardNow.ReciterAway)) },
+    SnapshotCase("dhikr_liveListeningReturning") { Hears(heard(HeardNow.Returning)) },
+    // It is not heard, and why: the line under the buttons, which stay where they were.
+    SnapshotCase("dhikr_liveNotHeard", fullMatrix = true) {
+        Hears(LiveHeard.Over(evening.id, WhyNotHeard.Failed(Cause.Offline)))
+    },
+    SnapshotCase("dhikr_liveNotHeardElsewhere") { Hears(LiveHeard.Over(evening.id, WhyNotHeard.OtherPhone)) },
+    SnapshotCase("dhikr_liveNotHeardNetwork") { Hears(LiveHeard.Over(evening.id, WhyNotHeard.NeedsLocalNetwork)) },
+    SnapshotCase("dhikr_livePutOut") { Hears(LiveHeard.Over(evening.id, WhyNotHeard.Removed)) },
+    // The sheet before the phone's own question about the devices of its network.
+    SnapshotCase("dhikr_liveNetworkAsked", fullMatrix = true) {
+        Hears(LiveHeard.Over(evening.id, WhyNotHeard.NeedsLocalNetwork), asking = true)
     },
     // W2b: nothing on air; the next live with «ذكّرني», then the week's others.
     SnapshotCase("dhikr_liveComing", fullMatrix = true, screen = SnapshotScreen.Page) {
@@ -230,7 +251,7 @@ private val range = dawn.copy(
 )
 private val soon =
     dawn.copy(id = LiveId("soon"), title = "تلاوة المساء", at = now + 8.minutes, repeat = Repeat.Once, soon = true)
-private val reciter = ScheduleUiState(viewer = Viewer(signedIn = true, recites = true), heard = true)
+private val reciter = ScheduleUiState(viewer = Viewer(signedIn = true, recites = true), canBeHeard = true)
 private val coming = LivePart.Known(emptyList(), listOf(dawn, monday, friday), now, zone)
 
 @Composable
@@ -240,6 +261,15 @@ private fun Live(
     radio: RadioAir = RadioAir.Stopped,
     mayNotify: Boolean = true,
 ) = DhikrScreen(DhikrUiState(radio), {}, still = true, live = state.copy(part = part), mayNotify = mayNotify)
+
+/** The evening's live on the air, in a build that has a sound for it, as this phone hears it. */
+@Composable
+private fun Hears(heard: LiveHeard, asking: Boolean = false) = Live(
+    LivePart.Known(listOf(evening), listOf(dawn, friday), now, zone),
+    state = ScheduleUiState(canBeHeard = true, heard = heard, askingNetwork = asking),
+)
+
+private fun heard(now: HeardNow) = LiveHeard.On(evening.id, evening.title, now)
 
 private val today = LocalDate(2027, 1, 1)
 private val plan = LivePlanUiState(longest = 60, today = today, day = today, hour = 22, minute = 0)

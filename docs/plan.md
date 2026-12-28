@@ -129,7 +129,8 @@ The heart of this version, built in this order so that each step works before th
 - The daily reading (T1 to T4) and everything that hangs on it.
 - ضِياء and فُرقان; first launch; TikTok.
   - The rows of ضِياء and فُرقان, which the main page showed closed with a lock, left it by the owner's word on 25 December 2026 ("remove فرقان و ضياء tabs please keep quran and ذكر"). Whether and where the two return is his to say.
-- The English interface; giving and meals.
+- The English interface: the owner asked for it on 28 December 2026, the app's own pages alone ([ADR 0014](adr/0014-language-ready.md), [the study](research/english.md)). Proposed after the live and before the stores; the owner has not said when.
+- Giving and meals.
 
 ## Release checklist
 

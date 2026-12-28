@@ -1,15 +1,21 @@
 package app.albayt.feature.live
 
 import androidx.lifecycle.ViewModelStore
+import app.albayt.core.audio.AudioEngine
+import app.albayt.core.audio.EnginePosition
 import app.albayt.core.audio.OneSound
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
-import app.albayt.core.domain.LiveLeaving
+import app.albayt.core.domain.LiveSound
 import app.albayt.core.domain.LiveTurn
 import app.albayt.core.domain.LiveVerses
+import app.albayt.core.domain.SoundLevels
+import app.albayt.core.domain.SoundState
+import app.albayt.core.domain.SoundStop
 import app.albayt.core.domain.VerseFonts
+import app.albayt.core.domain.liveSound
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.LiveId
@@ -38,6 +44,7 @@ import app.albayt.core.realtime.standin.StandInPhone
 import app.albayt.core.testing.FakeNetworkInfo
 import app.albayt.core.testing.FakePhoneCalls
 import app.albayt.core.testing.FakeVoice
+import app.albayt.core.testing.FakeVoiceDoor
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -91,11 +98,11 @@ class LiveViewModelTest {
     ): LiveViewModel {
         val ofPage = VerseFonts { page -> fonts.getOrPut(page) { MutableStateFlow(PageFont.Fallback) } }
         val verses = LiveVerses(quran, ofPage, dispatchers)
-        val leaving = LiveLeaving(lives, dispatchers)
+        val beside = beside(lives, hears, on.session, dispatchers)
         val taken = WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo())
         val clock = HouseClock(house)
         return LiveViewModel(
-            of, lives, on.schedule, on.session, verses, leaving, hears, taken, ChatMemory(), clock, beats,
+            of, lives, on.schedule, on.session, verses, beside, hears, taken, ChatMemory(), clock, beats,
         ).also {
             pages.put("live-${opened++}", it)
             runCurrent()
@@ -527,7 +534,7 @@ class LiveViewModelTest {
     fun a_cough_in_a_break_takes_nobodys_place_all_the_way_from_the_room_to_the_page() = runAppTest { dispatchers ->
         // The live's real sound over a voice, and not levels given by hand: what is smoothed on the way counts too.
         val voice = FakeVoice()
-        val room = VoiceLiveSound(voice, Door(), LiveTurn(OneSound(), Emptied()), dispatchers)
+        val room = liveSound(voice, FakeVoiceDoor(), LiveTurn(OneSound(), Silent), dispatchers)
         to(LiveScript.HANDS)
         val page = page(dispatchers, hears = room)
         pass(1.seconds)
@@ -931,4 +938,15 @@ private class SmallQuran : QuranReader {
         } else {
             AppResult.Success(AyahPosition(key, key.ayah, 2, 3, 1, false))
         }
+}
+
+/** The app's engine, which nothing here plays. */
+private object Silent : AudioEngine {
+    override suspend fun load(url: String, title: String) = Unit
+    override suspend fun play() = Unit
+    override suspend fun pause() = Unit
+    override suspend fun seekTo(ms: Long) = Unit
+    override suspend fun setSpeed(speed: Float) = Unit
+    override suspend fun position() = EnginePosition(0, playing = false, sounding = false, ended = false)
+    override suspend fun stop() = Unit
 }

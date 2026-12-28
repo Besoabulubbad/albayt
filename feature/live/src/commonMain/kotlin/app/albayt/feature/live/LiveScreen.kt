@@ -44,7 +44,6 @@ import app.albayt.core.designsystem.component.OnAirPill
 import app.albayt.core.designsystem.component.PersonMic
 import app.albayt.core.designsystem.component.PersonRole
 import app.albayt.core.designsystem.component.PersonVoice
-import app.albayt.core.designsystem.component.SheetAnswers
 import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.component.StageGrid
 import app.albayt.core.designsystem.component.StagePerson
@@ -72,13 +71,18 @@ import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.domain.LiveVerse
+import app.albayt.core.domain.SoundState
+import app.albayt.core.domain.SoundStop
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.PageFont
+import app.albayt.core.ui.NetworkLeaveSheet
 import app.albayt.core.ui.ProblemButton
+import app.albayt.core.ui.SoundLine
+import app.albayt.core.ui.soundFailed
 import app.albayt.core.ui.words
 import app.albayt.feature.live.resources.Res
 import app.albayt.feature.live.resources.live_ask
@@ -101,11 +105,6 @@ import app.albayt.feature.live.resources.live_lost
 import app.albayt.feature.live.resources.live_me
 import app.albayt.feature.live.resources.live_mic_closed
 import app.albayt.feature.live.resources.live_mic_open
-import app.albayt.feature.live.resources.live_network_allow
-import app.albayt.feature.live.resources.live_network_later
-import app.albayt.feature.live.resources.live_network_refused
-import app.albayt.feature.live.resources.live_network_text
-import app.albayt.feature.live.resources.live_network_title
 import app.albayt.feature.live.resources.live_not_begun
 import app.albayt.feature.live.resources.live_not_begun_later
 import app.albayt.feature.live.resources.live_not_begun_soon
@@ -123,10 +122,6 @@ import app.albayt.feature.live.resources.live_removed_text
 import app.albayt.feature.live.resources.live_retry
 import app.albayt.feature.live.resources.live_returning
 import app.albayt.feature.live.resources.live_schedule
-import app.albayt.feature.live.resources.live_sound_closed
-import app.albayt.feature.live.resources.live_sound_elsewhere
-import app.albayt.feature.live.resources.live_sound_failed
-import app.albayt.feature.live.resources.live_sound_joining
 import app.albayt.feature.live.resources.live_sound_later
 import app.albayt.feature.live.resources.live_sound_other
 import app.albayt.feature.live.resources.live_strip_away
@@ -249,15 +244,32 @@ internal fun LiveScreen(
                 )
             }
         }
-        PeopleSheet(state, format, onIntent, voices, still)
-        NetworkSheet(state, onIntent, still)
-        MicrophoneSheet(state, onIntent, still)
-        LeaveStageSheet(state, onIntent, still)
-        AskAyahSheet(state, format, onIntent, still)
-        ListenChatSheet(state, format, onIntent, still)
-        ListenerMenuSheet(state, onIntent, still)
-        PersonSheet(state, onIntent, still)
+        Sheets(state, format, onIntent, voices, still)
     }
+}
+
+/** Each sheet of the page. The live goes on under them. */
+@Composable
+private fun Sheets(
+    state: LiveUiState,
+    format: AppFormatter,
+    onIntent: (LiveIntent) -> Unit,
+    voices: Voices,
+    still: Boolean,
+) {
+    PeopleSheet(state, format, onIntent, voices, still)
+    NetworkLeaveSheet(
+        visible = state.askingNetwork && state.page is LivePage.OnAir,
+        onAllow = { onIntent(LiveIntent.AllowNetwork(orSettings = false)) },
+        onLater = { onIntent(LiveIntent.NotNow) },
+        reducedMotion = still || LocalReducedMotion.current,
+    )
+    MicrophoneSheet(state, onIntent, still)
+    LeaveStageSheet(state, onIntent, still)
+    AskAyahSheet(state, format, onIntent, still)
+    ListenChatSheet(state, format, onIntent, still)
+    ListenerMenuSheet(state, onIntent, still)
+    PersonSheet(state, onIntent, still)
 }
 
 /** The bar: the way back and the title always; the count and the pill while the phone is in the live or entering. */
@@ -384,11 +396,11 @@ private fun ColumnScope.OnAir(
     LiveFoot(
         standing = state.standing,
         ask = askOf(state, live, short, format),
-        enabled = !page.returning,
+        enabled = page.takesPresses,
         level = voices.ofMe(live),
         onIntent = onIntent,
         chat = if (chatsBehind) {
-            { ChatRound(state.chat, format, !page.returning) { onIntent(LiveIntent.OpenChat) } }
+            { ChatRound(state.chat, format, page.takesPresses) { onIntent(LiveIntent.OpenChat) } }
         } else {
             null
         },
@@ -420,7 +432,7 @@ private fun BreakWithChat(
             onChat = { onIntent(LiveIntent.InChat(it)) },
             modifier = Modifier.weight(1f).fillMaxWidth(),
             over = if (writes) null else ({ OverTheChat(page, state, format, short, onIntent, voices) }),
-            start = hand?.let { { HandRound(it.hand, enabled = !page.returning) { onIntent(LiveIntent.Hand) } } },
+            start = hand?.let { { HandRound(it.hand, enabled = page.takesPresses) { onIntent(LiveIntent.Hand) } } },
             line = { SaidLine(state, format, onIntent) },
         )
     }
@@ -857,25 +869,22 @@ private fun soundSaid(state: LiveUiState, returning: Boolean, onIntent: (LiveInt
     val hearAgain = { onIntent(LiveIntent.HearAgain) }
     val retry = LiveAct(stringResource(Res.string.live_retry), hearAgain)
     val listen = LiveAct(stringResource(Res.string.live_listen), hearAgain)
-    val joining = SoundSaid(stringResource(Res.string.live_sound_joining))
+    val joining = SoundSaid(stringResource(SoundLine.Joining.line))
     if (returning && sound != SoundState.NotBuilt) return null
     return when (sound) {
         SoundState.NotBuilt -> SoundSaid(stringResource(Res.string.live_sound_later))
         SoundState.Joining -> joining
         is SoundState.On -> joining.takeIf { sound.returning }
-        is SoundState.Failed -> {
-            val why = Problem.of(sound.cause, again = state.soundAgain).words()?.body.orEmpty()
-            SoundSaid(stringResource(Res.string.live_sound_failed, why), retry)
-        }
+        is SoundState.Failed -> SoundSaid(soundFailed(Problem.of(sound.cause, again = state.soundAgain)), retry)
         is SoundState.Stopped -> when (sound.why) {
             SoundStop.OtherSound -> SoundSaid(stringResource(Res.string.live_sound_other), listen)
-            SoundStop.OtherPhone -> SoundSaid(stringResource(Res.string.live_sound_elsewhere), listen)
-            SoundStop.RoomClosed -> SoundSaid(stringResource(Res.string.live_sound_closed), retry)
+            SoundStop.OtherPhone -> SoundSaid(stringResource(SoundLine.OtherPhone.line), listen)
+            SoundStop.RoomClosed -> SoundSaid(stringResource(SoundLine.Closed.line), retry)
         }
         SoundState.NeedsLocalNetwork -> SoundSaid(
-            stringResource(Res.string.live_network_refused),
+            stringResource(SoundLine.NetworkRefused.line),
             LiveAct(
-                stringResource(Res.string.live_network_allow),
+                stringResource(SoundLine.NetworkAllow.line),
                 { onIntent(LiveIntent.AllowNetwork(orSettings = true)) },
             ),
         )
@@ -901,11 +910,10 @@ private fun SoundFoot(state: LiveUiState, returning: Boolean, onIntent: (LiveInt
 @Composable
 private fun SoundsTallest() {
     val causes = Cause.entries.flatMap { listOf(Problem.of(it, again = false), Problem.of(it, again = true)) }
-    val why = causes.mapNotNull { it.words()?.body }.maxBy { it.length }
-    val stopped = listOf(Res.string.live_sound_other, Res.string.live_sound_elsewhere).map { stringResource(it) }
+    val stopped = listOf(Res.string.live_sound_other, SoundLine.OtherPhone.line).map { stringResource(it) }
     listOf(
-        stringResource(Res.string.live_sound_failed, why) to Res.string.live_retry,
-        stringResource(Res.string.live_network_refused) to Res.string.live_network_allow,
+        causes.map { soundFailed(it) }.maxBy { it.length } to Res.string.live_retry,
+        stringResource(SoundLine.NetworkRefused.line) to SoundLine.NetworkAllow.line,
         stopped.maxBy { it.length } to Res.string.live_listen,
     ).forEach { (words, act) -> SoundWords(SoundSaid(words, LiveAct(stringResource(act), {}))) }
 }
@@ -935,32 +943,6 @@ internal fun SoundWords(said: SoundSaid) {
             SystemLine(said.words, byItself.weight(1f))
             Button(act.label, act.onClick, kind = ButtonKind.Text)
         }
-    }
-}
-
-/**
- * The sheet before the phone's own question about devices on its network, in the manner of X1: what the leave is for,
- * «اسمح», which opens that question, and «ليس الآن», the scrim and Back, which ask nothing. The live goes on under it.
- */
-@Composable
-private fun NetworkSheet(state: LiveUiState, onIntent: (LiveIntent) -> Unit, still: Boolean) {
-    ModalSheet(
-        visible = state.askingNetwork && state.page is LivePage.OnAir,
-        onDismiss = { onIntent(LiveIntent.NotNow) },
-        reducedMotion = still || LocalReducedMotion.current,
-        actions = {
-            SheetAnswers(
-                first = stringResource(Res.string.live_network_allow),
-                onFirst = { onIntent(LiveIntent.AllowNetwork(orSettings = false)) },
-                second = stringResource(Res.string.live_network_later),
-                onSecond = { onIntent(LiveIntent.NotNow) },
-            )
-        },
-    ) {
-        SheetText(
-            title = stringResource(Res.string.live_network_title),
-            text = stringResource(Res.string.live_network_text),
-        )
     }
 }
 
