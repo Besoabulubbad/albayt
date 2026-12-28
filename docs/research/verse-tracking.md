@@ -175,6 +175,29 @@ All of it: the engine's own reports, handed to `:core:tracking`, held to the ran
 - **How far the other numbers matter:** following 8 or 12 words ahead, and 3 or 8 back, hardly changes the marks. The engine was never silent for longer than 9.3 s in 11.5 hours of recitation, so 15 s without a word means that it stopped.
 - **Tuned on 18 cases built from one voice, and since then on twelve talks around the same quotes.** Set B, on which nothing was tuned, holds it. Set C is owed.
 
+### A run of words
+
+*28 December 2026. The rule is in [tracking-rules.md](../specs/tracking-rules.md#a-run-of-words). It is being tried, and no number for it stands yet.*
+
+**What is wrong with the numbers above.** On 28 December the engine heard a teacher who recites quickly, in a speaking voice, and stops to explain. No wrong ayah was shown, and only 27 of the 67 in his longer passages. The engine had named nearly all of them rightly. It was unsure of each word, and the rule takes only sure ones.
+
+**What the engine's confidence is.** Read in its code (`dist/engine/tracker.js` of 3.0.0, `localEvent`): while it follows, it is how far the last sounds are from the text at that place, turned round, so that 1 is a perfect fit and 0 is as bad a fit as it bears. It is not how likely the place is. A quick or a speaking voice is far from the text the model expects, in the right place as in a wrong one. At about 0 the sounds do not fit at all, and the engine may still go forward word by word through ordinary talk. A first place, or one after it was lost, comes from a search of the whole Quran, and is said only when no other place fits nearly as well.
+
+**So what can prove a place besides a sure word** is that word after word is named and that they read on. The rule counts them, asks that the ayah has enough of its own, and asks for more than is read the same at another place where the wheel would jump. It stands beside the rule of sure words.
+
+**On 21 recitations of الملك** from mp3quran.net, which the rule was thought out on and which therefore prove nothing: 8 of 633 ayahs were never shown by the numbers above, and none with a run beside them, with no wrong ayah in either.
+
+**How its numbers will be chosen** (written before any of the recordings below was heard with it, so that the choice is not made to fit them):
+
+- *Three choices are tried,* beside the numbers above as they are. Words of the ayah, and more than elsewhere: **2 and 4, 3 and 4, 3 and 5.** The least confidence is 0.05 in all three, and nothing else is changed.
+- *On what they were not made with:* set A, the whole Quran; set B, the six other reciters; set D, the hard cases; and the twelve talks. Held to the range with the first ayah named; and set A also alone, with neither.
+
+1. **First, nothing wrong that is not wrong today.** In each of these by itself: no false jump; no wrong stretch longer than the longest of today's numbers; and no more wrong time in all than theirs. A choice that fails in one of them is out.
+2. **Among those left, the most ayahs shown,** over all of them together.
+3. **Then the shortest time within which nine in ten ayahs are marked.**
+
+All four are reported side by side, each set by itself, also where a set gains nothing. If none of the three passes the first, that is what is written here, and the rule stays off.
+
 ## 5. Where it should listen
 
 **On the Mac, beside the voice server.**
