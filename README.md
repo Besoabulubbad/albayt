@@ -63,12 +63,14 @@ How it is made:
 
 One recites, and only the reciter is heard. The others follow on their own phones, ayah by ayah, and speak in the breaks.
 
+<p align="center">
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme:dark)" srcset="docs/face/live-still-dark.webp">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/face/live-still.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/face/live-dark.webp">
-  <img src="docs/face/live.webp" width="720" alt="A live on two phones side by side, moving. On one, the reciter's page of the Mushaf with the ayah being recited lit; on the other, a listener's, with the same ayah before it. The listener raises a hand. The reciter takes a break and lets them in, everyone hears them, and two others write. Then the recitation goes on, and the listener's microphone is closed.">
+  <img src="docs/face/live.webp" width="440" alt="A live on two phones side by side, moving. On one, the reciter's page of the Mushaf with the ayah being recited lit; on the other, a listener's, with the same ayah before it. The listener raises a hand. The reciter takes a break and lets them in, everyone hears them, and two others write. Then the recitation goes on, and the listener's microphone is closed.">
 </picture>
+</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/face/room-dark.webp">
