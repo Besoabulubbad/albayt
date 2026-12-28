@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -116,8 +117,10 @@ internal class VoiceLiveSound(
         turn.leave()
     }
 
-    override suspend fun openMicrophone(): MicrophoneOpening =
-        when (val answer = withContext(offMain) { voice.openMicrophone() }) {
+    override suspend fun openMicrophone(): MicrophoneOpening {
+        val answer = withContext(offMain) { voice.openMicrophone() }
+        untilItIsSaid()
+        return when (answer) {
             is Answer.Done -> MicrophoneOpening.Open
             is Answer.Refused -> MicrophoneOpening.NoLeave
             is Answer.Failed -> if (answer.cause == Cause.Permission) {
@@ -126,8 +129,20 @@ internal class VoiceLiveSound(
                 MicrophoneOpening.Failed(answer.cause)
             }
         }
+    }
 
-    override suspend fun closeMicrophone() = withContext(offMain) { voice.closeMicrophone() }
+    override suspend fun closeMicrophone() {
+        withContext(offMain) { voice.closeMicrophone() }
+        untilItIsSaid()
+    }
+
+    /**
+     * [state] says what was just done to the microphone before whoever asked is answered. The voice's word of it
+     * ([follow]) is in the main thread's queue by now, and an answer that is quick enough would be there first:
+     * whoever asked would find the microphone they just opened closed, take it for one that something else closed,
+     * and close it. So the answer goes to the end of that queue. The word is still the voice's alone, in its order.
+     */
+    private suspend fun untilItIsSaid() = yield()
 
     /** [work] takes the place of whatever is under way, which is ended first. */
     private fun instead(work: suspend () -> Unit): Job {

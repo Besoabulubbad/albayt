@@ -4,6 +4,7 @@ import app.albayt.core.audio.AudioEngine
 import app.albayt.core.audio.EnginePosition
 import app.albayt.core.audio.OneSound
 import app.albayt.core.common.Cause
+import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.Refusal
 import app.albayt.core.model.Sound
@@ -22,6 +23,7 @@ import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -596,6 +598,34 @@ class VoiceLiveSoundTest {
         assertEquals(SoundState.On(), sound.state.value)
     }
 
+    /**
+     * The voice answers here before the main thread comes to its word of it, as it did on a small machine on 27
+     * December 2026: the page then closed the microphone that its person had just opened.
+     */
+    @Test
+    fun what_was_done_to_the_microphone_is_said_by_the_time_it_is_answered() = runAppTest { dispatchers ->
+        val sound = VoiceLiveSound(voice, door, LiveTurn(sounds, engine), AtOnceOffMain(dispatchers))
+        voice.joinsWithLeave = true
+        joining(sound)
+        assertEquals(SoundState.On(maySpeak = true), sound.state.value)
+        assertEquals(MicrophoneOpening.Open, sound.openMicrophone())
+        assertEquals(SoundState.On(maySpeak = true, microphoneOpen = true), sound.state.value)
+        sound.closeMicrophone()
+        assertEquals(SoundState.On(maySpeak = true), sound.state.value)
+    }
+
+    @Test
+    fun a_microphone_muted_in_the_moment_it_opened_is_said_to_be_closed() = runAppTest { dispatchers ->
+        val mutes = object : Voice by voice {
+            override suspend fun openMicrophone() = voice.openMicrophone().also { voice.muted() }
+        }
+        val sound = VoiceLiveSound(mutes, door, LiveTurn(sounds, engine), AtOnceOffMain(dispatchers))
+        voice.joinsWithLeave = true
+        joining(sound)
+        sound.openMicrophone()
+        assertEquals(SoundState.On(maySpeak = true), sound.state.value, "the last word is the voice's")
+    }
+
     @Test
     fun a_build_with_no_sound_says_so_and_answers_every_request() = runAppTest {
         NoLiveSound.join(live)
@@ -651,6 +681,12 @@ class VoiceLiveSoundTest {
             assertEquals(SoundState.On(), sound.state.value)
         }
     }
+}
+
+/** What is done off the main thread is done at once, and is over before the main thread goes on. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private class AtOnceOffMain(others: TestDispatcherProvider) : DispatcherProvider by others {
+    override val default: CoroutineDispatcher = UnconfinedTestDispatcher(others.dispatcher.scheduler)
 }
 
 /** A voice server that does not take the first [times] passes it is shown. */
