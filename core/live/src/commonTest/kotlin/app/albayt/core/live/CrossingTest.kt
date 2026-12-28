@@ -128,6 +128,10 @@ class CrossingTest {
             nudges = mapOf(person to Nudge(FIRST_AYAH, 2, START, takenBack = true)),
         )
         assertEquals(more, liveStateFrom(more.asTree().sent()))
+        // A place that was heard has nobody's name, and a live from before the count has none.
+        val heard = more.copy(place = SetPlace(OTHER_AYAH, by = null, at = START), placeCount = 3)
+        assertEquals(heard, liveStateFrom(heard.asTree().sent()))
+        assertEquals(heard.copy(placeCount = 0), liveStateFrom((heard.asTree() - "placeCount").sent()))
     }
 
     @Test

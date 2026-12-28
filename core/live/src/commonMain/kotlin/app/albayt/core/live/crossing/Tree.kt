@@ -3,6 +3,7 @@ package app.albayt.core.live.crossing
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.Moment
 import app.albayt.core.live.PersonId
+import app.albayt.core.live.Portion
 import kotlin.math.floor
 
 /**
@@ -84,14 +85,14 @@ internal fun Tree.id(field: String): String =
  * is an address no Mushaf could have.
  */
 internal fun Tree.ayah(field: String): Ayah = tree(field).let { said ->
-    Ayah(said.whole("surah"), said.whole("ayah")).takeIf { it.surah in 1..SURAHS && it.ayah in 1..LONGEST_SURAH }
-        ?: throw NotThat(field)
+    Ayah(said.whole("surah"), said.whole("ayah")).takeIf { it.couldBe() } ?: throw NotThat(field)
 }
+
+internal fun Ayah.couldBe(): Boolean = surah in 1..Portion.SURAHS && ayah in 1..LONGEST_SURAH
 
 internal fun Ayah.asTree(): Tree = mapOf("surah" to surah, "ayah" to ayah)
 
 private const val LONGEST_ID = 128
-private const val SURAHS = 114
 
 /** البقرة has more ayat than any other surah. */
 private const val LONGEST_SURAH = 286

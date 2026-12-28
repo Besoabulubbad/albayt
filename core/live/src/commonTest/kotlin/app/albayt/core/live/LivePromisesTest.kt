@@ -26,7 +26,7 @@ class LivePromisesTest {
         /** Accepted onto the stage by someone else who runs the live. */
         val accepted = mutableSetOf<PersonId>()
 
-        /** Ayahs set by the reciter or a moderator. */
+        /** Ayahs set by the reciter or a moderator, or heard and standing on the last of theirs. */
         val set = mutableSetOf<Ayah>()
         val removed = mutableSetOf<PersonId>()
         val roles = mutableMapOf<PersonId, Role>()
@@ -52,6 +52,7 @@ class LivePromisesTest {
         val visitor = Asker(PersonId("visitor"), Role.Visitor, DeviceId("visitor-phone"))
         val people = listOf(reciter) + moderators + members + visitor
         val ayahs = listOf(FIRST_AYAH, OTHER_AYAH)
+        val heard = listOf(Ayah(2, 153), Ayah(2, 154), OTHER_AYAH)
 
         /**
          * Every request a person of the small live can make of it: about the reciter, a moderator and a member, and
@@ -89,6 +90,7 @@ class LivePromisesTest {
             val outcome = live.decide(event)
             val next = outcome.state
             if (event is Event.Asked) checkTheRequest(live, event, outcome, seen)
+            if (event is Event.PlaceHeard) checkTheHeard(live, event, outcome, seen)
             if (event is Event.RoleChanged) seen.roles[event.person] = event.role
 
             // During the recitation only the reciter is heard.
@@ -112,7 +114,7 @@ class LivePromisesTest {
             ) { "a role nobody gave after $event" }
             // When a live has ended, its chat text and its reports are gone.
             hold(next.phase != Phase.Ended || next.chat == Chat()) { "chat text after the end after $event" }
-            // Listeners are shown only a place that the reciter or a moderator set.
+            // Listeners are shown only a place that the reciter or a moderator set, or that was heard since.
             hold(
                 next.shownToListeners.let { it == null || it in seen.set },
             ) { "listeners were shown a place nobody set after $event" }
@@ -161,6 +163,17 @@ class LivePromisesTest {
             hold(
                 (live.phase to outcome.state.phase) !in reciterActs || live.isReciter(event.by.id),
             ) { "the state was changed by another after $event" }
+        }
+
+        /** What was heard never undoes a person's word, and never makes the live's number grow while he recites. */
+        fun checkTheHeard(live: LiveState, event: Event.PlaceHeard, outcome: Outcome, seen: Seen) {
+            val alone = live.decide(Event.TimePassed(event.at)).state
+            val next = outcome.state
+            hold(next.placeCount == live.placeCount) { "the count moved after $event" }
+            if (outcome is Outcome.Refused) return hold(alone == next) { "a refused place changed the live, $event" }
+            hold(event.count == live.placeCount) { "a place from before a person's word was taken, $event" }
+            hold(alone.phase != Phase.Reciting || alone.revision == next.revision) { "the number grew after $event" }
+            seen.set += event.ayah
         }
 
         /**
@@ -256,6 +269,7 @@ class LivePromisesTest {
                 }
                 // An event the service stamped earlier arrives late: time does not go back for it.
                 3 -> Event.Asked(asked, asksOf(who).random(this), live.asOf - 3.seconds)
+                4 -> Event.PlaceHeard((live.placeCount - nextInt(2)).coerceAtLeast(0), heard.random(this), at)
                 else -> Event.Asked(asked, asksOf(who).random(this), at)
             }
         }

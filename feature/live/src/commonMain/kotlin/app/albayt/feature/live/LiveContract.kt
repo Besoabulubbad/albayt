@@ -8,6 +8,7 @@ import app.albayt.core.domain.SoundState
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
+import app.albayt.core.live.PlaceHead
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.SubjectId
 import app.albayt.core.model.PageFont
@@ -42,33 +43,6 @@ enum class FixedWhy {
 
     /** It is another ayah than that place: the reciter chose it («اختارها القارئ»). */
     Chosen,
-}
-
-/**
- * What the wheel's head says of the place: the five values the tracking's rules give a listener
- * (docs/specs/tracking-rules.md, "What a listener is shown"), by the same names, so that the head of what a phone is
- * sent fits here as it is when the live's rules carry it (the map of stage 5, point 48b).
- *
- * Today a phone is sent an ayah and no head, and a place is only ever set by a person: the page takes [ByHand].
- */
-enum class PlaceHead {
-    /** «يستمع ليجد الموضع»: the engine is listened to and has said nothing sure yet. */
-    Finding,
-
-    /** «يتبع القارئ»: the last thing that happened is a lock the rules took, or a person's act. */
-    Following,
-
-    /** «نتأكد من الموضع»: the engine said something the rules did not take; the place is where it was last sure. */
-    Unsure,
-
-    /** «التتبّع متوقف ، آخر آية»: the engine lost the place, or has said nothing for too long. */
-    Stopped,
-
-    /**
-     * The place is set by hand. The board does not draw it, and what the head says is the screen's: «يتبع القارئ»
-     * over a place a person set (the map's point 47), and «نتأكد من الموضع» while nobody has set one.
-     */
-    ByHand,
 }
 
 /** What the page shows of the Quran, by what the service sent and what the phone could read of it. */

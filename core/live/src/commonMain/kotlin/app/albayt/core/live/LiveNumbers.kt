@@ -47,6 +47,13 @@ data class LiveNumbers(
      * live, and still counted, until then.
      */
     val connectionGivesUpAfter: Duration = 30.seconds,
+    /** The program on the Mac says the place it heard at least this often, also when nothing changed. PROPOSED. */
+    val heardSaidEvery: Duration = 10.seconds,
+    /**
+     * A phone that was told none for this long of the recitation says that the tracking stopped: two missed, and a
+     * little. PROPOSED.
+     */
+    val heardWithin: Duration = 25.seconds,
     /** The chat kept after a live, when the reciter chose so (the brief, 7.8, S7). */
     val chatKeptFor: Duration = 2.hours,
     /** The owner sets between these many subjects (ADR 0041). */

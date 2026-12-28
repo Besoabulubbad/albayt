@@ -625,6 +625,60 @@ class LiveRulesTest {
         assertEquals(FIRST_AYAH, resumed.go(reciter, StateAsk.StartBreak).shownToListeners)
     }
 
+    @Test
+    fun `an ayah that was heard moves the place and neither the live's number nor anybody else`() {
+        val live = begun().go(moderator, PlaceAsk.MovePlace(FIRST_AYAH))
+        val heard = live.decide(Event.PlaceHeard(live.placeCount, OTHER_AYAH, live.asOf + 3.seconds))
+        assertTrue(heard.tell.isEmpty())
+        assertEquals(OTHER_AYAH, heard.done().shownToListeners)
+        assertEquals(live.revision, heard.done().revision)
+        assertEquals(SetPlace(OTHER_AYAH, by = null, at = live.asOf + 3.seconds), heard.done().place)
+        // The break rests on it, as on any last ayah.
+        assertEquals(OTHER_AYAH, heard.done().go(reciter, StateAsk.StartBreak).shownToListeners)
+    }
+
+    @Test
+    fun `an ayah heard before a person's word does not undo it however late it arrives`() {
+        val live = begun().go(reciter, PlaceAsk.MovePlace(FIRST_AYAH))
+        val before = live.placeCount
+        val corrected = live.go(moderator, PlaceAsk.MovePlace(OTHER_AYAH))
+        val late = corrected.decide(Event.PlaceHeard(before, Ayah(2, 160), corrected.asOf + 1.seconds))
+        assertEquals(Refusal.TooLate, late.refusal())
+        assertEquals(OTHER_AYAH, late.state.shownToListeners)
+    }
+
+    @Test
+    fun `the same ayah put again counts and the same request twice does not`() {
+        val live = begun().go(reciter, PlaceAsk.MovePlace(FIRST_AYAH))
+        assertEquals(Refusal.AlreadySo, live.ask(reciter, PlaceAsk.MovePlace(FIRST_AYAH)).refusal())
+        val again = live.go(reciter, PlaceAsk.MovePlace(FIRST_AYAH), after = 1.seconds)
+        assertEquals(live.placeCount + 1, again.placeCount)
+        assertEquals(live.revision + 1, again.revision)
+    }
+
+    @Test
+    fun `a last ayah heard late is the break's unless he chose another`() {
+        val live = begun().go(reciter, PlaceAsk.MovePlace(FIRST_AYAH))
+        val onBreak = live.go(reciter, StateAsk.StartBreak)
+        val late = onBreak.decide(Event.PlaceHeard(live.placeCount, OTHER_AYAH, onBreak.asOf + 1.seconds))
+        assertEquals(listOf(everyone(Notice.ShownIs(OTHER_AYAH))), late.tell)
+        assertEquals(OTHER_AYAH, late.done().shownToListeners)
+        assertEquals(onBreak.revision + 1, late.done().revision)
+        assertEquals(OTHER_AYAH, late.done().go(reciter, StateAsk.Resume).shownToListeners)
+
+        val chosen = live.go(reciter, PlaceAsk.ShowAyah(Ayah(2, 160))).go(reciter, StateAsk.StartBreak)
+        val refused = chosen.decide(Event.PlaceHeard(live.placeCount, OTHER_AYAH, chosen.asOf + 1.seconds))
+        assertEquals(Refusal.PlaceHeldInBreak, refused.refusal())
+        assertEquals(Ayah(2, 160), refused.state.shownToListeners)
+    }
+
+    @Test
+    fun `nothing is heard in a live that has not begun or has ended`() {
+        for ((live, why) in listOf(opened() to Refusal.NotBegun, Worlds.ended to Refusal.LiveEnded)) {
+            assertEquals(why, live.decide(Event.PlaceHeard(live.placeCount, OTHER_AYAH, live.asOf)).refusal())
+        }
+    }
+
     // The end.
 
     @Test
