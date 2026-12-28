@@ -204,6 +204,7 @@ internal class AccountsOnFirebase(
             /** A pass into a live's sound goes when the live, as it was last sent, would no longer give it. */
             override fun moved() = voiceSide.takenBack { room -> room !is VoiceRoom.OfLive || holds(room.live) }
         },
+        blocked = { accountState.value.blocked.mapTo(HashSet()) { it.id } },
         clock = clock,
     )
     override val lives: Lives get() = livesSide

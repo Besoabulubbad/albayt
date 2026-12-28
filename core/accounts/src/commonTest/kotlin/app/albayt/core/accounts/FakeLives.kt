@@ -1,6 +1,7 @@
 package app.albayt.core.accounts
 
 import app.albayt.core.common.Cause
+import app.albayt.core.live.Ask
 import app.albayt.core.live.Asker
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.ChatAsk
@@ -11,6 +12,7 @@ import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.LiveState
 import app.albayt.core.live.LocalDay
+import app.albayt.core.live.MessageId
 import app.albayt.core.live.Moment
 import app.albayt.core.live.Opening
 import app.albayt.core.live.Outcome
@@ -19,10 +21,12 @@ import app.albayt.core.live.Phase
 import app.albayt.core.live.Plan
 import app.albayt.core.live.PlanAsk
 import app.albayt.core.live.Portion
+import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.Repeat
 import app.albayt.core.live.Replanned
 import app.albayt.core.live.StateAsk
 import app.albayt.core.live.Tell
+import app.albayt.core.live.Way
 import app.albayt.core.live.Weekday
 import app.albayt.core.live.crossing.asTree
 import app.albayt.core.live.crossing.askFrom
@@ -43,6 +47,7 @@ import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.long
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -130,6 +135,7 @@ internal class FakeLives {
             }
             "live" -> live(by, asked, at, face)
             "seeLive" -> see(by, asked, at, face)
+            "seeChat" -> seeChat(by, asked, at, face)
             else -> Asked.Failed(Cause.Unexpected)
         }
     }
@@ -143,6 +149,59 @@ internal class FakeLives {
     var every = 30_000L
     var apart = 10_000L
 
+    /** The service keeps a live's chat apart from it (`chat.ts`), and sends a phone what it has not read. */
+    var keepsChatApart = false
+
+    /**
+     * The service is changed under its lives, for one that keeps their chats apart. It counts their states anew, higher
+     * than any number before, and what was written until now is not carried over (`functions/test/chat.test.ts`).
+     */
+    fun isChangedForOneThatKeepsTheChatApart() {
+        keepsChatApart = true
+        chats.clear()
+        for ((id, live) in lives.toList()) lives[id] = live.copy(chat = live.chat.copy(messages = emptyList()))
+        for ((id, all) in told.toList()) told[id] = all.map { (number, tell) -> number * A_CHANGE_OF_THE_LIVE to tell }
+    }
+
+    /** What such a service counts of a chat: every change of every message, and where each stands. */
+    private class ChatCount {
+        var changes = 0L
+        var ofTheChatAlone = 0L
+        var word = 0L
+        val order = HashMap<MessageId, Long>()
+        val changed = HashMap<MessageId, Long>()
+    }
+
+    private val chats = HashMap<String, ChatCount>()
+
+    private fun chatOf(id: String) = chats.getOrPut(id) { ChatCount() }
+
+    /** The live's own number, without its chat's, as such a service counts them. */
+    private fun ofTheLive(live: LiveState): Long = live.revision - chatOf(live.id.value).ofTheChatAlone
+
+    /** The number of a change of the live, which its notices carry too. */
+    private fun changeOf(live: LiveState): Long =
+        if (keepsChatApart) ofTheLive(live) * A_CHANGE_OF_THE_LIVE else live.revision
+
+    /** Counts what became of the chat; true when nothing but a message changed. */
+    private fun count(before: LiveState, after: LiveState): Boolean {
+        val chat = chatOf(after.id.value)
+        val was = before.chat.messages.associateBy { it.id }
+        val now = after.chat.messages.associateBy { it.id }
+        for (id in was.keys + now.keys) {
+            if (was[id] == now[id]) continue
+            chat.changes += 1
+            chat.changed[id] = chat.changes
+            if (id !in chat.order) chat.order[id] = chat.changes
+        }
+        val alone = before.chat.messages != after.chat.messages && after.phase != Phase.Ended
+        if (alone) chat.ofTheChatAlone += after.revision - before.revision
+        // A press of the live's names no change of the chat in its word; a message names both.
+        val ofTheLive = ofTheLive(after) * A_CHANGE_OF_THE_LIVE
+        chat.word = maxOf(chat.word, if (alone) ofTheLive + chat.changes else ofTheLive)
+        return alone
+    }
+
     private val told = HashMap<String, List<Pair<Long, Tell>>>()
     private val over = HashMap<String, LiveState>()
 
@@ -153,11 +212,92 @@ internal class FakeLives {
         val asker = Asker(by.id, by.role, DeviceId(asked.text("phone")))
         val outcome = before.decide(Event.Asked(asker, what, at))
         val after = keep(id, before, outcome)
-        if (what is ChatAsk.Block) blocked[by.id.value] = blocked[by.id.value].orEmpty() + what.person.value
+        if (what is ChatAsk.Block && outcome is Outcome.Done) {
+            blocked[by.id.value] = blocked[by.id.value].orEmpty() + what.person.value
+        }
         return when (outcome) {
             is Outcome.Refused -> Asked.Refused(outcome.why.name)
-            is Outcome.Done -> Asked.Done(spoil(cut(after, asker, newer(asked) ?: before.revision, face)))
+            is Outcome.Done -> {
+                val ofAMessage = keepsChatApart && before.chat.messages != after.chat.messages
+                val own = outcome.tell.takeIf { ofAMessage }.orEmpty()
+                val pressed = readsApart(asked) && newer(asked) != null && !ofAMessage && !what.bringsTheChat
+                // Nothing of the chat is read for a press, so its answer cannot name who wrote in it either.
+                val sent = if (pressed) after.copy(chat = after.chat.copy(messages = emptyList())) else after
+                val cut = cut(sent, asker, newer(asked) ?: changeOf(before), face, own)
+                Asked.Done(spoil(if (readsApart(asked)) apart(cut, after, asker, asked, pressed, what) else cut))
+            }
         }
+    }
+
+    /** One that comes in is sent the whole chat, and so is one that blocked somebody. */
+    private val Ask.bringsTheChat: Boolean
+        get() = this is PresenceAsk.Enter || this == StateAsk.Begin || this is ChatAsk.Block
+
+    private fun readsApart(asked: JsonObject) = keepsChatApart && "chat" in asked
+
+    /** [cut] as a service that keeps the chat apart answers it: the messages by themselves, and what came since. */
+    @Suppress("LongParameterList") // the live, who asks, and what was asked
+    private fun apart(
+        cut: JsonObject,
+        live: LiveState,
+        by: Asker,
+        asked: JsonObject,
+        pressed: Boolean = false,
+        what: Ask? = null,
+    ): JsonObject {
+        val chat = chatOf(live.id.value)
+        val ofTheLive = ofTheLive(live) * A_CHANGE_OF_THE_LIVE
+        val number = if (pressed) ofTheLive - 1 else ofTheLive + chat.changes
+        val view = cut.getValue("view") as JsonObject
+        val upTo = (asked["chat"] as? JsonPrimitive)?.longOrNull.takeIf { what !is ChatAsk.Block }
+        val withNone = mapOf("number" to JsonPrimitive(number), "messages" to JsonArray(emptyList()))
+        return JsonObject(
+            cut + mapOf(
+                "number" to JsonPrimitive(number),
+                "view" to JsonObject(view + withNone),
+                "chat" to if (pressed) JsonNull else part(live, by, upTo),
+            ),
+        )
+    }
+
+    private fun part(live: LiveState, by: Asker, upTo: Long?): JsonObject {
+        val chat = chatOf(live.id.value)
+        val view = live.seenBy(by, blocked[by.id.value].orEmpty().map(::PersonId).toSet())
+        val shown = view.messages.associateBy { it.id }
+        val lines = view.asTree().asJson().getValue("messages") as JsonArray
+        val inside = view.me.way == Way.Inside
+        val since = chat.changed.filterValues { upTo == null || it >= upTo }.keys
+        return buildJsonObject {
+            put("upTo", if (inside) chat.changes else null)
+            put("whole", upTo == null || !inside)
+            putJsonArray("messages") {
+                lines.map { it as JsonObject }.filter { MessageId(it.text("message")) in since }.forEach { line ->
+                    val order = chat.order.getValue(MessageId(line.text("message")))
+                    add(JsonObject(line + ("order" to JsonPrimitive(order))))
+                }
+            }
+            putJsonArray("gone") { since.filter { it !in shown }.forEach { add(JsonPrimitive(it.value)) } }
+            val running = (view.asTree().asJson()["running"] as? JsonObject)
+            put("reported", running?.get("reportedMessages") ?: JsonNull)
+        }
+    }
+
+    private fun seeChat(by: Holder, asked: JsonObject, at: Moment, face: (String) -> Pair<String?, Int?>): Asked {
+        val live = lives[asked.text("live")]
+        val asker = Asker(by.id, by.role, DeviceId(asked.text("phone")))
+        val simple = live != null && live.people[by.id]?.links?.get(asker.device)?.let { it.lostAt == null } == true &&
+            ofTheLive(live) == (newer(asked) ?: 0) / A_CHANGE_OF_THE_LIVE
+        if (live == null || !simple) return see(by, asked, at, face)
+        val cut = cut(live, asker, changeOf(live), face)
+        val moderators = (cut.getValue("view") as JsonObject).getValue("moderators")
+        return Asked.Done(
+            buildJsonObject {
+                put("number", ofTheLive(live) * A_CHANGE_OF_THE_LIVE + chatOf(live.id.value).changes)
+                put("chat", part(live, asker, (asked["chat"] as? JsonPrimitive)?.longOrNull))
+                put("faces", cut.getValue("faces"))
+                put("moderators", moderators)
+            },
+        )
     }
 
     private fun newer(asked: JsonObject): Long? = (asked["newer"] as? JsonPrimitive)?.long
@@ -165,7 +305,9 @@ internal class FakeLives {
     private fun keep(id: String, before: LiveState, outcome: Outcome): LiveState {
         val uncounted = outcome.state.revision == before.revision && outcome.tell.isNotEmpty()
         val after = if (uncounted) outcome.state.copy(revision = before.revision + 1) else outcome.state
-        told[id] = told[id].orEmpty() + outcome.tell.map { after.revision to it }
+        val ofAMessage = count(before, after)
+        // What is told of a message goes to whoever asked, with their answer: everybody else sees it in the chat.
+        if (!keepsChatApart || !ofAMessage) told[id] = told[id].orEmpty() + outcome.tell.map { changeOf(after) to it }
         if (after.phase == Phase.Ended) {
             lives -= id
             reminded -= id
@@ -184,6 +326,10 @@ internal class FakeLives {
         val link = live.people[by.id]?.links?.get(asker.device)
         return when {
             by.id !in live.removed && (link == null || link.lostAt != null) -> Asked.Refused("NotInTheLive")
+            readsApart(asked) -> {
+                val cut = cut(live.copy(asOf = at), asker, newer(asked) ?: changeOf(live), face)
+                Asked.Done(spoil(apart(cut, live, asker, asked)))
+            }
             newer(asked) == live.revision -> Asked.Done(
                 buildJsonObject {
                     put("number", live.revision)
@@ -195,18 +341,26 @@ internal class FakeLives {
     }
 
     private fun ended(live: LiveState) = buildJsonObject {
-        put("number", live.revision)
+        put("number", changeOf(live))
         putJsonObject("over") {
             put("reason", live.endReason?.name)
             put("at", live.endedAt?.ms)
         }
     }
 
-    private fun cut(live: LiveState, by: Asker, since: Long, face: (String) -> Pair<String?, Int?>) =
+    private fun cut(
+        live: LiveState,
+        by: Asker,
+        since: Long,
+        face: (String) -> Pair<String?, Int?>,
+        own: List<Tell> = emptyList(),
+    ) =
         buildJsonObject {
             val view = live.seenBy(by, blocked[by.id.value].orEmpty().map(::PersonId).toSet())
-            val heard = told[live.id.value].orEmpty()
-                .filter { (number, tell) -> number > since && live.hears(tell.to, by.id) }
+            val ofTheAnswer = changeOf(live) + chatOf(live.id.value).changes
+            val heard = told[live.id.value].orEmpty().filter { (number, _) -> number > since }
+                .plus(own.map { ofTheAnswer to it })
+                .filter { (_, tell) -> live.hears(tell.to, by.id) }
             put("number", live.revision)
             put("view", view.asTree().asJson())
             putJsonObject("faces") {
@@ -244,7 +398,8 @@ internal class FakeLives {
     }
 
     /** The number of the live's state, as the service writes it in the voice room. */
-    fun number(id: String): Long = lives[id]?.revision ?: over.getValue(id).revision
+    fun number(id: String): Long =
+        if (keepsChatApart) chatOf(id).word else lives[id]?.revision ?: over.getValue(id).revision
 
     /** Time passes: what the rules say it does to each live; one that is over is not kept. */
     fun pass(now: Long) {
@@ -335,10 +490,21 @@ internal class FakeLives {
     companion object {
         private const val DAY_MS = 86_400_000L
         private const val MINUTE_MS = 60_000L
+        private const val A_CHANGE_OF_THE_LIVE = 1_000_000L
 
         /** The moment of a plan's day and minute on the world's own clock. */
         fun momentOf(plan: Plan): Moment = Moment(plan.day.epochDay * DAY_MS + plan.minute * MINUTE_MS)
 
-        val ASKS = setOf("schedule", "setLive", "changeLive", "cancelLive", "remind", "everyLive", "live", "seeLive")
+        val ASKS = setOf(
+            "schedule",
+            "setLive",
+            "changeLive",
+            "cancelLive",
+            "remind",
+            "everyLive",
+            "live",
+            "seeLive",
+            "seeChat",
+        )
     }
 }

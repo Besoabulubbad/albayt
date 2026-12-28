@@ -50,6 +50,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
@@ -85,6 +86,9 @@ internal interface LivesNews {
  *   an interval the service states, and in one too, more rarely, which is how the service knows it is still there.
  * - **Order of arrival means nothing.** A state is taken only when its number is higher than the one held, and of
  *   two with one number the one that was asked for later.
+ * - **The chat comes a part at a time** ([HeldChat]) from a service that keeps it apart from the live: this phone says
+ *   how far it has read. At the room's word it asks for the chat alone, and the service answers with the live where
+ *   more than the chat moved. From an older service the chat stands in each cut, whole, as before.
  * - **A connection that is lost** is found at the next asking, or at once where the phone itself says that it has none
  *   ([lookNow]). It is tried again at once, and is then [LiveLink.Returning] with the live as it was
  *   last seen, until the rules' thirty seconds have passed: [LiveLink.Lost]. A service that let the phone go
@@ -95,8 +99,8 @@ internal interface LivesNews {
  *   the rules say of one that ended.
  *
  * [me] is who is signed in, or null; [ask] is one request to `house` as that person; [ended] is told when the
- * service no longer knows them; [phone] is this phone as a live knows it, the one the pass into the sound is asked
- * with; [voice] is the sound this phone is in.
+ * service no longer knows them; [blocked] is whom they blocked; [phone] is this phone as a live knows it, the one the
+ * pass into the sound is asked with; [voice] is the sound this phone is in.
  */
 @Suppress("TooManyFunctions", "LongParameterList") // the asks, the watch, and what is read of each answer
 internal class LivesOnFirebase(
@@ -107,12 +111,38 @@ internal class LivesOnFirebase(
     private val scope: CoroutineScope,
     private val voice: StateFlow<VoiceState>,
     private val news: LivesNews,
+    private val blocked: () -> Set<PersonId> = { emptySet() },
     private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) : Lives {
 
     /** The live this phone is in, as it was last sent it. */
-    private class Following(val live: LiveId, var held: SeenLive, var asked: Long, now: ComparableTimeMark) {
+    private class Following(
+        val live: LiveId,
+        var held: SeenLive,
+        var asked: Long,
+        now: ComparableTimeMark,
+        blocked: () -> Set<PersonId>,
+    ) {
         val number: Long get() = held.view.revision
+
+        /** Its chat, where the service sends it apart from the live; null for a service that does not. */
+        var chat: HeldChat? = null
+        private val ownChat = HeldChat(blocked)
+
+        /** The number the room's word named, when that alone is what the live is asked about for. */
+        var word: Long? = null
+
+        /**
+         * The word this phone asks for the chat alone at, once: of a service that keeps the chat apart, which answers
+         * with the live where more than the chat moved. Null when it is to ask for the live.
+         */
+        fun wordOfTheChat(): Long? = word.takeIf { chat != null && missed == 0 }.also { word = null }
+
+        /** [got]'s chat is taken, and whether the service sends it apart. */
+        fun readsOf(got: OfTheChat) {
+            chat = ownChat.takeIf { got != OfTheChat.InTheCut }
+            if (got is OfTheChat.Part) ownChat.take(got)
+        }
 
         /** The last number whose notices were said. */
         var told = held.view.revision
@@ -124,6 +154,9 @@ internal class LivesOnFirebase(
 
         /** When the service was last asked about this live, and what [stirred] was then. */
         var lookedAt: ComparableTimeMark = now
+
+        /** When it last heard that this phone is there, which an asking for the chat alone does not say. */
+        var heardAt: ComparableTimeMark = now
         var stirs = 0
 
         /** When the connection was first missed, and how often it was since. */
@@ -136,10 +169,23 @@ internal class LivesOnFirebase(
     private sealed interface Got {
         val number: Long
 
-        class Cut(val seen: SeenLive, val told: List<Pair<Long, Notice>>, val every: Duration, val apart: Duration) :
-            Got {
+        class Cut(
+            val seen: SeenLive,
+            val told: List<Pair<Long, Notice>>,
+            val every: Duration,
+            val apart: Duration,
+            val chat: OfTheChat,
+        ) : Got {
             override val number: Long get() = seen.view.revision
         }
+
+        /** The chat alone: what came into it, and what the people it names are called and are. */
+        class Chat(
+            override val number: Long,
+            val part: OfTheChat.Part,
+            val faces: Map<PersonId, Face>,
+            val moderators: Set<PersonId>,
+        ) : Got
 
         class Same(override val number: Long) : Got
         class Over(override val number: Long, val reason: EndReason, val at: Moment) : Got
@@ -233,9 +279,17 @@ internal class LivesOnFirebase(
             put("live", live.value)
             put("phone", phone.value)
             put("what", what.asTree().asJson())
-            following?.takeIf { it.live == live }?.let { put("newer", it.number) }
+            val mine = following?.takeIf { it.live == live }
+            mine?.let { put("newer", it.number) }
+            reading(mine)
         },
     )
+
+    /** How far this phone has read the live's chat, and whether its person blocked anybody. */
+    private fun JsonObjectBuilder.reading(mine: Following?) {
+        put("chat", mine?.chat?.upTo)
+        put("blocked", if (blocked().isEmpty()) 0 else 1)
+    }
 
     /** One request and what comes of it. [again]: it may be asked once more, after what stood in its way is mended. */
     private suspend fun asked(live: LiveId, what: Ask, again: Boolean): Answer<Unit, Refusal> {
@@ -253,7 +307,7 @@ internal class LivesOnFirebase(
 
     private suspend fun granted(live: LiveId, what: Ask, given: JsonObject, order: Long): Answer<Unit, Refusal> {
         val got = read(given) ?: return Answer.Failed(Cause.Unexpected)
-        if (what is ChatAsk.Block) blocked(what.person)
+        if (what is ChatAsk.Block) noteBlocked(what.person)
         // A live that was left is followed no more: only its card is told what it became.
         if (what == PresenceAsk.Leave) (got as? Got.Cut)?.let { news.seen(it.seen.view) } else take(live, got, order)
         return Answer.Done(Unit)
@@ -282,7 +336,7 @@ internal class LivesOnFirebase(
             else -> null
         }
 
-    private fun blocked(person: PersonId) {
+    private fun noteBlocked(person: PersonId) {
         news.blocked(following?.held?.faces?.get(person) ?: Face(person, name = null, picture = null))
     }
 
@@ -309,14 +363,23 @@ internal class LivesOnFirebase(
     }
 
     private fun began(live: LiveId, got: Got.Cut, order: Long): LiveView {
-        val mine = Following(live, got.seen, order, clock.markNow())
+        val mine = Following(live, got.seen, order, clock.markNow(), blocked)
+        mine.readsOf(got.chat)
+        mine.held = withTheChat(mine, got.seen, got.seen)
         mine.every = got.every
         mine.apartEvery = got.apart
         following = mine
-        shown.value = LiveLink.In(got.seen)
+        shown.value = LiveLink.In(mine.held)
         got.told.forEach { (_, notice) -> toldHere.tryEmit(notice) }
         mine.watching = scope.launch { watch(mine) }
-        return got.seen.view
+        return mine.held.view
+    }
+
+    /** [live] with the chat this phone holds, where the service sends it apart; [had] is what was shown until now. */
+    private fun withTheChat(mine: Following, live: SeenLive, had: SeenLive): SeenLive {
+        val chat = mine.chat ?: return live
+        val view = chat.into(live.view)
+        return live.copy(view = view, faces = facesFor(view, had.faces, live.faces))
     }
 
     /** What is held gives way to [got], and what was told with it is said once. */
@@ -324,16 +387,11 @@ internal class LivesOnFirebase(
         mine.missedAt = null
         mine.missed = 0
         mine.lookedAt = clock.markNow()
+        if (got !is Got.Chat) mine.heardAt = mine.lookedAt
         val before = mine.held.view
         val newer = got.number > mine.number || got.number == mine.number && order > mine.asked
-        if (newer && got !is Got.Same) {
-            mine.asked = order
-            mine.held = when (got) {
-                is Got.Cut -> got.seen
-                is Got.Over -> mine.held.copy(view = before.ended(got.reason, got.at, got.number))
-                is Got.Same -> mine.held
-            }
-        }
+        if (newer && got !is Got.Same) mine.asked = order
+        mine.held = heldAfter(mine, got, newer)
         if (got is Got.Cut) paced(mine, got)
         val now = mine.held.view
         shown.value = LiveLink.In(mine.held)
@@ -345,6 +403,46 @@ internal class LivesOnFirebase(
         }
         return now.takeIf { newer }
     }
+
+    /**
+     * What this phone holds once it has [got]. The live gives way only to a [newer] one; the chat says by itself how
+     * far it was read, whatever the answer's place among the others.
+     */
+    private fun heldAfter(mine: Following, got: Got, newer: Boolean): SeenLive {
+        val had = mine.held
+        return when (got) {
+            is Got.Cut -> {
+                mine.readsOf(got.chat)
+                withTheChat(mine, if (newer) ran(got, had) else had.with(got.seen.faces), had)
+            }
+            is Got.Chat -> {
+                mine.readsOf(got.part)
+                withTheChat(mine, had.inTheChat(got), had)
+            }
+            is Got.Over -> if (newer) had.copy(view = had.view.ended(got.reason, got.at, got.number)) else had
+            is Got.Same -> had
+        }
+    }
+
+    /** The live as it is held, when an answer that is not newer had messages all the same: their writers' [faces]. */
+    private fun SeenLive.with(faces: Map<PersonId, Face>): SeenLive = copy(faces = faces + this.faces)
+
+    /**
+     * The live as [got] has it. After a press that says nothing of the chat, those who run the live and wrote in it are
+     * who they were, until this phone has asked once more, which such an answer has it do.
+     */
+    private fun ran(got: Got.Cut, had: SeenLive): SeenLive {
+        if (got.chat != OfTheChat.NotSaid) return got.seen
+        val writers = had.view.messages.mapTo(HashSet()) { it.by }
+        val runs = got.seen.view.moderators + had.view.moderators.filter { it in writers }
+        return got.seen.copy(view = got.seen.view.copy(moderators = runs))
+    }
+
+    /** What the chat's own answer says of the live: who its writers are, and the number it stands at. */
+    private fun SeenLive.inTheChat(got: Got.Chat): SeenLive = copy(
+        view = view.copy(revision = maxOf(view.revision, got.number), moderators = got.moderators),
+        faces = faces + got.faces,
+    )
 
     /** How often the service wants to be asked, and how this phone is in the live by its word. */
     private fun paced(mine: Following, got: Got.Cut) {
@@ -383,9 +481,12 @@ internal class LivesOnFirebase(
     /** Waits until the room's word says there is something newer, or this phone is due to be heard from. */
     private suspend fun untilDue(mine: Following) {
         var due = false
+        mine.word = null
         while (!due) {
             val inRoom = voice.value.roomOf(mine.live) != null
-            val left = periodOf(mine, inRoom) - mine.lookedAt.elapsedNow()
+            // A miss is counted from the last asking, and when this phone is due from when it was last heard.
+            val since = if (mine.missed > 0) mine.lookedAt else mine.heardAt
+            val left = periodOf(mine, inRoom) - since.elapsedNow()
             due = when {
                 left <= Duration.ZERO -> true
                 // While the service is not reached, the room's word cannot be asked about any sooner.
@@ -411,8 +512,10 @@ internal class LivesOnFirebase(
         combine(voice, stirred) { state, stirs ->
             val room = state.roomOf(mine.live)
             val sentOut = inRoom && state is VoiceState.Out && state.room == VoiceRoom.OfLive(mine.live)
+            val word = room?.now?.number ?: 0
             when {
-                stirs != mine.stirs || sentOut || (room?.now?.number ?: 0) > mine.number -> true
+                stirs != mine.stirs || sentOut -> true
+                word > mine.number -> true.also { mine.word = word }
                 (room != null) != inRoom -> false
                 else -> null
             }
@@ -426,7 +529,9 @@ internal class LivesOnFirebase(
         val order = nextAsk()
         mine.lookedAt = clock.markNow()
         mine.stirs = stirred.value
-        val said = within(PATIENCE) { ask(looking(mine.live, mine.number.takeIf { !whole })) }
+        val word = mine.wordOfTheChat().takeIf { !whole }
+        if (word == null) mine.heardAt = mine.lookedAt
+        val said = within(PATIENCE) { ask(looking(mine, whole, word)) }
         if (following !== mine) return
         when (said) {
             null -> missed(mine, Cause.Lost)
@@ -435,37 +540,50 @@ internal class LivesOnFirebase(
             is Asked.Unknown -> scope.launch { ended() }
             is Asked.Done -> read(said.given)?.let { take(mine.live, it, order) }
                 ?: missed(mine, Cause.Unexpected)
-            is Asked.Refused ->
-                // Let go while it was not heard from: it enters again, the way it was in.
-                if (said.why == Refusal.NotInTheLive.name) {
-                    val back = asked(mine.live, PresenceAsk.Enter(mine.way), again = false)
-                    if (back is Answer.Failed) missed(mine, back.cause)
-                    // The reciter's phone, when nobody would hear him: the voice server is gone. He enters again
-                    // once it is back, and until then the live waits for him, or ends, by the rules.
-                    if (back == Answer.Refused(Refusal.VoiceNotThere) && following === mine) {
-                        stop(LiveLink.Lost(mine.live, Cause.Service))
-                    }
-                } else if (following === mine) {
-                    // A live the service has nothing of is one that is over.
-                    stop(LiveLink.Lost(mine.live, Cause.Gone))
-                }
+            is Asked.Refused -> notIn(mine, said.why)
+        }
+    }
+
+    /** The service says that this phone is not in [mine], and [why]. */
+    private suspend fun notIn(mine: Following, why: String) {
+        // Let go while it was not heard from: it enters again, the way it was in.
+        if (why == Refusal.NotInTheLive.name) {
+            val back = asked(mine.live, PresenceAsk.Enter(mine.way), again = false)
+            if (back is Answer.Failed) missed(mine, back.cause)
+            // The reciter's phone, when nobody would hear him: the voice server is gone. He enters again
+            // once it is back, and until then the live waits for him, or ends, by the rules.
+            if (back == Answer.Refused(Refusal.VoiceNotThere) && following === mine) {
+                stop(LiveLink.Lost(mine.live, Cause.Service))
+            }
+        } else if (following === mine) {
+            // A live the service has nothing of is one that is over.
+            stop(LiveLink.Lost(mine.live, Cause.Gone))
         }
     }
 
     /** This phone is in the live already, by what the service says: it is shown it. */
     private suspend fun lookIn(live: LiveId): Boolean {
         val order = nextAsk()
-        val said = ask(looking(live, newer = null)) as? Asked.Done ?: return false
+        val said = ask(looking(live)) as? Asked.Done ?: return false
         val got = read(said.given) as? Got.Cut ?: return false
         take(live, got, order)
         return following?.live == live
     }
 
-    private fun looking(live: LiveId, newer: Long?): JsonObject = buildJsonObject {
+    private fun looking(mine: Following, whole: Boolean, word: Long?): JsonObject = buildJsonObject {
+        put("ask", if (word == null) "seeLive" else "seeChat")
+        put("live", mine.live.value)
+        put("phone", phone.value)
+        if (word != null) put("word", word)
+        if (!whole) put("newer", mine.number)
+        reading(mine.takeIf { !whole })
+    }
+
+    private fun looking(live: LiveId): JsonObject = buildJsonObject {
         put("ask", "seeLive")
         put("live", live.value)
         put("phone", phone.value)
-        if (newer != null) put("newer", newer)
+        reading(null)
     }
 
     /**
@@ -490,9 +608,26 @@ internal class LivesOnFirebase(
         return when {
             over != null -> over(number, over)
             (given["same"] as? JsonPrimitive)?.booleanOrNull == true -> Got.Same(number)
+            "view" !in given -> chat(number, given)
             else -> cut(given)
         }
     }
+
+    private fun chat(number: Long, given: JsonObject): Got.Chat? {
+        val part = ofTheChat(given) as? OfTheChat.Part
+        val faces = faces(given)
+        val runs = (given["moderators"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+        return if (part == null || faces == null || runs == null) {
+            null
+        } else {
+            Got.Chat(number, part, faces, runs.mapTo(LinkedHashSet(), ::PersonId))
+        }
+    }
+
+    private fun faces(given: JsonObject): Map<PersonId, Face>? =
+        (given["faces"] as? JsonObject)?.mapNotNull { (id, face) ->
+            (face as? JsonObject)?.let { PersonId(id) to Face(PersonId(id), it.word("name"), it.whole("picture")) }
+        }?.toMap()
 
     private fun over(number: Long, said: JsonObject): Got.Over? {
         val reason = EndReason.entries.firstOrNull { it.name == said.word("reason") }
@@ -503,9 +638,8 @@ internal class LivesOnFirebase(
     @Suppress("ReturnCount") // each thing a cut must have, or the answer is not one
     private fun cut(given: JsonObject): Got.Cut? {
         val view = (given["view"] as? JsonObject)?.let { liveViewFrom(it.asTree()) } ?: return null
-        val faces = (given["faces"] as? JsonObject)?.mapNotNull { (id, face) ->
-            (face as? JsonObject)?.let { PersonId(id) to Face(PersonId(id), it.word("name"), it.whole("picture")) }
-        } ?: return null
+        val faces = faces(given) ?: return null
+        val chat = ofTheChat(given) ?: return null
         val subjects = (given["subjects"] as? JsonArray)?.map { each ->
             val subject = each as? JsonObject
             Subject(
@@ -523,10 +657,11 @@ internal class LivesOnFirebase(
             if (number == null || notice == null) null else number to notice
         } ?: return null
         return Got.Cut(
-            seen = SeenLive(view, faces.toMap(), subjects, voices(given)),
+            seen = SeenLive(view, faces, subjects, voices(given)),
             told = told,
             every = given.long("every")?.milliseconds ?: APART,
             apart = given.long("apartEvery")?.milliseconds ?: APART,
+            chat = chat,
         )
     }
 

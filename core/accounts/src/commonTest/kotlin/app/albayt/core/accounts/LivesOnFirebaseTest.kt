@@ -76,7 +76,10 @@ import kotlin.time.Duration.Companion.seconds
  * shown against the emulator suite (`EmulatorContractTest`, `EmulatorLivesTest`).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class LivesOnFirebaseTest {
+open class LivesOnFirebaseTest {
+
+    /** Which service answers: one that keeps a live's chat apart from it, or one of before. */
+    protected open val chatApart: Boolean get() = false
 
     /** The sign-in one phone's library keeps, over the one [service]. */
     private class OwnSignIns(private val service: FakeService) : SignIns {
@@ -121,7 +124,7 @@ class LivesOnFirebaseTest {
         }
     }
 
-    private val service = FakeService()
+    private val service = FakeService().apply { lives.keepsChatApart = chatApart }
 
     private suspend fun TestScope.phone(word: String, role: Role = Role.Member): Phone {
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
@@ -159,7 +162,8 @@ class LivesOnFirebaseTest {
     }
 
     /** What was asked of a live that runs since the last look, by name: a request's in the rules, or "see". */
-    private fun asked(): List<String> = service.lives.asks.filter { it.word("ask") in setOf("live", "seeLive") }
+    private fun asked(): List<String> = service.lives.asks
+        .filter { it.word("ask") in setOf("live", "seeLive", "seeChat") }
         .map { if (it.word("ask") == "live") (it.getValue("what") as JsonObject).word("ask").orEmpty() else "see" }
         .also { service.lives.asks.clear() }
 
@@ -225,10 +229,10 @@ class LivesOnFirebaseTest {
         assertEquals(3, links.size)
         assertEquals(Way.Card, phone.view.me.way)
         assertEquals(1, phone.card(live)?.listeners)
-        // Exactly what the function is asked: the live, this phone's name, the request in the rules' words, and
-        // nothing of who asks, which the sign-in says.
+        // Exactly what the function is asked: the live, this phone's name, the request in the rules' words, how far it
+        // has read the chat and whether its person blocked anybody, and nothing of who asks, which the sign-in says.
         val sent = service.lives.asks.last { it.word("ask") == "live" }
-        assertEquals(setOf("ask", "live", "phone", "what"), sent.keys)
+        assertEquals(setOf("ask", "live", "phone", "what", "chat", "blocked"), sent.keys)
         assertEquals(live.value, sent.word("live"))
         assertEquals(
             buildJsonObject {
@@ -238,10 +242,11 @@ class LivesOnFirebaseTest {
             sent["what"],
         )
         val name = assertNotNull(sent.word("phone"))
+        val held = phone.view.revision
         phone.did(live, PresenceAsk.Enter(Way.Inside))
         val again = service.lives.asks.last { it.word("ask") == "live" }
         assertEquals(name, again.word("phone"), "one name for one phone")
-        assertEquals(service.lives.number(live.value) - 1, again.long("newer"), "and the number it held")
+        assertEquals(held, again.long("newer"), "and the number it held")
         // The faces of the people the live names, and the reciter's among them.
         assertEquals(setOf(reciter.me), (phone.link as LiveLink.In).seen.faces.keys)
         // And what the reciter is called in the voice room, so that a page can show whose voice it is.
@@ -712,4 +717,9 @@ class LivesOnFirebaseTest {
         val NEXT = Ayah(2, 256)
         const val HOUR_MS = 3_600_000L
     }
+}
+
+/** The same, over the service that keeps a live's chat apart from it (docs/specs/live-chat-apart.md). */
+class LivesOnFirebaseChatApartTest : LivesOnFirebaseTest() {
+    override val chatApart: Boolean get() = true
 }

@@ -96,6 +96,12 @@ private fun SeenMessage.asTree(): Tree = mapOf(
     "reportedByMe" to reportedByMe,
 )
 
+/** A message of a live's chat as it arrived apart from the live, or null when it is none. */
+fun messageFrom(said: Tree): SeenMessage? = readOrNull { said.message() }
+
+/** The same of a reported one, for those who run the live. */
+fun reportedMessageFrom(said: Tree): ReportedMessage? = readOrNull { said.reportedMessage() }
+
 private fun Tree.message() =
     SeenMessage(MessageId(id("message")), person("by"), text("text"), moment("at"), yes("reportedByMe"))
 
@@ -131,6 +137,15 @@ private fun Tree.self() = Self(
     chosen = maybe("chosen") { ayah(it) },
 )
 
+private fun Tree.reportedMessage() = ReportedMessage(
+    MessageId(id("message")),
+    person("by"),
+    text("text"),
+    moment("at"),
+    whole("reports"),
+    yes("hidden"),
+)
+
 private fun Running.asTree(): Tree = mapOf(
     "hands" to hands.map { it.asTree() },
     "questions" to questions.flatMap { (ayah, bySubject) ->
@@ -158,16 +173,7 @@ private fun Tree.running() = Running(
     questions = trees("questions").groupBy { it.ayah("ayah") }.mapValues { (_, asked) ->
         asked.associate { SubjectId(it.id("subject")) to it.whole("count") }
     },
-    reportedMessages = trees("reportedMessages").map {
-        ReportedMessage(
-            MessageId(it.id("message")),
-            it.person("by"),
-            it.text("text"),
-            it.moment("at"),
-            it.whole("reports"),
-            it.yes("hidden"),
-        )
-    },
+    reportedMessages = trees("reportedMessages").map { it.reportedMessage() },
     reportedPeople = trees("reportedPeople").associate { it.person("person") to it.whole("reports") },
     stoppedWriting = texts("stoppedWriting").map(::PersonId).toSet(),
     removed = texts("removed").map(::PersonId).toSet(),
