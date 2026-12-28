@@ -17,7 +17,8 @@ data class Subject(val id: SubjectId, val name: String, val about: String? = nul
 /**
  * A live as this phone is sent it: the rules' own cut for this person ([view]), with the faces of the people it
  * names and the subjects of its questions. A person the view names and [faces] does not hold is one whose account
- * is gone.
+ * is gone. Whoever a notice named to this phone ([app.albayt.core.live.names]) keeps their face for as long as the
+ * phone is in the live: one answer brings it, and the page may read the notice after the next.
  *
  * [voices] is what each person on the stage is called in the live's voice room, so that a page can show whose voice
  * is heard ([Voice.levels]). It is empty where the service does not say (one older than the app): a page then knows

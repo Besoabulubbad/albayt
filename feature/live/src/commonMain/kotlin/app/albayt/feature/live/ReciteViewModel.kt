@@ -14,6 +14,7 @@ import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.LiveView
+import app.albayt.core.live.Notice
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceAsk
@@ -177,6 +178,7 @@ class ReciteViewModel(
             setState { copy(onThisNetwork = sound.onThisNetwork) }
             launch { open() }
             launch { lives.state.collect(::linked) }
+            launch { lives.told.collect(::told) }
             launch { sound.state.collect { heard() } }
             launch {
                 fonts.surahNames().collect { names -> setState { copy(mushaf = mushaf.copy(surahNames = names)) } }
@@ -216,6 +218,7 @@ class ReciteViewModel(
             ReciteIntent.ShowIt -> pressed()?.let { ayah -> ask(PlaceAsk.ShowAyah(ayah)) { willShow(ayah) } }
             is ReciteIntent.GoTo -> goTo(intent.place)
             is ReciteIntent.Under -> setState { copy(subject = intent.subject) }
+            ReciteIntent.NudgeSeen -> setState { copy(nudge = null) }
             ReciteIntent.OpenChat -> openChat()
             ReciteIntent.CloseChat -> setState { copy(chatSheet = false) }
             is ReciteIntent.InChat -> chat.does(intent.does)
@@ -359,6 +362,7 @@ class ReciteViewModel(
         faces = seen.faces
         subjects = seen.subjects
         if (this.view?.revision != view.revision) seenAt = clock.now()
+        nudgeStandsIn(view)
         room.value = VoicesOfRoom(seen.voices, view.phase, view.reciter)
         numbers = view.numbers
         val before = this.view
@@ -725,6 +729,32 @@ class ReciteViewModel(
         }
     }
 
+    // A nudge.
+
+    /**
+     * A moderator nudged him, or took it back. The newest stands, with a line that says whose it is; one that is taken
+     * back goes only where it is the one that stands.
+     */
+    private fun told(notice: Notice) {
+        val on = currentState.live
+        when (notice) {
+            is Notice.Nudged -> if (on?.reciting == true) {
+                val faces = (lives.state.value as? LiveLink.In)?.seen?.faces.orEmpty()
+                val at = AyahKey(notice.ayah.surah, notice.ayah.ayah)
+                setState { copy(nudge = HisNudge(at, notice.word, notice.by, faces[notice.by]?.name)) }
+                sendEffect(ReciteEffect.Nudged)
+            }
+            is Notice.NudgeTakenBack -> setState { if (nudge?.by == notice.by) copy(nudge = null) else this }
+            else -> Unit
+        }
+    }
+
+    /** "Simply reading on clears it" (S3c); and in a break there is nothing to go back over. */
+    private fun nudgeStandsIn(now: LiveView) {
+        val readsOn = view?.place != now.place || now.phase != Phase.Reciting
+        if (readsOn && currentState.nudge != null) setState { copy(nudge = null) }
+    }
+
     // The chat.
 
     private fun openChat() {
@@ -754,10 +784,13 @@ class ReciteViewModel(
         }
     }
 
-    /** One of the three acts about the person whose sheet is open, which closes once it was done. */
+    /**
+     * One of the three acts about the person whose sheet is open, which closes once it was done. One who left the
+     * stage at that moment is muted and down already: nothing is said.
+     */
     private fun about(act: (PersonId) -> Ask) {
         val person = currentState.about?.person ?: return
-        ask(act(person), soAlready = Refusal.NotOnTheStage) { setState { copy(about = null) } }
+        ask(act(person), soAlready = Refusal.NoSuchPerson) { setState { copy(about = null) } }
     }
 
     /**
@@ -819,6 +852,7 @@ class ReciteViewModel(
     /** The page on screen and the two beside it, so that a turn never shows an empty page. */
     private fun shownPage(page: Int) {
         if (currentState.mushaf.aside == null) goesOnFrom.isAt(page)
+        setState { copy(mushaf = mushaf.copy(inFront = page)) }
         press(null)
         loadAround(page)
     }

@@ -20,6 +20,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -135,6 +136,25 @@ class ReciteRoomTest : ReciterInABreak() {
         does(page, ReciteIntent.OpenPerson(Cast.sara.id))
         asks(sara, StageAsk.ComeDown)
         assertNull(page.state.value.about)
+    }
+
+    /** She went down as he pressed: what he asked for is so, and there is nothing to be told of. */
+    @Test
+    fun a_person_who_goes_down_as_he_takes_them_down_is_no_fault() = runAppTest { dispatchers ->
+        val page = inABreak(dispatchers)
+        val sara = comes(Cast.sara)
+        asks(sara, StageAsk.RaiseHand)
+        does(page, ReciteIntent.Accept(Cast.sara.id))
+        does(page, ReciteIntent.OpenPerson(Cast.sara.id))
+        house.slow = 1.seconds
+        does(page, ReciteIntent.TakeDown)
+        house.slow = Duration.ZERO
+        asks(sara, StageAsk.ComeDown)
+        advanceTimeBy(1.seconds)
+        runCurrent()
+        assertNull(page.state.value.said)
+        assertNull(page.state.value.about)
+        assertEquals(1, page.on.stage.size)
     }
 
     @Test

@@ -16,6 +16,7 @@ import app.albayt.core.live.Role
 import app.albayt.core.live.StateAsk
 import app.albayt.core.live.Way
 import app.albayt.core.live.deleteRefusal
+import app.albayt.core.live.names
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.House
@@ -63,6 +64,9 @@ class StandInPhone internal constructor(
     private var way: Way? = null
     private var gaveUp = false
     private var lastSeen: SeenLive? = null
+
+    /** Whom a notice named to this phone in the live it follows. */
+    private var named: Set<PersonId> = emptySet()
     private var lastSchedule: ScheduleState.Known? = null
 
     /** The live this phone follows. */
@@ -170,7 +174,7 @@ class StandInPhone internal constructor(
         if (!cut) told.forEach(toldHere::tryEmit)
     }
 
-    /** How this phone is in its live, with the faces of those whom what it is [told] names. */
+    /** How this phone is in its live, with the faces of those whom a notice named to it, now ([told]) or before. */
     private fun link(ledger: Ledger, told: List<Notice>): LiveLink {
         val id = following ?: return joining?.let { LiveLink.Joining(it) } ?: LiveLink.Out
         val asker = asker(ledger)
@@ -179,7 +183,10 @@ class StandInPhone internal constructor(
         return when {
             gaveUp || cut && !held -> LiveLink.Lost(id, Cause.Lost).also { gaveUp = true }
             cut -> LiveLink.Returning(lastSeen ?: ledger.seen(live, asker))
-            else -> LiveLink.In(ledger.seen(live, asker, told).also { lastSeen = it })
+            else -> {
+                named += told.mapNotNull { it.names }
+                LiveLink.In(ledger.seen(live, asker, named).also { lastSeen = it })
+            }
         }
     }
 
@@ -255,6 +262,7 @@ class StandInPhone internal constructor(
 
     private fun stopFollowing() {
         following = null
+        named = emptySet()
         way = null
         gaveUp = false
         lastSeen = null

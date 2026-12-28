@@ -309,6 +309,12 @@ class StandInTest {
         )
         assertEquals(emptyList(), elsewhere)
         assertTrue(listOf(moderator, listener).none { it.view().moderators.contains(Cast.moderator.id) })
+        // The face stays for as long as he is in the live, and the page may read the notice after the next state.
+        listener.lives.ask(house.scriptedLive, StageAsk.RaiseHand)
+        assertEquals(name, reciter.faces()[Cast.moderator.id]?.name)
+        reciter.lives.ask(house.scriptedLive, PresenceAsk.Leave)
+        reciter.lives.ask(house.scriptedLive, PresenceAsk.Enter())
+        assertNull(reciter.faces()[Cast.moderator.id], "in the live again, it begins anew")
         scope.cancel()
     }
 

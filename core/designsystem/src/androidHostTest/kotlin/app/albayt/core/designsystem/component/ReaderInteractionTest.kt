@@ -214,6 +214,49 @@ class ReaderInteractionTest {
         compose.onNodeWithText("آخر الصفحة").performScrollTo().assertIsDisplayed()
     }
 
+    /** S3c: he must find the word he was nudged at, and nothing may take him from where he then reads on. */
+    @Test
+    fun a_nudged_word_is_brought_into_sight_under_the_line_before_it_and_nothing_moves_as_the_nudge_goes() {
+        var nudged by mutableStateOf<Int?>(null)
+        val page = ScrolledPage(top = 6.dp, upright = true) { BasicText("آخر الصفحة") }
+        compose.setContent {
+            AppTheme(reducedMotion = true) {
+                Box(Modifier.size(width = 390.dp, height = 180.dp)) {
+                    PrintedPage(
+                        lines = List(15) { line ->
+                            PrintedLine.Words(
+                                words(listOf("كلمة$line"), line + 1),
+                                centered = true,
+                                highlighted = if (line == 0) setOf(0) else emptySet(),
+                                nudged = if (line == nudged) setOf(0) else emptySet(),
+                            )
+                        },
+                        scrolled = page,
+                        printedLineWidth = 14.7f,
+                    )
+                }
+            }
+        }
+        fun top(line: Int) = stopsOf("كلمة$line")[0].fetchSemanticsNode().positionInRoot.y
+        val pitch = top(1) - top(0)
+        val home = top(0)
+        nudged = 1
+        compose.waitForIdle()
+        assertEquals(home, top(0), "in sight with the line before it: the page stays")
+
+        nudged = 9
+        compose.waitForIdle()
+        val called = top(9)
+        assertTrue(called >= pitch, "a whole line stands over it")
+        assertTrue(called + pitch <= with(compose.density) { 180.dp.toPx() }, "and it is in sight whole")
+        nudged = null
+        compose.waitForIdle()
+        assertEquals(called, top(9), "he reads on from there")
+        nudged = 0
+        compose.waitForIdle()
+        assertEquals(home, top(0), 1f, "the page's first line has nothing over it but the page's own head")
+    }
+
     @Test
     fun an_upright_page_is_the_same_whatever_its_room_and_its_foot_stands_at_the_bottom_of_a_taller_one() {
         var room by mutableStateOf(300.dp)

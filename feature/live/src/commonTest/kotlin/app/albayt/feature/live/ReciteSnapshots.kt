@@ -70,6 +70,18 @@ internal val reciteSnapshots = listOf(
     SnapshotCase("recite_noPlace") { Live(reciting().copy(place = null)) },
     // S3b: the pressed ayah with its two acts beside it.
     SnapshotCase("recite_pressed") { Live(reciting(), pressed = AyahKey(2, 144)) },
+    // S3c: a moderator nudged him at a word, with the wavy line under it and whose it is; at the ayah alone; and with a
+    // service that does not say whose; and beside the line of a press of his own.
+    SnapshotCase("recite_nudged", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Live(reciting(), voice = 0.6f, nudge = atAWord)
+    },
+    SnapshotCase("recite_nudgedAyah") { Live(reciting(), nudge = atAWord.copy(word = null)) },
+    // The leaf turned already: the word is not in front of him, and the line names its ayah.
+    SnapshotCase("recite_nudgedElsewhere") { Live(reciting(), nudge = atAWord.copy(ayah = AyahKey(2, 141))) },
+    SnapshotCase("recite_nudgedNoName") { Live(reciting(), nudge = atAWord.copy(name = null)) },
+    SnapshotCase("recite_nudgedAndSaid", fullMatrix = true) {
+        Live(reciting(), said = ReciteSaid.NotDone(Problem.of(Cause.Service)), nudge = atAWord)
+    },
     SnapshotCase("recite_busy") { Live(reciting(), busy = true) },
     SnapshotCase("recite_willShow") { Live(reciting(), said = ReciteSaid.WillShow(place(144))) },
     // Not heard for the seconds that mend by themselves: a line in the foot.
@@ -161,6 +173,9 @@ internal fun place(ayah: Int) = PlaceInMushaf(AyahKey(2, ayah), "البقرة", 
 
 internal val hizb3 = PortionInMushaf(Portion.Hizb(3), place(142), place(202))
 
+/** The fourth word of the ayah he is at, by one of the two who run the live. */
+internal val atAWord = HisNudge(AyahKey(2, 143), word = 4, PersonId("layla"), "ليلى")
+
 /** The reciter himself, who is on the stage for as long as the live runs. */
 private val ahmad = OnStage(PersonId("ahmad"), "أحمد", 12, micOpen = true, isReciter = true)
 
@@ -243,6 +258,7 @@ internal fun mushafOf(page: ScreenState<ReaderPage>) =
         opening = 22,
         pages = mapOf(22 to page),
         fonts = listOf(1, 22).associateWith { PageFont.Fallback },
+        inFront = 22,
     )
 
 @Composable
@@ -267,6 +283,7 @@ private fun Live(
     said: ReciteSaid? = null,
     busy: Boolean = false,
     page: ScreenState<ReaderPage> = ScreenState.Content(LiveSamples.page22),
+    nudge: HisNudge? = null,
 ) = Recite(
     ReciteUiState(
         title = "تلاوة الصباح والمساء",
@@ -276,6 +293,7 @@ private fun Live(
         sheet = sheet,
         busy = busy,
         said = said,
+        nudge = nudge,
     ),
     leaves,
     voice,

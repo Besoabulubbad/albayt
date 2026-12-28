@@ -580,7 +580,7 @@ fun LiveBottomRow(
     }
     val large = LocalDensity.current.fontScale >= TextScales.large
     BoxWithConstraints(frame) {
-        if (large && maxWidth < WIDE_ENOUGH) {
+        if (large && maxWidth < SIDE_BY_SIDE) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
                 Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { wide() }
                 round()
@@ -601,8 +601,11 @@ fun LiveBottomRow(
 internal fun Modifier.liveBottomRow(): Modifier =
     padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s6, bottom = Space.s14)
 
-/** From here on a live's two buttons stand side by side at any text size. */
-private val WIDE_ENOUGH: Dp = 480.dp
+/**
+ * In a room this wide, a phone on its side, what large text puts one under the other stands side by side: there is the
+ * width for both and no height to give.
+ */
+internal val SIDE_BY_SIDE: Dp = 480.dp
 
 /** `.strip`: the reciter's line is at least this tall. */
 private val STRIP: Dp = 56.dp

@@ -50,6 +50,7 @@ fun ReciteRoute(
             ReciteEffect.Back -> navigator.back()
             ReciteEffect.HeardNow -> haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             ReciteEffect.Unheard -> haptics.performHapticFeedback(HapticFeedbackType.Reject)
+            ReciteEffect.Nudged -> haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
     }
     // Measured only while the page is on screen, and read only where it is drawn.

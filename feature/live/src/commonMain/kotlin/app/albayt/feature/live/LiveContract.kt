@@ -178,6 +178,7 @@ sealed interface LivePage {
  * - [standing]: what the foot of the page has for this person: the hand, or their seat on the stage (L3g, L4c).
  * - [seatSheet]: the sheet about their seat that is open: before the phone's question about the microphone (X2), or
  *   before leaving the stage.
+ * - [tools]: what whoever runs the live has besides (M1, M2, M5), or null for a listener.
  * - [said]: the one line over the page.
  */
 data class LiveUiState(
@@ -196,6 +197,7 @@ data class LiveUiState(
     val chat: ChatIs = ChatIs(),
     val chatSheet: Boolean = false,
     val person: PersonMenu? = null,
+    val tools: ToolsAre? = null,
     val said: LiveSaid? = null,
 ) : UiState {
     /**
@@ -285,6 +287,9 @@ sealed interface LiveIntent : UiIntent {
 
     /** «تراجع», for as long as the line of a report stands. */
     data object TakeBackReport : LiveIntent
+
+    /** Something a moderator does ([ToolsAre]). */
+    data class Tool(val does: ToolIntent) : LiveIntent
 
     /** «اسأل عن الآية ١٥٢»: the sheet of a question about the ayah in the band (L3e). */
     data object Ask : LiveIntent

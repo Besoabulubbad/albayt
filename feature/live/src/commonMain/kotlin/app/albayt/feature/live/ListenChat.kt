@@ -149,9 +149,10 @@ private fun ChatAct.item(onPress: () -> Unit): MenuItem? = when (this) {
 
 /** What the page says once of its chat. */
 @Composable
-internal fun ChatSaid.words(): String = when (this) {
+internal fun ChatSaid.words(format: AppFormatter): String = when (this) {
     is ChatSaid.ReportSent -> stringResource(Res.string.live_chat_reported)
-    is ChatSaid.Done -> stringResource(Res.string.live_chat_blocked)
+    is ChatSaid.Done ->
+        if (act == ChatAct.Block) stringResource(Res.string.live_chat_blocked) else doneInChat(act, writer.name, format)
     is ChatSaid.NotDone -> notDone(problem)
 }
 

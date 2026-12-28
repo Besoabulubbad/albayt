@@ -36,6 +36,8 @@ import app.albayt.feature.live.resources.recite_remove_no
 import app.albayt.feature.live.resources.recite_remove_note
 import app.albayt.feature.live.resources.recite_remove_title
 import app.albayt.feature.live.resources.recite_remove_yes
+import app.albayt.feature.live.resources.recite_removed
+import app.albayt.feature.live.resources.recite_stopped_writing
 import org.jetbrains.compose.resources.stringResource
 
 /** The chat's button in his bar: whether the chat is on and what came in it, and the way to it. */
@@ -138,6 +140,13 @@ internal fun ChatMenuSheet(menu: ChatMenu?, format: AppFormatter, onChat: (ChatI
         }
     }
 }
+
+/** What a page of whoever runs the live says once somebody was removed, or stopped from writing, from there. */
+@Composable
+internal fun doneInChat(act: ChatAct, name: String?, format: AppFormatter): String = stringResource(
+    if (act == ChatAct.Remove) Res.string.recite_removed else Res.string.recite_stopped_writing,
+    format.isolate(name ?: stringResource(Res.string.live_person_unnamed)),
+)
 
 @Composable
 private fun ChatAct.item(mine: Boolean, onChat: (ChatIntent) -> Unit): MenuItem? {

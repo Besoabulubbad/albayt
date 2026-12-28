@@ -1167,6 +1167,7 @@ private val livePromises = listOf(
         val whose = moderator.me().id
         assertTrue(toReciter.containsAll(listOf(Notice.Nudged(AYAH, null, whose), Notice.NudgeTakenBack(whose))))
         assertTrue(listOf(toMember, toOther, toModerator).none { told -> told.any { it.names != null } })
+        assertNotNull(reciter.seen().faces[whose], "and the name stays with the live for his page to read")
         // Removed: the person is told, and the live says so on their phone.
         moderator.lives.ask(live, StageAsk.Remove(other.me().id)).done()
         assertTrue(Notice.RemovedFromTheLive in toOther)

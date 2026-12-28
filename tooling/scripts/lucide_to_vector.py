@@ -59,6 +59,8 @@ ICONS = [
     "hand", "square", "ear", "headphones",
     # A message's menu (L4e): see no more of a person's messages.
     "ban",
+    # A moderator's nudge to the reciter (M1, M2).
+    "pointer",
 ]
 
 

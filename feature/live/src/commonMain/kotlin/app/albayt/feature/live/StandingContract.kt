@@ -1,6 +1,7 @@
 package app.albayt.feature.live
 
 import app.albayt.core.common.Problem
+import app.albayt.core.live.Ayah
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -125,6 +126,15 @@ sealed class LiveSaid(val lasts: Duration = SEAT_LASTS) {
     /** What the chat says once: a report that arrived, with «تراجع»; somebody blocked; or what did not come through. */
     data class InChat(val what: ChatSaid) : LiveSaid()
 
+    /**
+     * «نُكز القارئ عند الآية ١٥٢.», or at the [word] of it that they pressed (M2), with «تراجع» for as [long] as the
+     * service still takes it back; that ten seconds have not passed since the last; and that it came too late to be
+     * taken back.
+     */
+    data class Nudged(val ayah: Ayah, val word: Int?, val long: Duration) : LiveSaid(long)
+    data object NudgeTooSoon : LiveSaid()
+    data object NudgeStays : LiveSaid()
+
     /** What they pressed did not come through, and why. */
     data class NotDone(val what: Pressed, val problem: Problem) : LiveSaid()
 
@@ -135,12 +145,18 @@ sealed class LiveSaid(val lasts: Duration = SEAT_LASTS) {
             is NotDone -> what == Pressed.OpenMicrophone
             Returned, ReciterIsBack, is HandSent, HandGone, SeatGone, CameDown, TakenDown -> false
             AcceptedOpen, NowOpen, is QuestionSent, QuestionAskedBefore, QuestionStays, is InChat -> false
+            is Nudged, NudgeTooSoon, NudgeStays -> false
         }
 
     /** It says that the microphone is open, which is no longer so once anything closes it. */
     val saysItIsOpen: Boolean get() = this == AcceptedOpen || this == NowOpen
 
-    enum class Pressed { RaiseHand, TakeBackHand, OpenMicrophone, LeaveStage, SendQuestion, TakeBackQuestion }
+    enum class Pressed {
+        RaiseHand, TakeBackHand, OpenMicrophone, LeaveStage, SendQuestion, TakeBackQuestion,
+
+        /** A moderator's: the place, the nudge, and what they do about somebody on the stage or who asks to join. */
+        MovePlace, Nudge, TakeBackNudge, OnTheStage,
+    }
 }
 
 private val LIVE_LASTS = 3.seconds

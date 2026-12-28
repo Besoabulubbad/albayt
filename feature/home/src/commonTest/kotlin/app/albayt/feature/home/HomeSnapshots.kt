@@ -56,7 +56,7 @@ internal val homeSnapshots = listOf(
             HeadLine(
                 title = "لك الآن دور المشرف في البيت",
                 icon = AppIcon.Rules,
-                text = "أدوات المشرف في البث تأتي في إصدار قادم.",
+                text = "أدوات المشرف داخل البث.",
                 action = LineAction("تمّ") {},
             )
         }

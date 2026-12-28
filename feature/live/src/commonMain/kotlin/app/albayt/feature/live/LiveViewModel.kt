@@ -170,6 +170,22 @@ class LiveViewModel(
     /** What a visitor pressed about somebody else's words, done once they have signed in (L4e, A4). */
     private var awaitsAccount: (() -> Unit)? = null
 
+    /** What this person does besides where they run the live. */
+    private val tools: OwnTools = OwnTools(
+        live,
+        lives,
+        object : OwnTools.Page {
+            override val reciterAt: Int? get() = reciter
+            override fun verse(place: Int): Ayah? = ahead[place]?.key?.let { Ayah(it.surah, it.ayah) }
+            override fun launch(work: suspend () -> Unit): Job = this@LiveViewModel.launch(work = work)
+            override fun changed() = toolsAre()
+            override fun say(said: LiveSaid) = this@LiveViewModel.say(said)
+            override fun theNudgeIsGone() = setState { if (this.said is LiveSaid.Nudged) copy(said = null) else this }
+            override fun backToTheReciter() = follow()
+        },
+        time,
+    )
+
     /** What the phone was last told of whose a voice is, with what the rules say of who is heard. */
     private val room = MutableStateFlow(VoicesOfRoom())
 
@@ -209,7 +225,7 @@ class LiveViewModel(
         when (intent) {
             LiveIntent.Back -> sendEffect(LiveEffect.Back)
             LiveIntent.Retry -> enter()
-            LiveIntent.OpenPeople -> if (currentState.page is LivePage.OnAir) setState { copy(people = true) }
+            LiveIntent.OpenPeople -> openPeople()
             LiveIntent.ClosePeople -> setState { copy(people = false) }
             is LiveIntent.Browse -> browse(intent.place, intent.moving)
             LiveIntent.ReturnToReciter -> follow()
@@ -239,6 +255,7 @@ class LiveViewModel(
             LiveIntent.SendQuestion -> question.send()
             LiveIntent.CloseAsk -> closeAsk()
             LiveIntent.TakeBackQuestion -> question.takeBack()
+            is LiveIntent.Tool -> tools.does(intent.does)
             LiveIntent.Hand -> seat.hand()
             LiveIntent.Microphone -> seat.microphonePressed()
             is LiveIntent.MicrophoneIs -> seat.microphoneIs(intent.leave)
@@ -248,6 +265,12 @@ class LiveViewModel(
             LiveIntent.LeaveStage -> seat.comeDown()
             LiveIntent.CloseSeatSheet -> seat.closeSheet()
         }
+    }
+
+    /** Everyone in the live (L3c), to look at; for whoever runs it, with what they do about each of them (M5). */
+    private fun openPeople() {
+        if (currentState.page !is LivePage.OnAir) return
+        if (tools.tools == null) setState { copy(people = true) } else tools.does(ToolIntent.OpenStage)
     }
 
     /** The page is closed, by its arrow, the phone's Back or any other way: the live is left all the same. */
@@ -380,6 +403,7 @@ class LiveViewModel(
         setState { copy(page = page, people = false, said = null) }
         seat.gone(lost = cause != Cause.Gone)
         chat.gone(over = cause == Cause.Gone)
+        tools.gone()
         soundFollows(was)
     }
 
@@ -404,6 +428,7 @@ class LiveViewModel(
                 if (!returning) seat.returned()?.let(::say)
                 question.seen(seen, returning)
                 inTheChat(seen, returning)
+                tools.seen(seen, returning)
             }
         }
         if (currentState.page !is LivePage.OnAir) left(over = currentState.page !is LivePage.ConnectionLost)
@@ -517,10 +542,16 @@ class LiveViewModel(
         if (isLast) FixedWhy.LastRecited else FixedWhy.Chosen
     }
 
-    private fun redraw() = setState {
-        val page = page as? LivePage.OnAir ?: return@setState this
-        copy(page = page.copy(live = page.live.copy(place = shown(page.live.phase))), fonts = ahead.fonts)
+    private fun redraw() {
+        setState {
+            val page = page as? LivePage.OnAir ?: return@setState this
+            copy(page = page.copy(live = page.live.copy(place = shown(page.live.phase))), fonts = ahead.fonts)
+        }
+        // The ayah before and the one after may be on hand now.
+        toolsAre()
     }
+
+    private fun toolsAre() = setState { copy(tools = this@LiveViewModel.tools.tools) }
 
     // The wheel in the person's hand.
 
@@ -629,6 +660,7 @@ class LiveViewModel(
     private fun left(over: Boolean) {
         seat.gone()
         question.gone()
+        tools.gone()
         chat.gone(over)
         setState { copy(chatSheet = false, person = null) }
     }

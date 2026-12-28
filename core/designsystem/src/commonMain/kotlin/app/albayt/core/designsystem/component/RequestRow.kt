@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -55,13 +56,85 @@ fun RequestRow(
     picture: Int? = null,
     more: LiveAct? = null,
 ) {
-    val under = LocalDensity.current.fontScale >= TextScales.mid
-    val answers = @Composable {
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.s6)) {
-            Answer(decline, filled = false)
-            Answer(accept, filled = true)
-        }
+    val opens = if (more == null) {
+        Modifier.semantics(mergeDescendants = true) {}
+    } else {
+        Modifier.tappable(RoundedCornerShape(Radius.small), Role.Button, more.onClick)
+            .semantics { onClick(more.label, action = null) }
     }
+    AnsweredRow(
+        person = {
+            Box(Modifier.clearAndSetSemantics { }) {
+                Circle(firstLetter(name), Picture.of(picture), Measure.avatarSmall, letterOf32())
+            }
+            Column(Modifier.weight(1f)) {
+                NameAndTag(name, role = null)
+                MetaLine(line)
+            }
+            if (more != null) {
+                val ink = AppTheme.colors.textMuted
+                Icon(AppIcon.Expand, contentDescription = null, tint = ink, size = Size.iconSmall)
+            }
+        },
+        modifier = modifier,
+        opens = opens,
+    ) {
+        Answer(decline, filled = false)
+        Answer(accept, filled = true)
+    }
+}
+
+/**
+ * A person on the stage, as whoever runs the live has them (design v10 M5): the circle at 32 that lives with their
+ * [voice], the name with their [role]'s tag, one [line] in `meta` (how their microphone is), and at the row's end what
+ * one press does about them: [mute] and [takeDown], in outlined chips. The words themselves are [open], the way to all
+ * that may be done. Nothing is done about the reciter, nor about oneself: such a row has no chip and is not pressed.
+ *
+ * In everything else it is [RequestRow], under which it stands.
+ */
+@Composable
+fun StageRow(
+    name: String,
+    line: String,
+    modifier: Modifier = Modifier,
+    picture: Int? = null,
+    role: PersonRole? = null,
+    voice: PersonVoice = PersonVoice.Still,
+    mute: RequestAnswer? = null,
+    takeDown: RequestAnswer? = null,
+    open: LiveAct? = null,
+) = AnsweredRow(
+    person = {
+        Box(Modifier.clearAndSetSemantics { }) {
+            PersonCircle(name, picture = picture, size = PersonCircleSize.Small, voice = voice)
+        }
+        Column(Modifier.weight(1f)) {
+            NameAndTag(name, role)
+            MetaLine(line)
+        }
+    },
+    modifier = modifier,
+    opens = if (open == null) {
+        Modifier.semantics(mergeDescendants = true) {}
+    } else {
+        Modifier.tappable(RoundedCornerShape(Radius.small), Role.Button, open.onClick)
+            .semantics { onClick(open.label, action = null) }
+    },
+) {
+    mute?.let { Answer(it, filled = false) }
+    takeDown?.let { Answer(it, filled = false) }
+}
+
+/** A [person], pressed or only read by [opens]; beside them, or from 130% of the text size under them, [answers]. */
+@Composable
+private fun AnsweredRow(
+    person: @Composable RowScope.() -> Unit,
+    modifier: Modifier,
+    opens: Modifier,
+    answers: @Composable () -> Unit,
+) {
+    val under = LocalDensity.current.fontScale >= TextScales.mid
+    val chips = @Composable { Row(horizontalArrangement = Arrangement.spacedBy(Space.s6)) { answers() } }
     Column(
         modifier
             .fillMaxWidth()
@@ -73,32 +146,15 @@ fun RequestRow(
             horizontalArrangement = Arrangement.spacedBy(Space.s10),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val opens = if (more == null) {
-                Modifier.semantics(mergeDescendants = true) {}
-            } else {
-                Modifier.tappable(RoundedCornerShape(Radius.small), Role.Button, more.onClick)
-                    .semantics { onClick(more.label, action = null) }
-            }
             Row(
                 Modifier.weight(1f).heightIn(min = Size.tapTarget).then(opens),
                 horizontalArrangement = Arrangement.spacedBy(Space.s10),
                 verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.clearAndSetSemantics { }) {
-                    Circle(firstLetter(name), Picture.of(picture), Measure.avatarSmall, letterOf32())
-                }
-                Column(Modifier.weight(1f)) {
-                    NameAndTag(name, role = null)
-                    MetaLine(line)
-                }
-                if (more != null) {
-                    val ink = AppTheme.colors.textMuted
-                    Icon(AppIcon.Expand, contentDescription = null, tint = ink, size = Size.iconSmall)
-                }
-            }
-            if (!under) answers()
+                content = person,
+            )
+            if (!under) chips()
         }
-        if (under) answers()
+        if (under) chips()
     }
 }
 
