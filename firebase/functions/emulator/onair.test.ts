@@ -409,6 +409,37 @@ test("the ayah the Mac heard moves the place and no number, and a person's word 
   assert.equal((await call("voiceProgram", null, { ask: "place", word: "x", live })).error?.message, "Word");
 });
 
+test("a leave given again between its taking and the play is taken again, before anyone is told", async () => {
+  const { live, reciter, phones: [speaker, moderator] } = await begun(NOW, [as("Member"), as("Moderator")]);
+  await speaker.ask("RaiseHand", NOW + SECOND);
+  await reciter.ask("StartBreak", NOW + 2 * SECOND);
+  await moderator.ask({ ask: "Accept", person: speaker.who.id }, NOW + 3 * SECOND);
+  await speaker.ask("OpenMic", NOW + 4 * SECOND);
+  await settled();
+  mac.take();
+  // The voice server puts them out, and its answer is a moment on its way. They are back by then, and ask anew.
+  mac.answer = (order) => (order.kind === "TakeLeave" ? null : "Done");
+  const playing = reciter.ask("Resume", NOW + 5 * SECOND);
+  while (!acts(mac.orders).includes("TakeLeave")) await new Promise((resolve) => setTimeout(resolve, 5));
+  await speaker.ask("CloseMic", NOW + 5 * SECOND);
+  assert.deepEqual(speaking(await speaker.ask("OpenMic", NOW + 5 * SECOND)), [speaker.who.id]);
+  mac.answer = () => "Done";
+  await mac.answersLate();
+  assert.equal((await playing).view.phase, "Reciting");
+  await settled();
+  const leave = acts(mac.take()).filter((kind) => kind === "GiveLeave" || kind === "TakeLeave");
+  assert.deepEqual(leave, ["TakeLeave", "GiveLeave", "TakeLeave"], "the last word is that they are not heard");
+  assert.deepEqual(((await look(`liveStates/${live}`)) as { holders: string[] }).holders, [as("Reciter").id]);
+  // Nor is a leave taken twice that was not given again.
+  await reciter.ask("StartBreak", NOW + 6 * SECOND);
+  await speaker.ask("OpenMic", NOW + 7 * SECOND);
+  mac.take();
+  await reciter.ask("Resume", NOW + 8 * SECOND);
+  await settled();
+  assert.deepEqual(acts(mac.take()).filter((kind) => kind === "TakeLeave"), ["TakeLeave"]);
+  await reciter.ask(END, NOW + 9 * SECOND);
+});
+
 test("a removed person is put out of the room, told so, and does not come back", async () => {
   const { reciter, phones: [person, moderator, other] } = await begun(NOW, [await member(), as("Moderator"), as("Member")]);
   const held = await person.see(NOW + SECOND);

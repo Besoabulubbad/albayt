@@ -649,7 +649,7 @@ An app that holds the chat by itself also says how far it has read (`chat`) and 
 | A live begins; its reciter returns to it | Its room is made | It does not begin, or he does not return: "the voice server is not there" when the program was not heard from, else the ordinary failure |
 | Its reciter asks for his pass into the sound | Its room is made, where it is not there any more ([the room made again](#the-room-made-again)) | Nothing: he has his pass all the same, and his phone tries again |
 | A person of the stage opens their microphone | Leave is given | It is not open |
-| The reciter plays, and somebody holds leave | It is taken from each, a muted person too, before the recitation is said to go on | It is a break still |
+| The reciter plays, and somebody holds leave | It is taken from each, a muted person too, before the recitation is said to go on; and again from one who was given it meanwhile | It is a break still |
 | A person leaves the stage or the live | Leave is taken | They have not left the stage |
 | A moderator mutes a person, or removes one | Muted; put out of the room | It is not done, and not said to be |
 | Time does it: a speaker's phone that stopped trying, a reciter who is away | Leave is taken, after the state is kept | It is owed, and asked for again with the next change |
@@ -942,6 +942,9 @@ The voice server carries sound, and one thing more ([the trial](../research/voic
 
 - That may happen with the screen off, where Android lets no app start a foreground service. So **the hold on the sound is kept, as a listener's, for fifteen seconds** after a removal (**proposed**; `RoomVoice.REJOIN_WITHIN`), and a joining within them needs no new start. A person who is not let back in is held no longer than that; one who leaves is let go at once.
 - **They are back at once** (28 December 2026). The taking of a leave refuses every pass dated before the next second, so until that day the app waited two seconds before it asked for a new one, and whoever had spoken missed the recitation's first words. Now a listener's pass is [dated past that second](#the-pass-into-the-voice-voicedoor), and nothing is waited for (`VoiceLiveSound`). *Tried* with a real voice server on this Mac, at every eighth of a second: the reciter was heard again 50 to 87 ms after the leave was taken, with the new pass there at once. A phone's asking for its pass comes on top of that.
+- **They are back before the play is said,** since the leave is taken first and the live's word follows it. Two things hold for that moment:
+  - **The phone opens nothing for being back.** It waits two seconds for the live's word (`OwnSeat`); the [recitation too short to be told of](screens/live.md#when-it-opens) is concluded only after them. *Found by* `LiveSeatJourneyTest` on the day the wait went: the phone took its return for that pause, and was opening the microphone as the recitation began.
+  - **A leave given again is taken again.** A changed app could ask to speak between the taking and the play. So a live keeps the number at which each of its people was last given leave (`given`), and a play that finds a later one than it took takes that too, before it is kept and anyone is told. *Held by* `onair.test.ts`.
 - **A pass that is refused all the same,** where two clocks are apart or the service is one from before that day, is followed by another a second later, and by one more. The sound stays held meanwhile, and no longer than the fifteen seconds in all.
 - A person a moderator removed is refused a new pass by the rules (`voiceRefusal`), and stays out. One made in the moment of the removal, before the rules knew of it, is refused by the voice server for fifty seconds.
 

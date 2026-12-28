@@ -102,6 +102,8 @@ export interface OnAir extends rules.WholeLive {
   zone: string;
   /** Who holds the voice server's leave to speak. */
   holders: string[];
+  /** The number of the live at which each of its people was last given that leave ([stillDone]). */
+  given?: Record<string, number>;
   faces: Record<string, Face>;
   told: ToldInside[];
   /** The names its question subjects had when it began, by their ids (O7): a live that runs keeps its subjects. */
@@ -131,6 +133,8 @@ const heard = (db: Firestore, live: string, person: string, phone: string) => he
 
 const isOver = (kept: object | undefined): kept is Over => kept !== undefined && "over" in kept;
 const running = (phase: string): boolean => rules.RUNNING.includes(phase);
+/** What takes the voice server's leave from a person. */
+const takes = (kind: string): boolean => kind === "TakeLeave" || kind === "Remove";
 const recites = (live: rules.WholeLive, person: string): boolean => live.reciterHolds && live.reciter === person;
 
 function named(value: unknown, what: string): string {
@@ -266,7 +270,7 @@ interface Happened {
 async function move(house: House, id: string, at: number, judge: Judge, by?: Asker): Promise<Happened | Over | null> {
   const { db } = house;
   const phones = await silentIn(db, id, at);
-  const carried: Order[] = [];
+  const carried: Carried[] = [];
   try {
     for (let tries = 0; tries < TRIES; tries += 1) {
       const step = await inTurn(id, () =>
@@ -278,8 +282,9 @@ async function move(house: House, id: string, at: number, judge: Judge, by?: Ask
         await followed(house, id, step, at);
         return step;
       }
-      await prepared(house, id, step.needs);
-      carried.push(...step.needs);
+      const { needs, number } = step;
+      await prepared(house, id, needs);
+      carried.push(...needs.map((order) => ({ order, number })));
     }
   } catch (error) {
     await undo(house, id, carried, null);
@@ -305,8 +310,21 @@ function inTurn<T>(id: string, work: () => Promise<T>): Promise<T> {
   return turn;
 }
 
+/** An order that was done for a request, and the number the live had when it was judged to need it. */
+interface Carried {
+  order: Order;
+  number: number;
+}
+
 const same = (one: Order, other: Order): boolean =>
   one.kind === other.kind && (!("person" in one) || ("person" in other && one.person === other.person));
+
+/**
+ * Whether [order] is done already. A leave that was taken is not taken any more once it was [given] again: whoever was
+ * put out of the room for a play may be back in it, and ask to speak, before the play is kept.
+ */
+const stillDone = (order: Order, carried: Carried[], given: Record<string, number> = {}): boolean =>
+  carried.some((each) => same(each.order, order) && !("person" in order && takes(order.kind) && (given[order.person] ?? 0) > each.number));
 
 async function judged(
   tx: Transaction,
@@ -315,9 +333,9 @@ async function judged(
   at: number,
   judge: Judge,
   phones: DocumentReference[],
-  carried: Order[],
+  carried: Carried[],
   by?: Asker,
-): Promise<Happened | Over | { needs: Order[] } | null> {
+): Promise<Happened | Over | { needs: Order[]; number: number } | null> {
   const before = await beforeOf(tx, db, id);
   if (before === null || isOver(before)) return before;
   const silent = await stillSilent(tx, phones, at);
@@ -326,8 +344,8 @@ async function judged(
     ...(moved.room === "MakeRoom" ? [{ kind: "MakeRoom" as const, number: numberOf(moved.live.number) }] : []),
     ...(moved.needs ?? []),
   ];
-  const needs = wanted.filter((order) => !carried.some((each) => same(each, order)));
-  if (needs.length > 0) return { needs };
+  const needs = wanted.filter((order) => !stillDone(order, carried, before.kept?.given));
+  if (needs.length > 0) return { needs, number: before.live.number };
   const happened = keep(tx, db, id, at, before, moved, by);
   for (const each of silent) if (each.id !== `${by?.id}:${by?.phone}`) tx.delete(each.ref);
   if (by !== undefined) {
@@ -418,7 +436,10 @@ function keep(
   if (running(now.phase) || now.phase === "AfterChat") {
     // Who time alone took the leave from holds it still, until the voice server says otherwise (`followed`).
     const holders = [...new Set([...(moved.holders ?? moved.held), ...taken(moved.owed)])];
-    tx.set(onAir(db, id), { ...now, zone: before.zone, holders, faces, told, ...subjects } satisfies OnAir);
+    const gives = (moved.needs ?? []).filter((need) => need.kind === "GiveLeave").map((need) => need.person);
+    const lastGiven = { ...before.kept?.given, ...Object.fromEntries(gives.map((person) => [person, now.number])) };
+    const given = Object.fromEntries(Object.entries(lastGiven).filter(([person]) => people.has(person)));
+    tx.set(onAir(db, id), { ...now, zone: before.zone, holders, given, faces, told, ...subjects } satisfies OnAir);
   }
   if (!running(now.phase) || card.phase !== was.phase || card.listeners !== was.listeners) {
     tx.set(planned(db, id), { ...card, zone: before.zone } satisfies KeptLive);
@@ -444,8 +465,7 @@ const overOf = (live: rules.WholeLive): Over => ({
 
 // The voice server.
 
-const taken = (needs: rules.VoiceNeed[]): string[] =>
-  needs.filter((need) => need.kind === "TakeLeave" || need.kind === "Remove").map((need) => need.person);
+const taken = (needs: rules.VoiceNeed[]): string[] => needs.filter((need) => takes(need.kind)).map((need) => need.person);
 
 /**
  * Has [needs] done on the voice server before what they are for is granted. A live begins, and its reciter returns
@@ -460,8 +480,8 @@ async function prepared(house: House, id: string, needs: Order[]): Promise<void>
 class NoVoice extends Error {}
 
 /** What was ordered for a request that was then not granted, or granted otherwise, is taken back. */
-async function undo(house: House, id: string, carried: Order[], ended: Happened | null): Promise<void> {
-  const back = carried.flatMap((order): Order[] => {
+async function undo(house: House, id: string, carried: Carried[], ended: Happened | null): Promise<void> {
+  const back = carried.flatMap(({ order }): Order[] => {
     if (order.kind === "GiveLeave") {
       const holds = ended !== null && (ended.moved.holders ?? ended.moved.held).includes(order.person);
       return holds ? [] : [{ kind: "TakeLeave", person: order.person }];

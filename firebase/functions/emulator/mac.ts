@@ -24,6 +24,8 @@ export class Mac {
   readonly orders: Ordered[] = [];
   /** What each order is answered: "Done" unless a test says otherwise. Null: it is not answered at all. */
   answer: (order: Ordered) => string | null = () => "Done";
+  /** The orders it did not answer. */
+  private readonly left: string[] = [];
   private going = false;
   private round: Promise<void> = Promise.resolve();
   private readonly met = new Set<string>();
@@ -51,6 +53,11 @@ export class Mac {
   /** The orders since the last look, and forgets them. */
   take(): Ordered[] {
     return this.orders.splice(0);
+  }
+
+  /** Answers, late, what it left unanswered. */
+  async answersLate(answer = "Done"): Promise<void> {
+    await Promise.all(this.left.splice(0).map((number) => this.says(number, answer)));
   }
 
   /**
@@ -86,15 +93,18 @@ export class Mac {
         const said: Ordered = { kind, room, who, word, ...(place === undefined ? {} : { place }) };
         this.orders.push(said);
         const answer = this.answer(said);
-        if (answer === null) continue;
-        await fetch(`${DOCS}/voiceOrders/${number}?updateMask.fieldPaths=answer&currentDocument.exists=true`, {
-          method: "PATCH",
-          headers: ADMIN,
-          body: JSON.stringify({ fields: toFields({ answer }) }),
-        });
+        if (answer === null) this.left.push(number);
+        else await this.says(number, answer);
       }
       if (asked.ok) this.ended = this.begun;
       await new Promise((resolve) => setTimeout(resolve, EVERY_MS));
     }
   }
+
+  private says = (number: string, answer: string): Promise<unknown> =>
+    fetch(`${DOCS}/voiceOrders/${number}?updateMask.fieldPaths=answer&currentDocument.exists=true`, {
+      method: "PATCH",
+      headers: ADMIN,
+      body: JSON.stringify({ fields: toFields({ answer }) }),
+    });
 }
