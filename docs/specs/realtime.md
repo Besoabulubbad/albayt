@@ -316,7 +316,7 @@ The voice server holds a few words of each person in a room (LiveKit's *particip
 | `set` | The service: in his pass, and by an order whenever it changes | **The count** of times a person put the place; the ayah they put it on, or none; whether he recites or it is a break; and the live's own number, by which the later of two is told | `8 67:5 reciting 214` |
 | `heard` | The program on the Mac | The count it stands on; the ayah, or none; what the wheel's head says; and a number that rises each time it is said | `8 67:6 Following 41` |
 
-*Tried on the voice server of the trial, 28 December 2026, two phones on one Mac:* a word set was on both phones 1 to 3 ms later, of ten in a row all ten arrived and the last one last, one who joined later was handed the present ones, the room's word and his leave to speak were untouched, and what a phone tried to write on itself did not take. *Not tried yet:* fifty phones; the Android library in a real room. The app reads the words by their value there and not by the library's event, which it drops until it is connected ([the leave to speak](#the-android-side-corevoice) taught that).
+*Tried on the voice server of the trial, 28 December 2026, two phones on one Mac:* a word set was on both phones 1 to 3 ms later, of ten in a row all ten arrived and the last one last, one who joined later was handed the present ones, the room's word and his leave to speak were untouched, and what a phone tried to write on itself did not take. *Not tried yet:* fifty phones. With the Android library in a real room: [below](#what-was-seen). The app reads the words by their value there and not by the library's event, which it drops until it is connected ([the leave to speak](#the-android-side-corevoice) taught that).
 
 **Why not in the room's word,** as the plan had it. Two programs would write one word, and each would have to know what the other wrote last. And an app of today drops a word that is not a number, so it would learn of nothing for up to thirty seconds until every phone was updated. This way an old app sees nothing new and misses nothing.
 
@@ -391,6 +391,22 @@ All **proposed**, each a field of the rules:
 5. **An app of today beside a new one** in the same live: it learns of every change as fast as before.
 6. **Fifty phones,** and what it costs the Mac and the voice.
 
+#### What was seen
+
+*28 December 2026, on the owner's Mac, with recordings from mp3quran.net and made tones. No voice of the house's, no real phone and no real project was in it.*
+
+| Of the list above | What came of it |
+|---|---|
+| 1 | `HeardPlaceTest`: the service's word of a press, an ayah of before it, the press as the Mac heard of it and the next ayah, in all their orders and with any of them twice, end in the same wheel, and no phone that knows of the press shows an ayah from before it. The service's side of it: `LiveRulesTest` |
+| 2 | `tooling/voice-trial/recited.ts`, with the real engine and three phones. **Thirty ayahs of a slow recitation** (سورة الملك, 6 minutes): all three showed all thirty, none wrong; half within 1.5 seconds of the ayah's first sound and nine in ten within 3.3. Each phone asked the service for the place twice in it |
+| 3 | The same with **83 ayahs and twelve presses** (12 minutes), eight of them put one or two ayahs wrong on purpose. Every press stood on all three phones, and after each the wheel came back to him: at once where the press was right, after 4 to 24 seconds where it was not ([the known number](../testing/verse-tracking.md#4-where-it-runs)). With no hand on it the engine alone shows 80 of these 83, none wrong. The order that is late or lost, and the break with an ayah on its way: `wheel.test.ts` |
+| 4 | `wheel.test.ts`: the voice goes on, no phone shows another ayah, and the head says so 25 seconds after the last word |
+| 5 | `wheel.test.ts` |
+| 6 | Not measured |
+| **The app itself** | Both drives of [testing/live.md](../testing/live.md), layer 5, on an emulator. **He recites from the app:** his own page went with him from ayah to ayah and over to the next page with nobody pressing; an ayah he pressed stood at once, on his page and at a listener, and he was followed on from it. **The app listens:** it follows, keeps his word and the last ayah of a break, says that the tracking stopped, goes on, and says the same ayah on ذِكر's card |
+
+**What is owed.** His own voice in his own room, on his own phone: the record below is for that. Fifty phones. Ninety minutes. Two lives at once, of which the Mac hears one. And the reciter's page draws no head: he sees the lit ayah move, and is not told when he is no longer followed.
+
 #### What is deployed, and in which order
 
 `account`, `house`, `tick`, `voicePass` and `voiceProgram`; then the two programs on the Mac, together; then the app. Each works with the older ones beside it. Nothing of this is deployed with its request. The functions go together, by name, with no live running and the owner told.
@@ -435,7 +451,7 @@ The service never believes an app: who hears and who is heard is held by the pas
 
 ### Proven, and what is not
 
-`server/try.sh` runs `tooling/voice-trial/orders.test.ts` (10 tests): the Firebase emulator suite, the voice server on this Mac, and the program between them as a process of its own; and `again.test.ts` (5), in which a voice server and the program are ended without a word and started again in the middle of a live. The program's own tests are `server/test`, with neither: twelve of the orders and of whom it refuses, and eleven of the part that hears the reciter ([how a recitation is followed](../testing/verse-tracking.md)). `firebase/functions/emulator/voice-orders.test.ts` (6) holds the program's sign-in from outside. [ADR 0059's Confirmation](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md#confirmation) names the test of each line, and [the times](../research/voice-server.md#the-services-orders-27-december-2026).
+`server/try.sh` runs `tooling/voice-trial/orders.test.ts` (10 tests): the Firebase emulator suite, the voice server on this Mac, and the program between them as a process of its own; and `again.test.ts` (5), in which a voice server and the program are ended without a word and started again in the middle of a live. The program's own tests are `server/test`, with neither: twelve of the orders and of whom it refuses, and twenty-eight of the part that hears the reciter, the wheels it tells and the record it leaves ([how a recitation is followed](../testing/verse-tracking.md)). `firebase/functions/emulator/voice-orders.test.ts` (6) holds the program's sign-in from outside. [ADR 0059's Confirmation](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md#confirmation) names the test of each line, and [the times](../research/voice-server.md#the-services-orders-27-december-2026).
 
 *Not measured:* any time on the real project. Which change of a live needs which order is said in [A live, on Firebase](#a-live-on-firebase). *Not wired here:* **the room of a request to recite** is made by no order yet, so its pass opens nothing, and its name holds the account's id, which no order may: both come with that room's screen.
 

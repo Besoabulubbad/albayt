@@ -269,7 +269,7 @@ A wrong ayah counts for more than any gain in how many are shown. If neither pas
 | If it fails | The voice goes on; the wheel holds; a person moves it | It shares the reciter's phone with his voice and his page |
 | An iPhone, a phone, a desk | One and the same | Three libraries |
 
-- **Not measured:** the whole path. Nothing here joined a room of the voice server and heard it from there; the sound was compressed and cut by script. A lost Mac takes the voice too, so this adds no new way to fail.
+- **Not measured here:** the whole path. Nothing in this trial joined a room of the voice server and heard it from there; the sound was compressed and cut by script. It was measured later: [what was seen](../specs/realtime.md#what-was-seen). A lost Mac takes the voice too, so this adds no new way to fail.
 - **The iPhone and the phones stay possible later:** the rules do not know where the engine listens.
 
 ## 6. What only our own reciters can show
@@ -401,7 +401,7 @@ A program on the Mac hears the reciter in the live's own room. Our rules judge t
 
 **A fault met on the way.** The ear asked for his sound while its connection to the room was still being made. On a busy Mac the sound then came three to fourteen seconds late in most joins, and in a few not at all, while the window said that the ear hears him. It now asks when the connection stands. Of ten lives after that, nine were heard at once and one three seconds late.
 
-**Not measured yet:** what the voice loses when both run in one live. The measure is written (`tooling/voice-trial/follow-load.ts`) and comes next. Nor a real phone and a real reciter; ninety minutes; the program beside the real functions (`server/try.sh` does not know it).
+**Not measured yet:** what the voice loses when both run in one live. The measure is written (`tooling/voice-trial/follow-load.ts`) and not run. Nor a real phone and a real reciter; nor ninety minutes. The program beside the real functions was tried with the second request ([what was seen](../specs/realtime.md#what-was-seen)).
 
 ### In five requests
 

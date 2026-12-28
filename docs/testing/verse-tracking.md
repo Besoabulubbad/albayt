@@ -193,6 +193,20 @@ Under the changed conditions the wrong-ayah bars stay the same: the engine may h
 | Its counts are off, and Microsoft's under them | The same file: the stand-in refuses to start otherwise. The lock holds it whatever the settings say |
 | It does not slow the voice | `tooling/voice-trial/follow-load.ts`, by hand: one live with fifty listeners, in turns with it and without |
 
+**The same with the wheels of the phones following it** (request 2): `tooling/voice-trial/wheel.test.ts`, and the two drives with the app ([live.md](live.md), layers 4 and 5). What came of them: [realtime.md](../specs/realtime.md#what-was-seen).
+
+**A known number: after a person's press the engine needs seconds to be sure again.** The ayah he pressed stands meanwhile, and the head says that the place is being found.
+
+| 28 December 2026, a recording of 83 ayahs with twelve presses at drawn moments | Until the head says again that it follows |
+|---|---|
+| Pressed on the ayah being recited (4) | 3.4 to 6.9 seconds |
+| Pressed one or two ayahs beside it, which a person does by mistake (8) | 5.3 to 24.2 seconds |
+| All twelve | Half within 8.5 seconds |
+| In the app, with another recording: pressed on the next ayah while the last was still recited (1) | 15.2 seconds |
+
+- **Why:** the engine cannot be told an ayah. It begins anew at a press, and has to hear enough of him to know where he is; and the wheel leaves the ayah a person put only for what goes on from it ([tracking-rules.md](../specs/tracking-rules.md#a-persons-word-holds-until-the-engine-has-agreed-once)). With a voice it hardly knows it is longer; how much is not measured.
+- **What could shorten it,** none of it tried: letting the session that ran go on beside the new one, since it still knows where he is when he only put the wheel right; not beginning anew where the ayah he pressed is the one the engine is on, or the next; and an engine that can be told where to begin.
+
 **If on the reciter's phone**
 
 - **Same result:** a fixed set of recordings gives the same events on the phone as in the replay.
