@@ -190,6 +190,8 @@ class LiveChatJourneyTest {
         tap("رجوع")
         tap("حسابي")
         tap("الإعدادات")
+        // The page is there once its settings are read.
+        see("المحجوبون")
         compose.onNode(hasText("المحجوبون")).performScrollTo().performClick()
         see(checkNotNull(Cast.omar.name))
         tap("ألغِ الحجب")
@@ -204,6 +206,9 @@ class LiveChatJourneyTest {
     }
 
     private fun write(words: String) {
+        compose.waitUntil("the field", WAIT) {
+            compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 1
+        }
         compose.onNode(hasSetTextAction()).performTextInput(words)
         compose.waitForIdle()
     }
