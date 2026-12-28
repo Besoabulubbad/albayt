@@ -171,7 +171,7 @@ test("a room an order made carries the reciter to a listener, says the state's n
   assert.deepEqual(left, ["TakeLeave"]);
 });
 
-test("leave given by an order is heard, and leave taken by one is silent within a second and closes every saved token", async () => {
+test("leave given by an order is heard, and leave taken by one is silent within a second and closes every token that gave it", async () => {
   const { room, listener, member, ids } = await aLive("leave");
   // A changed app on the stage beside the honest one: it keeps every token the server hands it.
   const cheatsPass = passFor(room, "cheat", false);
@@ -187,14 +187,16 @@ test("leave given by an order is heard, and leave taken by one is silent within 
   record("milliseconds a person was still heard after the service asked for their leave to be taken, by an order", Math.round(still));
   assert.ok(still < 1000);
   assert.deepEqual(listener.hears(now() - 400), { [ids.reciter]: [RECITER] }, "the reciter alone");
-  for (const old of [cheatsPass, ...cheat.tokens]) {
+  for (const old of cheat.tokens) {
     const tried = await askToPublish(old, "MICROPHONE", 300);
-    assert.deepEqual([tried.opened, tried.status], [false, 401], "no token from before opens the room");
+    assert.deepEqual([tried.opened, tried.status], [false, 401], "no token the server handed them opens the room");
   }
-  // They come back with a fresh listener's pass, and only listen.
-  await sleep(1000);
-  const back = await askToPublish(passFor(room, "member", false));
-  assert.deepEqual([back.opened, back.reason], [true, "NOT_ALLOWED"]);
+  // They come back with a fresh listener's pass, and only listen. So does the one with the pass they came by, which is
+  // dated ahead and was never one to speak by.
+  for (const pass of [passFor(room, "member", false), cheatsPass]) {
+    const back = await askToPublish(pass);
+    assert.deepEqual([back.opened, back.reason], [true, "NOT_ALLOWED"]);
+  }
 });
 
 test("a mute by an order lands within a second, and its person opens the microphone again", async () => {
