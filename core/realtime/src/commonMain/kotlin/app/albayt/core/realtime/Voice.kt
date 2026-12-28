@@ -1,6 +1,7 @@
 package app.albayt.core.realtime
 
 import app.albayt.core.common.Cause
+import app.albayt.core.live.PlaceHeard
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,6 +52,12 @@ data class InVoice(
      * only ever rises while the phone is in the room; null while the room carries none.
      */
     val number: Long?,
+    /**
+     * Where the Mac last said that it hears the reciter, if it hears him ([PlaceHeard]; docs/specs/realtime.md, "The
+     * wheel that follows him"). He carries it in the room, and it stays here when he goes. What of it is shown is the
+     * live's rule, and [SeenLive] has it: a page does not read it here.
+     */
+    val heard: PlaceHeard? = null,
 )
 
 /** How this phone is in the sound of a room. */

@@ -145,6 +145,13 @@ class Listening {
     }
   }
 
+  /** The engine begins anew, and what waited for the one before is let go. */
+  again(): void {
+    this.waiting = [];
+    this.session.dispose();
+    this.session = this.begin(0);
+  }
+
   end(): void {
     this.over = true;
     this.waiting = [];
@@ -188,6 +195,11 @@ async function take(track: unknown, from: string): Promise<void> {
   } catch {
     // He left in the very moment his sound was taken: there is no more of it, and his next one is asked for anew.
   }
+}
+
+/** A person put the place: with the same reciter, and nothing known of what was heard before. */
+function again(): void {
+  listening?.again();
 }
 
 function listenTo(who: string | null): void {
@@ -239,6 +251,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   // Not waited for: a break, or a leave, that comes while it is still connecting is heeded at once.
   if (told.kind === "enter") void enter(told.server, told.pass);
   else if (told.kind === "listen") listenTo(told.to);
+  else if (told.kind === "again") again();
   else {
     listenTo(null);
     const left = now.room;

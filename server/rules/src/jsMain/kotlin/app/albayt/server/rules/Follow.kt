@@ -11,6 +11,7 @@ import app.albayt.core.tracking.EngineState
 import app.albayt.core.tracking.Hearing
 import app.albayt.core.tracking.Mark
 import app.albayt.core.tracking.Mode
+import app.albayt.core.tracking.RunNumbers
 import app.albayt.core.tracking.TrackingEvent
 import app.albayt.core.tracking.TrackingNumbers
 import app.albayt.core.tracking.TrackingOpening
@@ -26,7 +27,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * The numbers the first trial gives (docs/research/verse-tracking.md, "What the numbers must be"). They are ADR 0060's
- * proposal, so they stand here, beside the one program that tries them, and in no part of the app.
+ * proposal, so they stand here, beside the one program that tries them, and in no part of the app. The words read in
+ * a second are not that trial's: three is where the replays of a person's word begin (docs/specs/tracking-rules.md).
  */
 internal val TRIED = TrackingNumbers(
     followsAhead = 8,
@@ -35,23 +37,32 @@ internal val TRIED = TrackingNumbers(
     jumpConfidence = 0.8,
     jumpLocks = 4,
     quietAfter = 15.seconds,
+    readsInASecond = 3.0,
     lateWithin = 0,
     newAyahLocks = 2,
     newAyahConfidence = 0.6,
 )
 
 /**
- * One live, followed by the app's own rules over what the engine reports. It begins with no place and no range: the
- * program knows neither the ayah the reciter set by hand nor the portion he announced, until somebody tells it that
- * portion ([holdsTo]). [ayahs] is how many ayahs each
- * surah has and [words] how many words each ayah has, in the Mushaf's order, both from the verse data. Every moment is
- * the program's own, in milliseconds. What each act answers is what is shown after it ([said]).
+ * A run of words, which reads on though no word of it is sure. **It did not pass:** on recordings it had not seen it
+ * showed one wrong ayah that [TRIED] alone does not (docs/research/verse-tracking.md, "A run of words"). So it is off,
+ * and whoever starts the program asks for it by name (`server/follow.sh --run`).
+ */
+internal val RUN = RunNumbers(confidence = 0.05, words = 3, elsewhere = 4)
+
+/**
+ * One live, followed by the app's own rules over what the engine reports. It begins with no place and no range, until
+ * it is told the ayah a person put ([puts]) and the portion the reciter announced ([holdsTo]). [ayahs] is how many
+ * ayahs each surah has, [words] how many words each ayah has and [alike] what [readAlike] says of each word, in the
+ * Mushaf's order, all from the verse data. With [runs] a run of words is taken too ([RUN]). Every moment is the
+ * program's own, in milliseconds. What each act answers is what is shown after it ([said]).
  */
 @JsExport
-class Follow(ayahs: Array<Int>, words: Array<Int>, at: Double) {
-    private val quran = Counts(ayahs, words)
+class Follow(ayahs: Array<Int>, words: Array<Int>, alike: Array<Int>, runs: Boolean, at: Double) {
+    private val quran = Counts(ayahs, words, alike)
     private var state: TrackingState = run {
-        val opened = startTracking(TrackingRange.Anywhere, quran, moment(at), TRIED, mode = Mode.Open)
+        val numbers = if (runs) TRIED.copy(run = RUN) else TRIED
+        val opened = startTracking(TrackingRange.Anywhere, quran, moment(at), numbers, mode = Mode.Open)
         (opened as TrackingOpening.Opened).state
     }
     private var reports = 0L
@@ -103,6 +114,12 @@ class Follow(ayahs: Array<Int>, words: Array<Int>, at: Double) {
         state = state.decide(act(Act.SetMode(mode), at), quran).state
         return true
     }
+
+    /**
+     * The reciter or a moderator put the place on an ayah. It is there at once, and the engine is to begin again: what
+     * it hears from now is judged from that ayah (docs/specs/tracking-rules.md, "A person's word holds").
+     */
+    fun puts(surah: Int, ayah: Int, at: Double): String = after(act(Act.GoTo(Ayah(surah, ayah)), at))
 
     private fun act(what: Act, at: Double): TrackingEvent {
         acts += 1

@@ -55,6 +55,9 @@ export async function programBegins(): Promise<void> {
   }
 }
 
+/** The program beside the voice server, for a trial that freezes it. */
+export const beside = (): ChildProcess => program;
+
 /** It ends, with no word to anybody. */
 export function programEnds(): void {
   program.kill("SIGKILL");
@@ -75,6 +78,7 @@ export interface Seen {
     stage: { person: string; micOpen: boolean }[];
     running?: { hands: { person: string }[]; reportedMessages?: { reports: number }[] } | null;
     place?: { surah: number; ayah: number } | null;
+    placeCount: number;
     shown: { surah: number; ayah: number }[];
     chatOpen: boolean;
     messages: { message: string; by: string; text: string }[];

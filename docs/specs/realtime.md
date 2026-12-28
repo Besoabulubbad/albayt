@@ -77,6 +77,7 @@ VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/vo
 - **`-Palbayt.emulators=<a name>`** binds the seam on Firebase as the handed-out app does ([The Android side](#the-android-side-the-session-the-account-and-the-owners-page-on-firebase)), at the emulator suite's addresses on the machine the voice server's setting names. «تابع بحساب Google» signs in a made-up person of that name, with no sheet of Google's: the one thing replaced. It is read by the debug build of the handed-out app alone (`src/directDebug`), and takes the stand-in's place where both are given.
 - **`reciter.ts`** begins a live and recites one steady tone in it, answers on port 17891 for what he does (`/break`, `/accept`, `/play`, `/short`, `/mute`, `/down`, `/remove`, `/end`), and measures what reaches a second listener's ear. The emulator is started with `-no-audio`, as every one is ([the rule](../guides/helper-brief.md)), or `run.sh` refuses it: `injectAudio` opens the Mac's own microphone otherwise. With the port it was given for its controller (`emulator … -no-audio -grpc 18556`), `/voice` puts a voice that counts in the emulator's microphone (`injectAudio`), which otherwise sends silence. It waits for the app to have its microphone open, since the emulator ends otherwise (`emulator-microphone.ts`). A microphone is taken for closed only when no frame arrives at all (`frames`): an open one sends a hundred a second whatever is in them, and a phone's noise suppression can make it sound like silence.
 - **`listeners.ts`** is the other direction, for a drive in which the app recites: signed in as the owner of the trial's house (`-Palbayt.emulators=fatima`, and `listeners.ts fatima` in the place of `reciter.ts`), while three people on the Mac enter the live it begins, write in its chat, ask to join and ask about ayahs, each when it is asked for on the same port (`/in`, `/write`, `/many`, `/rate`, `/hand`, `/about`, `/state`). It writes down, with the hour, each change of what one of them is told, and each second in which nothing of the app's sound came to them: so a reciter who loses his network or leaves his page is followed from outside. With `/voice?port=18556` a voice counts in the emulator's microphone, and what came is known by that voice; without it, by the packets that arrived, as `/sound` counts them. (Until 28 December 2026 it counted the frames the listening library hands out, which goes on handing out silence where nothing comes.) `/server` stops the voice server and starts it again, or has it say nothing for a while.
+- **The wheel that follows** ([below](#the-wheel-that-follows-him)) is tried with the program that hears him beside the two. `WHEEL=yes` before `reciter.ts`: he recites الفاتحة, each ayah a tone of its own, which the trial's stand-in for the engine knows (`pitch-engine/`), and then also does `/tone?ayah=`, `/deaf` and `/hearing` (that program killed and started again). For `listeners.ts`, where the app recites: `ENGINE=<the engine's folder>`, `RECITES=<a recording>`, which `/voice` then puts into the emulator's microphone, and `RECORD=<a file>` for the record. What the first listener's wheel shows is written down with its moments. The recording and the engine stay outside the repository.
 - **`VOICE_PORT`** gives the trial's voice server its own three ports, so that a server that runs already on the Mac is left alone. The emulator suite has one set of ports: two such drives cannot run at once.
 
 ## The areas
@@ -187,7 +188,7 @@ Only its shape: a pass is asked for a room (a live, or the room of a request to 
 - **For a request's room:** to its person and those who answer, while the room is open.
 - **Who may speak by it:** a live's own reciter alone, while he holds a role that may recite: by his account as it is at that moment, and by the live. Everybody else's pass says outright that they may not, and a person of the stage is given leave by an order. One whose role was taken while he recited is given a listener's pass from then on, also when the role comes back (since 28 December 2026; [what a changed app could do](#what-a-changed-app-could-do)).
 - **From when it is good:** a pass that can do nothing but listen is dated three seconds past the moment it was made (since 28 December 2026), so that whoever was let down from speaking is [back at once](#a-person-the-service-removed). The voice server takes that, since it allows a clock a minute's difference. A pass that may speak keeps its own moment: the taking of a leave refuses by it. And none ends later for this; each is good until ten minutes after it was made.
-- **What the room is told of its person by it:** a name made for that room, which is not the account's id. Of a live's own reciter it is told one word more, that he is the reciter (since 28 December 2026), and the voice server hands that to everyone in the room, who know it already. Only his pass says it, and nobody can say it of themselves: no pass lets a phone change what is said of its person. The program that [hears the reciter](#the-program-that-hears-the-reciter) knows him by it.
+- **What the room is told of its person by it:** a name made for that room, which is not the account's id. Of a live's own reciter it is told one word more, that he is the reciter (since 28 December 2026), and the voice server hands that to everyone in the room, who know it already. Only his pass says it, and nobody can say it of themselves: no pass lets a phone change what is said of its person. The program that [hears the reciter](#the-program-that-hears-the-reciter) knows him by it. Beside that word he carries [where the live's place stands](#where-the-ayah-travels-on-the-reciter-beside-the-rooms-word), which everybody in the live is shown anyway. The voice never depends on that: if it cannot be said, he is given his pass without it, and the wheel is by hand.
 - **A pass is taken back** when the rules would no longer give it: its phone left, the room closed, its time passed.
 
 Behind it, Firebase: "a pass that a function makes after checking the person's role", with the voice server's key in the secret store. Whoever plays the sound hands the pass to the voice (`Voice.join`): [The voice](#the-voice).
@@ -253,13 +254,14 @@ Built 27 December 2026 ([ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-
 server/follow.sh --setup          # once: fetches the engine and the voice client by number and SHA-256 (about 160 MB)
 server/follow.sh                  # beside server/start.sh, in a second window; then begin a live as always. Ctrl-C ends it
 server/follow.sh --times <file>   # the same, and writes down the places it heard and their times, and nothing else
+server/follow.sh --wheel          # the same, and the phones follow it too ("The wheel that follows him", below)
 ```
 
 **To try it.** Setting it up fetches about 160 MB and builds two things; it took 77 seconds here. Then:
 
 1. **Start** `server/start.sh` as always, and `server/follow.sh` in a second window of the Mac.
 2. **Type the portion you will recite** in that second window and press Enter: `67` for the whole of الملك, or `67:1-15`.
-3. **Begin a live as always and recite.** After a few words the window says «يتبع القارئ», the ayah, and how sure it is. A new ayah comes a second or two after you begin it, sometimes three. The phones do not follow it yet.
+3. **Begin a live as always and recite.** After a few words the window says «يتبع القارئ», the ayah, and how sure it is. A new ayah comes a second or two after you begin it, sometimes three. The phones follow it only with `--wheel`.
 4. **Stop and talk for a minute,** quoting two or three words if you like. The ayah you stopped at must stay. (More than four words of your own portion, recited well, still move it.) The window may say «نتأكد من الموضع» or «التتبّع متوقف».
 5. **Go back three ayahs:** it goes there after four words or a few more. **Then recite an ayah of another surah:** it says «سمعنا من خارج النطاق» with that ayah's name, and the place stays.
 6. **To end it,** press Ctrl-C in the second window. The live goes on without it.
@@ -278,7 +280,7 @@ server/follow.sh --times <file>   # the same, and writes down the places it hear
 - **The reciter is known by his pass and by nothing else:** `voicePass` gives it to the live's own reciter alone, and it says that he is the one ([the pass](#the-pass-into-the-voice-voicedoor)). So he is known whenever the program was started, and after his phone was lost. Nobody is taken for him because they were first: in a room [made again](#the-room-made-again) in the middle of a break, a person of the stage can be back before him and hold the leave to speak alone. Nor is anybody heard in the room of a request to recite, where no pass says it.
 - **While he recites he is the only one who holds that leave,** since his play takes it from everybody else. As soon as another holds it, it is a break, and nobody is heard, also not he.
 - **A service that does not say it yet** leaves him unknown: nobody is heard, and the window says «استراحة ، لا نسمع أحدًا» for the whole live.
-- **What it cannot see:** a break in which he gave nobody the microphone. What he says then is heard, held to be talk and not kept, as when he stops to explain.
+- **A break in which he gave nobody the microphone** is one by the word `set`, which the service writes on him ([below](#where-the-ayah-travels-on-the-reciter-beside-the-rooms-word)). A service older than that word does not say it: what he says then is heard, held to be talk and not kept, as when he stops to explain.
 - **Of two lives at once it hears one:** the newer of those open when it looks, and it stays with that one until it ends or its reciter is gone. The other goes on by hand. To hear both comes before it is switched on ([the plan](../research/verse-tracking.md#in-five-requests), step 5).
 
 **Nothing of a voice is written, and the system holds it to that.** Both processes run under a lock of macOS's own (`server/ear/lock.sb`), which refuses everything but what it names. **It has no line for writing a file.** It names two connections, both to the voice server on this Mac. The home folder and the voice server's key cannot be read through it, but for the program's own code. The ear tries the lock before it loads anything, and ends if a single write or connection is let through. The file of `--times` is opened by the script, before the lock, and handed to `follow.ts` alone.
@@ -288,6 +290,153 @@ server/follow.sh --times <file>   # the same, and writes down the places it hear
 **The voice comes first.** The program runs at a lower rank than the voice server. More than three seconds behind, it lets go of what waits and hears from now. When the ear dies, another is started, at once and then ever more seldom, up to every thirty seconds.
 
 **It leaves the room as it found it.** To the voice server the ear is one more person, who would keep an abandoned room open or, gone again before the reciter came, have it closed on him. So it goes in only when he is there, and out when the last person is.
+
+### The wheel that follows him
+
+*Built 28 December 2026, engineering's, behind a switch, and deployed nowhere yet.* It is request 2 of [the plan](../research/verse-tracking.md#in-five-requests). [ADR 0060](../adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md) is proposed, so it is behind a switch on the Mac and for a trial in the owner's house.
+
+```bash
+server/follow.sh           # as above: says the ayah in its own window, and nowhere else
+server/follow.sh --wheel   # the same, and the wheel of every phone in the live follows it. Ctrl-C ends both
+server/follow.sh --wheel --times <file>   # and the record of it, which server/record.sh <file> reads (below)
+server/follow.sh --wheel --run   # with the rule of a run of words, which did not pass its trial. Off unless given
+```
+
+What it is started with is in the program's first line, and in the head of the record.
+
+**What a person gets.** The wheel moves by itself from ayah to ayah, held to the portion he announced, and its head says how sure that is. When the reciter or a moderator puts the place somewhere, it is there, and the Mac goes on from there. With the switch off, with the program not there, or with an app older than this, the live is as it is today.
+
+#### Where the ayah travels: on the reciter, beside the room's word
+
+The voice server holds a few words of each person in a room (LiveKit's *participant attributes*) and tells everybody in it when one changes. The place is three such words on **the reciter**. **The room's word stays what it is,** one number that only rises.
+
+| Word | Who writes it | What it holds | For example |
+|---|---|---|---|
+| `portion` | The service, in his pass | The portion he announced, as he announced it: a surah, a juz, a hizb, or from ayah to ayah | `Surah 67`, `Range 67:1 67:15` |
+| `set` | The service: in his pass, and by an order whenever it changes | **The count** of times a person put the place; the ayah they put it on, or none; whether he recites or it is a break; and the live's own number, by which the later of two is told | `8 67:5 reciting 214` |
+| `heard` | The program on the Mac | The count it stands on; the ayah, or none; what the wheel's head says; and a number that rises each time it is said | `8 67:6 Following 41` |
+
+*Tried on the voice server of the trial, 28 December 2026, two phones on one Mac:* a word set was on both phones 1 to 3 ms later, of ten in a row all ten arrived and the last one last, one who joined later was handed the present ones, the room's word and his leave to speak were untouched, and what a phone tried to write on itself did not take. *Not tried yet:* fifty phones. With the Android library in a real room: [below](#what-was-seen). The app reads the words by their value there and not by the library's event, which it drops until it is connected ([the leave to speak](#the-android-side-corevoice) taught that).
+
+**Why not in the room's word,** as the plan had it. Two programs would write one word, and each would have to know what the other wrote last. And an app of today drops a word that is not a number, so it would learn of nothing for up to thirty seconds until every phone was updated. This way an old app sees nothing new and misses nothing.
+
+- **A phone cannot write any of the three.** Only the voice server's key can, which the service and the Mac hold.
+- **They name nobody.** Not who put the place, as in the live's rules, and not the ayah he chose for the next break, which is his alone until then.
+- **`:core:live` writes and reads them,** one piece of code for the functions, the Mac and the app. A word it cannot read is none.
+
+#### The count: a person's word is never undone by an older ayah
+
+The live's state gains one number, which rises by one with every place a person puts. An ayah the Mac heard says which count it stands on.
+
+| A phone, while he recites | Shows |
+|---|---|
+| Was never told a `heard` in this live | The service's place, by hand, as today |
+| Has a `heard` with the service's count, or a higher one | Its ayah, and its head |
+| Has a `heard` with a lower count | The service's place. A person moved it, and the Mac has not said so yet |
+| Has a `heard`, and was told none for 25 seconds of the recitation | Its last ayah, «التتبّع متوقف ، آخر آية» |
+| Was told that the program was ended by its own hand | The last ayah, by hand |
+
+- **In a break** `heard` is not read: the fixed ayah is the service's, as today.
+- **The 25 seconds are counted only while he recites,** from the last `heard` or from his play, whichever is later. So after a break of ten minutes the wheel does not say at its first second that the tracking stopped.
+- **When the reciter's phone comes back** it joins the room anew: everybody sees him go and come, with the words of his new pass and no `heard`. A phone that had one goes on showing it, by the same table, until it is told another; the Mac says one as soon as it sees him. A phone that never had one shows the service's place. `heard` is forgotten when this phone leaves the live, and not when he does. Held by `LivesOnFirebaseTest`, `RoomVoiceTest` and the trial.
+- **An old `heard` can come back with him.** After each change of what he carries the voice server hands his phone a new pass with all of it, `heard` too, and he comes back with that one. So a word whose rising number is not higher than the last this phone was told is nothing.
+- **A higher count than the service's** is a phone that was told by the room before its own asking was answered: a moderator's press is on the wheels before the service's cut is.
+- **The seam does it** (`Lives`), by one rule of `:core:live`. The pages are given a place and a head and do not know where either came from. So the listener's wheel, the reciter's page, the card on ذِكر and the dock ([live-heard-beside.md](live-heard-beside.md)) say the same ayah.
+- **Pressing the ayah that is set sets it again.** Today it is refused as already so. The Mac may have moved on in that second, and the service cannot know it; a reciter who says «أنا هنا» would not be heard.
+
+How long a person's word holds against the engine is the tracking's rule: [tracking-rules.md](tracking-rules.md#a-persons-word-holds-until-the-engine-has-agreed-once).
+
+#### The Mac tells the service, and no phone moves for it
+
+The service must know the ayah for three things: the fixed ayah of a break, a phone that is in no room, and the place a live that is entered again goes on from.
+
+- **The program of the orders tells it,** not the one that follows. That one is locked in and reaches nothing but the voice server, and it stays so. The program of the orders looks at the reciter's `heard` in the room once a second and hands a new ayah to `voiceProgram`, with its count. What leaves the Mac is what everybody in the room was told already.
+- **The live's number does not rise for it,** so nobody asks. A phone in no room, which asks every ten seconds, is given the ayah with the answer that nothing is newer.
+- **The service takes it when** he recites and its count is the live's. It is then the live's place, set by nobody.
+- **One that arrives just after his break began is still taken,** if the break rests on the last place and not on an ayah he chose: the fixed ayah is the one he ended with. This one raises the number, since phones show it. The program sends none that is older than five seconds in a break, so the ayah on the phones does not change in the middle of one.
+- **It is answered with the live's `set`.** Where the room has an older one (a pass made in the second before a press, an order that came too late) the program puts it right. So a lost order costs at most an ayah.
+
+**What it costs,** *on paper:* at an ayah every eight seconds, 450 calls, 450 readings and 450 writings an hour, whoever listens. The same ayahs set by hand are 22,500 calls with fifty listeners ([above](#a-live-on-firebase)).
+
+#### One order more
+
+`SetPlace`, the reciter's name in the room, and his `set`. It is written with each place a person puts, and when the break begins and ends. Nobody waits for its answer, as for `SetWord`, and nothing undoes it: he is in the room or his next pass brings it.
+
+**An order holds an ayah then,** which it did not before; still no account, no name and nothing said in a live. Only the program's sign-in can read it, and no phone. It is refused when it is older than 4 seconds. Since nobody waits for its answer, it is deleted by the clock, as a `SetWord` is: at the first minute's `tick` after it is a minute old, so within about two minutes.
+
+#### What the program does with the switch on
+
+- **It knows him by his pass,** as above, and reads `set` on him alone: whether he recites, and where a person put the place.
+- **The range is his `portion`.** The Mac works out its ayahs from the verse data, which the service does not hold. What is typed in the window still wins, for that live.
+- **At a new count** the ear begins a new session and the rules are told the ayah. The Mac then says `heard` with that count at once.
+- **It says `heard`** when the ayah or the head changes, and every ten seconds though nothing did, so that a phone can tell a long ayah from a program that died. After the ear died, it says that the tracking stopped while it starts another.
+- **It never says more than the listeners may know:** the ayah that `ListenerSees` gives, never a candidate and never what was heard outside the range. Those stay in the window until request 3 brings M3b.
+
+#### The numbers
+
+All **proposed**, each a field of the rules:
+
+| Number | Start |
+|---|---|
+| `heard` is said again though nothing changed | every 10 seconds |
+| With none for this long while he recites, a phone says that the tracking stopped | 25 seconds |
+| The program of the orders looks at the room for a new ayah | every second |
+
+#### How it is proven before he tries it
+
+1. **The words and the count** by the rules' tests: every order of arrival of a press, its order, an ayah of the count before and one of the count after gives the same wheel.
+2. **Through the real functions:** the emulator suite, the voice server, the two programs and simulated phones. A trial's recording is played as the reciter; each phone writes down what it is shown and when, and `tooling/tracking-check` scores it against the same sound given to the engine.
+3. **A person's word in the middle of it:** the place put right and put wrong, at drawn moments; the press and the service's answer lost, late and twice; a break with the last ayah still on its way.
+4. **The program killed, frozen and starved** in the middle of an ayah: the voice goes on, no phone shows another ayah, and the head says so within 25 seconds.
+5. **An app of today beside a new one** in the same live: it learns of every change as fast as before.
+6. **Fifty phones,** and what it costs the Mac and the voice.
+
+#### What was seen
+
+*28 December 2026, on the owner's Mac, with recordings from mp3quran.net and made tones. No voice of the house's, no real phone and no real project was in it.*
+
+| Of the list above | What came of it |
+|---|---|
+| 1 | `HeardPlaceTest`: the service's word of a press, an ayah of before it, the press as the Mac heard of it and the next ayah, in all their orders and with any of them twice, end in the same wheel, and no phone that knows of the press shows an ayah from before it. The service's side of it: `LiveRulesTest` |
+| 2 | `tooling/voice-trial/recited.ts`, with the real engine and three phones. **Thirty ayahs of a slow recitation** (سورة الملك, 6 minutes): all three showed all thirty, none wrong; half within 1.5 seconds of the ayah's first sound and nine in ten within 3.3. Each phone asked the service for the place twice in it |
+| 3 | The same with **83 ayahs and twelve presses** (12 minutes), eight of them put one or two ayahs wrong on purpose. Every press stood on all three phones, and after each the wheel came back to him: at once where the press was right, after 4 to 24 seconds where it was not ([the known number](../testing/verse-tracking.md#4-where-it-runs)). With no hand on it the engine alone shows 80 of these 83, none wrong. The order that is late or lost, and the break with an ayah on its way: `wheel.test.ts` |
+| 4 | `wheel.test.ts`: the voice goes on, no phone shows another ayah, and the head says so 25 seconds after the last word |
+| 5 | `wheel.test.ts` |
+| 6 | Not measured |
+| **The app itself** | Both drives of [testing/live.md](../testing/live.md), layer 5, on an emulator. **He recites from the app:** his own page went with him from ayah to ayah and over to the next page with nobody pressing; an ayah he pressed stood at once, on his page and at a listener, and he was followed on from it. **The app listens:** it follows, keeps his word and the last ayah of a break, says that the tracking stopped, goes on, and says the same ayah on ذِكر's card |
+
+**What is owed.** His own voice in his own room, on his own phone: the record below is for that. Fifty phones. Ninety minutes. Two lives at once, of which the Mac hears one. And the reciter's page draws no head: he sees the lit ayah move, and is not told when he is no longer followed.
+
+#### What is deployed, and in which order
+
+`account`, `house`, `tick`, `voicePass` and `voiceProgram`; then the two programs on the Mac, together; then the app. Each works with the older ones beside it. Nothing of this is deployed with its request. The functions go together, by name, with no live running and the owner told.
+
+**What the code says of itself changed with the code:** the words of `LiveView.place` said that a person set it. The promise stays as it is, that listeners never see a guessed verse: a place is one that a person set, or one that the rules took.
+
+#### The record of a live
+
+`--times <file>` writes it down while the live runs, for whoever tries it to read afterwards. **Places and times, and never a sound, a room or a person.** It is a file of the Mac's, and nothing sends it anywhere.
+
+| Row, after its moment | What it holds |
+|---|---|
+| `heard` | What the ear reported: how much of the sound it had, how far behind it was, the engine's state, and each place it named with how sure it was |
+| `said` | What the wheels were told, once the voice server had it: the count, the ayah, the head |
+| `set` | What the service said: the count, the ayah, reciting or a break. **A higher count is a person's hand on the wheel** |
+| `held`, `recites`, `began`, `put` | The portion it is held to, his play and his breaks, the ear's beginnings, and the ayah the rules were told |
+
+```bash
+server/record.sh <file>   # reads it, and writes nothing
+```
+
+It says of every time a person put the wheel what it had shown and for how long, and which it was: **there already; behind** by so many ayahs; **wrong,** an ayah he cannot have been at; **ahead,** which is wrong too unless he went back himself, and the record cannot tell; or **his own jump,** to where nobody reads on to. It says how many ayahs were shown, and how late, where somebody pressed as each began.
+
+- **By both rules, whichever was on.** The record holds all that the rules were told, so the script follows the same live again with the other one.
+- **A hand is the only truth in it.** Where nobody moved the wheel nothing is known, and that is counted as not known and never as right.
+- **Presses within the same second may be one,** the last: the program of the orders sends the newest.
+
+#### Not in it
+
+M1's chip, M3 with its three modes, M3b's cards and M4's range (request 3); the word lit in the ayah and «جرّب: اقرأ أي آية» (request 4); an iPhone.
 
 ### What a changed app could do
 
@@ -302,7 +451,7 @@ The service never believes an app: who hears and who is heard is held by the pas
 
 ### Proven, and what is not
 
-`server/try.sh` runs `tooling/voice-trial/orders.test.ts` (10 tests): the Firebase emulator suite, the voice server on this Mac, and the program between them as a process of its own; and `again.test.ts` (5), in which a voice server and the program are ended without a word and started again in the middle of a live. The program's own tests are `server/test`, with neither: twelve of the orders and of whom it refuses, and eleven of the part that hears the reciter ([how a recitation is followed](../testing/verse-tracking.md)). `firebase/functions/emulator/voice-orders.test.ts` (6) holds the program's sign-in from outside. [ADR 0059's Confirmation](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md#confirmation) names the test of each line, and [the times](../research/voice-server.md#the-services-orders-27-december-2026).
+`server/try.sh` runs `tooling/voice-trial/orders.test.ts` (10 tests): the Firebase emulator suite, the voice server on this Mac, and the program between them as a process of its own; and `again.test.ts` (5), in which a voice server and the program are ended without a word and started again in the middle of a live. The program's own tests are `server/test`, with neither: twelve of the orders and of whom it refuses, and twenty-eight of the part that hears the reciter, the wheels it tells and the record it leaves ([how a recitation is followed](../testing/verse-tracking.md)). `firebase/functions/emulator/voice-orders.test.ts` (6) holds the program's sign-in from outside. [ADR 0059's Confirmation](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md#confirmation) names the test of each line, and [the times](../research/voice-server.md#the-services-orders-27-december-2026).
 
 *Not measured:* any time on the real project. Which change of a live needs which order is said in [A live, on Firebase](#a-live-on-firebase). *Not wired here:* **the room of a request to recite** is made by no order yet, so its pass opens nothing, and its name holds the account's id, which no order may: both come with that room's screen.
 
@@ -752,7 +901,7 @@ Not an area of the service: the voice server is another server, entered with the
 |---|---|
 | `state` | Whole, always: **left** (in no room), **joining**, **in**, **reconnecting** (the connection dropped and the phone is on its way back; the room as it last was), **out** (the voice server let the phone go, and why: removed, the room closed, the same person entered elsewhere), **failed** with one of the nine causes |
 | `levels` | How loud each voice is now, while somebody looks ([below](#how-loud-each-voice-is)) |
-| In a room | This phone's own name there; **who is speaking now**, by the room's own names; **whether this phone has leave to speak**; **whether its microphone is open**; **the state's number** |
+| In a room | This phone's own name there; **who is speaking now**, by the room's own names; **whether this phone has leave to speak**; **whether its microphone is open**; **the state's number**; **the place the Mac hears** (`heard`), as it is written on the reciter ([the wheel](#the-wheel-that-follows-him)) |
 | `join(pass)` | Leaves any other room first. Done, refused, or failed with its cause |
 | `openMicrophone()`, `closeMicrophone()` | This phone's own microphone |
 | `microphoneBeforeARoom` | How loud this phone's microphone is before any room, while somebody looks ([below](#the-microphone-before-a-room)) |
@@ -769,7 +918,7 @@ Not an area of the service: the voice server is another server, entered with the
 
 The voice names a person as the room does, and the service says who that is: every cut of a live carries, for each person **on its stage**, their name in the live's room (`voices`; `voicesOf` in `firebase/functions/src/accounts/onair.ts`, by the same `identity` the pass is made with). Since 27 December 2026.
 
-- **It says nothing that was not known.** The name is made from the room and the account by a digest, is not the account's id, and is another one in every live. Everyone in the room is told it by the voice server the moment that person enters, with one word more of the reciter, that he is the one; and the stage's people, with their faces, are in the same cut already. What is new is only which of the two belong together, and that is what a listener hears: who is speaking.
+- **It says nothing that was not known.** The name is made from the room and the account by a digest, is not the account's id, and is another one in every live. Everyone in the room is told it by the voice server the moment that person enters, with one word more of the reciter, that he is the one, and the live's place, which he carries; and the stage's people, with their faces, are in the same cut already. What is new is only which of the two belong together, and that is what a listener hears: who is speaking.
 - **Only the stage's.** Nobody who only listens is named, and nobody whom the cut does not name.
 - **A service older than the app says none,** and an app older than the service reads past it. The page then knows what the rules say: while the live is recited, whoever is heard is its reciter.
 

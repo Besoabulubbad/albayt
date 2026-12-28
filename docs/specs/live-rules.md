@@ -123,14 +123,17 @@ The first that applies is the answer.
 
 | Request | Who | When |
 |---|---|---|
-| Move the place | Those who run it: the reciter's press on an ayah, or «أنا هنا»; a moderator by hand | While reciting. In a break: "the place is held" (**proposed**) |
+| Move the place | Those who run it: the reciter's press on an ayah, or «أنا هنا»; a moderator by hand | While reciting. In a break: "the place is held" (**proposed**). The ayah that is set already is set again (**decided**, 28 December 2026): the Mac that hears him may have gone on in that second |
+| Hear an ayah | Nobody: the program on the Mac that hears the reciter ([realtime.md](realtime.md#the-wheel-that-follows-him)), by the tracking's rules | While reciting, and only on the count of places a person has put as it is now. In a break only where it rests on the last place: it is then the ayah he ended with, a moment late |
 | Show an ayah («اعرضها») | The reciter | While reciting it is the fixed ayah of the next break, and nobody is told yet; in a break it is shown at once |
 | Ask about an ayah | Anyone inside | In both states. One for each person, ayah and subject; the subject must be one of the live's |
 | Take a question back | Whoever asked | For five seconds |
 | Nudge | A moderator | While reciting; one in ten seconds for each moderator; told to the reciter alone, with who nudged. An owner who recites: "not for the reciter" (a nudge is to him, and he does not nudge himself) |
 | Take a nudge back | The moderator | For five seconds; it does not allow another sooner. The reciter is told whose is gone: another's stays |
 
-- **Listeners never see a guessed verse.** While reciting they are shown the place; in a break, the fixed ayah. Either was set by the reciter or a moderator, or it is nothing: a live has no place until one of them sets one.
+- **Listeners never see a guessed verse.** While reciting they are shown the place; in a break, the fixed ayah. Either was set by the reciter or a moderator, or was heard and taken by the tracking's rules ([tracking-rules.md](tracking-rules.md)), or it is nothing.
+- **A person's word is never undone by an ayah that was heard before it** (28 December 2026). The live counts the places a person has put (`placeCount`), and an ayah that was heard says which count it stands on. On another count it is "too late".
+- **A heard ayah does not raise the live's number while he recites,** so no phone asks for it: each has it from the live's own room. One that settles a break's ayah does raise it.
 - **A live that begins may begin with its place,** and that is no guess (27 December 2026). The rules set none by themselves. The reciter's page asks for the first ayah of the portion he announced, by «ابدأ البث», where the check had named that ayah to him beside the button: he said what he recites, was shown where it begins, and pressed. Refused or lost, the live has no place, as before.
 - **The fixed ayah of a break** is the one the reciter chose while reciting, or else the last place set. A choice does not outlive its break.
 - **A question shows no name.** Those who run the live are told a count for the ayah and the subject. Who asked stays with the service.
@@ -380,7 +383,7 @@ This page's own:
 
 ## Left for the pieces that follow
 
-- The place the listening engine finds, and everything of its modes and its range: `:core:tracking`, which hands the live a place only when it is sure.
+- The modes and the range of the listening engine, for those who run the live: `:core:tracking`, and request 3 of [the plan](../research/verse-tracking.md#in-five-requests).
 - Whether an ayah exists in the Quran: the rules hold none of the Quran's data, and a place is checked where the text is.
 - That the service sends a phone only its cut, proven from outside (layer 2 of [testing/live.md](../testing/live.md)). The cut itself is above, and the seam that carries it is [realtime.md](realtime.md).
 - What a name may be (the map's point 12), a visitor's pass (point 10), and what a blocked person's voice does (point 40): not decided, not built.

@@ -27,6 +27,27 @@ interface Said {
   body: Record<string, unknown>;
 }
 
+/** A person of a room, as the voice server lists them. */
+interface Listed {
+  identity: string;
+  sid?: string;
+  metadata?: string;
+  permission?: { can_publish?: boolean; hidden?: boolean };
+  attributes?: Record<string, string>;
+}
+
+/** A person of a room, by their name in it. */
+export interface InRoom {
+  name: string;
+  /** Another each time they come in. */
+  coming: string;
+  maySpeak: boolean;
+  /** The pass they came in with is the reciter's. */
+  recites: boolean;
+  /** What they carry, which everybody in the room is told (LiveKit's participant attributes). */
+  words: Record<string, string>;
+}
+
 const NOT_THERE = 404;
 const DONE = 200;
 
@@ -77,16 +98,28 @@ export class VoiceServer implements PutsOut {
   }
 
   /**
-   * Whoever is in [room], who of them holds the leave to speak, and who is its reciter, which his pass alone says; null
-   * when it is not there. The hidden are left out.
+   * Whoever is in [room], who of them holds the leave to speak, who is its reciter, which his pass alone says, and what
+   * each carries; null when it is not there. The hidden are left out.
    */
-  async people(room: string): Promise<{ name: string; maySpeak: boolean; recites: boolean }[] | null> {
+  async people(room: string): Promise<InRoom[] | null> {
     const said = await this.ask("ListParticipants", { room }, { roomAdmin: true, room }).catch(() => null);
     if (said?.status !== DONE) return null;
-    const people = (said.body.participants ?? []) as { identity: string; metadata?: string; permission?: { can_publish?: boolean; hidden?: boolean } }[];
+    const people = (said.body.participants ?? []) as Listed[];
     return people
       .filter(({ permission }) => permission?.hidden !== true)
-      .map(({ identity, metadata, permission }) => ({ name: identity, maySpeak: permission?.can_publish === true, recites: metadata === RECITER }));
+      .map(({ identity, sid, metadata, permission, attributes }) => ({
+        name: identity,
+        coming: sid ?? "",
+        maySpeak: permission?.can_publish === true,
+        recites: metadata === RECITER,
+        words: attributes ?? {},
+      }));
+  }
+
+  /** Writes the word [name] that [who] carries in [room], and leaves the others as they are. Whether it was done. */
+  async write(room: string, who: string, name: string, word: string): Promise<boolean> {
+    const asked = { room, identity: who, attributes: { [name]: word } };
+    return (await this.ask("UpdateParticipant", asked, { roomAdmin: true, room })).status === DONE;
   }
 
   /** Carries [order] out. True when the voice server did it, or when it was so already. */
@@ -101,6 +134,9 @@ export class VoiceServer implements PutsOut {
         return (await this.ask("UpdateRoomMetadata", { room, metadata: String(order.word) }, admin)).status === DONE;
       case "CloseRoom":
         return so(await this.ask("DeleteRoom", { room }, { roomCreate: true }));
+      case "SetPlace":
+        // What he carries of the place is written by one hand, so that the later of two stays (`places.ts`).
+        return false;
       case "GiveLeave":
         return (await this.ask("UpdateParticipant", { room, identity: order.who, permission: MAY_SPEAK }, admin)).status === DONE;
       case "TakeLeave":

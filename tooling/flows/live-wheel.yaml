@@ -1,0 +1,121 @@
+# The wheel follows the reciter by itself (design v10 L3a, L3h, L6b, W2d; docs/specs/realtime.md, "The wheel that follows
+# him"): the app's side of a drive with two sides (docs/testing/live.md, layer 5). He goes from ayah to ayah and nobody
+# presses; he says where he is, and that stands; in his break the ayah is the one he ended with; the program that hears
+# him is killed, and the head says that the tracking stopped; it is started again, and the wheel goes on; and beside the
+# rest of the app the card on ذِكر says the same ayah.
+#
+# IT NEEDS THE OTHER SIDE ON THIS MAC, AND A DEVELOPER'S BUILD OVER THE REAL FUNCTIONS (docs/specs/realtime.md, "The
+# real functions in a developer's build"), with the program that hears him:
+#   WHEEL=yes VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/reciter.ts"
+#   ./gradlew :app:android:installDirectDebug -Palbayt.emulators=layla -Palbayt.voiceServer=ws://10.0.2.2:17880
+# and is run by its name, with the emulator named (ANDROID_SERIAL=emulator-5556). It is tagged `developer`, and `run.sh`
+# with no name leaves such flows out. What he does is asked of that program from here (scripts/reciter.js). In the
+# engine's place stands the trial's own, which knows each ayah of الفاتحة by a tone (`pitch-engine/`).
+#
+# NO NAME OF A DAY, and no hour: the live is set for now.
+appId: app.albayt
+tags:
+  - developer
+env:
+  RECITER: http://127.0.0.1:17891
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# A made-up person signs in, and chooses a name the first time.
+- extendedWaitUntil:
+    visible: "دخول"
+    timeout: 120000
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Google"
+- extendedWaitUntil:
+    visible: "اختر اسمًا يراه الناس|حسابي"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "اختر اسمًا يراه الناس"
+    commands:
+      - tapOn: "تابع"
+      - extendedWaitUntil:
+          visible: "حسابي"
+          timeout: 30000
+- back
+- tapOn: "ذِكر"
+- extendedWaitUntil:
+    visible: "ادخل البث"
+    timeout: 60000
+- tapOn: "ادخل البث"
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 30000
+
+# He recites, and the wheel goes with him.
+- extendedWaitUntil:
+    visible: "الفاتحة ١"
+    timeout: 20000
+- runScript: { file: scripts/reciter.js, env: { DOES: "tone?ayah=2" } }
+- extendedWaitUntil:
+    visible: "الفاتحة ٢"
+    timeout: 10000
+- assertVisible: "يتبع القارئ"
+- takeScreenshot: shots/live-wheel-follows
+- runScript: { file: scripts/reciter.js, env: { DOES: "tone?ayah=3" } }
+- extendedWaitUntil:
+    visible: "الفاتحة ٣"
+    timeout: 10000
+
+# He says that he is at the sixth, while the engine goes on hearing the third. His word stands; and he goes on from it.
+- runScript: { file: scripts/reciter.js, env: { DOES: "place?ayah=6" } }
+- extendedWaitUntil:
+    visible: "الفاتحة ٦"
+    timeout: 5000
+- runScript: { file: scripts/reciter.js, env: { DOES: "tone?ayah=6" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "tone?ayah=7" } }
+- extendedWaitUntil:
+    visible: "الفاتحة ٧"
+    timeout: 10000
+
+# His break: the ayah he ended with, whatever is said in it.
+- runScript: { file: scripts/reciter.js, env: { DOES: break } }
+- extendedWaitUntil:
+    visible: "مباشر ، استراحة"
+    timeout: 15000
+- assertVisible: "(?s).*الفاتحة ٧.*"
+- takeScreenshot: shots/live-wheel-break
+- runScript: { file: scripts/reciter.js, env: { DOES: play } }
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 15000
+
+# The program that hears him is gone. The ayah stays, and within half a minute the head says why.
+- runScript: { file: scripts/reciter.js, env: { DOES: deaf } }
+- extendedWaitUntil:
+    visible: "التتبّع متوقف ، آخر آية"
+    timeout: 40000
+- assertVisible: "الفاتحة ٧"
+- takeScreenshot: shots/live-wheel-stopped
+- runScript: { file: scripts/reciter.js, env: { DOES: hearing } }
+- extendedWaitUntil:
+    visible: "يتبع القارئ"
+    timeout: 20000
+
+# Beside the rest of the app: the card on ذِكر says the ayah he comes to.
+- back
+- runScript: { file: scripts/reciter.js, env: { DOES: "place?ayah=2" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "tone?ayah=2" } }
+- extendedWaitUntil:
+    visible: ".*الفاتحة ٢.*"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: "tone?ayah=3" } }
+- extendedWaitUntil:
+    visible: ".*الفاتحة ٣.*"
+    timeout: 15000
+- takeScreenshot: shots/live-wheel-beside
+- runScript: { file: scripts/reciter.js, env: { DOES: end } }

@@ -21,6 +21,7 @@ kotlin {
             // no library.
             api(project(":core:realtime"))
             implementation(project(":core:common")) // a failure is one of the nine causes
+            implementation(project(":core:live")) // the word of the ayah that was heard is read by the live's rules
             api(libs.kotlinx.coroutines.core) // the narrow things speak in flows and scopes
         }
         androidMain.dependencies {
@@ -31,7 +32,6 @@ kotlin {
             api(libs.koin.core) // voiceModule is public
         }
         commonTest.dependencies {
-            implementation(project(":core:live")) // a room is a live's
             implementation(libs.kotlinx.coroutines.test)
         }
         named("androidHostTest").dependencies {

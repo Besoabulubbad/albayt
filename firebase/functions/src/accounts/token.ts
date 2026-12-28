@@ -52,8 +52,18 @@ export const RECITER = "reciter";
  * of a live is not the pass's: it is the voice server's own, asked by the service (trial 2).
  *
  * No pass lets a phone change what the room is told of its person, neither when it joins nor afterwards.
+ *
+ * [carries]: the words the person carries in the room (LiveKit's participant attributes), which everybody in it is told.
+ * Only the live's reciter has any: where its place stands (`PlaceWord`, `:core:live`).
  */
-export function claims(key: VoiceKey, room: string, person: string, what: PassFor, nowS: number): object {
+export function claims(
+  key: VoiceKey,
+  room: string,
+  person: string,
+  what: PassFor,
+  nowS: number,
+  carries?: Record<string, string>,
+): object {
   const speaks = what !== "listens";
   return {
     iss: key.name,
@@ -61,6 +71,7 @@ export function claims(key: VoiceKey, room: string, person: string, what: PassFo
     nbf: speaks ? nowS : nowS + LISTENS_AHEAD_S,
     exp: nowS + PASS_LIVES_S,
     ...(what === "recites" ? { metadata: RECITER } : {}),
+    ...(carries === undefined ? {} : { attributes: carries }),
     video: {
       room,
       roomJoin: true,

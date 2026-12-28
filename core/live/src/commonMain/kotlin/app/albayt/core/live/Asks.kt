@@ -110,6 +110,12 @@ sealed interface Event {
     /** Time passed. The service raises it; the tests generate it like any other event. */
     data class TimePassed(override val at: Moment) : Event
 
+    /**
+     * The Mac that hears the reciter took [ayah] for his place, by the tracking's rules, standing on [count] places put
+     * by a person ([LiveState.placeCount]).
+     */
+    data class PlaceHeard(val count: Int, val ayah: Ayah, override val at: Moment) : Event
+
     /** A phone's connection dropped, as the service saw it. */
     data class Dropped(val person: PersonId, val device: DeviceId, override val at: Moment) : Event
 

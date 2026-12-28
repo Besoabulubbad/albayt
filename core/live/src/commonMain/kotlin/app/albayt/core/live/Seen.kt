@@ -29,7 +29,8 @@ data class LiveView(
     val messages: List<SeenMessage>,
     /**
      * The ayah listeners are shown: the place while reciting, the fixed ayah in a break, and otherwise nothing. It
-     * was set by the reciter or a moderator, or it is null: listeners never see a guessed verse.
+     * was set by the reciter or a moderator, or was heard and taken by the tracking's rules, or it is null: listeners
+     * never see a guessed verse.
      */
     val place: Ayah?,
     /** Every ayah that was shown in a break. */
@@ -46,6 +47,8 @@ data class LiveView(
      * app).
      */
     val moderators: Set<PersonId> = emptySet(),
+    /** How many times a person has put the place ([LiveState.placeCount]). 0 from a service older than the app. */
+    val placeCount: Int = 0,
 )
 
 /** A message as a phone is sent it: without who reported it. */
@@ -133,6 +136,7 @@ fun LiveState.seenBy(viewer: Asker, blocked: Set<PersonId> = emptySet()): LiveVi
         chatOpen = chat.open,
         messages = if (inside) chatFor(viewer.id, blocked).map { it.seenBy(viewer.id) } else emptyList(),
         place = shownToListeners,
+        placeCount = placeCount,
         shown = everShown,
         subjects = subjects,
         numbers = numbers,

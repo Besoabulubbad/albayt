@@ -237,6 +237,10 @@ export interface WholeLive {
   /** The question subjects it began with, by their ids. */
   subjects: string[];
   people: Record<string, { role: Role; phones: Record<string, { way: string; since: number; lostAt: number | null; lost: boolean }> }>;
+  /** Where the recitation is, as the rules keep it; null until a person put it or it was heard. */
+  place: { ayah: { surah: number; ayah: number }; by: string | null; at: number } | null;
+  /** How many times a person has put it. A live that began before it was counted has none. */
+  placeCount?: number;
   stage: { person: string; phone: string; micOpen: boolean }[];
   hands: { person: string }[];
   removed: string[];
@@ -300,6 +304,20 @@ export const onAirAsk = (
   JSON.parse(
     kotlin.onAirAsk(JSON.stringify(live), holders, JSON.stringify(silent), by.id, by.role, phone, JSON.stringify(what), now),
   );
+
+/**
+ * The Mac that hears the reciter took [ayah] (`67:6`) for his place, standing on [count] places put by a person; or,
+ * with null, asks only how the live stands.
+ */
+export const onAirHeard = (live: WholeLive, holders: string[], silent: Silent[], count: number, ayah: string | null, now: number): MovedLive =>
+  JSON.parse(kotlin.onAirHeard(JSON.stringify(live), holders, JSON.stringify(silent), count, ayah, now));
+
+/** What the reciter of a live carries in its room for the place, in the words of `:core:live` (`PlaceWords.kt`). */
+export const placeWords = (live: WholeLive): Record<"portion" | "set", string> => JSON.parse(kotlin.placeWords(JSON.stringify(live)));
+
+/** The ayah a listener is shown and its count, which alone move without the live's number. */
+export const placeShown = (live: WholeLive): { place: { surah: number; ayah: number } | null; placeCount: number } =>
+  JSON.parse(kotlin.placeShown(JSON.stringify(live)));
 
 export const onAirRole = (live: WholeLive, holders: string[], silent: Silent[], person: string, role: Role, now: number): MovedLive =>
   JSON.parse(kotlin.onAirRole(JSON.stringify(live), holders, JSON.stringify(silent), person, role, now));

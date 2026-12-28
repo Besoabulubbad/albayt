@@ -54,8 +54,12 @@ async function live() {
   await ask("ahmad", { ask: "Accept", person: "huda" });
   await ask("huda", { ask: "OpenMic" });
   const pass = async (by: string): Promise<Given> => (await voice.pass(store.house, by, id, "p", NOW, () => KEY)) as Given;
-  /** What is ordered of the room and stands: an order somebody waited for is deleted once it was answered. */
-  const ordered = (): Doc[] => store.held("voiceOrders/").map((path) => store.docs.get(path) as Doc).filter((order) => order.kind !== "SetWord");
+  /**
+   * What is ordered of the room and stands: an order somebody waited for is deleted once it was answered. The state's
+   * number and the word of the place are waited for by nobody, and make no room.
+   */
+  const ordered = (): Doc[] =>
+    store.held("voiceOrders/").map((path) => store.docs.get(path) as Doc).filter(({ kind }) => kind !== "SetWord" && kind !== "SetPlace");
   assert.deepEqual(ordered(), [], "what was ordered until now was waited for");
   return { store, id, ask, pass, ordered };
 }

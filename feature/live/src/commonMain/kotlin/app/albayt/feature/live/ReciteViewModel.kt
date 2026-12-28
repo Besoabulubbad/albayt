@@ -21,6 +21,7 @@ import app.albayt.core.live.LiveView
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceAsk
+import app.albayt.core.live.PlaceHead
 import app.albayt.core.live.Portion
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.Refusal
@@ -131,6 +132,9 @@ class ReciteViewModel(
 
     /** The live as it was last sent, and whether the phone was then trying to return to it. */
     private var view: LiveView? = null
+
+    /** Whether the Mac hears him and moves the place, or his own presses do. */
+    private var head = PlaceHead.ByHand
     private var returning = false
 
     /** When this live went on air by the phone's own clock, as near as the service's word lets it be told. */
@@ -367,6 +371,7 @@ class ReciteViewModel(
         numbers = view.numbers
         val before = this.view
         this.view = view
+        this.head = seen.head
         this.returning = returning
         setState { copy(title = view.title) }
         when {
@@ -915,7 +920,7 @@ class ReciteViewModel(
     private fun isAt(ayah: Ayah) {
         press(null)
         followed = ayah
-        going.to(ayah, from = view?.place)
+        going.to(ayah, from = view?.place, followed = head != PlaceHead.ByHand)
     }
 
     private fun ayahAt(page: Int, line: Int, word: Int): Ayah? {

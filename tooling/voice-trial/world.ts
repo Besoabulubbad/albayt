@@ -353,6 +353,32 @@ export class Phone {
     }
   }
 
+  /** Opens the microphone and recites [samples], of one channel at [rate], in its own time. Says when it began. */
+  async plays(samples: Int16Array, rate: number): Promise<{ began: number; over: Promise<void> }> {
+    const source = new AudioSource(rate, 1, 100);
+    const options = new TrackPublishOptions();
+    options.source = TrackSource.SOURCE_MICROPHONE;
+    this.published = await this.room.localParticipant!.publishTrack(LocalAudioTrack.createAudioTrack("microphone", source), options);
+    const frame = rate / 100;
+    const began = now();
+    const over = new Promise<void>((resolve) => {
+      let sent = 0;
+      this.speaking = setInterval(() => {
+        const due = Math.floor((now() - began) / 10);
+        for (; sent < due && sent * frame < samples.length; sent += 1) {
+          const part = new Int16Array(frame);
+          part.set(samples.subarray(sent * frame, (sent + 1) * frame));
+          void source.captureFrame(new AudioFrame(part, rate, 1, frame)).catch(() => {});
+        }
+        if (sent * frame < samples.length) return;
+        if (this.speaking !== null) clearInterval(this.speaking);
+        this.speaking = null;
+        resolve();
+      }, 5);
+    });
+    return { began, over };
+  }
+
   /** Changes the pitch from the next frame; 0 is silence. */
   tone(hz: number): void {
     this.pitch = hz;
@@ -422,12 +448,14 @@ export interface Refusal {
 }
 
 /**
- * How a changed app asks to join: as LiveKit's clients do, or by the server's newer way, whose ask has a place for what
- * the phone [says] of its person.
+ * What a changed app says of its person as it joins: the word that names a live's reciter, or words like those he carries.
  */
-function askToJoin(pass: string, says: string | null): { path: string; query: string } {
+export type SaysOfItself = string | Record<string, string> | null;
+
+/** How it asks to join: as LiveKit's clients do, or by the server's newer way, whose ask has a place for what it [says]. */
+function askToJoin(pass: string, says: SaysOfItself): { path: string; query: string } {
   if (says === null) return { path: "/rtc", query: `access_token=${pass}&auto_subscribe=1&sdk=js&version=2.15.0&protocol=16` };
-  const ask = new WrappedJoinRequest({ joinRequest: new JoinRequest({ metadata: says }).toBinary() });
+  const ask = new WrappedJoinRequest({ joinRequest: new JoinRequest(typeof says === "string" ? { metadata: says } : { participantAttributes: says }).toBinary() });
   const written = Buffer.from(ask.toBinary()).toString("base64").replaceAll("+", "-").replaceAll("/", "_");
   return { path: "/rtc/v1", query: `access_token=${pass}&join_request=${encodeURIComponent(written)}` };
 }
@@ -443,13 +471,13 @@ export class ChangedApp {
   private socket: WebSocket | null = null;
 
   /** Joins with [pass], and with what it [says] of its person when that is given. */
-  static async join(pass: string, says: string | null = null): Promise<ChangedApp> {
+  static async join(pass: string, says: SaysOfItself = null): Promise<ChangedApp> {
     const app = new ChangedApp();
     await app.open(pass, says);
     return app;
   }
 
-  private async open(pass: string, says: string | null): Promise<void> {
+  private async open(pass: string, says: SaysOfItself): Promise<void> {
     const out = this.answer;
     const { path, query } = askToJoin(pass, says);
     const socket = new WebSocket(`${SOCKET}${path}?${query}`);

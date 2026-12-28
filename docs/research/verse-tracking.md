@@ -126,7 +126,7 @@ All of it: the engine's own reports, handed to `:core:tracking`, held to the ran
 
 - **What it misses:** an ayah's mark is later than the bar allows (2.1 s for set A, up to 3.3 s for one reciter of set B), and four of the six reciters of set B are followed for less than 95% of the time (90.5 to 93.6%). When it does not follow, it holds and says so. A bar is not loosened without an ADR: these two are open.
 - **Which ayahs are passed over:** 105 of the 138 have four words or fewer. The second word that proves an ayah is then often the next ayah's.
-- **The reciters of set B,** chosen because none of the sets the engine's authors name has them, by their codes at mp3quran.net: `moeedh-harthi`, `zaki-daghistani`, `shirzad-taher`, `rami-duais`, `jamaan-osaimi` and `ahmad-hawashi`; surahs 1, 12, 36, 55, 67, 77, 87, 97, 109 and 112. The numbers were chosen on set A and set D alone, before these were heard.
+- **The reciters of set B,** chosen because none of the sets the engine's authors name has them, by their codes at mp3quran.net: `moeedh-harthi`, `zaki-daghistani`, `shirzad-taher`, `rami-duais`, `jamaan-osaimi` and `ahmad-hawashi`; surahs 1, 12, 36, 55, 67, 77, 87, 97, 109 and 112. The numbers were chosen on set A and set D alone, before these were heard. *Corrected on 28 December 2026:* alquran.cloud, from which one of the sets the engine's authors name takes recordings, lists three of the six (`moeedh-harthi`, `jamaan-osaimi`, `ahmad-hawashi`). Whether that set holds them is not known.
 - **Alone, with no first ayah named and no range,** over the whole Quran: the same 0.1 s an hour wrong, no false jump, and the first place within 18.9 s for nine surahs in ten. The bar is 8 s. In a live the reciter names his first ayah, so nobody waits for it.
 - **Changed sound** (الرحمن, الملك and المرسلات): no wrong ayah at all in any of these: noise at 20, 10 and 5 dB under the voice, echo, a phone held far, clipping, a Bluetooth headset's narrow sound, speeds of 0.8, 1.25 and 1.5, and Opus at 32 kbit/s with none, 1% and 5% of its packets lost. Echo costs the most: 19 ayahs of 158 not shown, in place of 3.
 
@@ -175,6 +175,88 @@ All of it: the engine's own reports, handed to `:core:tracking`, held to the ran
 - **How far the other numbers matter:** following 8 or 12 words ahead, and 3 or 8 back, hardly changes the marks. The engine was never silent for longer than 9.3 s in 11.5 hours of recitation, so 15 s without a word means that it stopped.
 - **Tuned on 18 cases built from one voice, and since then on twelve talks around the same quotes.** Set B, on which nothing was tuned, holds it. Set C is owed.
 
+### A run of words
+
+*28 December 2026. The rule is in [tracking-rules.md](../specs/tracking-rules.md#a-run-of-words). It did not pass its two rounds, so it is off: `server/follow.sh --run` switches it on by name, and nothing else does.*
+
+**What is wrong with the numbers above.** On 28 December the engine heard a teacher who recites quickly, in a speaking voice, and stops to explain. No wrong ayah was shown, and only 27 of the 67 in his longer passages. The engine had named nearly all of them rightly. It was unsure of each word, and the rule takes only sure ones.
+
+**What the engine's confidence is.** Read in its code (`dist/engine/tracker.js` of 3.0.0, `localEvent`): while it follows, it is how far the last sounds are from the text at that place, turned round, so that 1 is a perfect fit and 0 is as bad a fit as it bears. It is not how likely the place is. A quick or a speaking voice is far from the text the model expects, in the right place as in a wrong one. At about 0 the sounds do not fit at all, and the engine may still go forward word by word through ordinary talk. A first place, or one after it was lost, comes from a search of the whole Quran, and is said only when no other place fits nearly as well.
+
+**So what can prove a place besides a sure word** is that word after word is named and that they read on. The rule counts them, asks that the ayah has enough of its own, and asks for more than is read the same at another place where the wheel would jump. It stands beside the rule of sure words.
+
+**On 21 recordings of الملك,** which the rule was thought out on and which therefore prove nothing (the seven reciters of sets A and B, each begun at three moments): 8 of 633 ayahs were never shown by the numbers above, and none with a run beside them, with no wrong ayah in either.
+
+**How its numbers will be chosen** (written before any of the recordings below was heard with it, so that the choice is not made to fit them):
+
+- *Three choices are tried,* beside the numbers above as they are. Words of the ayah, and more than elsewhere: **2 and 4, 3 and 4, 3 and 5.** The least confidence is 0.05 in all three, and nothing else is changed.
+- *On what they were not made with:* set A, the whole Quran; set B, the six other reciters; set D, the hard cases; and the twelve talks. Held to the range with the first ayah named; and set A also alone, with neither.
+
+1. **First, nothing wrong that is not wrong today.** In each of these by itself: no false jump; no wrong stretch longer than the longest of today's numbers; and no more wrong time in all than theirs. A choice that fails in one of them is out.
+2. **Among those left, the most ayahs shown,** over all of them together.
+3. **Then the shortest time within which nine in ten ayahs are marked.**
+
+All four are reported side by side, each set by itself, also where a set gains nothing. If none of the three passes the first, that is what is written here, and the rule stays off.
+
+**What came of it: none of the three passes.** Written the same day, with sets D, the talks and most of set B heard, and nothing of set A looked at. The figures are of all of set B.
+
+| The first round | Shown | Wrong in all | Longest | False jumps | Nine in ten marked within; of those today's numbers show |
+|---|---|---|---|---|---|
+| *Set D,* 18 cases: today's numbers | 281 of 318 | 10.5 s | 4.5 s | 0 | 2.2 s |
+| 2 and 4 | 298 | 54.8 s | 42.7 s | 1 | 2.4 s; 2.2 s |
+| 3 and 4; 3 and 5 | 298 | 10.5 s | 4.5 s | 0 | 2.9 s; 2.2 s |
+| *The talks,* 48 recordings: today's numbers | 808 of 840 | 0 | 0 | 0 | 1.9 s |
+| 2 and 4 | 816 | 800 s | 112.5 s | 16 | 1.8 s; 1.8 s |
+| 3 and 4; 3 and 5 | 808 | 0 | 0 | 0 | 1.9 s; 1.9 s |
+| *Set B,* 60 recordings: today's numbers | 2,245 of 2,397 | 10.0 s | 2.8 s | 0 | 2.6 s |
+| 2 and 4 | 2,373 | 18.7 s | 7.5 s | 1 | 2.3 s; 2.3 s |
+| 3 and 4; 3 and 5 | 2,372 | 17.7 s | 6.5 s | 1 | 2.5 s; 2.4 s |
+
+- **Not everything came as soon as before.** While set B was still being heard it was reported that no ayah today's numbers show came later beside a run of 3 and 4 or 3 and 5. That is true of set D and the talks, and not of set B: 33 of the 2,245 came later, half of them by 1 s, the most by 3.5 s, and 114 came sooner. All 33 come right after an ayah that today's numbers never showed: now that one is shown, and the next has to prove itself after it. One ayah of the 2,245 was lost, by the false jump below.
+
+- **2 and 4 is out on the hard cases.** When he ends an ayah and quotes or talks, the engine names the next ayah's first two words, faintly, and he does not go on to them: 1 false jump in the 18 cases and 16 in the 48 recordings of the talks, up to 112 s wrong. A third word it did not name in any of them. So an ayah needs three words of its own.
+- **3 and 4, and 3 and 5, are out on one ayah of set B.** Everywhere else they are wrong exactly where today's numbers are. In الرحمن a reciter said the refrain of 55:21 a second time. The engine named one word of 55:22, left out three, and named the refrain of 55:23: the same words. By the rule 55:23 follows on and had three words of its own, so the wheel went there, for 6.5 s.
+- **The fault is the rule's.** It asked for more than reads the same at another place only where the wheel would jump. But that the engine left words out just before a refrain is what a refrain said again looks like, and the words before the gap say nothing of which refrain it is.
+
+**What is changed in the rule.** The words that come one right after another up to the lock, none left out and none heard badly, must be more than are read the same at another place; for the next ayah as for a place elsewhere. Where nothing reads the same it asks for nothing new.
+
+**How that is proven** (written before any of it was heard with the changed rule). Sets B and D and the talks are used up: the change was made on them. It is held to the same three points, on what it has not seen:
+
+- *Set A,* the whole Quran, but for الملك, of which nothing has been looked at;
+- *Set E,* six reciters nobody has heard here, the ten surahs of set B each (one is missing at mp3quran.net, الفاتحة of `abdullah-qarafi`, so 59 recordings). They were drawn by lot from the 63 recitations at mp3quran.net that are whole, timed, and by a reciter whom neither everyayah.com nor alquran.cloud lists: `sayed-hashemi`, `peshawa-kurdi`, `abdullah-qarafi`, `muhammad-zubaidi`, `raad-kurdi` and `saleh-habdan`.
+- *Two choices:* 3 and 4, and 3 and 5, each with the least confidence of 0.05. Sets B and D and the talks are reported beside them, and a new wrong ayah there also puts a choice out.
+
+*The surahs of refrains and of verses with the same words* (الشعراء, القمر, الرحمن, المرسلات, الكافرون) have a line of their own in the result, and each wrong ayah is named with how long it stood. The times are given over all ayahs, and apart over those that today's numbers show as well.
+
+A wrong ayah counts for more than any gain in how many are shown. If neither passes, the rule stays off, today's numbers stay as they are, and it is not mended a second time on what these show.
+
+**What came of it: neither passes, and the rule stays off.** Scored on 28 December 2026 at 13:53: 298 recordings, and the 113 of set A a second time alone. "Held" is held to its portion with the first ayah named, which is what a live does; "alone" is told nothing, which no live is.
+
+| The second round | Shown | Wrong in all | Longest | False jumps | Nine in ten marked within; of those today's numbers show |
+|---|---|---|---|---|---|
+| *Set A, held,* 113 recordings: today's numbers | 6,074 of 6,212 | 1.6 s | 0.8 s | 0 | 2.1 s |
+| 3 and 4; 3 and 5 | 6,193 | 1.6 s | 0.8 s | 0 | 2.1 s; 2.1 s |
+| *Set A, alone,* the same: today's numbers | 5,920 of 6,212 | 1.6 s | 0.8 s | 0 | 2.2 s |
+| 3 and 4 (3 and 5) | 6,087 (6,080) | **2.9 s** | **1.3 s** | 0 | 2.2 s; 2.1 s |
+| *Set E, held,* 59 recordings: today's numbers | 2,286 of 2,406 | 44.2 s | 11.9 s | 3 | 2.8 s |
+| 3 and 4 (3 and 5) | 2,375 (2,374) | 35.8 s | 11.9 s | **1** | 2.7 s; 2.5 s |
+| *Of A held and E, the surahs of refrains and same words,* 23: today's numbers | 1,176 of 1,240 | 26.9 s | 11.9 s | 2 | 2.4 s |
+| 3 and 4; 3 and 5 | 1,215 | 25.2 s | 11.9 s | 1 | 2.5 s; 2.4 s |
+| *The same surahs of A alone,* 5: today's numbers | 403 of 416 | 0 | 0 | 0 | 2.1 s |
+| 3 and 4; 3 and 5 | 406 | 0 | 0 | 0 | 2.1 s; 2.1 s |
+| *Beside them, used up:* set D, held: today's numbers | 281 of 318 | 10.5 s | 4.5 s | 0 | 2.2 s |
+| 3 and 4; 3 and 5 | 297 | 10.5 s | 4.5 s | 0 | 3.0 s; 2.2 s |
+| The talks, held: today's numbers | 808 of 840 | 0 | 0 | 0 | 1.9 s |
+| 3 and 4; 3 and 5 | 808 | 0 | 0 | 0 | 1.9 s; 1.9 s |
+| Set B, held: today's numbers | 2,245 of 2,397 | 10.0 s | 2.8 s | 0 | 2.6 s |
+| 3 and 4; 3 and 5 | 2,370 | 10.0 s | 2.8 s | 0 | 2.5 s; 2.4 s |
+
+- **It is out on two ayahs.** *Told nothing* it said 90:3 for 1.3 s while 90:4 was recited, which today's numbers do not. *In set E* it has one false jump, 55:45 for 11.9 s while 55:42 was recited by `saleh-habdan`: today's numbers make the same one, and two more. The first point asks for none.
+- **Held to its portion it adds no wrong ayah anywhere,** in 298 recordings; it takes away two false jumps (12:11 for 6.7 s, 77:9 for 1.7 s) and shows 12,043 of 12,173 ayahs where today's numbers show 11,694. That is a finding and no pass: what a live does was not a point of its own when the conditions were written.
+- **The refrain is not mended by either.** Ten reciters of sets B and E have 55:63 shown for 0.6 to 3.9 s when 55:64 has begun, an ayah of one word. No run proves an ayah of one word.
+- **3 and 5 shows a few ayahs fewer than 3 and 4** in two sets (7 in A alone, 1 in E) and is wrong for exactly as long.
+- **What it means for a quick voice:** with today's numbers the wheel stands still where the engine is unsure, and a person moves it. So whichever rule is on, the record of a live is read by both ([realtime.md](../specs/realtime.md#the-record-of-a-live)): what a hand put is the truth there.
+
 ## 5. Where it should listen
 
 **On the Mac, beside the voice server.**
@@ -187,7 +269,7 @@ All of it: the engine's own reports, handed to `:core:tracking`, held to the ran
 | If it fails | The voice goes on; the wheel holds; a person moves it | It shares the reciter's phone with his voice and his page |
 | An iPhone, a phone, a desk | One and the same | Three libraries |
 
-- **Not measured:** the whole path. Nothing here joined a room of the voice server and heard it from there; the sound was compressed and cut by script. A lost Mac takes the voice too, so this adds no new way to fail.
+- **Not measured here:** the whole path. Nothing in this trial joined a room of the voice server and heard it from there; the sound was compressed and cut by script. It was measured later: [what was seen](../specs/realtime.md#what-was-seen). A lost Mac takes the voice too, so this adds no new way to fail.
 - **The iPhone and the phones stay possible later:** the rules do not know where the engine listens.
 
 ## 6. What only our own reciters can show
@@ -250,7 +332,7 @@ A program on the Mac hears the reciter in the live's own room. Our rules judge t
 ### From what it hears to what is shown
 
 - **`:core:tracking` runs on the Mac,** in Node, for which it is built already.
-- **The ayah travels in the room's word,** beside the state's number: at most 8 ms to fifty phones on one Mac ([voice-server.md](voice-server.md), part 7), and whoever joins is handed the present one. **Not through the service,** where every change makes every phone ask: at 254 ayahs an hour, as in set A, fifty listeners would ask 12,700 times an hour more, and a day's free writings would be gone in one hour instead of three. By the word it would be 157,000. *Arithmetic, not a measure.*
+- **The ayah travels in the live's room, as a word on the reciter** (*changed on 28 December 2026: the plan had put it in the room's word, beside the state's number;* [why](../specs/realtime.md#where-the-ayah-travels-on-the-reciter-beside-the-rooms-word)). A change of the room's word took at most 8 ms to fifty phones on one Mac ([voice-server.md](voice-server.md), part 7), and whoever joins is handed the present one. **Not through the service,** where every change makes every phone ask: at 254 ayahs an hour, as in set A, fifty listeners would ask 12,700 times an hour more, and a day's free writings would be gone in one hour instead of three. By the word it would be 157,000. *Arithmetic, not a measure.*
 - **The Mac tells the service each ayah besides,** which moves no phone: it is needed for the break, for whoever is in no room, and for where the next live begins.
 - **A person's word always wins.** «أنا هنا» and a moderator's hand raise a count at the service. The phones and the Mac are given it, and drop any ayah with an older one.
 - **For how long: until the engine has agreed once,** by following on from the ayah the person named. Until then it cannot jump away; if it hears elsewhere, the wheel holds and those who run the live are offered what was heard. *This changes the rules:* today two sure locks elsewhere could take the wheel back.
@@ -281,8 +363,8 @@ A program on the Mac hears the reciter in the live's own room. Our rules judge t
 
 ### Decided on the way (engineering's, 28 December 2026)
 
-- **The ayah in the room's word, and not through the service:** agreed in principle, and decided with request 2. Another change is under way in that same word, so that the chat's messages move nothing else: its number would become the live's number times a million, with the chat's count added, still one whole number that only rises. Request 2 is written to stand beside it.
-- **A person's word holds until the engine has agreed once.** It is the rule a reciter would expect. It changes `:core:tracking` with request 2.
+- **The ayah in the room, and not through the service:** agreed in principle for the room's word, and decided with request 2 as a word on the reciter. The room's word is then written by one program alone and stays one number, which the apps of today read ([realtime.md](../specs/realtime.md#the-wheel-that-follows-him)).
+- **A person's word holds until the engine has agreed once.** It is the rule a reciter would expect. It changes `:core:tracking` with request 2; what counts as agreeing is [on the rules' page](../specs/tracking-rules.md#a-persons-word-holds-until-the-engine-has-agreed-once).
 - **"Resume from here" is a new session of the engine,** since it cannot be moved to an ayah.
 - **Who the reciter is, his pass says.** The first build took for him the first who held the leave to speak, in a room it had seen from its beginning, so that nothing had to be deployed. A room that is made again in the middle of a break has no such first: a person of the stage can be back before him. So `voicePass` says it, in one word, and the program goes by nothing else. Pressing Enter in a live that was open before went with the guess.
 
@@ -319,12 +401,12 @@ A program on the Mac hears the reciter in the live's own room. Our rules judge t
 
 **A fault met on the way.** The ear asked for his sound while its connection to the room was still being made. On a busy Mac the sound then came three to fourteen seconds late in most joins, and in a few not at all, while the window said that the ear hears him. It now asks when the connection stands. Of ten lives after that, nine were heard at once and one three seconds late.
 
-**Not measured yet:** what the voice loses when both run in one live. The measure is written (`tooling/voice-trial/follow-load.ts`) and comes next. Nor a real phone and a real reciter; ninety minutes; the program beside the real functions (`server/try.sh` does not know it).
+**Not measured yet:** what the voice loses when both run in one live. The measure is written (`tooling/voice-trial/follow-load.ts`) and not run. Nor a real phone and a real reciter; nor ninety minutes. The program beside the real functions was tried with the second request ([what was seen](../specs/realtime.md#what-was-seen)).
 
 ### In five requests
 
 1. **The Mac hears him and says the ayah in its own window.** The smallest thing the owner can try: he begins a live as he does today and recites. The app does not change and nothing is deployed, since while he recites nobody but him may be heard in the room. It does not know the ayah set by hand.
-2. **The wheel follows him** on the listeners' phones: by the ayah, locked to his portion, with the heads above and a person's word over it. Behind a switch on the Mac. Deploys `house`, `tick`, `account` and `voiceProgram`.
+2. **The wheel follows him** on the listeners' phones: by the ayah, locked to his portion, with the heads above and a person's word over it. Behind a switch on the Mac. Deploys `house`, `tick`, `account`, `voicePass` and `voiceProgram`. Its pages are written: [the ayah's way](../specs/realtime.md#the-wheel-that-follows-him) and [the rule](../specs/tracking-rules.md#a-persons-word-holds-until-the-engine-has-agreed-once).
 3. **Those who run it:** the modes, M3b, the range. On the moderators' own request, with M3 by hand.
 4. **The word** lit in the ayah, and «جرّب» in the check.
 5. **The switch:** the bars, five rehearsals, the public privacy page, and ADR 0060 as the owner answers it.
@@ -337,7 +419,7 @@ A program on the Mac hears the reciter in the live's own room. Our rules judge t
 
 ### What it changes in ADR 0060
 
-- **How the ayah travels** is added, and with it what ADR 0059 lets the room's word hold. An app built before request 2 reads only digits there and would learn of changes every thirty seconds, so the Mac writes the longer word only once the house's phones are updated.
-- **"Nothing is added to the app"** becomes: no model and no library, but the reading of that word.
+- **How the ayah travels** is added: as words on the reciter in the live's room, so that what ADR 0059 lets the room's word hold does not change.
+- **"Nothing is added to the app"** becomes: no model and no library, but the reading of those words.
 - **A person's word holds until the engine has agreed once.**
 - Its two questions stay the owner's. The path adds next to nothing to the 1.5 s of the second.

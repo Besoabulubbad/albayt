@@ -58,8 +58,11 @@ data class Seat(val person: PersonId, val device: DeviceId, val micOpen: Boolean
 /** A raised hand: a request to join the stage. */
 data class Hand(val person: PersonId, val device: DeviceId, val at: Moment)
 
-/** A place in the Quran that someone allowed to set it has set. [by] is never shown to listeners. */
-data class SetPlace(val ayah: Ayah, val by: PersonId, val at: Moment)
+/**
+ * A place in the Quran: one that someone allowed to set it has set, or, with [by] null, one that was heard and that the
+ * tracking's rules took (`:core:tracking`). [by] is never shown to listeners.
+ */
+data class SetPlace(val ayah: Ayah, val by: PersonId?, val at: Moment)
 
 /** A chat message. [reports] holds who reported it and when; nobody is shown them. */
 data class Message(
@@ -132,8 +135,16 @@ data class LiveState(
     val hands: List<Hand> = emptyList(),
     val removed: Set<PersonId> = emptySet(),
     val chat: Chat = Chat(),
-    /** Where the recitation is. Null until someone allowed to set it has: listeners never see a guessed verse. */
+    /**
+     * Where the recitation is: an ayah that someone allowed to has set, or one the tracking's rules took. Null until
+     * there is one: listeners never see a guessed verse.
+     */
     val place: SetPlace? = null,
+    /**
+     * How many times a person has put the place. An ayah that was heard says which count it stands on, so that none
+     * from before a person's word undoes it, however late it arrives.
+     */
+    val placeCount: Int = 0,
     /** The ayah the reciter chose to show while reciting («اعرضها», S3b): the fixed ayah of the next break. */
     val chosen: SetPlace? = null,
     /** The fixed ayah of the break. */
@@ -192,7 +203,7 @@ data class LiveState(
 
     /**
      * The ayah a listener is shown, or null: the fixed ayah in a break, the place while reciting. Either was set by
-     * the reciter or a moderator, or it is nothing.
+     * the reciter or a moderator, or was heard and taken by the tracking's rules, or it is nothing.
      */
     val shownToListeners: Ayah?
         get() = when (phase) {

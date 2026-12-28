@@ -48,6 +48,7 @@ fun LiveState.decide(event: Event): Outcome {
     val before = Step(this).settled(now)
     return when (event) {
         is Event.TimePassed -> Outcome.Done(before.state, before.tell)
+        is Event.PlaceHeard -> before.heard(event.count, event.ayah, now)
         is Event.Dropped -> before.change(now) { it.dropped(event) }.settled(now).done()
         is Event.RoleChanged -> before.change(now) { it.roleChanged(event.person, event.role) }.settled(now).done()
         is Event.Asked -> before.asked(event.by, event.ask, now)

@@ -67,6 +67,9 @@ sealed interface EngineEvent {
     /** The room's word changed. */
     data class Word(val word: String?) : EngineEvent
 
+    /** What a person in the room carries of the ayah that was heard: its [word], as it was written on them. */
+    data class Heard(val word: String) : EngineEvent
+
     /**
      * This phone's microphone is no longer sent: it was closed from outside (a moderator's mute, or the server
      * taking the track), or by the phone itself.

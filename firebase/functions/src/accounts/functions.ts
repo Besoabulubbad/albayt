@@ -23,7 +23,7 @@ import * as account from "./account.js";
 import { type Answer, type House, type Tell, Failed } from "./house.js";
 import * as lives from "./lives.js";
 import { type Order, carryOut, voiceIsThere } from "./orders.js";
-import { PROGRAM, program } from "./program.js";
+import { PROGRAM, isTheWord, program } from "./program.js";
 import * as onair from "./onair.js";
 import * as owners from "./owners.js";
 import { request as askOfARequest, requests as readRequests } from "./requests.js";
@@ -217,15 +217,20 @@ function voicePass(
 
 /**
  * `voiceProgram`, asked by the program beside the voice server with its word (`program.ts`). It is no person's, so it
- * takes no sign-in; whoever has not the word is refused, and each address is held to a few asks a minute.
+ * takes no sign-in; whoever has not the word is refused, and each address is held to a few asks a minute. With the word
+ * it is let ask as often as the ayahs of a few lives at once go by.
  */
 function voiceProgram(house: () => House, inEmulator: boolean) {
-  const limiter = new RateLimiter(inEmulator ? Number.MAX_SAFE_INTEGER : 20, 60_000);
+  const limiter = (asks: number) => new RateLimiter(inEmulator ? Number.MAX_SAFE_INTEGER : asks, 60_000);
+  const [anybody, theProgram] = [limiter(20), limiter(300)];
   return onCall({ region: REGION, maxInstances: 2, timeoutSeconds: 30, secrets: [VOICE_WORD] }, async (request) => {
-    if (!limiter.allow(request.rawRequest.ip ?? "unknown")) throw new HttpsError("resource-exhausted", "TooMany");
     const asked = (typeof request.data === "object" && request.data !== null ? request.data : {}) as Asked;
+    const word = secret(VOICE_WORD);
+    const held = isTheWord(asked.word, word) ? theProgram : anybody;
+    if (!held.allow(request.rawRequest.ip ?? "unknown")) throw new HttpsError("resource-exhausted", "TooMany");
+    const trial = (inEmulator ? (asked.trial ?? {}) : {}) as Trial;
     try {
-      return await program(house(), asked, secret(VOICE_WORD));
+      return await program(house(), asked, word, trial.now ?? Date.now());
     } catch (error) {
       if (error instanceof Failed) {
         logger.info("voiceProgram", { failed: error.message });

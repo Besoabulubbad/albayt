@@ -24,12 +24,17 @@
  *   /about?who=0&surah=1&ayah=2&subject=0    asks about an ayah
  *   /state                                   what each of them is sent: the state, the chat, and what was done to them
  *   /voice?port=18556                        a voice counts in the emulator's microphone from now on (`EmulatorMicrophone`):
- *                                            asked for only while the app has that microphone open
+ *                                            asked for only while the app has that microphone open; from=178000 begins so far into it
  *   /sound?ms=10000                          what reached the first of them of the app's sound: how many packets, how many
  *                                            were lost on the way, and the longest wait between two looks with a new one
  *   /kept?text=...                           whether the service holds these words anywhere, in any document
  *   /server?gone=10000                       the voice server is stopped, and started again after so long
  *   /server?still=10000                      it is there and says nothing for so long: a network that swallows
+ *
+ * With ENGINE=<the engine's folder> the program that hears her runs too (`server/follow.sh --wheel`), and RECORD names
+ * the file of its record. RECITES=<a recitation, one channel of 48,000 samples a second> is then what /voice gives the
+ * microphone, in the place of the voice that counts. The first of them writes each move of the wheel down, and /wheel
+ * says where it is and what its head says.
  *
  * What the first of them is told and hears is written here as it changes, each line with its hour: the state, the
  * place, the ayah that is shown, the stage, the chat, and every second in which nothing came of the app's sound. So a
@@ -44,8 +49,10 @@ import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { type Person, allText, did, member } from "../../firebase/functions/emulator/world.ts";
 import { EmulatorMicrophone } from "./emulator-microphone.ts";
+import { Program } from "./follow-program.ts";
 import { InLive, type Seen, closed, open } from "./in-live.ts";
-import { PORT, VOICE, now, sleep } from "./world.ts";
+import { KEPT, PORT, VOICE, now, sleep } from "./world.ts";
+import { Wheel } from "./wheels.ts";
 
 const NAMES = ["سارة", "عمر", "نور"];
 const say = (words: string): void => console.log(`# ${new Date().toISOString().slice(11, 23)} ${words}`);
@@ -60,6 +67,17 @@ for (const name of NAMES) {
 let inside: InLive[] = [];
 let writing: NodeJS.Timeout | undefined;
 let written = 0;
+
+/** The program that hears her, with the real engine. */
+const { ENGINE, RECORD } = process.env;
+const program = ENGINE === undefined ? null : new Program(ENGINE, { wheel: true, record: RECORD, kept: KEPT });
+let wheel: Wheel | undefined;
+let turned = 0;
+setInterval(() => {
+  if (wheel === undefined || wheel.shown.length === turned) return;
+  for (const { ayah, head } of wheel.shown.slice(turned)) say(`wheel: ${ayah} ${head}`);
+  turned = wheel.shown.length;
+}, 50);
 
 /** The live that the app has on air. */
 async function onAir(): Promise<string> {
@@ -116,6 +134,9 @@ const does: Record<string, (url: URL) => Promise<object>> = {
       await one.ask({ ask: "Enter", way: "Inside" });
       await one.hears();
     }
+    wheel?.stop();
+    turned = 0;
+    wheel = program === null ? undefined : new Wheel(inside[0]);
     return { inside: NAMES.slice(0, inside.length) };
   },
   "/out": async (url) => {
@@ -164,9 +185,10 @@ const does: Record<string, (url: URL) => Promise<object>> = {
       return { name: NAMES[n], phase, chatOpen, stopped: me.stoppedWriting, removed: me.removed, messages: messages.length, last: messages.slice(-5).map(({ text }) => text) };
     })),
   }),
+  "/wheel": async () => ({ ayah: wheel?.now.ayah ?? null, head: wheel?.now.head ?? null }),
   "/voice": async (url) => {
-    voice ??= new EmulatorMicrophone(number(url, "port", 18_556));
-    await voice.speak();
+    voice ??= new EmulatorMicrophone(number(url, "port", 18_556), process.env.RECITES);
+    await voice.speak(number(url, "from", 0));
     return {};
   },
   "/sound": async (url) => {
@@ -277,6 +299,6 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
     clearInterval(writing);
     ours?.kill("SIGTERM");
-    void closed().finally(() => process.exit(0));
+    void Promise.all([closed(), program?.end()]).finally(() => process.exit(0));
   });
 }

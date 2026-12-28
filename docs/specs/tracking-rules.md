@@ -28,10 +28,10 @@ A place, and what the wheel's head says of it (`ListenerSees`). The type has no 
 
 | The head | The board's words | When |
 |---|---|---|
-| Finding | «يستمع ليجد الموضع» | The engine is listened to and has said nothing sure yet: at the start, after a break, when the mode comes back from يدوي, when the engine begins again, and when it reports that it is acquiring |
+| Finding | «يستمع ليجد الموضع» | The engine is listened to and has said nothing sure yet: at the start, after a break, when the mode comes back from يدوي, when the engine begins again, and when it reports that it is acquiring; also when it reports that it is lost before it has named any place since it last began |
 | Following | «يتبع القارئ» | The last thing that happened is a lock the rules took, or a person's act |
 | Unsure | «نتأكد من الموضع» | The engine said something the rules did not take: an ambiguous report, or a lock that was not proven, was outside the range, or was not in the Quran. The place is where it was last sure |
-| Stopped | «التتبّع متوقف ، آخر آية» | The engine reports that it lost the place, or has said nothing for too long |
+| Stopped | «التتبّع متوقف ، آخر آية» | The engine reports that it lost the place it had named, or has said nothing for too long |
 | By hand | Not drawn (the map's point 47) | The mode is يدوي. What the head says then is the screen's |
 
 In a break the wheel is not drawn; the place is held where the recitation left it (the live's rules).
@@ -61,7 +61,9 @@ The engine reports one of four states, with the places it names: surah, ayah, wo
 | Acquiring | Does not move | Finding | |
 | Locked | Moves only if the lock is taken, below | Following if taken; Unsure if not | The line about the range, below |
 | Ambiguous | Does not move | Unsure | Are offered the places it named |
-| Lost | Does not move | Stopped | Are offered «ضعها يدويًا» |
+| Lost | Does not move | Stopped; Finding while it has named no place since it last began | Are offered «ضعها يدويًا» while the head is Stopped |
+
+**An engine that has just begun has nothing to lose.** After a person puts the ayah it begins again, in the middle of what he recites, and may call itself lost before it has found him. Seen on 28 December 2026 in the app: the listeners read for a third of a second, right after his press, that the tracking had stopped. To name a place is to lock on one, or to offer one among several, that is in the Quran.
 
 ### A lock, and when it is taken
 
@@ -69,13 +71,42 @@ A lock is the one event that can move the place. The place it names is the one t
 
 1. **It is a word of the Quran.** The ayah exists and the word is one of its words, by the counts. A place that is not is never shown and never offered.
 2. **In مقفل, it is inside the range.** A lock outside the range never moves the wheel.
-3. **It is proven.** A lock that follows on from the shown place, a few words ahead or a word or two behind, needs only its own confidence. Anything else is a jump, and a jump needs more: a higher confidence, and as many locks in a row that agree on it as the numbers say, each on a later word than the one before. The first place of a live is a jump (**decided**): there is nothing for it to follow on from.
+3. **It is proven,** by its confidence as this says, or by the words it follows ("A run of words", below). A lock that follows on from the shown place, a few words ahead or a word or two behind, needs only its own confidence. Anything else is a jump, and a jump needs more: a higher confidence, and as many locks in a row that agree on it as the numbers say, each on a later word than the one before. The first place of a live is a jump (**decided**): there is nothing for it to follow on from.
 
 **A new ayah may ask for more than the next word** (27 December 2026, from [the first trial](../research/verse-tracking.md)). The first sound after an ayah's end is often taken by the engine for the next ayah's first word, however sure it says it is, also when the reciter stopped to talk, went back or went elsewhere. So the numbers can ask for more than one lock in a row before the wheel leaves the shown ayah for one that follows on. **A word said again is no second lock** (28 December 2026): the engine often reports the same word twice, a guess too, and it is the second *word* that a guess does not live to. This is in the app's own rules, and no build of the app uses them yet, so nothing changes on any phone. While it waits, the wheel stays and the head says nothing of it: an ayah that is beginning is no doubt. Such a waiting lock is no half of a jump, which needs a jump's confidence in each of its locks. The numbers ask for one lock unless they are given two: **whether they are is ADR [0060](../adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md)'s.**
 
 After a person put the place, every word of that ayah follows on from it, and so does the start of the next: the engine resumes from where the person said.
 
 A lock that is not taken changes only the head, to Unsure. A jump that is half proven is remembered until the next report; any report that does not agree with it breaks the row.
+
+### A run of words
+
+*28 December 2026. In the app's own rules, and **off**: it did not pass its second round ([what came of it](../research/verse-tracking.md#a-run-of-words)). The numbers ask for it or leave it out, and only `server/follow.sh --run` asks.*
+
+How sure the engine is of a word says **how well the sound fitted**, and not how likely the place is ([what the engine's confidence is](../research/verse-tracking.md#a-run-of-words)). A voice that is fast, or that speaks rather than recites, fits badly also where every word is named rightly. By the rule above such a voice is hardly followed at all. But that the engine names one word after another, and that they read on in the Quran's own order, is evidence too, and of another kind. So it is a rule of its own beside the one above, and **no confidence is raised or made up for it**: what those who run the live are shown stays what the engine said.
+
+**A run** is the words the engine locks on one after another that read on.
+
+| The next lock is | The run |
+|---|---|
+| A later word, within the words that follow on, also in the next ayah | Goes on, and has one word more. Words or an ayah left out on the way count for nothing |
+| The same word again | Is as it was: the same word is the same evidence, however often it is said. If it was heard badly the first time and well now, it counts now |
+| A word or a few back, within the words behind that follow on | Is as it was. The engine says such a word between two others, and a reciter says it again |
+| A word the engine is less sure of than the run's least | Goes on through it, without counting it. Ordinary talk sounds like this to the engine: words that follow one another and do not fit |
+| Anywhere else | Is over, and another begins with this word |
+| No word: "acquiring", "ambiguous", "lost", or a place that is not in the Quran | Is as it was. The engine says that it is lost in the middle of an ayah it is following well |
+
+A person's act, a break, a new beginning of the engine and a change of the mode or the range end it, as they end everything else that was half proven.
+
+**A lock is proven by its run** when it is the run's furthest word, is itself no less sure than the run's least, and:
+
+1. **enough of the run's words are of its own ayah,** or all of that ayah's when it is shorter, and never fewer than two. The words before it do not count for this: that he recited the last ayah well does not say that he went on to the next, and the first sound after an ayah's end is so often taken for the next one's first word;
+2. **it came to words that are read the same elsewhere from words that are not.** Many places of the Quran share several words in a row, and while he says those the engine may be in the wrong one of the two. The verse data says for each word how many words in a row, up to and with it, are read the same at another place. The run's words that come right after one another up to the lock, with none left out and none heard badly, must be more than that. A refrain of الرحمن said a second time is the case: the engine names a word or none of the ayah after it, and then the next refrain;
+3. **and, where it does not follow on from the shown place, the whole run is longer than what is read the same,** by as many words as the numbers say.
+
+- **An ayah of one word** is never proven by its run, as it is never proven by two sure words.
+- **What reads the same** is worked out once from the Mushaf's words, by their letters without marks, hamzas and alefs. Two that differ only by those count as the same, so a run can only be asked for more by it, never for less.
+- **The range still holds.** A run that leads outside it moves nothing.
 
 ### An ayah heard from outside the range
 
@@ -139,6 +170,33 @@ A person's act always wins: the place is where the person said, with no word, th
 - **From يدوي:** the engine is told the ayah to resume from, and the head says Finding until it speaks.
 - **Between مقفل and مفتوح:** the place stays and the engine goes on; a jump half proven, and an ayah heard outside the range, are forgotten.
 
+### A person's word holds until the engine has agreed once
+
+*Built 28 December 2026: request 2 of [the plan](../research/verse-tracking.md#in-five-requests).*
+
+Until then a person's act won, and the next jump the engine proved took the place away again. A reciter who said «أنا هنا» because the engine took him to a like ayah would have seen the wheel go back there four words later. So:
+
+**From a person's act the place is held: no jump takes it, however sure, until the engine has agreed with the person once.** It has agreed when a lock is taken that goes on from the ayah the person named:
+
+1. **A word of that ayah,** or the start of the next, by the ordinary rules of what follows on.
+2. **Or an ayah he can have read on to since then.** An engine that has just begun again may need some ayahs before it is sure, and he does not wait for it. A jump forward, proven as every jump is, agrees when the words between the named ayah and the lock are no more than a person reads in the time since the act. Without this the wheel would stay behind for good while he recites on.
+
+From then on the engine is followed as always, and a jump needs what a jump needs.
+
+| While the place is held, the engine locks | The wheel | The head | Those who run the live |
+|---|---|---|---|
+| On what goes on from the ayah | Goes there, and is held no more | Following | |
+| Elsewhere inside the range, not yet proven | Stays | Unsure | |
+| Elsewhere inside the range, proven as a jump is | Stays | Unsure | Are offered the ayah heard, once, as one from outside the range is |
+| Outside the range | Stays | Unsure | The line about the range, as always |
+
+- **The offer** is the ayah heard, with «اذهب إليها». To take it is a person's act, and is held in its turn. It goes when the engine agrees, when a person puts the place, when the range or the mode changes, and when the break begins. Until request 3 brings it to a moderator's phone, it stands in the Mac's window.
+- **The first place of a live is not held.** His page names the ayah where his portion begins as he presses «ابدأ البث» ([live-rules.md](live-rules.md), "The place, the questions and the nudge"). It is where he means to begin and no correction of anything, so a proven jump may leave it. The same holds for a place the program finds in a live it came into late.
+- **Only a person's next act ends it otherwise.** Time does not: a wheel that is held while he recites elsewhere says that it is not sure, and never that it follows.
+- **In مفتوح it is the same,** and in يدوي the engine moves nothing anyway.
+
+*To be shown before it is kept:* over the trial's recordings, with a person's act put in at drawn moments, how long the engine takes to agree, how often it never does, and that no jump takes a held place. The words read in a second are set from the same recordings.
+
 ## The recitation and the break
 
 The tracking is told when the live goes into تلاوة and out of it (the service raises it from the live's own state).
@@ -192,10 +250,14 @@ Each is a field of one value (`TrackingNumbers`), as in the live's rules. **None
 | Locks of a jump | How many locks in a row, each on a later word, must agree on a jump |
 | Locks of a new ayah | How many locks in a row, each on a later word, must agree before the wheel leaves the shown ayah for one that follows on from it. One, unless it is given: the next ayah is then taken as the next word is |
 | Confidence of a new ayah | The least confidence of each of those locks |
+| A run: the least confidence | A word the engine is less sure of than this counts for nothing in a run. More than none: at none the sound does not fit at all |
+| A run: words of the ayah | How many words of its own an ayah needs in the run; all of a shorter one; never fewer than two |
+| A run: more than elsewhere | Where the lock does not follow on: how many words longer the run must be than what is read the same at another place. More than the words of the ayah |
+| Words read on in a second | How far he can have come since a person's act, for a jump that agrees with it. Three is where the replays begin |
 | Quiet after | With no word from the engine for this long, the tracking is stopped |
 | Reports that may wait | How many reports may wait for one that was sent before them |
 
-The numbers refuse to be made unless a jump needs more than the next word: a higher confidence, or more than one lock.
+The numbers refuse to be made unless a jump needs more than the next word: a higher confidence, or more than one lock. The three of a run are given together or not at all; without them only sure words move the wheel. They refuse to be made unless a place elsewhere needs a longer run than the next ayah.
 
 **Their shape is these rules' proposal too** (**decided**): that near is counted in words, and that a jump is proven by confidence and by locks that agree. The trial keeps it or changes it. What the trial cannot change without a decision is what the shape protects: a far jump needs more evidence than the next word.
 
@@ -203,11 +265,11 @@ The numbers refuse to be made unless a jump needs more than the next word: a hig
 
 Layer 2 of [testing/verse-tracking.md](../testing/verse-tracking.md), which names the test for each of its lines. In short:
 
-- **Each rule on its own:** 41 named cases over a small Quran made of counts.
-- **The promises, after every event of every sequence of a small case:** 448,000 sequences of three events (forty kinds of event, from seven starts: each mode, cold and with a place, in the recitation and in a break).
-- **The same promises through generated sequences:** 300 sequences of 200 events, each over a generated Quran with generated numbers, with time, breaks, late and repeated reports and repeated presses in them.
-- **Order:** every row of four reports of eight kinds, in every one of its 24 orders of arrival, with repeats, gives exactly what it gives in order (196,608 arrivals); and through 300 shuffled streams, at every moment what was taken is what the reports up to there give in order.
-- **The Quran's own counts,** read from the bundled verse data on Android: all 6,236 ayahs and the sixty hizbs. Every word of the Quran is shown when it is locked on, and a word past an ayah's end never is; the next ayah walks the whole Quran and the previous one walks it back; locked to each hizb in turn, the wheel never leaves it.
+- **Each rule on its own:** 76 named cases over a small Quran made of counts, 24 of them the run's, and what reads the same over words made up for the test.
+- **The promises, after every event of every sequence of a small case:** 512,000 sequences of three events (forty kinds of event, from eight starts: each mode, cold and with a place, in the recitation and in a break, and with a run's numbers).
+- **The same promises through generated sequences:** 300 sequences of 200 events, each over a generated Quran with generated numbers, half of them with a run's, with time, breaks, late and repeated reports and repeated presses in them. The test counts each run for itself, from everything the engine was heard to say, and holds the rules to its own count.
+- **Order:** every row of four reports of eight kinds, in every one of its 24 orders of arrival, with repeats, gives exactly what it gives in order (294,912 arrivals); and through 300 shuffled streams, at every moment what was taken is what the reports up to there give in order.
+- **The Quran's own counts,** read from the bundled verse data on Android: all 6,236 ayahs and the sixty hizbs. Every word of the Quran is shown when it is locked on, and a word past an ayah's end never is; the next ayah walks the whole Quran and the previous one walks it back; locked to each hizb in turn, the wheel never leaves it. What reads the same at another place is worked out for every word a second time, in another way, and the two agree.
 - The common tests run on the JVM, on Node and on Android.
 
 ## Decided where the documents were silent
@@ -235,6 +297,11 @@ Each is built and tested as written, and is the owner's to change. They are also
 19. **M4's switch starts on.**
 20. **A word is counted as the app draws it:** the Mushaf's words, without the mark at an ayah's end. That the engine's word numbers are these is layer 1's proof, not this page's.
 21. **The module is built for the JVM and for Node beside the phones, and names `:core:live`** for an ayah, a portion and a moment ([modules.md](../architecture/modules.md)). Where the rules will be believed follows where the engine listens, which is the trial's; neither door is closed.
+22. **Words that read on prove a place though none of them is sure,** as a rule beside the one of sure words and not in its place; no confidence is raised for it (28 December 2026). Whether the numbers ask for it goes to the owner with ADR 0060, with what it shows and what it gets wrong beside each other.
+23. **"Lost" in the middle does not end a run,** nor does any other report that names no place. The head still says it.
+24. **What reads the same elsewhere counts the whole Quran,** also when the live is held to a range that has only one of the two places. It asks for more there than it must.
+25. **A person's word holds until the engine has agreed once** (28 December 2026): what counts as agreeing, that the first place of a live is not held, and that time alone never ends it.
+26. **"Lost" before the engine has named a place is "finding"** (28 December 2026): a person who puts the ayah must not read that the tracking stopped.
 
 ## Left for the pieces that follow
 

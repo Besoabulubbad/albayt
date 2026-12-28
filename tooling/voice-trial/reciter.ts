@@ -36,14 +36,20 @@
  *   /back                                  it is there again, by the way a phone comes back
  *   /there                                 whether the app's phone is in the live's sound, and since or until when
  *   /silence?ms=15000                      the voice server says nothing for so long: a connection that is lost
+ *
+ * With WHEEL=yes the program that hears him runs too (`server/follow.sh --wheel`), and the wheels follow him: he
+ * recites الفاتحة, each ayah a tone of its own, which is what the trial's engine knows (`pitch-engine/`). Then also:
+ *   /tone?ayah=3                           he recites this ayah (not the fifth, which that engine is too slow for)
+ *   /deaf /hearing                         the program is killed, and started again
  */
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { allText, did, member } from "../../firebase/functions/emulator/world.ts";
 import { EmulatorMicrophone } from "./emulator-microphone.ts";
+import { Program, anEar } from "./follow-program.ts";
 import { InLive, type Seen, closed, house } from "./in-live.ts";
-import { PORT, VOICE, identity, now, sleep } from "./world.ts";
+import { PITCHES, PORT, VOICE, identity, now, sleep } from "./world.ts";
 
 const RECITER = 400;
 const emulator = Number(process.argv[2] ?? 0);
@@ -52,14 +58,19 @@ const LISTENERS = Number(process.env.LISTENERS ?? 1);
 const say = (words: string): void => console.log(`# ${new Date().toTimeString().slice(0, 8)} ${words}`);
 
 const top = await house();
-const plan = { title: "تلاوة المساء", portion: { kind: "Hizb", number: 3 }, day: 20_000, minute: 900, repeat: "Once", days: [] };
+const ears = process.env.WHEEL === "yes" ? anEar() : null;
+let program = ears === null ? null : new Program(ears.ear, { wheel: true });
+/** What he recites, and where he begins. */
+const surah = ears === null ? 2 : 1;
+const portion = ears === null ? { kind: "Hizb", number: 3 } : { kind: "Surah", number: surah };
+const plan = { title: "تلاوة المساء", portion, day: 20_000, minute: 900, repeat: "Once", days: [] };
 const live = (await did("house", top.token, { ask: "setLive", plan, zone: "UTC", now: true })).live as string;
 const reciter = new InLive(top, live);
 const omar = await member();
 await did("account", omar.token, { ask: "name", name: "عمر" });
 const ear = new InLive(omar, live);
 let held: Seen = await reciter.ask("Begin");
-await reciter.ask({ ask: "MovePlace", ayah: { surah: 2, ayah: 142 } });
+await reciter.ask({ ask: "MovePlace", ayah: { surah, ayah: ears === null ? 142 : 1 } });
 await ear.ask({ ask: "Enter", way: "Inside" });
 await reciter.hears();
 await reciter.sound.speak(RECITER);
@@ -209,7 +220,7 @@ async function play(): Promise<object> {
     // The last frame that came at all, with a voice in it or not.
     lastFrameAfterThePress: ms(frame === undefined ? undefined : frame - pressed),
     lastFrameAfterTheAnswer: ms(frame === undefined ? undefined : frame - answered),
-    reciterStillHeard: (reciter.sound !== undefined && (ear.sound.lastHeard(reciter.name, RECITER) ?? 0)) > answered,
+    reciterStillHeard: reciter.sound !== undefined && (ear.sound.lastHeard(reciter.name, RECITER) ?? 0) > answered,
   };
 }
 
@@ -220,7 +231,17 @@ const writes = (text: string) => ear.tries({ ask: "Write", message: randomUUID()
 const another = () => writes(`رسالة رقم ${(written += 1).toLocaleString("ar-EG", { useGrouping: false })} عن هذه الآية`);
 
 // Where he is, for a wheel that has to turn.
-const place = (url: URL) => asked({ ask: "MovePlace", ayah: { surah: 2, ayah: Number(url.searchParams.get("ayah") ?? 143) } });
+const place = (url: URL) => asked({ ask: "MovePlace", ayah: { surah, ayah: Number(url.searchParams.get("ayah") ?? 143) } });
+
+// The program that hears him.
+const hears: Record<string, (url: URL) => Promise<object>> = {
+  "/tone": async (url) => (reciter.sound.tone(PITCHES[Number(url.searchParams.get("ayah") ?? 1) - 1]), {}),
+  "/deaf": async () => (await program?.end("SIGKILL"), {}),
+  "/hearing": async () => {
+    if (ears !== null) program = new Program(ears.ear, { wheel: true });
+    return {};
+  },
+};
 
 const chats: Record<string, (url: URL) => Promise<object>> = {
   "/chat": (url) => asked(url.searchParams.get("open") === "0" ? "CloseChat" : "OpenChat"),
@@ -251,6 +272,7 @@ const chats: Record<string, (url: URL) => Promise<object>> = {
 
 const does: Record<string, (url: URL) => Promise<object>> = {
   ...chats,
+  ...(ears === null ? {} : hears),
   "/place": place,
   "/state": async () => ({
     phase: held.view.phase,
@@ -320,7 +342,10 @@ createServer((ask, answer) => {
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
-    microphone?.close();
-    void closed().finally(() => process.exit(0));
+    microphone?.quiet();
+    void Promise.all([closed(), program?.end()]).finally(() => {
+      ears?.gone();
+      process.exit(0);
+    });
   });
 }

@@ -460,6 +460,7 @@ class LiveViewModel(
             seats = view.numbers.stageSeats,
             chatOpen = view.chatOpen,
             place = shown(view.phase),
+            head = seen.head,
         )
         val page = LivePage.OnAir(live, returning, isInside = view.me.way == Way.Inside)
         setState { copy(title = view.title, page = page, fonts = ahead.fonts) }

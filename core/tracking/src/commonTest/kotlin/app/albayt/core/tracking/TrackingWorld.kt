@@ -10,9 +10,14 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * A Quran made of counts alone, for the tests: for each surah, the words of each of its ayahs; and its hizbs. No
- * verse is typed anywhere: the rules never see one.
+ * verse is typed anywhere: the rules never see one. [read] is what each word is read like, a number each in the order
+ * of recitation, two words with the same number being read the same; none are when it is not given.
  */
-internal class Shape(private val words: List<List<Int>>, private val hizbs: List<Span>) : QuranShape {
+internal class Shape(
+    private val words: List<List<Int>>,
+    private val hizbs: List<Span>,
+    val read: List<Int> = List(words.sumOf { it.sum() }) { it },
+) : QuranShape {
     override fun ayahsIn(surah: Int): Int = words.getOrNull(surah - 1)?.size ?: 0
     override fun wordsIn(ayah: Ayah): Int = words.getOrNull(ayah.surah - 1)?.getOrNull(ayah.ayah - 1) ?: 0
     override fun hizb(number: Int): Span? = hizbs.getOrNull(number - 1)
@@ -22,6 +27,17 @@ internal class Shape(private val words: List<List<Int>>, private val hizbs: List
 
     /** Every word of every ayah, in the order of recitation. */
     val places: List<Place> = ayahs.flatMap { ayah -> (1..wordsIn(ayah)).map { Place(ayah, it) } }
+
+    /** Found by looking at every other word, which a Quran this small allows: not how [wordsReadAlike] finds it. */
+    private val alike: Map<Place, Int> by lazy {
+        places.indices.associate { at ->
+            places[at] to read.indices.filter { it != at }.maxOf { other ->
+                (0..minOf(at, other)).takeWhile { read[at - it] == read[other - it] }.size
+            }
+        }
+    }
+
+    override fun alike(ayah: Ayah, word: Int): Int = alike.getValue(Place(ayah, word))
 }
 
 /**
@@ -42,6 +58,7 @@ internal val START = Moment(1_000_000)
  * Numbers for the tests. THE TESTS' OWN, and nothing else's: no value here was measured, and none is a proposal for
  * the app (docs/specs/tracking-rules.md, "The numbers").
  */
+@Suppress("LongParameterList") // one for each number of the rules
 internal fun testNumbers(
     followsAhead: Int = 2,
     followsBack: Int = 1,
@@ -49,8 +66,18 @@ internal fun testNumbers(
     jumpConfidence: Double = 0.8,
     jumpLocks: Int = 1,
     quietAfter: Duration = 10.seconds,
+    readsInASecond: Double = 1.0,
     lateWithin: Int = 0,
-) = TrackingNumbers(followsAhead, followsBack, followsConfidence, jumpConfidence, jumpLocks, quietAfter, lateWithin)
+) = TrackingNumbers(
+    followsAhead,
+    followsBack,
+    followsConfidence,
+    jumpConfidence,
+    jumpLocks,
+    quietAfter,
+    readsInASecond,
+    lateWithin,
+)
 
 internal fun opened(
     range: TrackingRange = MIDDLE,

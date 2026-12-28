@@ -83,10 +83,14 @@ internal fun TrackingState.resumeFrom(): TrackingTell =
 private fun TrackingState.tells(next: TrackingState): List<TrackingTell> {
     val sees = next.forListeners()
     val outside = next.followed.outside
+    val elsewhere = next.followed.elsewhere
     return listOfNotNull(
         TrackingTell(Told.Everyone, TrackingNotice.Shows(sees)).takeIf { sees != forListeners() },
         outside?.takeIf { it != followed.outside && next.tellOutside && next.mode == Mode.Locked }?.let {
             TrackingTell(Told.ThoseWhoRun, TrackingNotice.HeardOutside(it, next.followed.place?.ayah))
+        },
+        elsewhere?.takeIf { it != followed.elsewhere }?.let {
+            TrackingTell(Told.ThoseWhoRun, TrackingNotice.HeardElsewhere(it, next.followed.place?.ayah))
         },
         TrackingTell(Told.ThoseWhoRun, TrackingNotice.RunnersChanged)
             .takeIf { next.forThoseWhoRun() != forThoseWhoRun() },
@@ -97,14 +101,14 @@ private fun TrackingState.tells(next: TrackingState): List<TrackingTell> {
 /** The engine is told where to resume from: what it heard before counts for nothing, and its count starts again. */
 internal fun TrackingState.resumed(followed: Followed): TrackingState = copy(
     resumes = resumes + 1,
-    followed = followed.copy(heardUpTo = Followed.NOTHING_HEARD),
+    followed = followed.copy(heardUpTo = Followed.NOTHING_HEARD, named = false),
     waiting = emptyList(),
     quietSince = asOf,
 )
 
 /** What only a report of the engine keeps alive: forgotten when the engine starts over or is not listened to. */
 internal fun Followed.forgetting(): Followed =
-    copy(confidence = null, pending = null, candidates = emptyList(), outside = null)
+    copy(confidence = null, pending = null, run = null, candidates = emptyList(), outside = null, elsewhere = null)
 
 /** The engine began to listen, or began again: its reports count from here, and the head says it is finding. */
 private fun TrackingState.listening(mark: Mark): Verdict = when {
@@ -117,6 +121,13 @@ private fun TrackingState.listening(mark: Mark): Verdict = when {
 /** تلاوة began again, or stopped for a break. In a break the engine is not listened to, and the place is held. */
 private fun TrackingState.recitation(on: Boolean): Verdict = when {
     on == reciting -> no(TrackingRefusal.AlreadySo)
-    !on -> Verdict.Yes(copy(reciting = false, followed = followed.forgetting(), waiting = emptyList()))
-    else -> Verdict.Yes(copy(reciting = true).resumed(followed.forgetting().copy(head = Head.Finding)))
+    !on -> {
+        // How long he recited since a person's word is kept over the break, and goes on being counted after it.
+        val held = followed.held?.let { Held(since = asOf, before = it.recitedBy(asOf)) }
+        Verdict.Yes(copy(reciting = false, followed = followed.forgetting().copy(held = held), waiting = emptyList()))
+    }
+    else -> {
+        val held = followed.held?.copy(since = asOf)
+        Verdict.Yes(copy(reciting = true).resumed(followed.forgetting().copy(held = held, head = Head.Finding)))
+    }
 }

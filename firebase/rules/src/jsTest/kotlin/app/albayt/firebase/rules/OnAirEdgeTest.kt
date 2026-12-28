@@ -200,6 +200,42 @@ class OnAirEdgeTest {
     }
 
     @Test
+    fun `the ayah that was heard moves the place with no number and only from the count it stands on`() {
+        val live = set().did("reciter", Role.Reciter, asked("Begin"))
+        fun Kept.heard(count: Int, ayah: String?, at: Double = NOW) =
+            read(onAirHeard(text(this.live), holders, "[]", count, ayah, at))
+        val number = live.live.number.unsafeCast<Double>()
+        assertEquals("{\"portion\":\"Hizb 3\",\"set\":\"0 - reciting ${number.toInt()}\"}", placeWords(text(live.live)))
+        val moved = live.heard(0, "2:255", NOW + 1000)
+        assertNull(moved.refused.unsafeCast<String?>())
+        assertEquals(number, moved.live.number.unsafeCast<Double>())
+        assertEquals("{\"place\":{\"surah\":2,\"ayah\":255},\"placeCount\":0}", placeShown(text(moved.live)))
+
+        val there = Kept(moved.live, live.holders)
+        val put = asked("MovePlace", "ayah" to json("surah" to 2, "ayah" to 257))
+        val corrected = there.did("reciter", Role.Reciter, put, NOW + 2000)
+        assertEquals("1 2:257 reciting ${number.toInt() + 1}", read(placeWords(text(corrected.live))).set)
+        val late = corrected.heard(0, "2:256", NOW + 3000)
+        assertTrue(late.refused.unsafeCast<String?>() != null, "it was heard before a person spoke")
+        assertEquals("{\"place\":{\"surah\":2,\"ayah\":257},\"placeCount\":1}", placeShown(text(late.live)))
+        // With no ayah it is asked only how the live stands.
+        assertEquals(text(corrected.live.place), text(corrected.heard(0, null, NOW + 3000).live.place))
+        assertFailsWith<IllegalArgumentException> { corrected.heard(1, "2-256") }
+    }
+
+    @Test
+    fun `the words the service wrote into the room are read as the rules wrote them`() {
+        val set = "{\"count\":8,\"ayah\":\"67:5\",\"reciting\":true,\"number\":214}"
+        assertEquals(set, readPlaceSet("8 67:5 reciting 214"))
+        assertEquals("{\"count\":8,\"ayah\":\"67:6\"}", readPlaceHeard("8 67:6 Following 41"))
+        assertEquals("{\"count\":0,\"ayah\":null}", readPlaceHeard("0 - Finding 1"))
+        for (word in listOf(null, "", "8", "8 67:5 reciting", "x 67:5 reciting 2", "8 115:1 reciting 2")) {
+            assertNull(readPlaceSet(word), word)
+            assertNull(readPlaceHeard(word), word)
+        }
+    }
+
+    @Test
     fun `the pass into the voice reads a live in every state as it is read whole`() {
         fun moved(said: dynamic) = Kept(said.live, said.held.unsafeCast<Array<String>>())
         fun Kept.role(role: Role, at: Double) =

@@ -13,18 +13,20 @@ class VoiceRulesTest {
     private val numbers = VoiceNumbers()
 
     @Test
-    fun `an order is about the room or about one person and only two carry a number`() {
+    fun `an order is about the room or about one person and two carry a number and one the place`() {
         val people = setOf(
             VoiceOrderKind.GiveLeave,
             VoiceOrderKind.TakeLeave,
             VoiceOrderKind.Mute,
             VoiceOrderKind.Remove,
+            VoiceOrderKind.SetPlace,
         )
         assertEquals(people, VoiceOrderKind.entries.filter { it.namesAPerson }.toSet())
         assertEquals(
             setOf(VoiceOrderKind.MakeRoom, VoiceOrderKind.SetWord),
             VoiceOrderKind.entries.filter { it.carriesANumber }.toSet(),
         )
+        assertEquals(listOf(VoiceOrderKind.SetPlace), VoiceOrderKind.entries.filter { it.carriesAPlace })
         assertTrue(VoiceOrderKind.entries.none { it.namesAPerson && it.carriesANumber })
     }
 

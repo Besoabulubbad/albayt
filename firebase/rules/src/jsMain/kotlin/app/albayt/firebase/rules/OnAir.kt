@@ -9,11 +9,13 @@ import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.LiveState
 import app.albayt.core.live.Outcome
 import app.albayt.core.live.PersonId
+import app.albayt.core.live.PlaceWord
 import app.albayt.core.live.StageAsk
 import app.albayt.core.live.SubjectId
 import app.albayt.core.live.Tell
 import app.albayt.core.live.VoiceNeed
 import app.albayt.core.live.VoiceOrderKind
+import app.albayt.core.live.ayahFromWord
 import app.albayt.core.live.crossing.Tree
 import app.albayt.core.live.crossing.asTree
 import app.albayt.core.live.crossing.askFrom
@@ -26,8 +28,10 @@ import app.albayt.core.live.hears
 import app.albayt.core.live.named
 import app.albayt.core.live.names
 import app.albayt.core.live.offering
+import app.albayt.core.live.placeSet
 import app.albayt.core.live.seenBy
 import app.albayt.core.live.voiceFollows
+import app.albayt.core.live.word
 
 // A live that runs, as a function asks the rules about it (docs/specs/realtime.md, "A live, on Firebase"). Nothing is
 // decided here. A live crosses whole, as `:core:live` itself writes and reads it (`crossing`), and what is asked of
@@ -179,6 +183,45 @@ fun onAirAsk(
 private fun counted(before: LiveState, outcome: Outcome): LiveState {
     val uncounted = outcome.state.revision == before.revision && outcome.tell.isNotEmpty()
     return if (uncounted) outcome.state.copy(revision = before.revision + 1) else outcome.state
+}
+
+/**
+ * The Mac that hears the reciter of [live] took [ayah] (`67:6`) for his place, standing on [count] places put by a
+ * person; or, with no [ayah], asks only how the live stands. With "refused" when the rules did not take it.
+ */
+@JsExport
+@Suppress("LongParameterList")
+fun onAirHeard(
+    live: String,
+    holders: Array<String>,
+    silent: String,
+    count: Int,
+    ayah: String?,
+    nowMs: Double,
+): String {
+    val before = whole(live)
+    val now = brought(before, silent, nowMs)
+    if (ayah == null) return text(moved(before, now, now.tell, holders.ids()))
+    val heard = ayahFromWord(ayah) ?: throw IllegalArgumentException("not an ayah's address")
+    val outcome = now.state.decide(Event.PlaceHeard(count, heard, moment(nowMs)))
+    val said = moved(before, outcome, now.tell + outcome.tell, holders.ids())
+    if (outcome is Outcome.Refused) said.refused = outcome.why.name
+    return text(said)
+}
+
+/**
+ * What the reciter of [live] carries in its room for the place (docs/specs/realtime.md, "The wheel that follows him"):
+ * `{"portion":"Surah 67","set":"8 67:5 reciting 214"}`.
+ */
+@JsExport
+fun placeWords(live: String): String = whole(live).let {
+    text(json(PlaceWord.PORTION to it.plan.portion.word(), PlaceWord.SET to it.placeSet().word()))
+}
+
+/** The ayah a listener of [live] is shown, and its count: what alone moves without the live's number. */
+@JsExport
+fun placeShown(live: String): String = whole(live).let {
+    text(json("place" to asJs(it.shownToListeners?.asTree()), "placeCount" to it.placeCount))
 }
 
 /** [person] now holds [role], given or taken somewhere else: it takes effect in [live] at once. */

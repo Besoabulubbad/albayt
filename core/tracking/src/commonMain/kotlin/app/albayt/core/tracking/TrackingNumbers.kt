@@ -25,6 +25,11 @@ data class TrackingNumbers(
     /** With no word from the engine for this long, the tracking is stopped, and says so. */
     val quietAfter: Duration,
     /**
+     * How many words he reads on in a second, at the most. A jump agrees with a person's word when he can have come so
+     * far since they said it; a longer one does not take the place away. None: only what follows on from it agrees.
+     */
+    val readsInASecond: Double,
+    /**
      * How many of the engine's reports may wait for one that was sent before them and has not arrived. None: each is
      * taken as it arrives, and one that arrives after a later one is dropped.
      */
@@ -40,6 +45,8 @@ data class TrackingNumbers(
     val newAyahLocks: Int = 1,
     /** The least confidence of each of those locks. */
     val newAyahConfidence: Double = followsConfidence,
+    /** When words that read on are proof though none is sure by itself, or null: only sure words move the wheel. */
+    val run: RunNumbers? = null,
 ) {
     init {
         require(followsAhead >= 1) { "The next word must follow on" }
@@ -47,9 +54,30 @@ data class TrackingNumbers(
         require(jumpLocks >= 1 && newAyahLocks >= 1) { "A jump, and a new ayah, need a lock" }
         require(newAyahConfidence >= followsConfidence) { "A new ayah needs no less than the next word" }
         require(quietAfter.isPositive()) { "Quiet takes time" }
+        require(readsInASecond >= 0) { "Nobody recites backwards" }
         // "A far jump needs more evidence than the next word."
         require(jumpConfidence >= followsConfidence && (jumpLocks > 1 || jumpConfidence > followsConfidence)) {
             "A jump needs more evidence than the next word"
         }
+    }
+}
+
+/**
+ * When a [Run] of words is proof (docs/specs/tracking-rules.md, "A run of words"). NONE HAS A VALUE HERE either: they
+ * are the replays' to give (docs/research/verse-tracking.md, "A run of words").
+ */
+data class RunNumbers(
+    /** A word the engine is less sure of than this bears nothing out: that is how talk sounds to it. */
+    val confidence: Double,
+    /** How many of its own words an ayah needs before the wheel comes to it; all of a shorter one, and never one. */
+    val words: Int,
+    /** For a place that does not follow on: how many words more than are read the same at another place. */
+    val elsewhere: Int,
+) {
+    init {
+        require(confidence > 0 && confidence <= 1) { "A word that does not fit at all bears nothing out" }
+        require(words >= 2) { "One word is no run" }
+        // "A far jump needs more evidence than the next word."
+        require(elsewhere > words) { "A place elsewhere needs a longer run than the next ayah" }
     }
 }

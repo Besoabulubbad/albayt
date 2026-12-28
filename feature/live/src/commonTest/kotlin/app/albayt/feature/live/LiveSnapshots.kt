@@ -11,6 +11,7 @@ import app.albayt.core.live.Ayah
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
+import app.albayt.core.live.PlaceHead
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.SubjectId
 import app.albayt.core.realtime.Subject
@@ -40,8 +41,8 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_noPlace", fullMatrix = true, screen = SnapshotScreen.Page) { Live(onAir(PlaceShown.None)) },
     SnapshotCase("live_unreadable") { Live(onAir(PlaceShown.Unreadable(Problem.of(Cause.File)))) },
     SnapshotCase("live_readingPlace") { Live(onAir(PlaceShown.Reading)) },
-    // The head in the tracking's own states, which no phone is sent yet (the map's point 48b): finding the place
-    // with none to show, unsure and stopped over the last sure ayah, and following a lock.
+    // The head in the tracking's own states, while the Mac hears him: finding the place with none to show, unsure and
+    // stopped over the last sure ayah, and following a lock.
     SnapshotCase("live_headFinding") { Live(onAir(PlaceShown.None, head = PlaceHead.Finding)) },
     SnapshotCase("live_headUnsure") { Live(onAir(wheel(1), head = PlaceHead.Unsure)) },
     SnapshotCase("live_headStopped") { Live(onAir(wheel(1), head = PlaceHead.Stopped)) },

@@ -1,6 +1,6 @@
 /**
- * Whom the ear may take, from the room alone. The program is told nothing of the live by the service: it sees who is
- * in the room, who holds the voice server's leave to speak, and who its reciter is.
+ * Whom the ear may take, from the room alone: who is in it, who holds the voice server's leave to speak, who its reciter
+ * is, and what the service wrote on him.
  *
  * - **The reciter is known by his pass and by nothing else.** The service gives it to the live's own reciter alone
  *   (`voicePass`), and it says that he is the one. Nobody can say it of themselves: no pass lets a phone change what
@@ -9,8 +9,9 @@
  * - **While he recites he is the only one who holds the leave:** his play takes it from everybody else. Where somebody
  *   else holds it, with him or without, it is a break, and nobody is taken, also not him.
  *
- * It cannot see a break in which he gave a microphone to nobody: he is the only one who holds the leave, as in the
- * recitation, and what he says then is heard and nothing of it kept.
+ * - **A break in which he gave a microphone to nobody** is one by the word the service writes on him with every play and
+ *   every break (docs/specs/realtime.md, "The wheel that follows him"). A service older than that word does not say it:
+ *   he is then the only one who holds the leave, as in the recitation, and what he says is heard and nothing of it kept.
  */
 
 /** A person of the room, as the voice server lists them, by their name in it. */
@@ -19,6 +20,8 @@ export interface InRoom {
   maySpeak: boolean;
   /** The pass they came in with is the reciter's. */
   recites: boolean;
+  /** What the service last wrote on him of the live: whether he recites, or it is a break. */
+  set?: { reciting: boolean } | null;
 }
 
 export type Whom =
@@ -31,5 +34,6 @@ export type Whom =
 export function whomToHear(room: InRoom[]): Whom {
   const [first, ...more] = room.filter((one) => one.maySpeak);
   if (first === undefined) return { kind: "wait" };
-  return first.recites && more.length === 0 ? { kind: "take", name: first.name } : { kind: "break" };
+  const alone = first.recites && more.length === 0;
+  return alone && first.set?.reciting !== false ? { kind: "take", name: first.name } : { kind: "break" };
 }
