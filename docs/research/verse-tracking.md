@@ -317,7 +317,7 @@ Set C and the deliberate mistakes of set D, for one person and one evening: abou
 
 ## 7. From the trial to a live
 
-*A plan, 28 December 2026. Its first request is built ([below](#the-first-request-as-built)) and is for a trial in the owner's house. Nothing is switched on outside a trial until the owner has answered ADR 0060's two questions.*
+*A plan, 28 December 2026. Its first two requests are built ([the first](#the-first-request-as-built)), and are on in the owner's own lives since that day. Nothing is switched on in another live until the owner has answered ADR 0060's two questions.*
 
 A program on the Mac hears the reciter in the live's own room. Our rules judge there what it heard, and the ayah reaches the phones inside that room. A person's word goes through the service, as today, and always wins.
 
