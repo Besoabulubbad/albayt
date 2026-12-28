@@ -1,8 +1,8 @@
 # `:core:designsystem`
 
-Generated design tokens, the theme (night and paper grounds × light and dark), fonts, icons and every component. The only module that imports Material 3.
+The design tokens, generated from `design/v10/tokens.json`; the theme, light and dark; the fonts, the icons and every component. The components are the project's own, drawn on Compose's foundation with no Material in them, and a rule keeps Material out of every other module (`ArchitectureTest`).
 
-Contract and allowed dependencies: [docs/architecture/modules.md](../../docs/architecture/modules.md). Skeleton since Phase 1; code arrives in the phase named in [docs/plan.md](../../docs/plan.md).
+Contract and allowed dependencies: [docs/architecture/modules.md](../../docs/architecture/modules.md).
 
 ## A voice that is seen
 

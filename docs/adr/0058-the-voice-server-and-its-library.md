@@ -72,7 +72,7 @@ It is **proposed** and not accepted: no real phone and no iPhone has been in a r
 - **A build carries the library only when it is given the voice server's address** (`albayt.voiceServer`; [ADR 0059](0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md)). The only address there is, is the owner's Mac on his own Wi-Fi, which is in no build other people get; so every published build is as it was, with nothing of LiveKit in it: no module, no library, no native code, no microphone's permission, no service, nothing fetched from JitPack. Its check fails if it ever holds any of them (`check…VoiceRules`). *Since 28 December 2026 the early versions are given it, and every version for everyone is as this says (ADR 0059, amended).*
 - **Only the handed-out app can carry it.** The store's build has no service behind the seam and so no way to a pass; it holds nothing of the library whatever setting it is given, and its check fails if it ever does (`check…StoreRules`).
 - **«مصادر النص والصوت» names LiveKit and WebRTC, with their terms, in a build that holds the library,** and in no other.
-- **`:tooling:voice-client` stays for now** as the trial's tool, with its own copy of the client: the owner's phone holds it for the hearing with a second phone. It leaves when that is done.
+- **`:tooling:voice-client` stayed** as the trial's tool, with its own copy of the client, for the hearing with a second phone. **It left on 28 December 2026,** the day a live of the app itself was heard on a second phone; the app's module is tried by `tooling/voice-trial/module.ts`.
 
 The check of the app's merged manifest that "Confirmation" calls not written is written: `check…VoiceRules` on every `direct` build, and `check…StoreRules` on every `play` build.
 

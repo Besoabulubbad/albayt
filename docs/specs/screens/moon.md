@@ -178,7 +178,18 @@ Built 24 December 2026, as the board draws it; the bell on each row joined with 
 
 - **What is listed,** in time order: the full moons that have a name («بدر الشتاء», «بدر الحصاد»), each year's closest and farthest full moon, the moon near a planet, and eclipses of the sun and the moon. Only what can be seen from the city.
 - **How far ahead:** the coming twelve months, and always the next eclipse of each kind even when it is later.
-- **Each month's dark moon and crescent are not listed** (section 2 below listed them, in November). The month's page and the crescent's page tell them now, and the board's list has neither: twenty-four rows a year would bury what is rare.
+- **What makes each moment** (owner, 26 November and 2 December 2026):
+
+  | Moment | When |
+  |---|---|
+  | بدر الشتاء | the full moon nearest the winter solstice of the place's hemisphere: December in the north, June in the south |
+  | بدر الحصاد | the full moon nearest the autumn equinox of the place's hemisphere |
+  | أقرب بدر ، أبعد بدر | the year's closest and farthest full moon |
+  | القمر قرب كوكب | Venus, Jupiter, Mars, Saturn or Mercury within 3° of the moon, seen from the place, with both above the horizon and the sun at least 6° below it. The night is read every ten minutes, and the closest of those moments is the one shown |
+  | خسوف القمر | partial or total, never penumbral, with the moon above the horizon at some minute of the partial phase |
+  | كسوف الشمس | partial, annular or total, with the sun above the horizon at a contact or at the peak |
+
+- **Each month's dark moon and crescent are not listed** (in November they were agreed to be). The month's page and the crescent's page tell them now, and the board's list has neither: twenty-four rows a year would bury what is rare.
 - **One full moon with two names is one row:** «بدر الشتاء ، وأقرب بدر في السنة».
 - **A moment in the night now** is said to be «الليلة» («الليلة ، يكتمل ٤:٢٨ ص»). Any other is given by its weekday and date, with its year when it is more than half a year away.
 - **Eclipses** say their kind, the hour of their peak and their span. An eclipse of the sun says how much of the disc is covered, from the city. An eclipse of the moon says «والقمر يغرب» when the moon is within 2° of the horizon and sinking as the partial phase ends, and «والقمر يشرق» when it is that low and climbing as it begins.

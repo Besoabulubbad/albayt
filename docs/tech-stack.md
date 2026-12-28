@@ -11,7 +11,6 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 | JDK toolchain | 21 | JVM target 11 for Android bytecode |
 | compileSdk / targetSdk / minSdk | 37.1 / 37 / 26 | minSdk 26 (Android 8) for `PackageInstaller` session behaviour and adaptive icons |
 | Compose Multiplatform | 1.13.0 | |
-| Compose Material 3 (JetBrains) | 1.13.0 | Used only inside `core:designsystem` |
 
 ## Architecture
 
@@ -26,9 +25,6 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 | kotlinx-io | 0.9.3 (files in common code, ADR 0034) |
 | SQLDelight | 2.4.1 |
 | Ktor client | 3.6.3 |
-| Coil | 3.7.0 |
-| Kermit | 2.2.1 |
-| multiplatform-settings | 1.3.0 |
 
 ## Firebase and Google
 
@@ -36,7 +32,7 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 |---|---|---|
 | Firebase Android BoM | 35.3.0 | Analytics and Crashlytics, used directly inside `:core:firebase` on Android (ADR 0048). Authentication (25.0.0 by this list), inside `:core:accounts` (ADR 0057). No functions library and no Firestore: the functions are asked over the app's own HTTP client |
 | Google Services / Crashlytics Gradle plugins | 4.6.0 / 3.0.8 | Tried with this project's build tools, 24 December 2026 |
-| Firebase in shared code and on the iPhone | not chosen yet | Decided when the iPhone side is built; GitLive's wrapper (3.0.0) is the candidate |
+| Firebase on the iPhone | not chosen yet | Decided when the iPhone side is built; GitLive's wrapper (3.0.0) is the candidate |
 | Credential Manager (with its Play services side) / Google ID | 1.6.0 / 1.2.1 | Google's sign-in sheet on Android, inside `:core:accounts` (ADR 0057) |
 | Cloud Functions | TypeScript, Node LTS | Versions pinned in `firebase/functions/package.json` |
 
@@ -48,7 +44,7 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 | LiveKit server / its Android library | 1.14.1 / 2.32.0 | The live's voice (ADR 0058): the server on the owner's Mac, the library inside `:core:voice`, and only in a build that is given the server's address |
 | The voice's program on the Mac | Node, `server/` | Carries out the service's orders to the voice server (ADR 0059); versions pinned in `server/package.json` |
 | Astronomy Engine | source at commit `826e26f` (2025-01-27), vendored as common Kotlin | ADR 0017: the JVM-only artifact is not used; checked against USNO data |
-| QPC V1 fonts (1405H), QUL layout, Tanzil text, King Fahd Hafs text | pinned by checksum | `SOURCES.md` beside each asset (ADR 0004) |
+| QPC V1 fonts (1405H), QUL layout and word roots, Tanzil text, Digital Khatt | pinned by checksum | `SOURCES.md` beside each asset (ADR 0004) |
 
 ## Testing and quality
 
@@ -63,7 +59,6 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 | AndroidX Core SplashScreen | 1.2.0 |
 | Maestro | CLI 2.12.1 |
 | Firebase emulator suite | pinned in CI |
-| Dokka, MkDocs Material | 2.3.1, 9.8.1 |
 
 ## Deliberately not used
 
@@ -72,5 +67,6 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 | Hilt / Dagger | Koin | multiplatform (Sojourn ADR 0004) |
 | Navigation 2 | Navigation 3 | back stack as state (Sojourn ADR 0005) |
 | Room | SQLDelight | SQL-first, mature KMP drivers |
-| Firebase native SDKs directly in common code | GitLive SDK behind `core:firebase` | Firebase has no official KMP SDK |
+| Firebase's libraries in shared code | Google's own Android libraries, each inside one module (`:core:firebase`, `:core:accounts`), behind interfaces of ours | Firebase has no official library for shared code, and only an app built with its settings carries it (ADR 0048, ADR 0057) |
+| Material 3 | our own components, drawn on Compose's foundation | the design is its own; no component of Material was left in use, and the library was taken out of the build on 28 December 2026 |
 | quran_android code | our own engine | GPL-3.0 (`CLAUDE.md`, "Do not") |

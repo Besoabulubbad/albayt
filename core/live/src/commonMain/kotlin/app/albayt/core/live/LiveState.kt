@@ -40,7 +40,6 @@ enum class Phase {
     ;
 
     val running: Boolean get() = this == Reciting || this == Break || this == ReciterAway
-    val isBreak: Boolean get() = this == Break || this == ReciterAway
 }
 
 /** How a phone is in the live: inside it, or only listening from its card («استمع», W2d). */

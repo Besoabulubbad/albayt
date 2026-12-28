@@ -281,6 +281,8 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 28 Dec 2026 | The project swept: 22 libraries nothing used, the parts and the module no page used any more, two pages that had ended, words that no longer matched the app in some thirty others | this change |
+| 28 Dec 2026 | GitHub's failure mails ended, and what had caused them mended: a small fault of the live's microphone, seen only on a slower machine, and names of tests the iPhone's compiler refuses. GitHub checks on Sundays and when asked | #437 |
 | 26 Dec 2026 | **Version 0.17.0 published** to early versions: a phone is told of its person's account | tag `v0.17.0`, #347 |
 | 26 Dec 2026 | The public pages published: what «البيت» is, privacy, deleting an account (https://besoabulubbad.github.io/albayt/) | #335, #346 |
 | 26 Dec 2026 | **Version 0.16.0 published** to early versions: «إدارة البيت» for real, «اطلب أن تتلو», no riwayah named, the notice after an update | tag `v0.16.0`, #341 to #344 |

@@ -22,7 +22,7 @@ Thank you for wanting to help. This is a non-profit app used by real people to r
 3. Commit with [Conventional Commits](https://www.conventionalcommits.org/): `feat(mushaf): add saved-page ribbon`. The scope is the module name.
 4. Run the checks locally (commands in `CLAUDE.md`), including screenshot tests.
 5. Open a PR. Fill in the template, including the [quality bar](docs/guides/quality-bar.md) checklist.
-6. An automated review comments first; a maintainer reviews and merges. `main` accepts squash-merged PRs only.
+6. A maintainer reviews and merges. `main` accepts squash-merged PRs only.
 
 ## Proposing a decision
 

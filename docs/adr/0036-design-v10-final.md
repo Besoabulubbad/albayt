@@ -1,6 +1,6 @@
 # 0036 — Design v10 is the final design: four places, the Quran as a research place, a radio and one live room
 
-- **Status:** accepted, amended by [0038](0038-design-v10-answers.md) and [0040](0040-roles-and-access.md)
+- **Status:** accepted, amended by [0038](0038-design-v10-answers.md), [0040](0040-roles-and-access.md) and [0054](0054-accounts-roles-and-live-reminders-on-firebase.md)
 - **Date:** 2026-12-23
 - **Deciders:** Mohammad Abu Lubad (owner), the designer, Claude
 - **Tags:** product, design, live, structure

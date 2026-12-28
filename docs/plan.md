@@ -49,7 +49,7 @@ One name, `albayt`, everywhere (ADR 0037); one toolchain; a module list that a t
 
 - The theme of v10 generated from its tokens, in both themes; the icon and the splash; one history with the main page at its root, no tab bar, and one dock for whichever sound is playing (ADR 0051).
 - The main page with its two places, قُرآن and ذِكر.
-- The Moon, in seven pages with its reminders, each number held to published tables ([what the pages take from the engine](specs/moon-pages-map.md)).
+- The Moon, in seven pages with its reminders, each number held to published tables ([the pages](specs/screens/moon.md), [the engine and its proofs](../core/astronomy/README.md)).
 - Every size of screen: from 320 wide, a column of 560, the short form, text to 200% (ADR 0042). *Left:* a top bar that scrolls away on a short screen.
 - The rules v10 keeps from the designs before it are in [guides/copy-and-accessibility.md](guides/copy-and-accessibility.md). `design/data`, the content that came with those designs, is still shipped and stays.
    - *Exit, met on Android:* the generator reads `design/v10/tokens.json`; every component is pictured in both themes; a navigation test reaches every built screen, and Back walks out the way it came in.
@@ -131,6 +131,11 @@ The heart of this version, built in this order so that each step works before th
   - The rows of ضِياء and فُرقان, which the main page showed closed with a lock, left it by the owner's word on 25 December 2026 ("remove فرقان و ضياء tabs please keep quran and ذكر"). Whether and where the two return is his to say.
 - The English interface: the owner asked for it on 28 December 2026, the app's own pages alone ([ADR 0014](adr/0014-language-ready.md), [the study](research/english.md)). Proposed after the live and before the stores; the owner has not said when.
 - Giving and meals.
+- Agreed with the owner in November 2026, before design v10, and not in it. Their pages left the tree on 28 December 2026 and are in the history at commit `212fe3aa` (`docs/specs/screens/before-v10.md`); whether one returns is the owner's to say.
+  - **«أوقات التسبيح»:** the times the Quran names for tasbih, worked out from the sun and the stars for the person's city, each with its whole verse; a sky over the main page that follows the sun; and reminders at those times.
+  - **«تذكرة»:** a new verse on the main page at each visit. Its picking stays in the code, tested (`PickTadhkira`).
+  - **الأبواب,** the pages of a word of the Quran and its places. Their content is still shipped.
+  - **A section of videos** chosen by the moderators.
 
 ## Release checklist
 

@@ -56,9 +56,6 @@ data class LiveNumbers(
     val heardWithin: Duration = 25.seconds,
     /** The chat kept after a live, when the reciter chose so (the brief, 7.8, S7). */
     val chatKeptFor: Duration = 2.hours,
-    /** The owner sets between these many subjects (ADR 0041). */
-    val fewestSubjects: Int = FEWEST_SUBJECTS,
-    val mostSubjects: Int = MOST_SUBJECTS,
     /** A scheduled live is about to begin, and those who asked are reminded, this long before its hour. */
     val remindBefore: Duration = 10.minutes,
     /** A live that was not begun this long after its hour ends as not begun, so that one that repeats goes on. */
@@ -68,16 +65,12 @@ data class LiveNumbers(
     /** After a declined request to become a reciter, asking again is possible (ADR 0054). */
     val askToReciteAgainAfter: Duration = 7.days,
 ) {
-    fun allowsSubjects(count: Int): Boolean = count in fewestSubjects..mostSubjects
-
     private companion object {
         const val STAGE_SEATS = 9
         const val MESSAGE_LENGTH = 300
         const val MESSAGE_COUNTER_FROM = 250
         const val MESSAGES_AT_ONCE = 10
         const val REPORTS_THAT_HIDE = 3
-        const val FEWEST_SUBJECTS = 2
-        const val MOST_SUBJECTS = 6
         const val TITLE_LENGTH = 60
     }
 }

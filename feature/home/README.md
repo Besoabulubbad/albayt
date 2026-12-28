@@ -1,5 +1,5 @@
 # `:feature:home`
 
-Home, the moon on Home, «تذكرة», the portals, consent and update prompts.
+The main page (design v10 H1): its head with the moon of tonight and the way to حسابي, its two places قُرآن and ذِكر, the line of a new version, and the lines a person is told once (what is counted, a role given or taken back).
 
-Contract and allowed dependencies: [docs/architecture/modules.md](../../docs/architecture/modules.md). Skeleton since Phase 1; code arrives in the phase named in [docs/plan.md](../../docs/plan.md).
+Contract and allowed dependencies: [docs/architecture/modules.md](../../docs/architecture/modules.md).

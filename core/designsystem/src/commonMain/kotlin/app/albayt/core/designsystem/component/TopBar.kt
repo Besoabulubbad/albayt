@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
@@ -27,9 +26,6 @@ import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
-
-/** The top bar's least height, for a screen that keeps room for the bar before it has been measured. */
-val TopBarMinHeight: Dp = Measure.topBar
 
 /**
  * An icon button in a [TopBar]: the icon and its spoken label. [outlined], it sits in a `lineSoft` circle of 44 (the
@@ -110,16 +106,3 @@ private fun OutlinedAction(action: TopBarAction) {
 }
 
 private const val MAX_ACTIONS = 2
-
-/** A screen's large title in `display`, and an optional line under it in `meta`. */
-@Composable
-fun ScreenTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {
-    Column(modifier.fillMaxWidth().padding(horizontal = Space.screenGutter)) {
-        BasicText(
-            title,
-            style = AppTheme.text.display.copy(color = AppTheme.colors.text),
-            modifier = Modifier.semantics { heading() },
-        )
-        if (subtitle != null) BasicText(subtitle, style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted))
-    }
-}

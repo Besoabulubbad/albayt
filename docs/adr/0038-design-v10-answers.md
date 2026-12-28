@@ -1,6 +1,6 @@
 # 0038 — Design v10's answers: what the designer and the owner settled on 23 December
 
-- **Status:** accepted, amended by [0041](0041-round-2-and-the-apps-own-update.md)
+- **Status:** accepted, amended by [0041](0041-round-2-and-the-apps-own-update.md) and [0042](0042-design-v10-final-package.md)
 - **Date:** 2026-12-23
 - **Deciders:** Mohammad Abu Lubad (owner), the designer, Claude
 - **Tags:** design, product, live, audio, release

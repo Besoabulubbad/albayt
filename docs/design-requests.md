@@ -331,7 +331,7 @@ The final package left three choices to the owner. The owner handed them to engi
   - **Of the room's word only a whole number is read,** of at most eighteen digits, and it only rises while the phone is in the room.
   - **The causes:** no connection is `offline`; a voice server that does not answer is `service`; a room the server does not know is `gone`; a room lost for good is `lost`; a hold or a microphone the phone does not allow is `permission`. A pass the server does not take is a refusal, not a failure.
   - **The line on «مصادر النص والصوت»,** shown only in a build that holds the library, last on the page: «صوت البث المباشر», then «LiveKit ، رخصة Apache 2.0 ، WebRTC ، رخصة BSD». The first words are the board's own for the live; the rest are the names and their terms, in the manner of the page's other lines. The twelve pictures of the page are as they were; the page with the line has its own.
-  - **`:tooling:voice-client` stays** as the trial's tool with its own copy of the client, against ADR 0058's "leaves when that module is built": the owner's phone holds it for the hearing with a second phone.
+  - **`:tooling:voice-client` stayed** as the trial's tool with its own copy of the client, against ADR 0058's "leaves when that module is built", for the hearing with a second phone. It left on 28 December 2026, when a live of the app itself had been heard on one.
 
 
 
@@ -1103,7 +1103,7 @@ Also decided while building, where the package is silent:
 
 ## 1. «أوقات التسبيح» (waiting since v4)
 
-The designer has not received the spec yet. It is [specs/screens.md → Home](specs/screens.md#1-home), section «أوقات التسبيح»: the windows, their verses, how each is computed, and the «من اللغة» honesty rule. Please design the day arc under the moon, each window with its full verse and the «من اللغة» label, and the sky tokens for night, dawn, day and dusk in both themes, with text contrast held on each.
+The designer has not received the spec yet. It left the tree with the designs before v10 ([the plan](plan.md), "Later, not in this version"), section «أوقات التسبيح»: the windows, their verses, how each is computed, and the «من اللغة» honesty rule. Please design the day arc under the moon, each window with its full verse and the «من اللغة» label, and the sky tokens for night, dawn, day and dusk in both themes, with text contrast held on each.
 
 ## 2. Small fixes in DESIGN.md
 

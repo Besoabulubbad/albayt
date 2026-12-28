@@ -58,11 +58,6 @@ class ProblemsTest {
         assertEquals("albayt", LOG_TAG)
     }
 
-    @Test
-    fun the_place_that_says_nothing_says_nothing() {
-        NoProblemReport.unexpected(IllegalStateException("boom"))
-    }
-
     // A screen's work, and the shell's: underNet
 
     @Test

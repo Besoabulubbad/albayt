@@ -19,7 +19,6 @@ import app.albayt.core.designsystem.component.JuzBandBlocks
 import app.albayt.core.designsystem.component.MenuItem
 import app.albayt.core.designsystem.component.MenuSheet
 import app.albayt.core.designsystem.component.QuarterRow
-import app.albayt.core.designsystem.component.ResultsHeader
 import app.albayt.core.designsystem.component.SearchField
 import app.albayt.core.designsystem.component.SearchFieldLabels
 import app.albayt.core.designsystem.component.SmartLine
@@ -63,7 +62,6 @@ private fun SearchResultsSheet() = Screen {
         Chip("كلمة", selected = false, onClick = noop, icon = AppIcon.Add, action = true)
         Chip("متقدم", selected = false, onClick = noop, icon = AppIcon.SearchOptions, action = true)
     }
-    ResultsHeader("آية واحدة", note = "تتحدّث وأنت تكتب")
     StepChips(listOf(ChipChoice("كما كتبتها ١", true, noop), ChipChoice("كل الصيغ ٢٣", false, noop)))
     VerseCard(ref = "الفاتحة ٢", words = fatiha2, highlighted = setOf(0), play = play)
 }

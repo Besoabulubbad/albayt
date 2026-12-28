@@ -14,8 +14,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
@@ -70,18 +68,5 @@ fun StepChips(steps: List<ChipChoice>, wider: TextLink? = null, modifier: Modifi
             Spacer(Modifier.weight(1f))
             Button(wider.label, wider.onClick, kind = ButtonKind.Text)
         }
-    }
-}
-
-/** The line above search results: the count («آيتان»، «١٢ موضعًا في ١٢ آية») and a note («تتحدّث وأنت تكتب»). */
-@Composable
-fun ResultsHeader(count: String, modifier: Modifier = Modifier, note: String? = null) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(
-            count,
-            style = AppTheme.text.subhead.copy(color = AppTheme.colors.text),
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        if (note != null) BasicText(note, style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted))
     }
 }

@@ -139,7 +139,6 @@
     <string name="live_mic_closed">الميكروفون مغلق</string>
     <!-- Ours: a person on the stage who has chosen no name -->
     <string name="live_person_unnamed">بلا اسم</string>
-    <string name="live_people_close">إغلاق</string>
 
     <!-- The hand (L3g). The two lines and «ألغِ» are the board's and the answers'; what a screen reader hears is ours -->
     <string name="live_hand">اطلب الانضمام</string>
