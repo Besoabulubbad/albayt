@@ -4,6 +4,15 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.20.0** (27 December 2026, for early versions).
+
+- **A page has its whole room from its first frame.** Every page ended above the phone's keyboard, so a result opened from the search was drawn small and then jumped to its size. Only a page with a field in it ends there now ([shell.md](docs/specs/screens/shell.md), "The keyboard").
+- **The reader come back to is at the page that was left.** Going to another page of the app and back could show the page it was first opened at.
+- **A phone that is told of a version asks for it by its own name** (ADR 0049, amended). The word reached a phone at once, but GitHub's address of the newest version changes at different moments in different places. Going to 0.20.0, the line came two and three seconds after the word on two phones; going to 0.19.1, one of them had waited ninety-two.
+- **The page of a live** rolls with the finger, keeps the screen lit while it is followed, and never moves its ayah for a notice. It has no sound in a published version.
+
+**Found with it, and mended since.** On Android 17 the system may stop an app a second time as it replaces it. That throws away the screen it had just opened again, and also its word to the new version that it was updated. The app then stays closed and says nothing. The next version sees for itself that it was just updated, and brings up its notice.
+
 **Version 0.19.1 is the newest version for everyone** (27 December 2026; the owner: "yes let's send the new version when we are done"; 0.19.0 was tried and not offered, 0.19.1 holds it all). Before it was offered it updated itself on both of his phones: the one with Android 17 was open again by itself in three tenths of a second; the one with Android 16 stayed closed, its notice came 1.7 seconds later, and a press on it opened the app. One grave fault mended, an update that brings the app back, and what an owner sets:
 
 - **A page of the Quran could be drawn in letters of no verse.** A person who read, searched from the page, and came back found the pages they had read in the phone's own font; so did one who read on for some thirty pages and turned back. The page fonts are kept ready for the newest pages only, and the file of an older page was deleted while a page still drew with it. It is in every version from 0.13.0 on. It was found on 27 December while the live's page was being mended, and the owner had met it: "I seen a page like that, in the app in other places, like searching and jumping to other verses." The steps are kept as a drive (`tooling/flows/long-sitting.yaml`): on 0.18.0 every page is wrong, on this version every page is right. Now a font that was given out stays for as long as the app runs, and a page whose font cannot be read is never drawn with its codes ([reader.md](docs/specs/screens/reader.md), "The page's letters"; [testing/quran.md](docs/testing/quran.md)).
