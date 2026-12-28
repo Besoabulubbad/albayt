@@ -267,7 +267,7 @@ internal fun LiveScreen(
             ChatMenuSheet(state.chat.menu, format, { onIntent(LiveIntent.InChat(it)) }, still)
         }
         PersonSheet(state, onIntent, still)
-        RunningSheets(state, voices, format, onIntent, still)
+        RunningSheets(state, voices, format, short, onIntent, still)
     }
 }
 
@@ -277,6 +277,7 @@ private fun RunningSheets(
     state: LiveUiState,
     voices: Voices,
     format: AppFormatter,
+    short: Boolean,
     onIntent: (LiveIntent) -> Unit,
     still: Boolean,
 ) {
@@ -286,7 +287,7 @@ private fun RunningSheets(
     val voiceOf = { person: OnStage ->
         live?.voiceOf(person, person.isHeard(live, voices), voices) ?: PersonVoice.Still
     }
-    StageSheet(state, voiceOf, format, onIntent, still)
+    StageSheet(state, voiceOf, format, onIntent, still, short)
     val about = state.tools?.about
     val person = live?.stage?.firstOrNull { it.id == about?.person }
     PersonActsSheet(

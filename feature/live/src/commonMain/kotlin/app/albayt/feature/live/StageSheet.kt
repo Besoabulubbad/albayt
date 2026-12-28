@@ -15,6 +15,7 @@ import app.albayt.core.designsystem.component.RequestAnswer
 import app.albayt.core.designsystem.component.RequestRow
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.SectionHeader
+import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.component.StageRow
 import app.albayt.core.designsystem.component.SystemLine
 import app.albayt.core.designsystem.component.WarningLine
@@ -51,7 +52,9 @@ import org.jetbrains.compose.resources.stringResource
  * M5: the requests to join and the stage, for whoever runs the live. The requests first, the longest waiting first,
  * each with its two answers. They are answered in a break: while the live is recited they stand there, off, and a line
  * says when. Then the stage, each person with what one press does about them, and by a press on their name with all
- * that may be done ([PersonSheet]). Nobody does anything about the reciter, nor about themselves.
+ * that may be done ([PersonActsSheet]). Nobody does anything about the reciter, nor about themselves.
+ *
+ * On a [short] screen the bar has the stage's line in the place of how many listen (Z3): it is said here then.
  *
  * At its end a moderator asks to join as anyone does: their hand is the way here.
  */
@@ -62,6 +65,7 @@ internal fun StageSheet(
     format: AppFormatter,
     onIntent: (LiveIntent) -> Unit,
     still: Boolean,
+    short: Boolean = false,
 ) {
     val page = state.page as? LivePage.OnAir
     val tools = state.tools
@@ -73,14 +77,17 @@ internal fun StageSheet(
         onDismiss = { does(ToolIntent.CloseStage) },
         reducedMotion = still || LocalReducedMotion.current,
     ) {
-        SectionHeader(
-            stringResource(Res.string.live_people_title),
-            value = stringResource(
-                Res.string.live_people_count,
-                format.digits(live.stage.size),
-                format.digits(live.seats),
-            ),
+        val title = stringResource(Res.string.live_people_title)
+        val onStage = stringResource(
+            Res.string.live_people_count,
+            format.digits(live.stage.size),
+            format.digits(live.seats),
         )
+        if (short) {
+            SheetText(title, format.parts(onStage, listenersLine(live.listeners, format)))
+        } else {
+            SectionHeader(title, value = onStage)
+        }
         Requests(now, live, format, enabled = !now.busy && page?.returning == false, does)
         SectionHeader(stringResource(Res.string.recite_stage))
         RowList(inSheet = true) {
