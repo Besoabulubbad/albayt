@@ -46,6 +46,7 @@ class ListenerChatTest {
 
     private val house = StandInHouse()
     private val phone = house.phone("this-phone")
+    private val sound = FakeLiveSound()
     private val reciter = house.phone("his-phone")
     private val other = house.phone("another-phone")
     private val pages = ViewModelStore()

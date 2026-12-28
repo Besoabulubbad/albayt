@@ -29,6 +29,7 @@ import app.albayt.core.testing.FakeVoiceDoor
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -95,8 +96,9 @@ class LiveBesideTest {
         runCurrent()
     }
 
-    /** What asks of a page is not waited for, as a press is not. */
-    private fun TestScope.entering(page: LiveBeside.Page): Job = backgroundScope.launch { page.enter() }
+    /** What asks of a page is not waited for, as a press is not; and it is asked in that very moment. */
+    private fun TestScope.entering(page: LiveBeside.Page): Job =
+        backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { page.enter() }
 
     /** How this phone is in [of], as the service has it; null when it is not. */
     private fun way(of: LiveId = live): Way? =
@@ -145,7 +147,7 @@ class LiveBesideTest {
         assertEquals(HeardNow.Reciting(HeardPlace("البقرة", 152)), beside.now)
         reciterAsks(StateAsk.StartBreak)
         assertEquals(HeardNow.Break, beside.now)
-        reciterAsks(StateAsk.Play)
+        reciterAsks(StateAsk.Resume)
         assertEquals(HeardNow.Reciting(HeardPlace("البقرة", 152)), beside.now)
 
         reciter.dropConnection()
@@ -338,6 +340,7 @@ class LiveBesideTest {
         runCurrent()
         sound.join(live)
         sound.openMicrophone()
+        runCurrent()
         assertTrue(assertIs<SoundState.On>(sound.state.value).microphoneOpen)
         house.slow = 3.seconds
         page.closed()
@@ -376,8 +379,8 @@ class LiveBesideTest {
         phone.signInAs(Cast.layla)
         val beside = beside(dispatchers)
         assertEquals(Answer.Refused(Refusal.NotBegun), beside.page(live).enter())
-        house.failWith(Cause.Busy)
-        assertEquals(Answer.Failed(Cause.Busy), beside.page(live).enter())
+        house.failWith(Cause.Service)
+        assertEquals(Answer.Failed(Cause.Service), beside.page(live).enter())
         house.failWith(null)
         house.slow = 60.seconds
         assertNull(beside.page(live).enter())
@@ -410,10 +413,10 @@ class LiveBesideTest {
     fun a_press_that_does_not_reach_the_service_says_why_and_the_next_one_hears_it() = runAppTest { dispatchers ->
         recited()
         val beside = beside(dispatchers)
-        house.failWith(Cause.Busy)
+        house.failWith(Cause.Service)
         beside.listen(live)
         runCurrent()
-        assertEquals(LiveHeard.Over(live, WhyNotHeard.Failed(Cause.Busy)), beside.state.value)
+        assertEquals(LiveHeard.Over(live, WhyNotHeard.Failed(Cause.Service)), beside.state.value)
         assertEquals(VoiceState.Left, voice.state.value)
         house.failWith(null)
         beside.listen(live)
@@ -534,10 +537,14 @@ class LiveBesideTest {
         val beside = beside(dispatchers)
         beside.listen(live)
         runCurrent()
-        beside.listen(other)
-        assertNull(beside.now.takeIf { (beside.state.value as? LiveHeard.On)?.live == live }, "at the press")
+        house.slow = 300.milliseconds
+        beside.listen(other, title = "تلاوة الفجر")
         runCurrent()
-        assertEquals(other, assertIs<LiveHeard.On>(beside.state.value).live)
+        assertEquals(LiveHeard.On(other, "تلاوة الفجر", HeardNow.Joining), beside.state.value, "at the press")
+        assertEquals(VoiceState.Left, voice.state.value, "and the first is heard no more")
+        pass(300.milliseconds)
+        house.slow = Duration.ZERO
+        assertEquals(LiveHeard.On(other, "تلاوة الفجر", HeardNow.Reciting(null)), beside.state.value)
         assertEquals(VoiceRoom.OfLive(other), assertIs<VoiceState.In>(voice.state.value).room)
         assertEquals(Way.Card, way(other))
 
