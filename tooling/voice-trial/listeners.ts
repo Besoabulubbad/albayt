@@ -16,7 +16,8 @@
  *   /in?n=3                                  the first so many enter it (three, unless it is said)
  *   /out?who=0                               one leaves it, as with «غادر البث»
  *   /write?who=0&text=...                    one message, or the rules' word for why not
- *   /many?n=400                              so many messages, from each in turn
+ *   /many?n=400                              so many messages, from each in turn, as fast as the guard against
+ *                                            flooding lets them: thirty at once, and two a second after
  *   /rate?ms=250   /hush                     a message every so often, until it is enough
  *   /hand?who=0                              asks to join
  *   /mic?who=0&open=1                        opens the microphone of their seat, or closes it (open=0)
@@ -110,7 +111,12 @@ const does: Record<string, (url: URL) => Promise<object>> = {
     const began = Date.now();
     const refused = new Set<string>();
     for (let n = number(url, "n", 400); n > 0; n -= 1) {
-      const why = await another();
+      let why = await another();
+      // One person writes ten in fifteen seconds at most (`LiveNumbers.messagesAtOnce`): the next one's turn, a little later.
+      while (why === "TooSoon") {
+        await sleep(500);
+        why = await another();
+      }
       if (why !== null) refused.add(why);
     }
     return { refused: [...refused], tookMs: Date.now() - began };

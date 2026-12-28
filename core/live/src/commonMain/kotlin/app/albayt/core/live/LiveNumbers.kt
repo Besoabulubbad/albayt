@@ -25,6 +25,13 @@ data class LiveNumbers(
     val messageLength: Int = MESSAGE_LENGTH,
     /** The counter shows from here (point 17). The screen's, kept with the rest. */
     val messageCounterFrom: Int = MESSAGE_COUNTER_FROM,
+    /**
+     * One person writes at most [messagesAtOnce] messages within [messagesWithin]: a guard against flooding, "far above
+     * normal use" (the answers, point 17). Engineering's: a message every second and a half, kept up for fifteen
+     * seconds, which nobody who types reaches, though short answers come in bursts of three to five.
+     */
+    val messagesAtOnce: Int = MESSAGES_AT_ONCE,
+    val messagesWithin: Duration = 15.seconds,
     /** Different people whose reports hide a message (the answers, point 12). */
     val reportsThatHide: Int = REPORTS_THAT_HIDE,
     /** One nudge in this long, for each moderator (the brief, 7.7). */
@@ -60,6 +67,7 @@ data class LiveNumbers(
         const val STAGE_SEATS = 9
         const val MESSAGE_LENGTH = 300
         const val MESSAGE_COUNTER_FROM = 250
+        const val MESSAGES_AT_ONCE = 10
         const val REPORTS_THAT_HIDE = 3
         const val FEWEST_SUBJECTS = 2
         const val MOST_SUBJECTS = 6
