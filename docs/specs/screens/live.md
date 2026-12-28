@@ -379,7 +379,38 @@ Built 28 December 2026: the first part of version 15 of [the map](../stage-5-map
 - **A screen reader** hears of each step what it moves («انقل الموضع إلى الآية التالية»); of the hand «طلبات الانضمام والمنصة», with «٣ طلبات انضمام»; of each act about a person whom it is about («اكتم الميكروفون: سارة»); and every line by itself. It cannot press a word, so the band offers «علّم الكلمة التالية» and «أزل العلامة» by name while it holds the recited ayah, and says which word is marked.
 - **Counted:** nothing. Whoever holds a role is never counted.
 
-*Not built:* the chip that says how the place is followed, and what it opens (M3); the flag with the reports (M7); the chat's switch and the end while the reciter is away (M8); the range (M4), which comes with the tracking that listens in it. *Not drawn as the board has it:* the choices under "Decided, not asked" in [design-requests.md](../../design-requests.md), "The moderator's tools and the nudge".
+#### Going to an ayah (M3, by hand)
+
+M3 is the sheet of the tracking. Until something listens there is no mode to choose, no range to follow in and no confidence to say; what is left of it is what a moderator needs when the reciter goes on somewhere else: «اذهب إلى: اكتب سورة وآية».
+
+- **«اذهب إلى آية»** stands at the start of the tools' row, where M1 has the tracking's state, and opens the sheet. With the tracking it becomes M1's chip and the sheet becomes M3 as drawn.
+- **The field reads what the search reads** as a place ([search-rules.md](../search-rules.md), section 8): «البقرة ١٥٣», «2:153», and also a surah, a page, a juz or a hizb by itself, which is its first ayah. While the words name nothing the sheet says so in one line, and there is nothing to press.
+- **What is typed moves nothing.** The ayah it names stands under the field, whole and in its printed shape, and one button moves the live's place to it: «انقل الموضع إلى هذه الآية». Everyone sees that at once, so whoever does it sees it first. The place the live is at already is said to be so, and has no button.
+- **Then the sheet closes and the wheel is back at the recitation,** as after a step. What did not come through is said on the sheet, which stays open with what was typed.
+- **«السابقة» and «التالية»** are in the sheet too, as M3 draws them, since it covers the row.
+- **In a break** the place is held (the rules), so neither the button nor the sheet is there; a sheet that is open as a break begins closes.
+
+#### The reports (M7)
+
+- **The flag, with how many wait,** stands before «السابقة» while he recites. In a break it stands in a row of its own over the foot, where the live has one for who runs it. It is there only while something is reported, and nothing else of the row moves when it comes.
+- **«البلاغات»** is a sheet, a row each, what was reported most at the top and the older first of two alike: who wrote it, «٣ بلاغات» or «بلاغ واحد», «مخفية» beside it once the third hid it from everyone, the message as it was written, and four acts, one press each:
+  - **«أبقِها»** clears its reports, and a hidden message shows again;
+  - **«احذف»** takes it away from everyone;
+  - **«أوقف الكتابة»** stops its writer until the live ends, and «أخرِج» puts them out of it, asked once more. The message goes with either: it was judged by the same press.
+- **A person who was reported without a message** has a row too, «بلاغ عن الشخص», with «لا شيء», which clears it, and the last two acts.
+- **Who reported is never said,** not here either: the rules send how many.
+- What another moderator answered first is gone from the list, and nothing is said of it. With the last one answered the sheet says «لا بلاغات الآن.»
+- **The reciter's own page has no such list:** M7 is a moderator's, and he recites. In a live with no moderator in it the third report still hides a message by itself, and he acts on any message from its ⋮ (M6).
+
+#### The reciter is away (M8)
+
+The page of a listener whose reciter is away (L6b), with his two switches over the foot, for as long as he is away:
+
+- **The chat's,** «المحادثة مفتوحة للجميع» with the switch his own break has (S5): it follows the finger at once, goes back if it did not come through, and is for everyone. The rules give it to a moderator only while the reciter is away.
+- **«أنهِ البث»,** asked once more with the reciter's own question: «أنهِ البث؟». It ends for everyone and keeps no chat (the rules). Whoever listens is told what they are told of any end; he finds «أنهاه المشرف وأنت منقطع عنه.» when he is back.
+- Both go as he returns, with whatever is open of them; a press that was on its way then is refused by the rules, and nothing is said but that he is back.
+
+*Not built:* the tracking's modes, its confidence and its range (M3 as drawn, M3b, M4), which come with the tracking itself. *Not drawn as the board has it:* the choices under "Decided, not asked" in [design-requests.md](../../design-requests.md), "The moderator's tools and the nudge".
 
 **Checked by**
 
