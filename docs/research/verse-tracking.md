@@ -126,7 +126,7 @@ All of it: the engine's own reports, handed to `:core:tracking`, held to the ran
 
 - **What it misses:** an ayah's mark is later than the bar allows (2.1 s for set A, up to 3.3 s for one reciter of set B), and four of the six reciters of set B are followed for less than 95% of the time (90.5 to 93.6%). When it does not follow, it holds and says so. A bar is not loosened without an ADR: these two are open.
 - **Which ayahs are passed over:** 105 of the 138 have four words or fewer. The second word that proves an ayah is then often the next ayah's.
-- **The reciters of set B,** chosen because none of the sets the engine's authors name has them, by their codes at mp3quran.net: `moeedh-harthi`, `zaki-daghistani`, `shirzad-taher`, `rami-duais`, `jamaan-osaimi` and `ahmad-hawashi`; surahs 1, 12, 36, 55, 67, 77, 87, 97, 109 and 112. The numbers were chosen on set A and set D alone, before these were heard.
+- **The reciters of set B,** chosen because none of the sets the engine's authors name has them, by their codes at mp3quran.net: `moeedh-harthi`, `zaki-daghistani`, `shirzad-taher`, `rami-duais`, `jamaan-osaimi` and `ahmad-hawashi`; surahs 1, 12, 36, 55, 67, 77, 87, 97, 109 and 112. The numbers were chosen on set A and set D alone, before these were heard. *Corrected on 28 December 2026:* alquran.cloud, from which one of the sets the engine's authors name takes recordings, lists three of the six (`moeedh-harthi`, `jamaan-osaimi`, `ahmad-hawashi`). Whether that set holds them is not known.
 - **Alone, with no first ayah named and no range,** over the whole Quran: the same 0.1 s an hour wrong, no false jump, and the first place within 18.9 s for nine surahs in ten. The bar is 8 s. In a live the reciter names his first ayah, so nobody waits for it.
 - **Changed sound** (الرحمن, الملك and المرسلات): no wrong ayah at all in any of these: noise at 20, 10 and 5 dB under the voice, echo, a phone held far, clipping, a Bluetooth headset's narrow sound, speeds of 0.8, 1.25 and 1.5, and Opus at 32 kbit/s with none, 1% and 5% of its packets lost. Echo costs the most: 19 ayahs of 158 not shown, in place of 3.
 
@@ -212,7 +212,9 @@ All four are reported side by side, each set by itself, also where a set gains n
 - *Set E,* six reciters nobody has heard here, the ten surahs of set B each. They were drawn by lot from the 63 recitations at mp3quran.net that are whole, timed, and by a reciter whom neither everyayah.com nor alquran.cloud lists: `sayed-hashemi`, `peshawa-kurdi`, `abdullah-qarafi`, `muhammad-zubaidi`, `raad-kurdi` and `saleh-habdan`.
 - *Two choices:* 3 and 4, and 3 and 5, each with the least confidence of 0.05. Sets B and D and the talks are reported beside them, and a new wrong ayah there also puts a choice out.
 
-If neither passes, the rule stays off, and is not mended a second time on what these show.
+*The surahs of refrains and of verses with the same words* (الشعراء, القمر, الرحمن, المرسلات, الكافرون) have a line of their own in the result, and each wrong ayah is named with how long it stood. The times are given over all ayahs, and apart over those that today's numbers show as well.
+
+A wrong ayah counts for more than any gain in how many are shown. If neither passes, the rule stays off, today's numbers stay as they are, and it is not mended a second time on what these show.
 
 ## 5. Where it should listen
 

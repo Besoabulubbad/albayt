@@ -11,9 +11,18 @@ import app.albayt.core.live.Ayah
  * The words the engine has named one after another that read on: the furthest of them is word [word] of [ayah].
  *
  * [words] is how many of them bear it out, each a word further on than all before it and heard no worse than
- * [RunNumbers.confidence]; [own], how many of those are of [ayah] itself; and [borne], whether the furthest is one.
+ * [RunNumbers.confidence]; [own], how many of those are of [ayah] itself; [unbroken], how many of them come right
+ * after one another, with no word left out, up to the furthest; and [borne], whether the furthest is one of them. When
+ * it is not, [unbroken] ends with the word before it.
  */
-data class Run(val ayah: Ayah, val word: Int, val words: Int, val own: Int, val borne: Boolean)
+data class Run(
+    val ayah: Ayah,
+    val word: Int,
+    val words: Int,
+    val own: Int,
+    val unbroken: Int,
+    val borne: Boolean,
+)
 
 /**
  * The run once [lock], a word of the Quran, is heard after [run].
@@ -28,15 +37,19 @@ data class Run(val ayah: Ayah, val word: Int, val words: Int, val own: Int, val 
  */
 internal fun QuranShape.readOn(run: Run?, lock: Candidate, numbers: TrackingNumbers, least: Double): Run {
     val one = if (lock.confidence >= least) 1 else 0
-    val anew = Run(lock.ayah, lock.word, words = one, own = one, borne = one == 1)
+    val anew = Run(lock.ayah, lock.word, words = one, own = one, unbroken = one, borne = one == 1)
     val furthest = run?.let { Place(it.ayah, it.word) } ?: return anew
     val on = ahead(furthest, lock.ayah, lock.word, numbers.followsAhead)
     val back = behind(furthest, lock.ayah, lock.word, numbers.followsBack)
     return when {
-        on == 0 && one == 1 && !run.borne -> run.copy(words = run.words + 1, own = run.own + 1, borne = true)
+        on == 0 && one == 1 && !run.borne ->
+            run.copy(words = run.words + 1, own = run.own + 1, unbroken = run.unbroken + 1, borne = true)
         on == 0 -> run
-        on != null ->
-            anew.copy(words = run.words + one, own = (if (lock.ayah == run.ayah) run.own else 0) + one)
+        on != null -> anew.copy(
+            words = run.words + one,
+            own = (if (lock.ayah == run.ayah) run.own else 0) + one,
+            unbroken = (if (on == 1 && run.borne) run.unbroken else 0) + one,
+        )
         back != null -> run
         else -> anew
     }
@@ -47,6 +60,10 @@ internal fun QuranShape.readOn(run: Run?, lock: Candidate, numbers: TrackingNumb
  * words of the run that are its own, or all of its words when it has fewer; one word is never enough, since the first
  * sound after an ayah's end is so often taken for the next ayah's first word.
  *
+ * **Where words are read the same at another place,** the run must have come to them from words that are not: right
+ * after one another, with none left out, more of them than are read the same. A refrain said a second time is named by
+ * the engine as the next one, and what it leaves out before it is all there is to tell.
+ *
  * Where the lock does not follow on from the shown place ([elsewhere]), that he is there needs more: the run must be
  * longer than the words that are read the same at another place, by [RunNumbers.elsewhere] words. Until then the engine
  * may be following him in the wrong one of the two.
@@ -54,7 +71,9 @@ internal fun QuranShape.readOn(run: Run?, lock: Candidate, numbers: TrackingNumb
 internal fun QuranShape.bearsOut(run: Run, lock: Candidate, elsewhere: Boolean, numbers: RunNumbers): Boolean {
     val isItsLast = lock.ayah == run.ayah && lock.word == run.word && lock.confidence >= numbers.confidence
     val enough = run.own >= minOf(numbers.words, wordsIn(run.ayah)).coerceAtLeast(2)
-    return isItsLast && enough && (!elsewhere || run.words >= alike(run.ayah, run.word) + numbers.elsewhere)
+    if (!isItsLast || !enough) return false
+    val alike = alike(run.ayah, run.word)
+    return run.unbroken > alike && (!elsewhere || run.words >= alike + numbers.elsewhere)
 }
 
 /**

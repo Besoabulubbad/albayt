@@ -71,7 +71,7 @@ class RunRulesTest {
     fun `a word said again and a word back count for nothing and break nothing`() {
         val drive = putAt(Ayah(2, 1))
         drive.faintly(2, 2, listOf(1, 1, 1, 2, 1, 2, 2))
-        assertEquals(Run(Ayah(2, 2), 2, words = 2, own = 2, borne = true), drive.state.followed.run)
+        assertEquals(Run(Ayah(2, 2), 2, words = 2, own = 2, unbroken = 2, borne = true), drive.state.followed.run)
         assertEquals(Place(Ayah(2, 1)), drive.place, "seven reports and two words")
         drive.faintly(2, 2, 3..3)
         assertEquals(Place(Ayah(2, 2), 3), drive.place)
@@ -81,9 +81,56 @@ class RunRulesTest {
     fun `a word heard badly and then well counts once`() {
         val drive = putAt(Ayah(2, 1))
         drive.faintly(2, 2, 1..1, confidence = UNHEARD)
-        assertEquals(Run(Ayah(2, 2), 1, words = 0, own = 0, borne = false), drive.state.followed.run)
+        assertEquals(Run(Ayah(2, 2), 1, words = 0, own = 0, unbroken = 0, borne = false), drive.state.followed.run)
         drive.faintly(2, 2, listOf(1, 1))
-        assertEquals(Run(Ayah(2, 2), 1, words = 1, own = 1, borne = true), drive.state.followed.run)
+        assertEquals(Run(Ayah(2, 2), 1, words = 1, own = 1, unbroken = 1, borne = true), drive.state.followed.run)
+    }
+
+    @Test
+    fun `the words right after one another are counted up to the last that was left out or heard badly`() {
+        val drive = putAt(Ayah(2, 1))
+        fun unbroken() = drive.state.followed.run?.unbroken
+        drive.faintly(2, 2, 1..3)
+        assertEquals(3, unbroken())
+        drive.faintly(2, 2, 5..5)
+        assertEquals(1, unbroken(), "the fourth was left out")
+        drive.faintly(2, 3, 1..1, confidence = UNHEARD)
+        drive.faintly(2, 3, 1..1)
+        assertEquals(2, unbroken(), "into the next ayah, and the word heard badly was then heard well")
+        drive.faintly(2, 3, 2..2, confidence = UNHEARD)
+        drive.faintly(2, 3, 3..3)
+        assertEquals(1, unbroken(), "the second was never heard well")
+        assertEquals(6, drive.state.followed.run?.words)
+    }
+
+    @Test
+    fun `a refrain said again is not taken for the next one`() {
+        // Four ayahs of four words, the first and the third the same, as the refrains of الرحمن are.
+        val refrains = Shape(
+            words = listOf(listOf(4, 4, 4, 4), listOf(1)),
+            hizbs = emptyList(),
+            read = listOf(0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 8, 9, 10, 11, 12),
+        )
+        val near = numbers.copy(followsAhead = 8)
+        fun begun() = Drive(opened(TrackingRange.Anywhere, near, quran = refrains), refrains).also {
+            it.act(Act.GoTo(Ayah(1, 1)))
+            it.faintly(1, 1, 1..4)
+        }
+        val again = begun()
+        again.faintly(1, 2, 1..1)
+        again.faintly(1, 3, 1..4)
+        assertEquals(Place(Ayah(1, 1), 4), again.place, "a word of the second, and then the first said again")
+        again.faintly(1, 2, 1..3)
+        assertEquals(Place(Ayah(1, 2), 3), again.place, "and he goes on")
+        val on = begun()
+        on.faintly(1, 2, 1..4)
+        on.faintly(1, 3, 1..3)
+        assertEquals(Place(Ayah(1, 3), 3), on.place, "he read the second whole, and came to the third")
+        val passed = begun()
+        passed.faintly(1, 2, 1..1)
+        passed.faintly(1, 3, 1..4)
+        passed.faintly(1, 4, 1..3)
+        assertEquals(Place(Ayah(1, 4), 3), passed.place, "what comes after tells the two apart")
     }
 
     @Test

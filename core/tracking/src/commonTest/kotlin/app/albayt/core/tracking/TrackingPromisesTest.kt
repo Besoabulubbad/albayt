@@ -129,12 +129,15 @@ class TrackingPromisesTest {
         return at - last in 0..numbers.followsAhead || first - at in 0..numbers.followsBack
     }
 
+    /** What the test counts of a run: its words, those of its last ayah, and those right after one another. */
+    private data class Counted(val words: Int, val own: Int, val unbroken: Int)
+
     /**
-     * How many different words the engine named one after another that read on, up to the last of [row], and how many
-     * of them are of its ayah: by the words' own numbers in the whole Quran, and from everything it said. None when
-     * the last of them is not the furthest, or was not heard well enough.
+     * The different words the engine named one after another that read on, up to the last of [row]: by the words' own
+     * numbers in the whole Quran, and from everything it said. None when the last of them is not the furthest, or was
+     * not heard well enough.
      */
-    private fun Shape.run(row: List<Candidate>, numbers: TrackingNumbers, least: Double): Pair<Int, Int> {
+    private fun Shape.run(row: List<Candidate>, numbers: TrackingNumbers, least: Double): Counted? {
         val furthest = mutableListOf<Int>()
         val borne = mutableSetOf<Int>()
         for (lock in row) {
@@ -147,19 +150,22 @@ class TrackingPromisesTest {
             if (at > (furthest.lastOrNull() ?: -1)) furthest += at
             if (at == furthest.last() && lock.confidence >= least) borne += at
         }
-        val lock = row.lastOrNull() ?: return 0 to 0
-        val isLast = places.indexOf(Place(lock.ayah, lock.word)) == furthest.last() && lock.confidence >= least
-        return if (isLast) borne.size to borne.count { places[it].ayah == lock.ayah } else 0 to 0
+        val lock = row.lastOrNull() ?: return null
+        val at = places.indexOf(Place(lock.ayah, lock.word))
+        if (at != furthest.last() || lock.confidence < least) return null
+        val own = borne.count { places[it].ayah == lock.ayah }
+        return Counted(borne.size, own, unbroken = generateSequence(at) { it - 1 }.takeWhile { it in borne }.count())
     }
 
     /** Whether the words up to the last of [row] prove its place, by the test's own count, [from] the shown place. */
     private fun Shape.provenByItsRun(row: List<Candidate>, from: Place?, numbers: TrackingNumbers): Boolean {
         val asked = numbers.run ?: return false
         val lock = row.lastOrNull() ?: return false
-        val (words, own) = run(row, numbers, asked.confidence)
+        val counted = run(row, numbers, asked.confidence) ?: return false
         val follows = followsOn(from, Place(lock.ayah, lock.word), numbers)
-        return own >= 2 && own >= minOf(asked.words, wordsIn(lock.ayah)) &&
-            (follows || words - alike(lock.ayah, lock.word) >= asked.elsewhere)
+        val alike = alike(lock.ayah, lock.word)
+        return counted.own >= 2 && counted.own >= minOf(asked.words, wordsIn(lock.ayah)) &&
+            counted.unbroken > alike && (follows || counted.words - alike >= asked.elsewhere)
     }
 
     /** What the state keeps of the run is what the test counts, and without numbers for it nothing is kept. */
@@ -171,8 +177,8 @@ class TrackingPromisesTest {
         // Reports that wait are not yet heard by the rules.
         if (numbers.lateWithin > 0) return
         hold((run == null) == seen.row.isEmpty()) { "the run is $run after ${seen.row}" }
-        val (words, own) = quran.run(seen.row, numbers, asked.confidence)
-        if (run != null && own > 0) hold(run.words == words && run.own == own) { "$run is $words words, $own its own" }
+        val counted = quran.run(seen.row, numbers, asked.confidence) ?: return
+        hold(run != null && counted == Counted(run.words, run.own, run.unbroken)) { "$run is $counted" }
     }
 
     /**

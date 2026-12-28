@@ -99,7 +99,8 @@ A person's act, a break, a new beginning of the engine and a change of the mode 
 **A lock is proven by its run** when it is the run's furthest word, is itself no less sure than the run's least, and:
 
 1. **enough of the run's words are of its own ayah,** or all of that ayah's when it is shorter, and never fewer than two. The words before it do not count for this: that he recited the last ayah well does not say that he went on to the next, and the first sound after an ayah's end is so often taken for the next one's first word;
-2. **and, where it does not follow on from the shown place, the run is longer than what is read the same elsewhere.** Many places of the Quran share several words in a row, and while he says those the engine may be in the wrong one of the two. The verse data says for each word how many words in a row, up to and with it, are read the same at another place. The run needs more than that by as many words as the numbers say.
+2. **it came to words that are read the same elsewhere from words that are not.** Many places of the Quran share several words in a row, and while he says those the engine may be in the wrong one of the two. The verse data says for each word how many words in a row, up to and with it, are read the same at another place. The run's words that come right after one another up to the lock, with none left out and none heard badly, must be more than that. A refrain of الرحمن said a second time is the case: the engine names a word or none of the ayah after it, and then the next refrain;
+3. **and, where it does not follow on from the shown place, the whole run is longer than what is read the same,** by as many words as the numbers say.
 
 - **An ayah of one word** is never proven by its run, as it is never proven by two sure words.
 - **What reads the same** is worked out once from the Mushaf's words, by their letters without marks, hamzas and alefs. Two that differ only by those count as the same, so a run can only be asked for more by it, never for less.
@@ -234,7 +235,7 @@ The numbers refuse to be made unless a jump needs more than the next word: a hig
 
 Layer 2 of [testing/verse-tracking.md](../testing/verse-tracking.md), which names the test for each of its lines. In short:
 
-- **Each rule on its own:** 64 named cases over a small Quran made of counts, 20 of them the run's, and what reads the same over words made up for the test.
+- **Each rule on its own:** 66 named cases over a small Quran made of counts, 22 of them the run's, and what reads the same over words made up for the test.
 - **The promises, after every event of every sequence of a small case:** 512,000 sequences of three events (forty kinds of event, from eight starts: each mode, cold and with a place, in the recitation and in a break, and with a run's numbers).
 - **The same promises through generated sequences:** 300 sequences of 200 events, each over a generated Quran with generated numbers, half of them with a run's, with time, breaks, late and repeated reports and repeated presses in them. The test counts each run for itself, from everything the engine was heard to say, and holds the rules to its own count.
 - **Order:** every row of four reports of eight kinds, in every one of its 24 orders of arrival, with repeats, gives exactly what it gives in order (294,912 arrivals); and through 300 shuffled streams, at every moment what was taken is what the reports up to there give in order.
