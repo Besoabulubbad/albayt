@@ -268,6 +268,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 
 What a version left for a later one, once it was paid. The words are those written at the time.
 
+- **Every page of the app is drawn on the iPhone as it is today** (28 December 2026): 928 pictures, 488 of them of states that had none there and 52 drawn again. Each was measured against Android's picture of the same state, and the least alike were looked at side by side: other line breaks, nothing cut and nothing out of its place. From now on the iPhone draws each state once ([the working rhythm](docs/guides/working-rhythm.md#pictures-in-the-repository)).
 - **The picture check is exact on the recording Mac since 0.10.0;** on any other machine, and for the iPhone's pictures, it still lets half a percent pass. Before that: **the picture check let a small change pass** (half a percent of a picture's pixels, which is more than a changed line of words). Found on 24 December; until it is tightened, every change that could touch a picture is recorded, measured against the kept one and looked at.
 - Paid with the rules for sizes: the Moon pages on a phone on its side, owed since 0.1.9, 0.2.0 and 0.3.0. Each of the seven pages and tonight's two sheets is pictured in its column at 800 by 360, at 100, 130 and 200%, and on a tablet at 800 by 1140; the drawings keep the column's width and the pages scroll.
 - Paid with 0.1.3: the iPhone screenshots of الإعدادات with the switch (42 changed, 6 new), and the scripted trial's step for Play Protect's scan, which ran with the 0.1.3 file.
