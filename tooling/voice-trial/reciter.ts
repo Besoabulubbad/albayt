@@ -220,7 +220,7 @@ async function play(): Promise<object> {
     // The last frame that came at all, with a voice in it or not.
     lastFrameAfterThePress: ms(frame === undefined ? undefined : frame - pressed),
     lastFrameAfterTheAnswer: ms(frame === undefined ? undefined : frame - answered),
-    reciterStillHeard: (reciter.sound !== undefined && (ear.sound.lastHeard(reciter.name, RECITER) ?? 0)) > answered,
+    reciterStillHeard: reciter.sound !== undefined && (ear.sound.lastHeard(reciter.name, RECITER) ?? 0) > answered,
   };
 }
 

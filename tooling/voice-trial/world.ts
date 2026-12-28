@@ -443,12 +443,14 @@ export interface Refusal {
 }
 
 /**
- * How a changed app asks to join: as LiveKit's clients do, or by the server's newer way, whose ask has a place for what
- * the phone [says] of its person.
+ * What a changed app says of its person as it joins: the word that names a live's reciter, or words like those he carries.
  */
-function askToJoin(pass: string, says: string | null): { path: string; query: string } {
+export type SaysOfItself = string | Record<string, string> | null;
+
+/** How it asks to join: as LiveKit's clients do, or by the server's newer way, whose ask has a place for what it [says]. */
+function askToJoin(pass: string, says: SaysOfItself): { path: string; query: string } {
   if (says === null) return { path: "/rtc", query: `access_token=${pass}&auto_subscribe=1&sdk=js&version=2.15.0&protocol=16` };
-  const ask = new WrappedJoinRequest({ joinRequest: new JoinRequest({ metadata: says }).toBinary() });
+  const ask = new WrappedJoinRequest({ joinRequest: new JoinRequest(typeof says === "string" ? { metadata: says } : { participantAttributes: says }).toBinary() });
   const written = Buffer.from(ask.toBinary()).toString("base64").replaceAll("+", "-").replaceAll("/", "_");
   return { path: "/rtc/v1", query: `access_token=${pass}&join_request=${encodeURIComponent(written)}` };
 }
@@ -464,13 +466,13 @@ export class ChangedApp {
   private socket: WebSocket | null = null;
 
   /** Joins with [pass], and with what it [says] of its person when that is given. */
-  static async join(pass: string, says: string | null = null): Promise<ChangedApp> {
+  static async join(pass: string, says: SaysOfItself = null): Promise<ChangedApp> {
     const app = new ChangedApp();
     await app.open(pass, says);
     return app;
   }
 
-  private async open(pass: string, says: string | null): Promise<void> {
+  private async open(pass: string, says: SaysOfItself): Promise<void> {
     const out = this.answer;
     const { path, query } = askToJoin(pass, says);
     const socket = new WebSocket(`${SOCKET}${path}?${query}`);

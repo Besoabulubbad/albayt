@@ -53,10 +53,11 @@ afterEach(async () => {
 after(() => void setTimeout(() => process.exit(process.exitCode ?? 0), 200));
 
 /** A live in تلاوة: its reciter speaking, one listener, and one person of the stage whose pass is a listener's. */
-async function aLive(what: string) {
+async function aLive(what: string, carries?: Record<string, string>) {
   const room = aRoom(what);
   await makeRoom(room);
-  const reciter = await join(passFor(room, "reciter", true));
+  const his = signed(claims(key(), room, "reciter", "recites", Math.floor(Date.now() / 1000), carries), key().secret);
+  const reciter = await join(his);
   const listener = await join(passFor(room, "listener", false));
   const member = await join(passFor(room, "member", false));
   await reciter.speak(RECITER);
@@ -271,28 +272,38 @@ test("a pass opens its own room for its own time, and nothing else", async () =>
   await phone.leave();
 });
 
-test("who the reciter is his pass alone says: no phone can say it of itself, and of him the room is told nothing else", async () => {
-  const { room, listener, member, ids } = await aLive("the-reciter");
+test("who the reciter is his pass alone says: no phone can say it of itself, and of him the room is told three words of the place and nothing else", async () => {
+  const place = { portion: "Surah 67", set: "8 67:5 reciting 214" };
+  const { room, listener, member, ids } = await aLive("the-reciter", place);
   // The program on the Mac, which hears nobody but whom this names (server/src/ear/who.ts).
   const program = new VoiceServer(`http://127.0.0.1:${PORT}`, key(), Date.now);
   const reciters = async () => (await program.people(room))!.filter(({ recites }) => recites).map(({ name }) => name);
   assert.deepEqual(await reciters(), [ids.reciter]);
 
+  // The third is the Mac's, with the voice server's key: the ayah it heard.
+  const heard = "8 67:6 Following 41";
+  const ITS_OWN = { set: "9 2:255 reciting 999", heard: "9 2:255 Following 99" };
+  assert.ok(await program.write(room, ids.reciter, "heard", heard));
+
   // What everyone in the room is handed of each of the others. What begins with `lk.` the server says by itself.
   await until("the listener is told of both", () => listener.room.remoteParticipants.size === 2, 15_000);
-  const told = [...listener.room.remoteParticipants.values()].map(({ identity: who, name, metadata, attributes }) => {
-    record("what the server says by itself of a person in the room", attributes);
-    return { who, name, metadata, more: Object.keys(attributes).filter((one) => !one.startsWith("lk.")) };
+  const isTold = () => [...listener.room.remoteParticipants.values()].map(({ identity: who, name, metadata, attributes }) => {
+    const own = Object.entries(attributes).filter(([one]) => !one.startsWith("lk."));
+    return { who, name, metadata, more: Object.fromEntries(own) };
   });
+  await until("the listener is told of the ayah", () => isTold().some(({ more }) => more.heard === heard));
+  record("what the room is told of the reciter and of a listener", isTold());
+  const told = isTold();
   assert.deepEqual(told.sort((a, b) => a.metadata.length - b.metadata.length), [
-    { who: ids.member, name: "", metadata: "", more: [] },
-    { who: ids.reciter, name: "", metadata: SAID_OF_HIM, more: [] },
+    { who: ids.member, name: "", metadata: "", more: {} },
+    { who: ids.reciter, name: "", metadata: SAID_OF_HIM, more: { ...place, heard } },
   ]);
 
   // A person of the stage who was given the leave to speak, by the program's own order, through LiveKit's own client.
-  assert.ok(await program.carryOut({ kind: "GiveLeave", room, who: ids.member, word: null, at: Date.now() }));
+  assert.ok(await program.carryOut({ kind: "GiveLeave", room, who: ids.member, word: null, place: null, at: Date.now() }));
   await member.speakOnceGiven(MEMBER);
   await member.room.localParticipant!.updateMetadata(SAID_OF_HIM).catch(() => {});
+  await member.room.localParticipant!.setAttributes(ITS_OWN).catch(() => {});
   // A changed app, by either way there is: once it is in, and as it joins.
   const cheats = passFor(room, "cheat", false);
   const cheat = await ChangedApp.join(cheats);
@@ -301,8 +312,14 @@ test("who the reciter is his pass alone says: no phone can say it of itself, and
   const joining = (await ChangedApp.join(cheats, SAID_OF_HIM)).answer;
   record("a phone that says as it joins that it is the reciter", { status: joining.status, words: joining.message });
   assert.deepEqual([joining.opened, joining.status], [false, 401]);
+  const carrying = (await ChangedApp.join(cheats, ITS_OWN)).answer;
+  record("a phone that joins with a place of its own", { status: carrying.status, words: carrying.message });
+  assert.deepEqual([carrying.opened, carrying.status], [false, 401]);
   await sleep(500);
   assert.deepEqual(await reciters(), [ids.reciter]);
+  const words = Object.fromEntries((await program.people(room))!.map((one) => [one.name, one.words]));
+  assert.deepEqual(Object.keys(words[ids.member]).filter((one) => !one.startsWith("lk.")), [], "nor can a phone write one of the three on itself");
+  assert.equal(words[ids.reciter].heard, heard);
 
   // Only the pass stands between: the same two asks go through with one that allows them, which the service never makes.
   const made = claims(key(), room, "allowed", "listens", Math.floor(Date.now() / 1000)) as { video: object };

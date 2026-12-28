@@ -34,9 +34,9 @@ test("leave to speak is the microphone alone, and never data", () => {
   }
 });
 
-test("the reciter's pass alone says who he is, in one word, and no pass lets a phone change what is said of its person", () => {
-  const saidBy = (what: PassFor) => {
-    const { video, ...made } = claims(key, "room", "person", what, 1) as { video: Record<string, unknown> } & Record<string, unknown>;
+test("the reciter's pass alone says who he is, in one word, and where his live's place stands, in two; no pass lets a phone change what is said of its person", () => {
+  const saidBy = (what: PassFor, carries?: Record<string, string>) => {
+    const { video, ...made } = claims(key, "room", "person", what, 1, carries) as { video: Record<string, unknown> } & Record<string, unknown>;
     assert.equal(video.canUpdateOwnMetadata, false, what);
     const { iss: _key, sub: _name, nbf: _from, exp: _until, ...said } = made;
     return said;
@@ -44,14 +44,8 @@ test("the reciter's pass alone says who he is, in one word, and no pass lets a p
   assert.deepEqual(saidBy("listens"), {});
   assert.deepEqual(saidBy("speaks"), {}, "nor is anybody in the room of a request a live's reciter");
   assert.deepEqual(saidBy("recites"), { metadata: RECITER });
-});
-
-test("what a person carries in the room is said by the pass, and a pass that carries nothing does not speak of it", () => {
-  const carries = { portion: "Surah 67", set: "8 67:5 reciting 214" };
-  const made = claims(key, "room", "person", true, 1, carries) as { attributes: object; video: Record<string, unknown> };
-  assert.deepEqual(made.attributes, carries);
-  assert.ok(!("canUpdateOwnMetadata" in made.video), "he is given no leave to write them");
-  assert.ok(!("attributes" in claims(key, "room", "person", true, 1)));
+  const place = { portion: "Surah 67", set: "8 67:5 reciting 214" };
+  assert.deepEqual(saidBy("recites", place), { metadata: RECITER, attributes: place });
 });
 
 test("who a person is to the voice server is not their id, and differs from room to room", () => {
