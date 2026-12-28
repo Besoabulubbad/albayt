@@ -4,8 +4,8 @@
 # and shown again by «أبقِها»; another is deleted; his phone is cut off, and they close the chat, and lose both when he is
 # back; and when he is cut off again they end the live.
 #
-# IT NEEDS THE OTHER SIDES ON THIS MAC, WITH FOUR WHO LISTEN, AND A DEVELOPER'S BUILD OVER THE REAL FUNCTIONS
-# (docs/specs/realtime.md, "The real functions in a developer's build"):
+# IT NEEDS THE OTHER SIDES ON THIS MAC, WITH FOUR WHO LISTEN (one writes, and three report it), AND A DEVELOPER'S BUILD
+# OVER THE REAL FUNCTIONS (docs/specs/realtime.md, "The real functions in a developer's build"):
 #   LISTENERS=4 VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/reciter.ts"
 #   ./gradlew :app:android:installDirectDebug -Palbayt.emulators=layla -Palbayt.voiceServer=ws://10.0.2.2:17880
 # and is run by its name, with the emulator named (ANDROID_SERIAL=emulator-5556). It is tagged `developer`, and `run.sh`

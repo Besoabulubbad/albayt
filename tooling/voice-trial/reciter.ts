@@ -58,7 +58,7 @@ import { PORT, VOICE, identity, now, sleep } from "./world.ts";
 const RECITER = 400;
 const OMAR = 1000;
 const emulator = Number(process.argv[2] ?? 0);
-/** How many listen beside the app: a live whose reciter is away is over at once when fewer than three do. */
+/** How many listen beside the app, «عمر» the first of them. */
 const LISTENERS = Number(process.env.LISTENERS ?? 1);
 const say = (words: string): void => console.log(`# ${new Date().toTimeString().slice(0, 8)} ${words}`);
 
