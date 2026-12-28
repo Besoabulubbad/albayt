@@ -107,7 +107,7 @@ fi
 
 echo "The change: $(wc -l <<< "$changed" | tr -d ' ') files since ${since:0:8}."
 [[ " $other " == *" firebase "* ]] && echo "- The functions changed: run their own tests (cd firebase/functions && npm test)."
-[[ " $other " == *" voice "* ]] && echo "- The voice's programs on the Mac changed: run their tests (cd server && npm test; server/try.sh)."
+[[ " $other " == *" voice "* ]] && echo "- The voice's programs on the Mac changed: run their tests (cd server && npm test; server/try.sh; with tooling/voice-trial/server.sh running: cd tooling/voice-trial && npm test)."
 [[ " $other " == *" flows "* ]] && echo "- A scripted flow changed: run it on the emulator (tooling/flows/run.sh)."
 
 extra=()

@@ -81,8 +81,9 @@ private class Judge(val state: TrackingState, val numbers: TrackingNumbers, val 
     }
 
     /**
-     * [lock] is taken once so many [locks] in a row agree, each following on from the one before and none less sure
-     * than [bar]; until then the wheel [waits].
+     * [lock] is taken once so many [locks] in a row agree, each on a later word than the one before and none less
+     * sure than [bar]; until then the wheel [waits]. The engine often reports the same word twice, a guess too, so a
+     * word said again is the same evidence and not more.
      */
     @Suppress("LongParameterList") // what was heard, how the wheel waits, and the three things it waits for
     private fun agreed(
@@ -93,11 +94,10 @@ private class Judge(val state: TrackingState, val numbers: TrackingNumbers, val 
         locks: Int,
         bar: Double,
     ): Followed {
-        val before = pending?.takeIf {
-            it.least >= bar &&
-                quran.ahead(Place(it.ayah, it.word), lock.ayah, lock.word, numbers.followsAhead) != null
-        }
-        val now = (before?.locks ?: 0) + 1
+        val on = pending?.takeIf { it.least >= bar }
+            ?.let { quran.ahead(Place(it.ayah, it.word), lock.ayah, lock.word, numbers.followsAhead) }
+        val before = pending.takeIf { on != null }
+        val now = (before?.locks ?: 0) + (if (on == 0) 0 else 1)
         val least = minOf(before?.least ?: lock.confidence, lock.confidence)
         return if (now >= locks) {
             taken(heard, lock)

@@ -103,10 +103,16 @@ class MarksTest {
 
     @Test
     fun the_app_s_own_rules_stand_between_the_engine_and_what_is_marked() {
-        fun lock(at: Long, ayah: Int) =
-            Report(at, Hearing(EngineState.Locked, listOf(Candidate(Ayah(1, ayah), 1, 1.0))))
+        fun lock(at: Long, ayah: Int, word: Int) =
+            Report(at, Hearing(EngineState.Locked, listOf(Candidate(Ayah(1, ayah), word, 1.0))))
         val range = TrackingRange.Of(Portion.Range(Ayah(1, 1), Ayah(1, 4)))
-        val reports = listOf(lock(2_500, 1), lock(3_000, 1), lock(12_500, 2), lock(15_000, 50), lock(15_500, 50))
+        val reports = listOf(
+            lock(2_500, 1, 1),
+            lock(3_000, 1, 2),
+            lock(12_500, 2, 1),
+            lock(15_000, 50, 1),
+            lock(15_500, 50, 2),
+        )
         // Held to its range the wheel never goes to the ayah that was not recited; let go anywhere, it does.
         val locked = marks(recited, shown(reports, range, Mode.Locked, numbers("10,3,0.5,0.8,2,60"), Small, 42_000))
         assertEquals(emptyList(), locked.falseJumps)
