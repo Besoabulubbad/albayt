@@ -6,9 +6,14 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.LiveLeaving
 import app.albayt.core.domain.LivePortions
+import app.albayt.core.domain.LiveSound
+import app.albayt.core.domain.MicrophoneOpening
 import app.albayt.core.domain.MushafFonts
 import app.albayt.core.domain.PlaceInMushaf
 import app.albayt.core.domain.ReadMushaf
+import app.albayt.core.domain.SoundState
+import app.albayt.core.domain.SoundStop
+import app.albayt.core.domain.VoiceLiveSound
 import app.albayt.core.live.Ask
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
@@ -39,6 +44,10 @@ import app.albayt.core.realtime.SessionState
 import app.albayt.core.realtime.Subject
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -51,10 +60,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 /**
  * A live as its reciter holds it (design v10 S2, S3, S3b, S4, S7; docs/specs/screens/live.md, "The reciter's page"):
@@ -240,7 +245,7 @@ class ReciteViewModel(
 
     /** The page is gone, whichever way: the sound is left, and the service hears that this phone went. */
     override fun onCleared() {
-        sound.leave()
+        sound.leave(live)
         leaving.leave(live)
         super.onCleared()
     }
@@ -441,7 +446,7 @@ class ReciteViewModel(
         beingHeard.now(Heard.InBreak, reciting = false)
         silence.recites(false)
         room.value = VoicesOfRoom()
-        sound.leave()
+        sound.leave(live)
     }
 
     /**

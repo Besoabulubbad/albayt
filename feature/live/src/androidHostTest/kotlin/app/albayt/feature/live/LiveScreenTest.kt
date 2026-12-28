@@ -41,18 +41,20 @@ import app.albayt.core.designsystem.component.DrawnVerse
 import app.albayt.core.designsystem.component.LocalVerseProbe
 import app.albayt.core.designsystem.component.VerseProbe
 import app.albayt.core.domain.LiveVerse
+import app.albayt.core.domain.SoundState
+import app.albayt.core.domain.SoundStop
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * The listener's page of a live (design v10 L3a, L3c, L3d, L3h, L5, L6, L6a, L6b, L6d; docs/specs/screens/live.md,

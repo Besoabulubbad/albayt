@@ -1,9 +1,8 @@
-package app.albayt.feature.live
+package app.albayt.core.domain
 
 import app.albayt.core.common.Cause
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.common.net
-import app.albayt.core.domain.LiveTurn
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.Refusal
@@ -75,6 +74,9 @@ internal class VoiceLiveSound(
     private val said = MutableStateFlow<SoundState>(SoundState.Off)
     override val state: StateFlow<SoundState> = said.asStateFlow()
 
+    override var live: LiveId? = null
+        private set
+
     override val onThisNetwork: Boolean get() = voice.onThisNetwork
 
     override val levels: Flow<SoundLevels> = voice.levels.map { voices ->
@@ -92,6 +94,7 @@ internal class VoiceLiveSound(
     private var doing: Job? = null
 
     override suspend fun join(live: LiveId) {
+        this.live = live
         said.value = SoundState.Joining
         // Until the phone is in the sound or it is said why not; a leaving meanwhile ends it too.
         val answered = Job()
@@ -99,8 +102,9 @@ internal class VoiceLiveSound(
         answered.join()
     }
 
-    override fun leave() {
-        if (doing == null) return
+    override fun leave(live: LiveId) {
+        if (this.live != live) return
+        this.live = null
         out(SoundState.Off)
         turn.leave()
     }
