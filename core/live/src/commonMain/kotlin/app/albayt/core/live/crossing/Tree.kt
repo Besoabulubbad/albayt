@@ -90,7 +90,7 @@ internal fun Tree.ayah(field: String): Ayah = tree(field).let { said ->
 
 internal fun Ayah.couldBe(): Boolean = surah in 1..Portion.SURAHS && ayah in 1..LONGEST_SURAH
 
-internal fun Ayah.asTree(): Tree = mapOf("surah" to surah, "ayah" to ayah)
+fun Ayah.asTree(): Tree = mapOf("surah" to surah, "ayah" to ayah)
 
 private const val LONGEST_ID = 128
 

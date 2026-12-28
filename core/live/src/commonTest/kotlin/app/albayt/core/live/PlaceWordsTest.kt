@@ -3,6 +3,7 @@ package app.albayt.core.live
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** The place on its way to the phones: its words, read as they were written, and what a phone shows by them. */
 class PlaceWordsTest {
@@ -12,7 +13,7 @@ class PlaceWordsTest {
         val ayahs = listOf(null, Ayah(1, 1), Ayah(2, 286), Ayah(114, 6))
         for (ayah in ayahs) {
             for (reciting in listOf(true, false)) {
-                val set = PlaceSet(8, ayah, reciting)
+                val set = PlaceSet(8, ayah, reciting, 214)
                 assertEquals(set, placeSetFrom(set.word()))
             }
             for (head in PlaceHead.entries) {
@@ -25,7 +26,7 @@ class PlaceWordsTest {
         )
         for (portion in portions) assertEquals(portion, portionFromWord(portion.word()))
         // As docs/specs/realtime.md writes them.
-        assertEquals("8 67:5 reciting", PlaceSet(8, Ayah(67, 5), reciting = true).word())
+        assertEquals("8 67:5 reciting 214", PlaceSet(8, Ayah(67, 5), reciting = true, 214).word())
         assertEquals("8 67:6 Following 41", PlaceHeard(8, Ayah(67, 6), PlaceHead.Following, 41).word())
         assertEquals("Range 67:1 67:15", portions.last().word())
     }
@@ -33,9 +34,9 @@ class PlaceWordsTest {
     @Test
     fun `a word that is not whole is not read`() {
         val sets = listOf(
-            null, "", " ", "8", "8 67:5", "8 67:5 resting", "8 67:5 reciting ", "-1 67:5 reciting", "8 67 reciting",
-            "8 67:0 reciting", "8 115:1 reciting", "8 67:5:1 reciting", "8.0 67:5 reciting", "8 67:5 reciting now",
-            "٨ 67:5 reciting", "99999999999 67:5 reciting",
+            null, "", " ", "8", "8 67:5", "8 67:5 reciting", "8 67:5 resting 2", "8 67:5 reciting ", "-1 67:5 reciting 2",
+            "8 67 reciting 2", "8 67:0 reciting 2", "8 115:1 reciting 2", "8 67:5:1 reciting 2", "8.0 67:5 reciting 2",
+            "8 67:5 reciting now", "٨ 67:5 reciting 2", "99999999999 67:5 reciting 2",
         )
         for (word in sets) assertNull(placeSetFrom(word), "$word")
         val heard = listOf(
@@ -93,8 +94,11 @@ class PlaceWordsTest {
 
     @Test
     fun `the service says the count and the ayah and whether he recites`() {
-        assertEquals(PlaceSet(0, null, reciting = true), begun().placeSet())
-        assertEquals(PlaceSet(1, FIRST_AYAH, reciting = true), put.placeSet())
-        assertEquals(PlaceSet(1, FIRST_AYAH, reciting = false), put.go(reciter, StateAsk.StartBreak).placeSet())
+        val begun = begun()
+        assertEquals(PlaceSet(0, null, reciting = true, begun.revision), begun.placeSet())
+        assertEquals(PlaceSet(1, FIRST_AYAH, reciting = true, put.revision), put.placeSet())
+        val onBreak = put.go(reciter, StateAsk.StartBreak)
+        assertEquals(PlaceSet(1, FIRST_AYAH, reciting = false, onBreak.revision), onBreak.placeSet())
+        assertTrue(onBreak.revision > put.revision)
     }
 }

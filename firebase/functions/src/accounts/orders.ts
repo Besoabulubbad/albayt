@@ -15,8 +15,8 @@
  * - [voiceIsThere] is whether the program was heard from: no live begins when it was not (`VoiceNotThere`).
  *
  * **What an order holds:** its kind, the room and the person by the names the pass uses (`token.ts`, `identity`),
- * the state's number where it has one, and the moment it was written. Never an account, a name, or anything said in
- * a live. A caller names a person by their account's id, and it is turned into the room's name for them here.
+ * the state's number where it has one, the ayah of the place where it has one, and the moment it was written. Never an
+ * account, a name, or anything said in a live. A caller names a person by their account's id, and it is turned into the room's name for them here.
  *
  * **What is kept:** nothing. An order is deleted as soon as its answer was read, or given up; one a function left
  * behind, or could not delete, goes with the next minute's `tick` ([forgetOrders]). That an order's note could not
@@ -37,7 +37,9 @@ import { type OrderAnswer, type OrderKind, ORDER_ANSWERS, ORDER_KINDS, VOICE, is
 export type Order =
   | { kind: "MakeRoom" | "SetWord"; number: number }
   | { kind: "CloseRoom" }
-  | { kind: "GiveLeave" | "TakeLeave" | "Mute" | "Remove"; person: string };
+  | { kind: "GiveLeave" | "TakeLeave" | "Mute" | "Remove"; person: string }
+  /** [place]: the word `set` (`rules.placeWords`). [person]: the live's reciter, who carries it in the room. */
+  | { kind: "SetPlace"; person: string; place: string };
 
 /** An order as it is written, and as the program reads it: `voiceOrders/{its number}`. */
 export interface WrittenOrder {
@@ -48,6 +50,8 @@ export interface WrittenOrder {
   who: string | null;
   /** The number of the live's state, where the order carries one. */
   word: number | null;
+  /** What the service says of the place, where the order carries it. */
+  place?: string;
   /** When it was written, on the service's clock. */
   at: number;
   /** What the program answered; null until it has. It is the one field the program may write. */
@@ -75,6 +79,7 @@ function written(room: string, order: Order, at: number): WrittenOrder {
     room,
     who: kind.person && "person" in order ? identity(order.person, room) : null,
     word: kind.number && "number" in order ? order.number : null,
+    ...(kind.place && "place" in order ? { place: order.place } : {}),
     at,
     answer: null,
   };
@@ -158,10 +163,14 @@ export async function mustCarryOut(house: House, room: string, orders: Order[]):
   if (!carried.carried) throw new Failed("unavailable", `Voice${carried.why}`);
 }
 
-/** Sets the room's word to the live's state's [number], after that state was kept. It waits for no answer. */
-export async function say(house: House, room: string, number: number): Promise<void> {
+/**
+ * Sets the room's word to the live's state's [number], after that state was kept. It waits for no answer. [place]: what
+ * the live's reciter is to carry of the place from now, when that changed; it goes first, with the same writing.
+ */
+export async function say(house: House, room: string, number: number, place?: { person: string; place: string }): Promise<void> {
   const at = Date.now();
-  await write(house, [written(room, { kind: "SetWord", number }, at)], at);
+  const orders: Order[] = [...(place === undefined ? [] : [{ kind: "SetPlace" as const, ...place }]), { kind: "SetWord", number }];
+  await write(house, orders.map((order) => written(room, order, at)), at);
 }
 
 /** Whether the program beside the voice server was heard from lately enough for a live to begin. Read twice, it is read. */

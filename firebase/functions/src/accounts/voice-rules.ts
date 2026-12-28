@@ -5,7 +5,7 @@
  */
 import * as kotlin from "../../rules/albayt-rules.mjs";
 
-export type OrderKind = "MakeRoom" | "CloseRoom" | "GiveLeave" | "TakeLeave" | "Mute" | "Remove" | "SetWord";
+export type OrderKind = "MakeRoom" | "CloseRoom" | "GiveLeave" | "TakeLeave" | "Mute" | "Remove" | "SetWord" | "SetPlace";
 export type OrderAnswer = "Done" | "TooOld" | "NotDone";
 
 export interface KindOfOrder {
@@ -13,6 +13,8 @@ export interface KindOfOrder {
   person: boolean;
   /** Whether it carries the number of the live's state. */
   number: boolean;
+  /** Whether it carries what the service says of the place, in the words of `:core:live` (`PlaceSet`). */
+  place: boolean;
   /** What is ordered when one of this kind got no answer. */
   undoneBy: OrderKind | null;
 }

@@ -27,13 +27,24 @@ export const identity = (person: string, room: string): string =>
  * The grant. A listener's pass says outright that it may not publish, since "omitted permissions are granted by
  * default"; only the live's reciter is given leave to speak by the pass itself. Leave given or taken in the middle
  * of a live is not the pass's: it is the voice server's own, asked by the service (trial 2).
+ *
+ * [carries]: the words the person carries in the room (LiveKit's participant attributes), which everybody in it is told.
+ * No pass lets a phone write its own: that leave is not in the grant.
  */
-export function claims(key: VoiceKey, room: string, person: string, speaks: boolean, nowS: number): object {
+export function claims(
+  key: VoiceKey,
+  room: string,
+  person: string,
+  speaks: boolean,
+  nowS: number,
+  carries?: Record<string, string>,
+): object {
   return {
     iss: key.name,
     sub: identity(person, room),
     nbf: nowS,
     exp: nowS + PASS_LIVES_S,
+    ...(carries === undefined ? {} : { attributes: carries }),
     video: {
       room,
       roomJoin: true,

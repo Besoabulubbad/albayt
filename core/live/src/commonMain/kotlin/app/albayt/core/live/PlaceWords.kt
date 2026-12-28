@@ -43,10 +43,11 @@ object PlaceWord {
 }
 
 /**
- * What the service says of the place: [count], how many times a person has put it; the [ayah] they put it on, or none;
- * and whether he recites, or it is a break. It names nobody, and not the ayah he chose for the next break.
+ * What the service says of the place: [count], how many times a person has put it; the [ayah] it is on as the service
+ * knows it, or none; whether he recites, or it is a break; and [number], the live's own, by which the later of two is
+ * told. It names nobody, and not the ayah he chose for the next break.
  */
-data class PlaceSet(val count: Int, val ayah: Ayah?, val reciting: Boolean)
+data class PlaceSet(val count: Int, val ayah: Ayah?, val reciting: Boolean, val number: Long)
 
 /**
  * What the program on the Mac heard: the [count] it stands on, the [ayah], or none yet, what the [head] says, and
@@ -57,7 +58,7 @@ data class PlaceHeard(val count: Int, val ayah: Ayah?, val head: PlaceHead, val 
 /** What the wheel shows: an ayah, or none, and what its head says. */
 data class PlaceSeen(val ayah: Ayah?, val head: PlaceHead)
 
-fun LiveState.placeSet(): PlaceSet = PlaceSet(placeCount, place?.ayah, phase == Phase.Reciting)
+fun LiveState.placeSet(): PlaceSet = PlaceSet(placeCount, place?.ayah, phase == Phase.Reciting, revision)
 
 /**
  * What a phone shows while he recites, of the live as the service sent it and of what the Mac last said in the room, if
@@ -76,7 +77,7 @@ fun LiveView.placeSeen(heard: PlaceHeard?, silent: Boolean): PlaceSeen = when {
 
 // How they are written: a few plain words with one space between, so that whoever looks at the voice server reads them.
 
-fun PlaceSet.word(): String = listOf(count, ayah.word(), if (reciting) RECITING else BREAK).joinToString(" ")
+fun PlaceSet.word(): String = listOf(count, ayah.word(), if (reciting) RECITING else BREAK, number).joinToString(" ")
 
 fun PlaceHeard.word(): String = listOf(count, ayah.word(), head.name, said).joinToString(" ")
 
@@ -90,15 +91,18 @@ fun Portion.word(): String = when (this) {
 private fun Ayah?.word(): String = if (this == null) NONE else "$surah:$ayah"
 
 /** What [word] says, or null when it is not one: what cannot be read whole is not read. */
-fun placeSetFrom(word: String?): PlaceSet? = readWord(word, SET_PARTS) { (count, ayah, state) ->
+fun placeSetFrom(word: String?): PlaceSet? = readWord(word, SET_PARTS) { (count, ayah, state, number) ->
     if (state != RECITING && state != BREAK) throw NotThat(PlaceWord.SET)
-    PlaceSet(count.count(), ayah.ayahOrNone(), reciting = state == RECITING)
+    PlaceSet(count.count(), ayah.ayahOrNone(), reciting = state == RECITING, number.number())
 }
 
 fun placeHeardFrom(word: String?): PlaceHeard? = readWord(word, HEARD_PARTS) { (count, ayah, head, said) ->
     val says = PlaceHead.entries.firstOrNull { it.name == head } ?: throw NotThat(PlaceWord.HEARD)
     PlaceHeard(count.count(), ayah.ayahOrNone(), says, said.number())
 }
+
+/** An ayah's address by itself, as the program on the Mac hands it to the service: `67:6`. */
+fun ayahFromWord(word: String?): Ayah? = word?.let { readOrNull { it.ayah() } }
 
 /** It need not be one the Quran has: that is the verse data's to say, where the program works out its ayahs. */
 fun portionFromWord(word: String?): Portion? {
@@ -136,7 +140,7 @@ private fun String.ayah(): Ayah {
 private const val NONE = "-"
 private const val RECITING = "reciting"
 private const val BREAK = "break"
-private const val SET_PARTS = 3
+private const val SET_PARTS = 4
 private const val HEARD_PARTS = 4
 private const val RANGE_PARTS = 3
 private const val NUMBERED_PARTS = 2

@@ -31,7 +31,9 @@ export async function pass(
   const refusal = rules.voiceRefusal(state, { id: by, role: asker.role }, phone);
   if (refusal !== null) return refused(refusal);
   const nowS = Math.floor(at / 1000);
-  const token = signed(claims(key(), live, by, rules.isReciter(state, by), nowS), key().secret);
+  // The live's reciter carries its place in the room: his portion, and what a person put (docs/specs/realtime.md).
+  const speaks = rules.isReciter(state, by);
+  const token = signed(claims(key(), live, by, speaks, nowS, speaks ? rules.placeWords(kept.data() as rules.WholeLive) : undefined), key().secret);
   return done({ pass: token, room: live, until: (nowS + PASS_LIVES_S) * 1000 });
 }
 
