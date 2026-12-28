@@ -107,25 +107,7 @@ fun LiveCard(
             .padding(Space.cardPadding),
     ) {
         Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Space.s8),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BasicText(
-                    reciter.orEmpty(),
-                    style = AppTheme.text.meta.copy(color = colors.textMuted),
-                    modifier = Modifier.weight(1f),
-                )
-                if (listeners != null) {
-                    Icon(AppIcon.Listeners, contentDescription = null, tint = colors.text, size = Size.iconSmall)
-                    BasicText(
-                        listeners,
-                        style = AppTheme.text.label.copy(color = colors.text),
-                        maxLines = 1,
-                        modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(listenersSaid ?: listeners) },
-                    )
-                }
-            }
+            LiveCardHead(reciter, listeners, listenersSaid)
             BasicText(
                 title,
                 style = AppTheme.text.subhead.copy(color = colors.text),
@@ -149,6 +131,31 @@ fun LiveCard(
                 // Under a button, the line keeps the room two of the card's buttons keep from each other.
                 modifier = (if (acts) Modifier.padding(top = Space.s8) else Modifier)
                     .semantics { if (noteIsNews) liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+}
+
+/** The card's head: who recites, and at its end how many listen. */
+@Composable
+private fun LiveCardHead(reciter: String?, listeners: String?, listenersSaid: String?) {
+    val colors = AppTheme.colors
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Space.s8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(
+            reciter.orEmpty(),
+            style = AppTheme.text.meta.copy(color = colors.textMuted),
+            modifier = Modifier.weight(1f),
+        )
+        if (listeners != null) {
+            Icon(AppIcon.Listeners, contentDescription = null, tint = colors.text, size = Size.iconSmall)
+            BasicText(
+                listeners,
+                style = AppTheme.text.label.copy(color = colors.text),
+                maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(listenersSaid ?: listeners) },
             )
         }
     }

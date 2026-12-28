@@ -13,17 +13,14 @@ import app.albayt.core.ui.resources.heard_card
 import app.albayt.core.ui.resources.heard_card_away
 import app.albayt.core.ui.resources.heard_card_break
 import app.albayt.core.ui.resources.heard_card_place
-import app.albayt.core.ui.resources.heard_closed
 import app.albayt.core.ui.resources.heard_dock
 import app.albayt.core.ui.resources.heard_dock_away
 import app.albayt.core.ui.resources.heard_dock_break
 import app.albayt.core.ui.resources.heard_dock_place
-import app.albayt.core.ui.resources.heard_elsewhere
 import app.albayt.core.ui.resources.heard_failed
 import app.albayt.core.ui.resources.heard_joining
 import app.albayt.core.ui.resources.heard_network_allow
 import app.albayt.core.ui.resources.heard_network_later
-import app.albayt.core.ui.resources.heard_network_refused
 import app.albayt.core.ui.resources.heard_network_text
 import app.albayt.core.ui.resources.heard_network_title
 import app.albayt.core.ui.resources.problem_lost
@@ -33,24 +30,6 @@ import org.jetbrains.compose.resources.stringResource
 // The sound of a live on this phone, in the one set of words every place says it with: the live's own page, its card
 // on ذِكر, its dock on the main page and in the reader (docs/specs/live-heard-beside.md). No feature knows another, so
 // what they share is here.
-
-/** The lines of a live's sound that is not heard, or not yet, which need nothing but themselves. */
-enum class SoundLine(val line: StringResource) {
-    /** On its way, or joined again after its connection dropped. */
-    Joining(Res.string.heard_joining),
-
-    /** The same person hears it on another phone. */
-    OtherPhone(Res.string.heard_elsewhere),
-
-    /** The voice server closed the room. */
-    Closed(Res.string.heard_closed),
-
-    /** The phone may not reach the devices of its network, which carry the sound (ADR 0059). */
-    NetworkRefused(Res.string.heard_network_refused),
-
-    /** «اسمح»: the answer to it, on the sheet and as the button of the line above. */
-    NetworkAllow(Res.string.heard_network_allow),
-}
 
 /** «تعذّر وصل الصوت ، لا اتصال الآن.»: the sound that failed, and its cause in the words every failure has. */
 @Composable

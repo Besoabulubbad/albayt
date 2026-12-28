@@ -149,14 +149,7 @@ class MushafViewModel(
 
     private fun listen(intent: MushafIntent.Listen) = when (intent) {
         MushafIntent.PlaySelection -> playSelection()
-        is MushafIntent.Player -> when (intent.control) {
-            PlayerControl.PlayPause -> listening.playPause()
-            PlayerControl.Previous -> listening.skip(forward = false)
-            PlayerControl.Next -> listening.skip(forward = true)
-            PlayerControl.Repeat -> listening.cycleRepeat()
-            PlayerControl.Speed -> listening.nextSpeed()
-            PlayerControl.Stop -> listening.stop()
-        }
+        is MushafIntent.Player -> player(intent.control)
         MushafIntent.Followed -> setState { copy(follow = null) }
         MushafIntent.StopRadio -> radio.stop()
         MushafIntent.OpenRadio -> sendEffect(MushafEffect.OpenRadio)
@@ -164,6 +157,15 @@ class MushafViewModel(
         MushafIntent.OpenLive -> (beside.state.value as? LiveHeard.On)?.let { heard ->
             sendEffect(MushafEffect.Open(LiveKey(heard.live.value)))
         } ?: Unit
+    }
+
+    private fun player(control: PlayerControl) = when (control) {
+        PlayerControl.PlayPause -> listening.playPause()
+        PlayerControl.Previous -> listening.skip(forward = false)
+        PlayerControl.Next -> listening.skip(forward = true)
+        PlayerControl.Repeat -> listening.cycleRepeat()
+        PlayerControl.Speed -> listening.nextSpeed()
+        PlayerControl.Stop -> listening.stop()
     }
 
     /**

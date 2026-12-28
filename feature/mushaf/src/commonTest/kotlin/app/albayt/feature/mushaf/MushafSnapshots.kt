@@ -135,7 +135,8 @@ internal val mushafSnapshots = listOf(
     SnapshotCase("reader_radio_failed") { MushafScreen(reading.copy(notice = Notice.RadioFailed), {}) },
     // A live heard beside the app: the page is the person's own, with nothing of the live on it but the dock.
     SnapshotCase("reader_live", fullMatrix = true) {
-        MushafScreen(reading.copy(live = evening(HeardNow.Reciting(HeardPlace("البقرة", 152)))), {}, reducedMotion = true)
+        val now = HeardNow.Reciting(HeardPlace("البقرة", 152))
+        MushafScreen(reading.copy(live = evening(now)), {}, reducedMotion = true)
     },
     SnapshotCase("reader_live_joining") {
         MushafScreen(reading.copy(live = evening(HeardNow.Joining)), {}, reducedMotion = true)

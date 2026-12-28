@@ -13,10 +13,13 @@ import app.albayt.core.realtime.PassRefusal
 import app.albayt.core.realtime.SentOut
 import app.albayt.core.realtime.Voice
 import app.albayt.core.realtime.VoiceDoor
+import app.albayt.core.realtime.VoicePass
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
 import app.albayt.core.realtime.canBeHeard
+import app.albayt.core.realtime.causeOrNull
 import app.albayt.core.realtime.refusalOrNull
+import app.albayt.core.realtime.valueOrNull
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -37,7 +40,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** The sound of a live, one for the app: by the voice server where this build and this phone have a voice, else none. */
+/** The sound of a live, one for the app: by the voice server where the build and the phone have a voice, else none. */
 fun liveSound(voice: Voice, door: VoiceDoor, turn: LiveTurn, dispatchers: DispatcherProvider): LiveSound =
     if (voice.canBeHeard) VoiceLiveSound(voice, door, turn, dispatchers) else NoLiveSound
 
@@ -183,11 +186,8 @@ internal class VoiceLiveSound(
     private suspend fun enter(room: VoiceRoom, back: Boolean = false): SoundState? {
         var passes = 0
         while (true) {
-            val pass = when (val given = door.ask(room)) {
-                is Answer.Done -> given.value
-                is Answer.Refused -> return notGiven(given.why)
-                is Answer.Failed -> return SoundState.Failed(given.cause)
-            }
+            val given = door.ask(room)
+            val pass = given.valueOrNull() ?: return notGiven(given)
             if (back && passes == 0 && voice.state.value == VoiceState.Left) return SoundState.Off
             val answer = withContext(offMain) { voice.join(pass) }
             passes++
@@ -218,13 +218,14 @@ internal class VoiceLiveSound(
     private fun isIn(room: VoiceRoom): Boolean = (voice.state.value as? VoiceState.In)?.room == room
 
     /**
-     * Why the rules gave no pass. Three of the reasons are the live's own state, which its page shows. Any other is
-     * one no page should meet, since a page asks only for a live its phone is in.
+     * Why there is no pass: what failed, or why the rules gave none. Three of their reasons are the live's own state,
+     * which its page shows. Any other is one no page should meet, since a page asks only for a live its phone is in.
      */
-    private fun notGiven(why: PassRefusal): SoundState = when ((why as? PassRefusal.OfLive)?.why) {
-        Refusal.LiveEnded, Refusal.NotBegun, Refusal.Removed -> SoundState.Off
-        else -> SoundState.Failed(Cause.Unexpected)
-    }
+    private fun notGiven(answer: Answer<VoicePass, PassRefusal>): SoundState =
+        when ((answer.refusalOrNull() as? PassRefusal.OfLive)?.why) {
+            Refusal.LiveEnded, Refusal.NotBegun, Refusal.Removed -> SoundState.Off
+            else -> SoundState.Failed(answer.causeOrNull() ?: Cause.Unexpected)
+        }
 
     /** Why the phone is not in the room; null when it is, and the room's own state, which is followed, says more. */
     private fun notJoined(answer: Answer<Unit, JoinRefusal>): SoundState? = when (answer) {

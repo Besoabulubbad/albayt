@@ -381,7 +381,7 @@ class DockJourneyTest {
     // ---- Where a live's dock shows
 
     @Test
-    fun a_lives_dock_is_on_the_main_page_and_in_the_reader_and_on_no_other_page_of_the_quran_with_a_service_and_a_voice() {
+    fun a_lives_dock_is_on_the_main_page_and_the_reader_and_no_other_page_of_the_quran_with_a_service_and_a_voice() {
         runBlocking { GlobalContext.get().get<AyahActions>().newCollection(COLLECTION, listOf(AyahKey(1, 2))) }
         runBlocking { GlobalContext.get().get<NotesRepository>().put(NotePlace(1, 2, 2), "ملاحظة") }
         hearALive()

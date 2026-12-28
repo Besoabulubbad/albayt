@@ -54,6 +54,7 @@ import kotlin.time.Instant
  * Every state the schedule can be in, the scripted live stepped from its announcement to its end, «ذكّرني» with each
  * answer the service can give and a failure by each of the nine causes, and what is counted.
  */
+@Suppress("LargeClass") // one test for each thing the schedule says, and for each press and what comes of it
 class ScheduleViewModelTest {
 
     private val house = StandInHouse()

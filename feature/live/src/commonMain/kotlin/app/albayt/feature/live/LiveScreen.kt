@@ -244,21 +244,32 @@ internal fun LiveScreen(
                 )
             }
         }
-        PeopleSheet(state, format, onIntent, voices, still)
-        // The live goes on under it.
-        NetworkLeaveSheet(
-            visible = state.askingNetwork && state.page is LivePage.OnAir,
-            onAllow = { onIntent(LiveIntent.AllowNetwork(orSettings = false)) },
-            onLater = { onIntent(LiveIntent.NotNow) },
-            reducedMotion = still || LocalReducedMotion.current,
-        )
-        MicrophoneSheet(state, onIntent, still)
-        LeaveStageSheet(state, onIntent, still)
-        AskAyahSheet(state, format, onIntent, still)
-        ListenChatSheet(state, format, onIntent, still)
-        ListenerMenuSheet(state, onIntent, still)
-        PersonSheet(state, onIntent, still)
+        Sheets(state, format, onIntent, voices, still)
     }
+}
+
+/** Each sheet of the page. The live goes on under them. */
+@Composable
+private fun Sheets(
+    state: LiveUiState,
+    format: AppFormatter,
+    onIntent: (LiveIntent) -> Unit,
+    voices: Voices,
+    still: Boolean,
+) {
+    PeopleSheet(state, format, onIntent, voices, still)
+    NetworkLeaveSheet(
+        visible = state.askingNetwork && state.page is LivePage.OnAir,
+        onAllow = { onIntent(LiveIntent.AllowNetwork(orSettings = false)) },
+        onLater = { onIntent(LiveIntent.NotNow) },
+        reducedMotion = still || LocalReducedMotion.current,
+    )
+    MicrophoneSheet(state, onIntent, still)
+    LeaveStageSheet(state, onIntent, still)
+    AskAyahSheet(state, format, onIntent, still)
+    ListenChatSheet(state, format, onIntent, still)
+    ListenerMenuSheet(state, onIntent, still)
+    PersonSheet(state, onIntent, still)
 }
 
 /** The bar: the way back and the title always; the count and the pill while the phone is in the live or entering. */

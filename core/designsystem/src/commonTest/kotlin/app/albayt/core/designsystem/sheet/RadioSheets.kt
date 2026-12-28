@@ -261,6 +261,7 @@ private fun OnAirDockSheet() = Column {
 @Composable
 private fun LiveDockSheet() = Column {
     val labels = OnAirDockLabels(stop = "أوقف البث", loading = "جارٍ وصل الصوت")
+
     @Composable
     fun Live(title: String, line: String, onAir: Boolean = false, loading: Boolean = false) = OnAirDock(
         title = title,

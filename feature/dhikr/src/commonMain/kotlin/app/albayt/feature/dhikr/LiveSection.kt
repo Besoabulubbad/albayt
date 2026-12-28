@@ -53,8 +53,8 @@ import app.albayt.feature.dhikr.resources.live_began
 import app.albayt.feature.dhikr.resources.live_bell_off
 import app.albayt.feature.dhikr.resources.live_bell_on
 import app.albayt.feature.dhikr.resources.live_blocked_text
-import app.albayt.feature.dhikr.resources.live_gone
 import app.albayt.feature.dhikr.resources.live_enter
+import app.albayt.feature.dhikr.resources.live_gone
 import app.albayt.feature.dhikr.resources.live_kept_text
 import app.albayt.feature.dhikr.resources.live_kept_text_heard
 import app.albayt.feature.dhikr.resources.live_kept_title
