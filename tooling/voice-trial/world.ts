@@ -137,15 +137,20 @@ export const setLeave = (room: string, who: string, speaks: boolean): Promise<An
 export const mute = (room: string, who: string, track: string, muted: boolean): Promise<Answer> =>
   asService("MutePublishedTrack", { room, identity: who, track_sid: track, muted }, admin(room));
 
+/** How far ahead of now the program on the Mac has what a person was given refused (`server/src/voice-server.ts`). */
+export const LEAVE_TAKEN_AHEAD_S = 1;
+export const REMOVED_AHEAD_S = 50;
+
 /**
- * A person put out of the room, and every pass and token of theirs made up to this second refused from now on
- * (the settings' `token_revocation`). It is asked for a person who is not in the room too: their tokens are what
- * is taken. `revoke_token_ts` is the server's own field; without it the server leaves a minute's tokens alive.
+ * A person put out of the room, and every pass and token of theirs dated up to [ahead] seconds from now refused (the
+ * settings' `token_revocation`): as their leave is taken, or as a moderator removes them. It is asked for a person who
+ * is not in the room too: their tokens are what is taken. `revoke_token_ts` is the server's own field; without it
+ * (null) the server leaves a minute's tokens alive.
  */
-export const remove = (room: string, who: string, exact = true): Promise<Answer> =>
+export const remove = (room: string, who: string, ahead: number | null = LEAVE_TAKEN_AHEAD_S): Promise<Answer> =>
   asService(
     "RemoveParticipant",
-    { room, identity: who, ...(exact ? { revoke_token_ts: String(nowS() + 1) } : {}) },
+    { room, identity: who, ...(ahead === null ? {} : { revoke_token_ts: String(nowS() + ahead) }) },
     admin(room),
   );
 

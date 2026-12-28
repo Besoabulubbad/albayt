@@ -453,7 +453,7 @@ class VoiceLiveSoundTest {
     }
 
     @Test
-    fun removed_by_the_service_the_phone_comes_back_in_with_a_new_pass_two_seconds_later() = runAppTest { dispatchers ->
+    fun let_down_from_speaking_the_phone_comes_back_in_at_once_with_a_new_pass() = runAppTest { dispatchers ->
         val sound = sound(dispatchers)
         voice.joinsWithLeave = true
         sound.join(live)
@@ -463,17 +463,57 @@ class VoiceLiveSoundTest {
 
         // «Play»: the service removes whoever held the microphone, and they come back as listeners.
         voice.joinsWithLeave = false
+        voice.joinWaits = CompletableDeferred()
         voice.sentOut(SentOut.Removed)
         runCurrent()
         assertEquals(SoundState.Joining, sound.state.value)
-        advanceTimeBy(1_999.milliseconds)
-        assertEquals(1, door.asked.size, "a pass made in the moment of the removal is not taken")
-        advanceTimeBy(2.milliseconds)
+        assertEquals(2, door.asked.size, "nothing is waited for")
+        voice.joinWaits?.complete(Unit)
         runCurrent()
-        assertEquals(2, door.asked.size)
         assertEquals(SoundState.On(), sound.state.value, "a listener again")
         assertEquals(Sound.Live, sounds.playing.value)
     }
+
+    /** Two clocks apart, or a service of an older day, whose pass is dated by the moment it is asked for. */
+    @Test
+    fun a_pass_made_too_soon_after_the_letting_down_is_asked_for_again_a_second_later() = runAppTest { dispatchers ->
+        listOf(1, 2).forEach { tooSoon ->
+            val refusing = PassesNotTaken(voice, times = 0)
+            val sound = sound(dispatchers, refusing)
+            sound.join(live)
+            door.asked.clear()
+            refusing.times = tooSoon
+            voice.sentOut(SentOut.Removed)
+            runCurrent()
+            repeat(tooSoon) { before ->
+                assertEquals(before + 1, door.asked.size)
+                assertEquals(SoundState.Joining, sound.state.value, "and nothing is said of the refused one")
+                advanceTimeBy(999.milliseconds)
+                assertEquals(before + 1, door.asked.size)
+                advanceTimeBy(2.milliseconds)
+                runCurrent()
+            }
+            assertEquals(tooSoon + 1, door.asked.size)
+            assertEquals(SoundState.On(), sound.state.value)
+            sound.leave(live)
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun a_voice_server_that_takes_no_pass_after_the_letting_down_is_said_to_fail_and_nothing_is_held() =
+        runAppTest { dispatchers ->
+            val refusing = PassesNotTaken(voice, times = 0)
+            val sound = sound(dispatchers, refusing)
+            sound.join(live)
+            door.asked.clear()
+            refusing.times = 60
+            voice.sentOut(SentOut.Removed)
+            advanceTimeBy(60.seconds)
+            assertEquals(SoundState.Failed(Cause.Service), sound.state.value)
+            assertEquals(3, door.asked.size, "three passes, and it stops")
+            assertEquals(VoiceState.Left, voice.state.value)
+        }
 
     /** The app swiped away leaves the room from under this ([Voice.leave]); it is not to go back in by itself. */
     @Test
@@ -504,6 +544,7 @@ class VoiceLiveSoundTest {
         advanceTimeBy(3.seconds)
         assertEquals(SoundState.Off, sound.state.value, "that they were removed is the live's to say")
         assertEquals(1, voice.passes.size)
+        assertEquals(VoiceState.Left, voice.state.value, "and the phone holds nothing more of the room")
     }
 
     @Test

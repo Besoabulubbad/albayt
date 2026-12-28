@@ -175,8 +175,7 @@ async function removed(): Promise<void> {
   await waitInRoom(room, who);
   await sleep(1000);
   await remove(room, who);
-  // A pass made from the next second on is good again; it is handed to the test in the app's own folder.
-  await sleep(2100);
+  // The fresh pass is good at once; it is handed to the test in the app's own folder.
   const fresh = passFor(room, "android-removed", false);
   spawnSync(ADB, ["-s", DEVICE, "shell", `run-as ${APP} sh -c 'mkdir -p files && cat > files/fresh-pass'`], { input: fresh });
   const done = await test;

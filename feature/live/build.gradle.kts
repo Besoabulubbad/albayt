@@ -28,6 +28,7 @@ kotlin {
             implementation(libs.compose.uiTestJunit4)
             implementation(libs.compose.uiTest)
             implementation(libs.robolectric.annotations)
+            implementation(libs.robolectric.shadowsFramework) // RuntimeEnvironment: the film reads the app's own Quran
         }
     }
 }
