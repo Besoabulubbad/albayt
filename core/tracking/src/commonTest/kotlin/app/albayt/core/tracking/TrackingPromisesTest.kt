@@ -480,7 +480,8 @@ class TrackingPromisesTest {
             jumpConfidence = if (locks > 1 && nextBoolean()) follows else follows + 0.2,
             jumpLocks = locks,
             quietAfter = nextInt(5, 30).seconds,
-            lateWithin = nextInt(0, 4),
+            // Half of them wait for no report: there the evidence for each lock is checked by itself.
+            lateWithin = if (nextBoolean()) 0 else nextInt(1, 4),
             newAyahLocks = nextInt(1, 4),
             newAyahConfidence = if (nextBoolean()) follows else follows + 0.1,
             run = nextInt(2, 4).takeIf { nextBoolean() }?.let { words ->

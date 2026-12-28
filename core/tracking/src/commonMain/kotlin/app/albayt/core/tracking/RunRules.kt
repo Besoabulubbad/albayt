@@ -71,7 +71,7 @@ fun wordsReadAlike(words: List<String>): IntArray {
     // In the order of what comes before them, read backwards, the place most like a place stands beside it.
     val byWhatIsBefore = read.indices.sortedWith { one, other -> read.comparedBackwards(one, other) }
     val alike = IntArray(read.size)
-    byWhatIsBefore.zipWithNext { one, other ->
+    for ((one, other) in byWhatIsBefore.zipWithNext()) {
         val same = read.sameBackwards(one, other)
         alike[one] = maxOf(alike[one], same)
         alike[other] = maxOf(alike[other], same)
