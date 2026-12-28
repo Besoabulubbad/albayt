@@ -93,6 +93,8 @@ class OwnToolsTest {
             LiveLeaving(phone.lives, dispatchers),
             FakeLiveSound(),
             WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo()),
+            ChatMemory(),
+            HouseClock(house),
             MutableSharedFlow(),
             testTimeSource,
         ).also { pages.put("live", it) }
@@ -401,6 +403,24 @@ class OwnToolsTest {
         assertNull(page.said)
         does(page, ToolIntent.CloseStage)
         assertFalse(page.tools.stage)
+    }
+
+    /** The strip, and on a short screen the bar's line: a listener's opens who is there, to look at (L3c). */
+    @Test
+    fun a_press_on_who_is_there_opens_the_stage_for_whoever_runs_the_live() = runAppTest { dispatchers ->
+        val page = page(dispatchers)
+        does(page, LiveIntent.OpenPeople)
+        assertTrue(page.tools.stage)
+        assertFalse(page.state.value.people)
+        does(page, ToolIntent.CloseStage)
+        assertFalse(page.tools.stage)
+
+        phone.session.signOut()
+        phone.signInAs(Cast.layla)
+        runCurrent()
+        does(page, LiveIntent.OpenPeople)
+        assertNull(page.state.value.tools)
+        assertTrue(page.state.value.people)
     }
 
     @Test

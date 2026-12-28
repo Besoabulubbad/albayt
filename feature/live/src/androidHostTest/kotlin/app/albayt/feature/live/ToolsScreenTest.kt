@@ -19,6 +19,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -75,9 +76,8 @@ class ToolsScreenTest {
         standing: Standing = Standing.Listens(HandIs.Down),
         said: LiveSaid? = null,
         returning: Boolean = false,
-    ) {
-        val first = shown == LiveUiState()
-        shown = LiveUiState(
+    ) = opens(
+        LiveUiState(
             title = "تلاوة المساء",
             page = LivePage.OnAir(
                 OnAirLive(phase, 1420, stage, seats = 9, chatOpen = false, place = place),
@@ -89,7 +89,12 @@ class ToolsScreenTest {
             asks = true,
             tools = tools,
             said = said,
-        )
+        ),
+    )
+
+    private fun opens(state: LiveUiState) {
+        val first = shown == LiveUiState()
+        shown = state
         if (first) {
             compose.setContent {
                 val density = LocalDensity.current
@@ -145,13 +150,13 @@ class ToolsScreenTest {
         assertEquals(ToolIntent.Back, does(BACK))
         assertEquals(ToolIntent.On, does(ON))
         assertEquals(ToolIntent.Nudge, does("نكز القارئ"))
-        assertEquals(LiveIntent.Ask, press(named("اسأل عن الآية ١٤٣")))
+        assertEquals(LiveIntent.Ask, press(named(ASK)))
         val stage = compose.onNode(hasContentDescription(STAGE_NAME) and hasStateDescription("طلبا انضمام"))
         assertEquals(LiveIntent.Tool(ToolIntent.OpenStage), press(stage))
         // Everything of the wheel is there as a listener has it.
         compose.onNode(hasContentDescription("البقرة ١٤٣ ، ", substring = true)).assertExists()
         compose.onNodeWithText("نكز القارئ").getBoundsInRoot().let { nudge ->
-            assertTrue(nudge.left < named("اسأل عن الآية ١٤٣").getBoundsInRoot().left, "the wide one is at the end")
+            assertTrue(nudge.left < named(ASK).getBoundsInRoot().left, "the wide one is at the end")
         }
 
         show(tools = null)
@@ -170,7 +175,7 @@ class ToolsScreenTest {
         named(STAGE_NAME).assertExists()
 
         show(returning = true)
-        listOf(BACK, ON, "نكز القارئ", STAGE_NAME, "اسأل عن الآية ١٤٣").forEach { named(it).assertIsNotEnabled() }
+        listOf(BACK, ON, "نكز القارئ", STAGE_NAME, ASK).forEach { named(it).assertIsNotEnabled() }
     }
 
     @Test
@@ -178,7 +183,7 @@ class ToolsScreenTest {
         show(place = LiveSamples.wheel(1, fixed = FixedWhy.Chosen), phase = Phase.Break)
         listOf(BACK, ON, "نكز القارئ").forEach(::gone)
         assertEquals(ToolIntent.OpenStage, does(STAGE_NAME))
-        assertEquals(LiveIntent.Ask, press(named("اسأل عن الآية ١٤٣")))
+        assertEquals(LiveIntent.Ask, press(named(ASK)))
     }
 
     // M2, M2b.
@@ -303,14 +308,108 @@ class ToolsScreenTest {
         named("أخرِج").assertIsNotEnabled()
     }
 
+    /** The bar says it on every other screen, and M5's own head is as drawn there. */
+    @Test
+    @Config(sdk = [36], qualifiers = "w640dp-h360dp-land-xxhdpi")
+    fun on_a_short_screen_the_stage_says_how_many_listen() {
+        show()
+        gone("يستمعون")
+        show(TOOLS.copy(stage = true))
+        compose.onNodeWithText("٣ من ٩ ، ١٬٤٢٠ يستمعون").assertExists()
+    }
+
+    // With the chat on (L3i, L4a, M6).
+
+    @Test
+    fun in_a_break_with_the_chat_on_the_way_to_the_stage_is_beside_its_field_and_there_once() {
+        opens(aBreakWith(theChat()).copy(tools = TOOLS))
+        assertEquals(ToolIntent.OpenStage, does(STAGE_NAME))
+        val hand = named(STAGE_NAME).getBoundsInRoot()
+        val field = compose.onNode(hasSetTextAction()).getBoundsInRoot()
+        assertTrue(hand.top < field.bottom && hand.bottom > field.top, "$hand, beside $field")
+        gone("اطلب الانضمام")
+
+        // On the stage themselves they have their own row under it, and no second hand.
+        opens(aBreakWith(theChat(), Standing.Seated(OwnMicrophoneIs.Closed)).copy(tools = TOOLS))
+        compose.onAllNodes(hasContentDescription(STAGE_NAME)).assertCountEquals(1)
+        val seat = compose.onNode(hasText("غادر المنصة") and button).getBoundsInRoot()
+        assertTrue(seat.top >= compose.onNode(hasSetTextAction()).getBoundsInRoot().bottom, "their own row: $seat")
+
+        // Stopped from writing by another who runs the live: there is no field, and the hand is in the foot.
+        opens(aBreakWith(theChat().copy(writing = Writing.Stopped)).copy(tools = TOOLS))
+        compose.onAllNodes(hasContentDescription(STAGE_NAME)).assertCountEquals(1)
+        assertEquals(ToolIntent.OpenStage, does(STAGE_NAME))
+    }
+
+    @Test
+    fun while_he_recites_with_the_chat_on_its_button_joins_the_hand_and_the_nudge() {
+        opens(recitesWith(theChat().copy(unread = 3)).copy(tools = TOOLS))
+        assertEquals<LiveIntent>(LiveIntent.OpenChat, press(named("المحادثة")))
+        assertEquals(ToolIntent.OpenStage, does(STAGE_NAME))
+        assertEquals(ToolIntent.Nudge, does("نكز القارئ"))
+        assertEquals<LiveIntent>(LiveIntent.Ask, press(named(ASK)))
+    }
+
+    @Test
+    fun a_message_has_what_whoever_runs_the_live_does_with_it_and_not_what_a_listener_does() {
+        val acts = listOf(ChatAct.Delete, ChatAct.StopWriting, ChatAct.Remove)
+        val menu = ChatMenu(sarasMessage, acts)
+        opens(aBreakWith(theChat().copy(menu = menu)).copy(tools = TOOLS))
+        for ((words, act) in listOf(
+            "احذف الرسالة" to ChatAct.Delete,
+            "أوقف الكتابة حتى نهاية البث" to ChatAct.StopWriting,
+            "أخرِج من البث" to ChatAct.Remove,
+        )) {
+            val row = compose.onNode(hasText(words, substring = true) and button)
+            assertEquals<LiveIntent>(LiveIntent.InChat(ChatIntent.Do(act)), press(row), words)
+        }
+        listOf("بلّغ", "احجب").forEach { compose.onAllNodes(hasText(it) and button).assertCountEquals(0) }
+        // Removing cannot be undone: it is asked once more.
+        opens(aBreakWith(theChat().copy(menu = menu.copy(removing = true))).copy(tools = TOOLS))
+        assertEquals<LiveIntent>(LiveIntent.InChat(ChatIntent.Do(ChatAct.Remove)), press(named("أخرِج")))
+
+        // And what was done to whom is said, as the reciter's own page says it: never that they are blocked.
+        for ((act, words) in listOf(
+            ChatAct.StopWriting to "أُوقفت الكتابة حتى نهاية البث: \u2068سارة\u2069",
+            ChatAct.Remove to "خارج البث الآن: \u2068سارة\u2069",
+        )) {
+            val said = LiveSaid.InChat(ChatSaid.Done(act, sarasMessage.by))
+            opens(aBreakWith(theChat()).copy(tools = TOOLS, said = said))
+            compose.onNodeWithText(words).assertExists()
+        }
+    }
+
     // Every size.
+
+    /** They press a word and then the button: it must be where it was, whatever it now says. */
+    @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h740dp-xxhdpi")
+    fun marking_a_word_never_moves_a_button_with_the_chat_on_or_off() {
+        for (chat in listOf(ChatIs(), theChat())) {
+            for (scale in listOf(1f, 1.3f, 1.5f, 2f)) {
+                textScale = scale
+                opens(recitesWith(chat).copy(tools = TOOLS))
+                val others = listOf(BACK, ON, ASK, STAGE_NAME)
+                val before = others.map { named(it).getBoundsInRoot() }
+                val nudge = named("نكز القارئ").getBoundsInRoot()
+                val marked = TOOLS.copy(marked = MarkedWord(HERE, 4))
+                opens(recitesWith(chat).copy(tools = marked))
+                assertEquals(before, others.map { named(it).getBoundsInRoot() }, "at $scale, chat on ${chat.isOpen}")
+                val now = named("انكز عند هذه الكلمة").getBoundsInRoot()
+                assertEquals(nudge.left, now.left, "at $scale")
+                assertEquals(nudge.right, now.right, "at $scale")
+                assertEquals((nudge.top + nudge.bottom) / 2, (now.top + now.bottom) / 2, "at $scale")
+                assertTrue(now.left >= 0.dp && now.right <= 320.dp && now.bottom <= 740.dp, "at $scale: $now")
+            }
+        }
+    }
 
     @Test
     @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
     fun at_the_largest_text_on_the_narrowest_phone_every_tool_is_reached_and_the_ayah_is_read() {
         textScale = 2f
         show(TOOLS.copy(marked = MarkedWord(HERE, 4)))
-        for (words in listOf(BACK, ON, "انكز عند هذه الكلمة", "اسأل عن الآية ١٤٣", STAGE_NAME)) {
+        for (words in listOf(BACK, ON, "انكز عند هذه الكلمة", ASK, STAGE_NAME)) {
             val at = named(words).getBoundsInRoot()
             assertTrue(at.left >= 0.dp && at.right <= 320.dp && at.bottom <= 640.dp, "$words: $at")
         }
@@ -363,6 +462,7 @@ class ToolsScreenTest {
         const val BACK = "انقل الموضع إلى الآية السابقة"
         const val ON = "انقل الموضع إلى الآية التالية"
         const val STAGE_NAME = "طلبات الانضمام والمنصة"
+        const val ASK = "اسأل عن الآية ١٤٣"
 
         /** The fourth word of the ayah as it is written, isolated from the line around it. */
         val MARKED = "الكلمة المعلّمة: \u2068${LiveSamples.ayah143.words[3].text}\u2069"

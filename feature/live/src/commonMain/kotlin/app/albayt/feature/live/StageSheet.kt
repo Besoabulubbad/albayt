@@ -84,7 +84,7 @@ internal fun StageSheet(
             format.digits(live.seats),
         )
         if (short) {
-            SheetText(title, format.parts(onStage, listenersLine(live.listeners, format)))
+            SheetText(title = title, text = format.parts(onStage, listenersLine(live.listeners, format)))
         } else {
             SectionHeader(title, value = onStage)
         }

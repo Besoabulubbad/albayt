@@ -49,7 +49,7 @@ internal val toolsSnapshots = listOf(
     },
     SnapshotCase("tools_stageReciting", fullMatrix = true) { Running(running.copy(stage = true)) },
     SnapshotCase("tools_stageFull", fullMatrix = true) {
-        InABreak(running.copy(stage = true), stage = nine.map { if (it.id == sara.id) sara else it })
+        InABreak(running.copy(stage = true), stage = nine.map { if (it.id == speaks.id) speaks else it })
     },
     SnapshotCase("tools_stageNobodyAsks") {
         InABreak(running.copy(stage = true, requests = emptyList()), standing = Standing.Listens(HandIs.Up))
@@ -57,16 +57,33 @@ internal val toolsSnapshots = listOf(
     SnapshotCase("tools_stageSeated") {
         InABreak(
             running.copy(stage = true),
-            stage = listOf(reciter, me, sara),
+            stage = listOf(reciter, me, speaks),
             standing = Standing.Seated(OwnMicrophoneIs.Open),
         )
     },
     // A person of the stage, and removing them asked once more.
     SnapshotCase("tools_person", fullMatrix = true, screen = SnapshotScreen.Page) {
-        InABreak(running.copy(stage = true, about = AboutPerson(sara.id)))
+        InABreak(running.copy(stage = true, about = AboutPerson(speaks.id)))
     },
     SnapshotCase("tools_remove") {
-        InABreak(running.copy(stage = true, about = AboutPerson(sara.id, removing = true)))
+        InABreak(running.copy(stage = true, about = AboutPerson(speaks.id, removing = true)))
+    },
+    // With the chat on: its button joins the hand while he recites (L3i), and in a break the hand is beside its field
+    // (L4a). And M6, what whoever runs the live may do with a message, with what is said once it was done.
+    SnapshotCase("tools_chatButton", fullMatrix = true, screen = SnapshotScreen.Page) {
+        WithTheChat(recitesWith(theChat().copy(unread = 3)))
+    },
+    SnapshotCase("tools_chat", fullMatrix = true, screen = SnapshotScreen.Page) { WithTheChat(aBreakWith(theChat())) },
+    SnapshotCase("tools_chatSeated") {
+        WithTheChat(aBreakWith(theChat(), Standing.Seated(OwnMicrophoneIs.Closed)))
+    },
+    SnapshotCase("tools_chatMenu", fullMatrix = true) {
+        val acts = listOf(ChatAct.Delete, ChatAct.StopWriting, ChatAct.Remove)
+        WithTheChat(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, acts))))
+    },
+    SnapshotCase("tools_chatDone") {
+        val done = ChatSaid.Done(ChatAct.StopWriting, sarasMessage.by)
+        WithTheChat(aBreakWith(theChat()).copy(said = LiveSaid.InChat(done)))
     },
 )
 
@@ -88,7 +105,7 @@ private val running = ToolsAre(
 )
 
 /** One of the stage whose microphone is open. */
-private val sara = nine[3].copy(micOpen = true)
+private val speaks = nine[3].copy(micOpen = true)
 
 @Composable
 private fun Running(
@@ -110,12 +127,15 @@ private fun Running(
 @Composable
 private fun InABreak(
     tools: ToolsAre,
-    stage: List<OnStage> = listOf(reciter, sara, nine[1], nine[2]),
+    stage: List<OnStage> = listOf(reciter, speaks, nine[1], nine[2]),
     standing: Standing = listens,
 ) = Live(
     onAir(fixed(FixedWhy.Chosen), Phase.Break, stage = stage),
     sound = SoundState.On(),
-    heard = speak(sara to 0.8f),
+    heard = speak(speaks to 0.8f),
     standing = standing,
     tools = tools,
 )
+
+@Composable
+private fun WithTheChat(state: LiveUiState) = LiveScreen(state.copy(tools = running), onIntent = {}, still = true)

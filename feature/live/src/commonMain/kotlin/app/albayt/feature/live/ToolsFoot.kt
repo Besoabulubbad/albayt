@@ -13,6 +13,7 @@ import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.FirstThatFits
 import app.albayt.core.designsystem.component.RoundAct
 import app.albayt.core.designsystem.component.RoundMark
+import app.albayt.core.designsystem.component.SteadyRoom
 import app.albayt.core.designsystem.component.ToolRow
 import app.albayt.core.designsystem.component.ToolStep
 import app.albayt.core.designsystem.component.ToolSteps
@@ -115,11 +116,11 @@ private fun NudgeAndAsk(
     onAsk: () -> Unit,
 ) {
     val large = LocalDensity.current.fontScale >= TextScales.large
-    if (ask == null) return Nudge(tools, enabled, does, Modifier.fillMaxWidth())
+    if (ask == null) return NudgeByItself(tools, enabled, does)
     FirstThatFits(forms = if (large) 1 else 2) { nth, atItsWidest ->
         if (large || nth > 0) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-                Nudge(tools, enabled, does, Modifier.fillMaxWidth())
+                NudgeByItself(tools, enabled, does)
                 ShortAsk(ask, enabled, onAsk, Modifier.fillMaxWidth())
             }
         } else {
@@ -130,6 +131,12 @@ private fun NudgeAndAsk(
         }
     }
 }
+
+/** «نكز القارئ» as wide as there is room, which is as tall as its longest words make it, whichever it says now. */
+@Composable
+private fun NudgeByItself(tools: ToolsAre, enabled: Boolean, does: (ToolIntent) -> Unit) = SteadyRoom(
+    tallest = { Nudge(tools, enabled, does, Modifier.fillMaxWidth(), atAWord = true) },
+) { Nudge(tools, enabled, does, Modifier.fillMaxWidth()) }
 
 /** Everything beside the hand on a short screen, in the fullest form that stands in one line. */
 @Composable
