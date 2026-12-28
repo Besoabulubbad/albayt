@@ -22,10 +22,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import app.albayt.core.live.Ayah
-import app.albayt.core.live.MessageId
-import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
-import app.albayt.core.live.Reported
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.AppLanguage
 import app.albayt.core.model.PageFont
@@ -69,12 +66,12 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
         gone("البلاغات")
         assertTrue(named(GO_TO).getBoundsInRoot().right > named(BACK).getBoundsInRoot().right, "it is at the start")
 
-        show(TOOLS.copy(reports = REPORTS))
+        show(TOOLS.copy(reports = theReports))
         assertEquals<ToolIntent>(ReportsIntent.Open, does(FLAG))
         val flag = named(FLAG).getBoundsInRoot()
         assertTrue(flag.right < named(GO_TO).getBoundsInRoot().left && flag.left > named(BACK).getBoundsInRoot().right)
 
-        show(TOOLS.copy(reports = REPORTS), returning = true)
+        show(TOOLS.copy(reports = theReports), returning = true)
         listOf(GO_TO, FLAG).forEach { named(it).assertIsNotEnabled() }
         show(tools = null)
         gone(GO_TO)
@@ -89,7 +86,7 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
             show()
             val others = listOf(GO_TO, BACK, ON, ASK, STAGE_NAME, NUDGE)
             val before = others.map { named(it).getBoundsInRoot() }
-            show(TOOLS.copy(reports = REPORTS))
+            show(TOOLS.copy(reports = theReports))
             assertEquals(before, others.map { named(it).getBoundsInRoot() }, "at $scale")
             val flag = named(FLAG).getBoundsInRoot()
             assertTrue(flag.left >= 0.dp && flag.right <= 320.dp && flag.bottom <= 740.dp, "at $scale: $flag")
@@ -106,7 +103,7 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
             val others = listOf(GO_TO, BACK, ON, STAGE_NAME)
             val before = others.map { named(it).getBoundsInRoot() }
             val nudge = named(NUDGE).getBoundsInRoot()
-            show(TOOLS.copy(reports = REPORTS))
+            show(TOOLS.copy(reports = theReports))
             assertEquals(before, others.map { named(it).getBoundsInRoot() }, "at $scale")
             assertEquals(nudge.right, named(NUDGE).getBoundsInRoot().right, "at $scale: it begins where it began")
             val hand = named(STAGE_NAME).getBoundsInRoot()
@@ -220,7 +217,7 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
     // M7.
 
     private fun reported(
-        reports: List<ReportIs> = REPORTS,
+        reports: List<ReportIs> = theReports,
         removing: ReportIs? = null,
         returning: Boolean = false,
     ) = show(TOOLS.copy(reports = reports, reportsSheet = ReportsSheet(removing)), returning = returning)
@@ -230,8 +227,9 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
         reported()
         compose.onNode(hasText("البلاغات") and heading).assertExists()
         compose.onNode(hasContentDescription("كريم ، ٣ بلاغات ، مخفية ، تابعوا قناتي ، فيها كل جديد.")).assertExists()
-        compose.onNode(hasContentDescription("رامي ، بلاغ واحد ، عن الشخص")).assertExists()
-        val (message, person) = REPORTS.map { it.about }
+        compose.onNode(hasContentDescription("رامي ، بلاغ واحد ، كلام خارج موضوع الآيات.")).assertExists()
+        compose.onNode(hasContentDescription("نور ، بلاغان ، عن الشخص")).assertExists()
+        val (message, _, person) = theReports.map { it.about }
         for ((words, act) in listOf(
             "أبقِها" to ReportAct.Keep,
             "احذف" to ReportAct.Delete,
@@ -240,27 +238,27 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
         )) {
             assertEquals<ToolIntent>(ReportsIntent.Judge(message, act), does("$words: \u2068كريم\u2069"))
         }
-        assertEquals<ToolIntent>(ReportsIntent.Judge(person, ReportAct.Keep), does("لا شيء: \u2068رامي\u2069"))
-        gone("احذف: \u2068رامي\u2069")
-        gone("أبقِها: \u2068رامي\u2069")
+        assertEquals<ToolIntent>(ReportsIntent.Judge(person, ReportAct.Keep), does("لا شيء: \u2068نور\u2069"))
+        gone("احذف: \u2068نور\u2069")
+        gone("أبقِها: \u2068نور\u2069")
     }
 
     @Test
     fun a_row_on_its_way_and_a_phone_that_returns_take_no_press() {
-        reported(listOf(REPORTS[0].copy(busy = true), REPORTS[1]))
+        reported(listOf(theReports[0].copy(busy = true)) + theReports.drop(1))
         named("احذف: \u2068كريم\u2069").assertIsNotEnabled()
-        does("لا شيء: \u2068رامي\u2069")
+        does("لا شيء: \u2068نور\u2069")
         reported(returning = true)
-        listOf("احذف: \u2068كريم\u2069", "لا شيء: \u2068رامي\u2069").forEach { named(it).assertIsNotEnabled() }
+        listOf("احذف: \u2068كريم\u2069", "لا شيء: \u2068نور\u2069").forEach { named(it).assertIsNotEnabled() }
     }
 
     @Test
     fun removing_is_asked_once_more_and_says_who_and_what_comes_of_it() {
-        reported(removing = REPORTS[0])
+        reported(removing = theReports[0])
         compose.onNode(hasText("إخراج من البث؟") and heading).assertExists()
         reads("كريم ، لا عودة إلى هذا البث حتى ينتهي.")
         gone("احذف: \u2068كريم\u2069")
-        assertEquals<ToolIntent>(ReportsIntent.Judge(REPORTS[0].about, ReportAct.Remove), does("أخرِج"))
+        assertEquals<ToolIntent>(ReportsIntent.Judge(theReports[0].about, ReportAct.Remove), does("أخرِج"))
         assertEquals<ToolIntent>(ReportsIntent.DoNotRemove, does("تراجع"))
     }
 
@@ -274,8 +272,8 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
     /** One line, over the sheet that stands in front: what a press in it did, or did not. */
     @Test
     fun what_is_said_of_a_press_in_a_sheet_is_over_it_and_never_behind() {
-        val open = TOOLS.copy(reports = REPORTS, reportsSheet = ReportsSheet(), place = LiveSamples.verses[1])
-        val done = LiveSaid.InChat(ChatSaid.Done(ChatAct.StopWriting, REPORTS[0].by))
+        val open = TOOLS.copy(reports = theReports, reportsSheet = ReportsSheet(), place = LiveSamples.verses[1])
+        val done = LiveSaid.InChat(ChatSaid.Done(ChatAct.StopWriting, theReports[0].by))
         for ((said, words) in listOf(
             LiveSaid.NotDone(Pressed.AboutAReport, SERVICE) to "تعذّر ذلك",
             done to "أُوقفت الكتابة حتى نهاية البث",
@@ -297,7 +295,7 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
     fun at_the_largest_text_on_the_narrowest_phone_every_act_of_a_report_is_reached() {
         textScale = 2f
         reported()
-        for (words in listOf("أبقِها: \u2068كريم\u2069", "أوقف الكتابة: \u2068كريم\u2069", "أخرِج: \u2068رامي\u2069")) {
+        for (words in listOf("أبقِها: \u2068كريم\u2069", "أوقف الكتابة: \u2068كريم\u2069", "أخرِج: \u2068نور\u2069")) {
             val at = named(words).performScrollTo().getBoundsInRoot()
             assertTrue(at.left >= 0.dp && at.right <= 320.dp && at.bottom <= 640.dp, "$words: $at")
         }
@@ -316,7 +314,7 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
         gone("البلاغات")
         val foot = listOf(STAGE_NAME, ASK)
         val before = foot.map { named(it).getBoundsInRoot() }
-        show(TOOLS.copy(reports = REPORTS), LiveSamples.wheel(1, fixed = FixedWhy.Chosen), Phase.Break)
+        show(TOOLS.copy(reports = theReports), LiveSamples.wheel(1, fixed = FixedWhy.Chosen), Phase.Break)
         assertEquals<ToolIntent>(ReportsIntent.Open, does(FLAG))
         assertEquals(before, foot.map { named(it).getBoundsInRoot() })
         assertTrue(named(FLAG).getBoundsInRoot().bottom <= before.first().top)
@@ -354,8 +352,8 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
 
     @Test
     fun with_the_chat_on_they_stand_over_its_field_and_wait_while_somebody_writes() {
-        val tools = TOOLS.copy(away = AwayIs(), reports = REPORTS)
-        opens(aBreakWith(theChat()).copy(tools = tools))
+        val tools = TOOLS.copy(away = AwayIs(), reports = theReports)
+        opens(awayWith(theChat()).copy(tools = tools))
         switch("المحادثة مفتوحة للجميع").assertIsOn()
         for (words in listOf("أنهِ البث", FLAG)) {
             compose.onAllNodes((hasText(words) or hasContentDescription(words)) and button).assertCountEquals(1)
@@ -371,7 +369,7 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
         field.assertIsFocused()
 
         // Stopped from writing by another who runs the live, there is no field: they are over the page's own foot.
-        opens(aBreakWith(theChat().copy(writing = Writing.Stopped)).copy(tools = tools))
+        opens(awayWith(theChat().copy(writing = Writing.Stopped)).copy(tools = tools))
         compose.onAllNodes(hasText("أنهِ البث") and button).assertCountEquals(1)
         assertTrue(named("أنهِ البث").getBoundsInRoot().bottom <= top(named(STAGE_NAME)))
     }
@@ -385,11 +383,11 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
         for (scale in SCALES) {
             textScale = scale
             val tools = TOOLS.copy(away = AwayIs())
-            opens(aBreakWith(theChat()).copy(tools = tools))
+            opens(awayWith(theChat()).copy(tools = tools))
             val on = switch(chatOn).getBoundsInRoot()
             val end = named("أنهِ البث").getBoundsInRoot()
             // As it is in the moment after the press: the chat is there until the live says that it closed.
-            opens(aBreakWith(theChat().copy(isTurnedOn = false)).copy(tools = tools))
+            opens(awayWith(theChat().copy(isTurnedOn = false)).copy(tools = tools))
             val off = switch(chatOff).getBoundsInRoot()
             assertEquals(on.right to on.bottom, off.right to off.bottom, "at $scale")
             assertEquals(end, named("أنهِ البث").getBoundsInRoot(), "at $scale")
@@ -401,25 +399,9 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
         const val GO_TO = "اذهب إلى آية"
         const val GO = "انقل الموضع إلى هذه الآية"
         const val NUDGE = "نكز القارئ"
-        const val FLAG = "البلاغات ، ٢"
+        const val FLAG = "البلاغات ، ٣"
         val SCALES = listOf(1f, 1.3f, 1.5f, 2f)
         val ARABIC = AppFormatter(AppLanguage.Arabic)
         val NAMED = Named.An(LiveSamples.verses[2], PageFont.Fallback)
-        val REPORTS = listOf(
-            ReportIs(
-                Reported.AMessage(MessageId("7")),
-                Writer(PersonId("karim"), "كريم", 4),
-                reports = 3,
-                words = "تابعوا قناتي ، فيها كل جديد.",
-                hidden = true,
-                acts = ReportAct.entries,
-            ),
-            ReportIs(
-                Reported.APerson(PersonId("rami")),
-                Writer(PersonId("rami"), "رامي", null),
-                reports = 1,
-                acts = listOf(ReportAct.Keep, ReportAct.StopWriting, ReportAct.Remove),
-            ),
-        )
     }
 }

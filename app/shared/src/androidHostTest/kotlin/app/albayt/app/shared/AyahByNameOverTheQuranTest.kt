@@ -2,7 +2,7 @@ package app.albayt.app.shared
 
 import android.content.Context
 import app.albayt.core.common.AppResult
-import app.albayt.core.domain.FirstAyahOfAPlace
+import app.albayt.core.domain.AyahByName
 import app.albayt.core.domain.PlaceWords
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
@@ -17,6 +17,7 @@ import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -35,7 +36,7 @@ class AyahByNameOverTheQuranTest {
 
     private val koin get() = GlobalContext.get()
     private val words = PlaceWords(setOf("ص", "صفحة"), setOf("جزء", "الجزء"), setOf("حزب", "الحزب"), setOf("سورة"))
-    private val find by lazy { FirstAyahOfAPlace(words, koin.get(), koin.get(), koin.get(), koin.get()) }
+    private val find: AyahByName by lazy { koin.get { parametersOf(words) } }
     private val quran: QuranReader by lazy { koin.get() }
     private val surahs: List<Surah> by lazy { runBlocking { (quran.surahs() as AppResult.Success).value } }
 

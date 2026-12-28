@@ -2,7 +2,6 @@ package app.albayt.feature.live
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import app.albayt.core.domain.FirstAyahOfAPlace
 import app.albayt.core.domain.PlaceWords
 import app.albayt.core.live.LiveId
 import app.albayt.core.navigation.LiveKey
@@ -10,6 +9,7 @@ import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.ReciteKey
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 
 /**
@@ -32,8 +32,8 @@ val liveModule: Module = module {
     single { ChatMemory() }
     // Two pages, one kind of argument: each is asked for by its own type.
     viewModel { (live: String, words: PlaceWords) ->
-        val ayahs = FirstAyahOfAPlace(words, get(), get(), get(), get())
-        LiveViewModel(LiveId(live), get(), get(), get(), get(), ayahs, get(), get(), get(), get(), get())
+        val id = LiveId(live)
+        LiveViewModel(id, get(), get(), get(), get(), get { parametersOf(words) }, get(), get(), get(), get(), get())
     }
     viewModel { (live: String) ->
         ReciteViewModel(LiveId(live), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())

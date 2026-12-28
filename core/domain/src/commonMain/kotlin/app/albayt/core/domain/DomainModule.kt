@@ -55,6 +55,8 @@ val domainModule: Module = module {
     factoryOf(::Radio)
     singleOf(::RadioCounts) bind RadioUsage::class
     factoryOf(::LiveVerses)
+    // The app's own words for a place come with the page that asks.
+    factory { (words: PlaceWords) -> FirstAyahOfAPlace(words, get(), get(), get(), get()) } bind AyahByName::class
     factoryOf(::LivePortions)
     singleOf(::LiveLeaving) // a live is left after its page has gone
     factoryOf(::LiveTurn)

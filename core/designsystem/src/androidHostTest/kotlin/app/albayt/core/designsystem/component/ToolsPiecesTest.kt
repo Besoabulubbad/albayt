@@ -16,11 +16,14 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -308,6 +311,43 @@ class ToolsPiecesTest {
         }
         named("أنهِ البث للجميع").performClick()
         assertEquals(listOf("end"), pressed)
+    }
+
+    /** While the phone returns to the live its chat is not turned: the switch says so, and a press does nothing. */
+    @Test
+    fun a_switch_that_cannot_be_turned_now_says_how_it_stands_and_takes_no_press() {
+        var inTheLive by mutableStateOf(false)
+        show {
+            AwayTools(
+                title = "المحادثة مفتوحة",
+                longest = "المحادثة مغلقة الآن",
+                toggle = RowTrailing.Toggle(
+                    checked = true,
+                    onCheckedChange = { pressed += "turned to $it" },
+                    onLabel = "تعمل",
+                    offLabel = "متوقفة",
+                    enabled = inTheLive,
+                ),
+                end = ToolAct("أنهِ البث", "أنهِ البث للجميع", does("end").takeIf { inTheLive }),
+            )
+        }
+        val toggle = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+        toggle.assertIsNotEnabled().assert(hasStateDescription("تعمل"))
+        named("أنهِ البث للجميع").assertIsNotEnabled()
+        toggle.performClick()
+        named("أنهِ البث للجميع").performClick()
+        assertEquals(emptyList(), pressed.toList())
+        // One that is off is heard from the whole of its target, and one that is on from its look: the sides are one.
+        fun sides() = listOf(toggle, named("أنهِ البث للجميع")).map { it.getBoundsInRoot() }.map { it.left to it.right }
+        val off = sides()
+
+        inTheLive = true
+        compose.waitForIdle()
+        toggle.assertIsEnabled().assert(hasStateDescription("تعمل"))
+        assertEquals(off, sides(), "neither has moved")
+        toggle.performClick()
+        named("أنهِ البث للجميع").performClick()
+        assertEquals(listOf("turned to false", "end"), pressed.toList())
     }
 
     @Test
