@@ -1,4 +1,5 @@
-# The whole check, from nothing, on a machine that is not ours: once a week, and by hand (docs/guides/working-rhythm.md).
+# The whole check, every test run for real, on a machine that is not ours: once a week, and by hand
+# (docs/guides/working-rhythm.md).
 # Every change passes the same script on the developer's machine before it is merged, so this does not run at each
 # merge. It is there to say that what holds there holds elsewhere too: a slower machine finds what a fast one hides.
 # From stage 7 of docs/plan.md it runs on every pull request as well, and main asks for it: `pull_request:` below.
@@ -21,7 +22,7 @@ jobs:
   verify:
     name: Build and verify (Android + JVM)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
 
@@ -49,7 +50,7 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: What every change passes
-        run: tooling/check/change.sh --no-format
+        run: tooling/check/change.sh --no-format -I tooling/check/anew.init.gradle
 
       - name: Test report
         uses: mikepenz/action-junit-report@v6

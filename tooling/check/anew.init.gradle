@@ -1,0 +1,9 @@
+// Every test runs, also one whose result is kept: for a check on a machine that is not ours, where a kept result says
+// nothing of that machine (docs/guides/working-rhythm.md, "What GitHub runs"). What is compiled may still be reused.
+//   tooling/check/change.sh --no-format -I tooling/check/anew.init.gradle
+allprojects {
+    tasks.withType(AbstractTestTask).configureEach {
+        outputs.upToDateWhen { false }
+        outputs.cacheIf { false }
+    }
+}
