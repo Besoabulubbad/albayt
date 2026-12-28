@@ -23,7 +23,10 @@ data class ToolsAre(
     val stage: Boolean = false,
     val about: AboutPerson? = null,
     val busy: Boolean = false,
-)
+) {
+    /** One of their own sheets is open over the page: what comes of a press in it is said over it, and not under it. */
+    val hasSheet: Boolean get() = stage || about != null
+}
 
 /** A word of an ayah, by its place in it from the first: where a nudge is given and where it is shown. */
 data class MarkedWord(val ayah: Ayah, val word: Int)

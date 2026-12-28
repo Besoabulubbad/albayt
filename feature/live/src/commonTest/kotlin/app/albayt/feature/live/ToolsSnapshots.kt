@@ -1,6 +1,8 @@
 package app.albayt.feature.live
 
 import androidx.compose.runtime.Composable
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
 import app.albayt.core.domain.SoundState
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.PersonId
@@ -69,6 +71,13 @@ internal val toolsSnapshots = listOf(
     SnapshotCase("tools_remove") {
         InABreak(running.copy(stage = true, about = AboutPerson(speaks.id, removing = true)))
     },
+    // What did not come through is said over the sheet in which it was pressed.
+    SnapshotCase("tools_notDone") {
+        InABreak(
+            running.copy(stage = true, about = AboutPerson(speaks.id)),
+            said = LiveSaid.NotDone(LiveSaid.Pressed.OnTheStage, Problem.of(Cause.Service)),
+        )
+    },
     // With the chat on: its button joins the hand while he recites (L3i), and in a break the hand is beside its field
     // (L4a). And M6, what whoever runs the live may do with a message, with what is said once it was done.
     SnapshotCase("tools_chatButton", fullMatrix = true, screen = SnapshotScreen.Page) {
@@ -130,8 +139,10 @@ private fun InABreak(
     tools: ToolsAre,
     stage: List<OnStage> = listOf(reciter, speaks, nine[1], nine[2]),
     standing: Standing = listens,
+    said: LiveSaid? = null,
 ) = Live(
     onAir(fixed(FixedWhy.Chosen), Phase.Break, stage = stage),
+    said = said,
     sound = SoundState.On(),
     heard = speak(speaks to 0.8f),
     standing = standing,
