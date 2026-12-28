@@ -339,7 +339,7 @@ Built 27 December 2026 (L3i, L3j, L4a, L4b, L4e, L6c), on [the pieces and the pr
 - **Stopped from writing** (L6c), a person reads on and keeps their hand, which stands in the page's foot.
 - **What did not come through** is said with its cause. The report or the block can be pressed again.
 
-*Not built:* the chat kept for two hours after a live (L5's «ادخل», S7). *Not shown:* the wheel's smoothness on a real phone with the chat open. On an emulator, with 400 messages and one more a second, three times in turn with the same page without the chat: nine frames in ten within 81 to 101 ms with it and 61 to 85 ms without, on a Mac so busy (load 19) that the two cannot be told apart for certain.
+*Not built:* the chat kept for two hours after a live (L5's «ادخل», S7). *Not shown:* the wheel's smoothness on a real phone with the chat open. On an emulator, with 400 messages and one more a second, three times in turn with the same page without the chat: nine frames in ten within 101, 89 and 81 ms with it, and 85, 61 and 77 ms without. The page with the chat was the slower one each time. The Mac was very busy (load 19), which made both slow, so how much the chat costs is still to be measured on a real phone.
 
 **Driven on two sides** on 28 December 2026 (Pixel 10, Android 17): `tooling/flows/live-chat-listen.yaml` passed whole, 82 steps, over the real functions and a voice server, each act held by what another listener and the reciter are sent. The phone's own keyboard was looked at by hand, in the sheet, in the break and on its side: the flow's emulator shows none.
 
