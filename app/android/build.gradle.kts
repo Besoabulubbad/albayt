@@ -151,7 +151,8 @@ androidComponents {
         // Where the handed-out app asks for its next version (ADR 0041). Only a release for everyone asks by itself:
         // a developer's build, and one for one house, ask nowhere, unless a trial names a place
         // (`-Palbayt.updateFeed=https://…`).
-        val asks = variant.buildType == "release" && !forOneHouse
+        val release = variant.buildType == "release"
+        val asks = release && !forOneHouse
         val published = if (asks) "$releases/latest/download/latest.json" else ""
         val feed = providers.gradleProperty("albayt.updateFeed").orElse(published)
         variant.resValues.put(variant.makeResValueKey("string", "update_feed"), feed.map { ResValue(it) })
