@@ -127,6 +127,14 @@ Each answer is about the store's version alone. The proof of what the app keeps 
 
 What the owner of the account does, since only they may accept Google's terms. Two things in it cannot be undone and wait for the owner's word on the day: **the id (step 2) and the copy of the key (step 3).**
 
+**First, on the account itself** (Google's help, read on 29 December 2026):
+
+- Home > "Verify that you have access to an Android mobile device": once, with the Play Console app on a phone. Without it no app opens to everyone.
+- Manage account > Account details > About you: whether the account is a trader's. Every developer is asked, by **1 February 2027**; after that an account without an answer may have its updates blocked and its apps removed ([Google's page](https://support.google.com/googleplay/android-developer/answer/17594752)). It is a legal answer, so it is the account owner's alone.
+- Google Play shows the owner's legal name, their country and the developer's email. It shows no address while the app makes no money.
+
+**Then, for the app:**
+
 1. **Register the id.** Android developer verification > Package names: `app.albayt`, with the release key's fingerprint. If the console asks for a proof, it shows a few words; `proof.sh` makes the small file that carries them.
 2. **Create the app:** its name in Arabic, Arabic as the language, an app, free; the console's declarations. The id is given here.
 3. **The key:** Play app signing > change the key > a copy of our own, sealed by `seal-key.sh`, with the upload key's certificate.
