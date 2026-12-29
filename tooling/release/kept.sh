@@ -7,6 +7,7 @@
 #   tooling/release/kept.sh v0.13.0 v0.14.0     from the published 0.13.0 to the candidate 0.14.0
 #   tooling/release/kept.sh albayt-0.22.0.apks  to the store's version, as the store would serve it to this emulator
 #                                               (tooling/store/trial.sh makes the file; it needs BUNDLETOOL)
+#   tooling/release/kept.sh ~/Downloads/x.apk   to a file on this Mac: what the store gives back, signed by it
 #
 # A tag is the file GitHub holds, signed as people get it: nothing is built here. Without the first tag it starts from
 # the version that is the newest for everyone.
@@ -33,6 +34,10 @@ trap 'rm -rf "$work"' EXIT
 gh release download "$old" --repo "$repo" --pattern albayt.apk --dir "$work/old"
 case "$new" in
     *.apks) served="$new" new="v$(basename "$new" .apks | sed 's/^albayt-//')"; : "${BUNDLETOOL:?the path of bundletool.jar}" ;;
+    *.apk)
+        served="" && mkdir -p "$work/new" && cp "$new" "$work/new/albayt.apk"
+        tools="$(ls -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}"/build-tools/*/ | sort -V | tail -1)"
+        new="v$("${tools}aapt2" dump badging "$work/new/albayt.apk" | sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p")" ;;
     *) served="" && gh release download "$new" --repo "$repo" --pattern albayt.apk --dir "$work/new" ;;
 esac
 
