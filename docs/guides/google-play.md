@@ -125,7 +125,7 @@ Each answer is about the store's version alone. The proof of what the app keeps 
 
 ## The first time, in order
 
-What the owner of the account does, since only they may accept Google's terms. Two things in it cannot be undone and wait for the owner's word on the day: **the id (step 2) and the copy of the key (step 3).**
+What the owner of the account does, since only they may accept Google's terms. Two things in it cannot be undone: **the id (step 2)**, which the owner settled on 29 December 2026, and **the copy of the key (step 3)**, which is sealed only when the owner brings Google's encryption key from the console.
 
 **First, on the account itself** (Google's help, read on 29 December 2026):
 
