@@ -4,7 +4,8 @@
 #   2. no page loads anything from another host, and none carries a script;
 #   3. no gap is left: a [[...]] marks a word that is the owner's to give, and a page with one is not published;
 #   4. each Arabic page has its English twin, each links to the other, and the two hold the same parts in one order;
-#   5. the words keep the project's rules: no exclamation mark, no «·», and Arabic-Indic digits on an Arabic page.
+#   5. the words keep the project's rules: no exclamation mark, no «·», and Arabic-Indic digits on an Arabic page;
+#   6. the page the app opens in a phone's browser (`PRIVACY_PAGE`) is a page of the site.
 # The publishing workflow (.github/workflows/pages.yml) runs it first.
 #   tooling/check/site.sh
 set -uo pipefail
@@ -141,6 +142,17 @@ for path in files(".css"):
             problem(path, f"loads from elsewhere: {target}")
         elif file_of(path, target) is None:
             problem(path, f"loads a file that is not in the site: {target}")
+
+# 6: a page moved or renamed would leave every phone's «صفحة الخصوصية» leading to nothing.
+APP = "feature/account/src/commonMain/kotlin/app/albayt/feature/account/WhatWeKeepContract.kt"
+PUBLISHED = "https://besoabulubbad.github.io/albayt/"
+opened = re.search(r'PRIVACY_PAGE = "([^"]*)"', open(APP, encoding="utf-8").read())
+if not opened:
+    problem(APP, "PRIVACY_PAGE is not there to be read")
+elif not opened[1].startswith(PUBLISHED):
+    problem(APP, f"the app opens a page outside the site: {opened[1]}")
+elif file_of(os.path.join(ROOT, "index.html"), opened[1][len(PUBLISHED):]) not in pages:
+    problem(APP, f"the app opens a page that is not in the site: {opened[1]}")
 
 # 3: the gaps.
 gaps = {}

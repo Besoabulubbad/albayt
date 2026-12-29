@@ -2,7 +2,7 @@
 
 - **Written:** 26 December 2026, by engineering, at the owner's request. **Read again the same evening,** against the app as published then: version 0.16.0 for a person on early versions, 0.14.1 for everyone. Between the two readings the sign-in, «احذف حسابي», the owner's page and the request to recite were built and published; what changed on the pages is under "Read again against the published app", below.
 - **What it covers:** the three pages under [`site/`](../../site/README.md), each in Arabic and in English: what «البيت» is, the privacy page, and how an account is deleted.
-- **Not published.** No gap is left and the check passes. Switching the site on is by hand, and is the main session's on the owner's word: ["Publishing"](#publishing), below.
+- **Published** since 26 December 2026, at `https://besoabulubbad.github.io/albayt/`. A change to `site/` reaches nobody until the workflow is run again, by hand: ["Publishing"](#publishing), below. **The app opens the Arabic privacy page** from «ما نحفظه عنك» (29 December 2026), so its address may not move: `tooling/check/site.sh` holds the app to it.
 
 **The rule above all: every sentence on these pages is exactly true of the app as it is published, and says less rather than more** (ADR [0039](../adr/0039-usage-data-v10.md): "what the app tells the person … must be exactly true"). So the pages were written from the documents and the code, not from what a privacy policy usually says. This page is their proof: each statement, and where it comes from. Where the documents and the code disagree, the page says what the code does, and the disagreement is listed below.
 
@@ -11,11 +11,11 @@
 | Page | Arabic | English | Parts, in order |
 |---|---|---|---|
 | What «البيت» is | `site/index.html` | `site/en/index.html` | `what`, `links` |
-| Privacy | `site/privacy/index.html` | `site/en/privacy/index.html` | `who`, `phone`, `counted`, `reports`, `account`, `live`, `others`, `kept-for`, `yours`, `children`, `changes` |
+| Privacy | `site/privacy/index.html` | `site/en/privacy/index.html` | `who`, `store`, `phone`, `counted`, `reports`, `account`, `live`, `others`, `kept-for`, `yours`, `children`, `changes` |
 | Deleting an account | `site/delete-account/index.html` | `site/en/delete-account/index.html` | `in-app`, `by-request`, `deleted`, `remains`, `counts` |
 
 - **What is not built is in a marked box** (`later` in the stylesheet): on the first page, the live room; on the privacy page, the three rows of «عندنا» that are ahead of what is built (with the phone's notification address, which the service can keep and no published version sends), a part opened for a person by name, and that a live is on trial.
-- **Two published versions are described at once.** Where they differ the page says which: only the words of a search that found nothing do (C5).
+- **Two published versions are described at once,** the one for everyone and the early one, and since 29 December 2026 the one on Google Play beside them. Where they differ the page says which: the sign-in and the live (in their own parts), and the store's version (`store`).
 - **The date at the top of a page** is the day its words last changed. It is changed with them.
 
 ## The look
@@ -63,6 +63,18 @@ When a token changes in the design, it is changed in the stylesheet by hand. Not
 | W3 | The code is public to be read and checked | `USING.md` |
 | W4 | The page describes the Android app as it is published today; what is not built is said as not built | `README.md` ("the stores and the iPhone app come later"); this page's rule |
 
+### Privacy: the version on Google Play (`store`)
+
+Written 29 December 2026, for the closed test (ADR [0061](../adr/0061-google-play-first-as-a-closed-test-without-the-live.md)). Google's reviewer reads this page beside that version, and it must not speak of a microphone the version does not have.
+
+| # | The page says | From |
+|---|---|---|
+| G1 | The same app, with no account and no live; today on trial, for people who are invited to it | ADR 0061; as built: `app/android/src/play` (`Flavor.kt` binds nothing). *When it opens to everyone, "today it is on trial" goes, in both languages* |
+| G2 | Nobody signs in to it, and it does not ask for the microphone | `checkPlayReleaseStoreRules`, run on the built app: none of the sign-in's or the voice's code, and none of their permissions |
+| G3 | The store updates it; GitHub is not asked; the notification service has no number for it | The same check (no updater, no messaging); as built: the store's file declares no messaging service |
+| G4 | What Google knows of a person who downloads from its store is in Google's own privacy policy | Google's to say, so it is a link |
+| G5 | (in `others`) Google, Firebase, Quran Foundation and GitHub each have a page on privacy, linked | The four pages, each opened on 29 December 2026. Quran Foundation's is quran.com's, which begins by naming the foundation; it speaks of its site and not of the files our app asks it for, so our page says only that it is theirs |
+
 ### Privacy: on the phone (`phone`)
 
 | # | The page says | From |
@@ -84,7 +96,7 @@ When a token changes in the design, it is changed in the stylesheet by hand. Not
 | C2 | A line on the main page says so, from the second opening, until answered | The plan, "The switch, and what people are told" |
 | C3 | Processed by Google's Firebase: Analytics and Crashlytics | ADR 0048 |
 | C4 | The three rows of «ما نعدّه», quoted | `keep_screens`, `keep_tool`, `keep_roles` and their `_text`; `WhatWeKeepScreen.kt`, `counted`. As version 0.16.0 has them |
-| C5 | The words of a search are not sent, whether it found something or nothing; version 0.14.1 and versions before it say on «ما نحفظه عنك» and in the main page's line that the words of searches that found nothing are counted; that was not true, and was taken out in 0.15.0 | The plan, "Searches that find nothing" ("No build sends `search_zero`") and rule 5; as built: `Analytics` is given `NoUnlinkedSink`. The strings of the tag `v0.14.1` (`keep_search`, `keep_search_text`, `keep_if_off`) against those of `v0.16.0`, where they are gone; [account.md](screens/account.md), «ما نعدّه». **Still a difference in the version everyone has:** disagreement 1 |
+| C5 | The words of a search are not sent, whether it found something or nothing | The plan, "Searches that find nothing" ("No build sends `search_zero`") and rule 5; as built: `Analytics` is given `NoUnlinkedSink`. The strings of the tag `v0.14.1` (`keep_search`, `keep_search_text`, `keep_if_off`) against those of `v0.16.0`, where they are gone; [account.md](screens/account.md), «ما نعدّه». Until 29 December 2026 the page also said that 0.14.1 and versions before it told the person that such words are counted, which was not true: disagreement 1, ended |
 | C6 | Codes and counts: the screen and its door, a button, a search's results as a group, a download's end | The plan, Q1 to Q7 and rules 5, 8 and 9 |
 | C7 | Listening's length as a group | The plan, rule 3; `minutes_bucket` |
 | C8 | Some choices of the settings | The plan, Q12 (`setting_change`) and "User properties" (`theme`, `text_scale`, `text_form`) |
@@ -235,11 +247,11 @@ Each is said on the pages as the code has it. The numbers are those of the first
 - **2. «وتُحذف كلها حين تحذف حسابك».** *Mended in 0.15.0.* The app's line now says what a deletion leaves, in the words of `keep_ours_deleted`, and the public page quotes it. What is left of the point is 13, below.
 - **3. "Nothing kept that is not a row."** *Mended in part in 0.15.0:* the full name, the two ids and the record's lines are rows of «عندنا». Still kept and not a row: when the sign-in was made and last used and whether its email is verified; when the role last changed, and the role's copy on the sign-in; an owner's email in the owners' list; Google's log of a sign-in's address ([account.md](screens/account.md), "Still kept and not a row"; [design-requests.md](../design-requests.md), *for the owner*). The public page lists them.
 - **4. Who sees the full name.** *Answered:* the owner, 26 December 2026, "owners and top moderators" (ADR 0056, accepted). The code, the app's row and the page agree.
+- **1. The words of searches that found nothing.** Nothing ever sent them, and up to 0.14.1 the app said they were counted. *Ended* on 27 December 2026, when 0.19.1 became the newest for everyone; the page's sentence about it left on 29 December.
 - **5. Where «احذف حسابي» is.** *Built in 0.15.0* on حسابي, under خروج, and the page's path is that. The board's two places (الإعدادات under الخصوصية, and «ما نحفظه عنك») are not built, and the page does not name them.
 
 **Still standing:**
 
-- **1. The words of searches that found nothing, in the version everyone has.** Nothing sends them. Versions 0.15.0 and 0.16.0 no longer say they are counted; **0.14.1, the newest version for everyone, still does,** in a row of «ما نعدّه», in the closing line under it and in the main page's line. The public page says so (C5). It ends when a version from 0.15.0 on is made the newest for everyone.
 - **6. "Nothing about what you read or hear."** True of the counts. But to play a surah that is not on the phone, the phone asks our `recitation` function by the surah's number, and Quran Foundation's servers then serve that file: both see an address and a surah. Google's log of requests to `recitation` keeps the address and the time for 30 days; it was switched off for `forgetInstall` and for the accounts' two functions only. Whether the log's line also holds the surah was not read; our own code writes none. The page says all of this under "Who the app contacts".
 - **7. `README.md` lists the study of an ayah** under "What it does". It is not built. The first page leaves it out.
 - **8. `CLAUDE.md` names the licence PolyForm Noncommercial (ADR 0030);** `LICENSE`, `README.md` and `USING.md` say PolyForm Strict (ADR 0053). The pages name no licence.
@@ -377,7 +389,7 @@ What had to be true of what runs, on the day of publishing, and where each stand
 
 ## For a lawyer
 
-**These pages were written by engineering and are not legal advice.** No law's text was read for them. They say what the app does, as exactly as the code and the documents allow, so that a lawyer's time goes to the questions and not to finding the facts. They do not replace a lawyer's reading before the first store upload (ADR 0039; ADR 0054, "Owed"). The questions are those of the research's part 6 and of ADR 0039's "What this choice risks", with what writing these pages added.
+**These pages were written by engineering and are not legal advice.** No law's text was read for them. They say what the app does, as exactly as the code and the documents allow, so that a lawyer's time goes to the questions and not to finding the facts. They do not replace a lawyer's reading before the app opens to everyone in a store (ADR 0039; ADR 0054, "Owed"; ADR 0061: a closed test of invited people comes before it). The questions are those of the research's part 6 and of ADR 0039's "What this choice risks", with what writing these pages added.
 
 1. **Which laws apply,** given where the owner lives and where the people who use the app live; and does a private person running a non-profit app answer for this data as a company would, or should there be a body other than him?
 2. **Counting that is on by default.** Europe's and the United Kingdom's rules ask for a yes before an app stores or reads such data on a phone. Is "on, said plainly, one tap to stop" enough anywhere, and where must the app ask first?
@@ -401,7 +413,7 @@ What had to be true of what runs, on the day of publishing, and where each stand
 ## How this page is kept true
 
 - **A change to what the app keeps, sends or deletes changes the page, its row here and the page's date, in the same pull request.** The tracking plan, the account's functions, «ما نحفظه عنك» and `THIRD_PARTY.md` are the four places such a change begins.
-- **A version made the newest for everyone is a reason to read C5 again,** and with it disagreement 1.
+- **A version made the newest for everyone is a reason to read the page again** beside it: what was true of the early version alone may now be true of both.
 - **`tooling/check/site.sh`** holds what a script can: links, nothing from another host, no script, no gap, the twins and their parts, the words' rules. It cannot hold that a sentence is true: that is this table's work, and a reviewer's.
 - **Publishing is by hand** and runs the check first (["Publishing"](#publishing), above).
 

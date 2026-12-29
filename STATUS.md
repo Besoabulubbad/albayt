@@ -5,7 +5,7 @@
   <img src="docs/face/ayah-009-105.webp" alt="سورة التوبة ، الآية ١٠٥">
 </picture>
 
-**Updated 28 December 2026.** What is being done now, the path from here to the finish in order, and what is waited on. It changes with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. What each stage must prove is in [the plan](docs/plan.md).
+**Updated 29 December 2026.** What is being done now, the path from here to the finish in order, and what is waited on. It changes with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. What each stage must prove is in [the plan](docs/plan.md).
 
 ## At a glance
 
@@ -20,7 +20,7 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | ذِكر and the radio ([map](docs/specs/stage-4-map.md)) | 11 of 14 | More stations, the iPhone's player, and the proof of two phones side by side |
 | The live, accounts and roles ([map](docs/specs/stage-5-map.md)) | 11 of 18, 3 under way | The moderators, the rest of an account, the iPhone's side, what the tracking still owes, the proof |
 | Outside the app: widgets, shortcuts, notifications | not started | All of it |
-| The stores and real hosting | begun | The first upload waits for the list under "Waiting on" |
+| The stores and real hosting | begun | Google Play's closed test, then the list under "Waiting on"; the server; the iPhone's store |
 
 ## Now
 
@@ -28,7 +28,7 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 |---|---|
 | Published for everyone | 0.19.1, on 27 December 2026 |
 | Published to early versions | 0.22.1, on 28 December 2026 |
-| Being built | The live: its moderators |
+| Being prepared | The closed test on Google Play, below. The live's moderators come after it |
 
 **What 0.22.1 brings** (for early versions; 0.22.0 is left free for a version for everyone)
 
@@ -53,6 +53,18 @@ The first was held on 27 December 2026 ([what it showed](docs/research/voice-ser
 
 In order, as it was set on 27 December 2026. A step is done when what stands at its end can be seen. Two steps overlap only where different hands can work without waiting for each other.
 
+### Beside the steps: the closed test on Google Play
+
+Begun 29 December 2026, by the owner's word ([ADR 0061](docs/adr/0061-google-play-first-as-a-closed-test-without-the-live.md), [how it is done](docs/guides/google-play.md)). Google opens the app to everyone only after at least twelve people used it for fourteen days in a row. So the test runs while the work below goes on, with what everyone has today: no live, and no sign-in.
+
+| | What | State |
+|---|---|---|
+| a | The store's version, its page in Arabic and in English, its pictures, the answers to Google's forms | Ready to be sent |
+| b | The app made in the store, with its id for good and a copy of the key that signs it | Waits for the general supervisor's word on both |
+| c | Twelve people or more, for fourteen days | They are being asked |
+| d | What they report is mended, and 4.1 below with it | With the test |
+| e | A lawyer's reading, and the answers to the two letters | Before it opens to everyone |
+
 ### 1. The live, whole, inside one house (now)
 
 | | What a person gets | State |
@@ -76,7 +88,7 @@ In order, as it was set on 27 December 2026. A step is done when what stands at 
 
 ### 3. Outside the app, and the stores
 
-Widgets, shortcuts and the last notifications (stage 6); more radio stations; the store build, its pages and its testers; GitHub's checks on every pull request; the release checklist of [the plan](docs/plan.md). *Waits for* the list below.
+Widgets, shortcuts and the last notifications (stage 6); more radio stations; Google Play for everyone, after its test; GitHub's checks on every pull request; the release checklist of [the plan](docs/plan.md). *Waits for* the list below.
 
 ### 4. قُرآن and «دراسة», whole
 
@@ -121,9 +133,9 @@ What engineering cannot do alone. The most pressing first.
 | **Written leave for the word data** (roots, forms), the page's layout and its fonts, from those who keep them | One letter to each, now: the search by root rests on it | The study of an ayah (4.4), and the stores |
 | **A recitation to test on:** ten to fifteen minutes from one of our own reciters, on the phone, as it is held in a live | It stays on one machine and is never uploaded. What to recite is written ([verse-tracking.md](docs/research/verse-tracking.md), part 6) | 1.8 |
 | **Where the voice server stands** for people outside the house | After step 1, with its cost laid out | The live for people outside the house |
-| **Testers for Google Play:** at least twelve, once the account is verified | People with an Android phone and a Google account | The closed test, before a public release |
-| **A domain, or none** | Before the first upload: the app's id can never change after it | The first store upload |
-| **A lawyer's reading** of ADR 0039's risks, ADR 0053's contributor terms, `USING.md` and the privacy pages | One reading for all of them | The first store upload |
+| **Testers for Google Play:** at least twelve, for fourteen days in a row | Fifteen to twenty people with an Android phone and a Google account, since some leave | The app open to everyone there |
+| **The app's id, `app.albayt`, for good,** and a copy of the key that signs it given to Google | Yes to both ([why](docs/adr/0061-google-play-first-as-a-closed-test-without-the-live.md)) | The app made in the store |
+| **A lawyer's reading** of ADR 0039's risks, ADR 0053's contributor terms, `USING.md` and the privacy pages | One reading for all of them, while the test runs | The app open to everyone in a store |
 | **An Apple developer account,** and an iPhone to test on | When step 1 is near its end | The iPhone (step 2) |
 
 What the design leaves open is decided by engineering and written in [design-requests.md](docs/design-requests.md), "Decided, not asked".

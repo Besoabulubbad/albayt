@@ -184,6 +184,9 @@
     <string name="update_no_space">لا مساحة كافية على هاتفك.</string>
     <string name="update_bad_file">الملف لم يجتز الفحص ، سننزّله من جديد.</string>
     <string name="update_retry">أعد المحاولة</string>
+    <!-- A copy that its store updates (the store's build, the iPhone app): it asked nobody, so it says the version it is
+         and never that it is the newest. Not on the board; decided 29 December 2026 -->
+    <string name="update_from_store">يصلك الجديد من المتجر الذي نزّلت منه البيت.</string>
 
     <!-- The switch under the update's row (ADR 0043): only in the app that updates itself -->
     <string name="update_brings">في هذا الإصدار</string>
@@ -334,6 +337,12 @@
     <!-- For a signed-in person: the counts and the account (the owner's answer of 26 December 2026; ADR 0054) -->
     <string name="keep_not_joined">لا نربط الأعداد بحسابك ، ولا نعطي أداة العدّ شيئًا منه.</string>
     <string name="keep_not_joined_told">لا نربط الأعداد بحسابك ، ولا نعطي أداة العدّ شيئًا منه. عنوان هاتفك المحفوظ مع حسابك هو الرقم الذي تعرف به Google هذا التثبيت ، وأداة العدّ تحمله مع الأعداد: لا نربطها به ، ولا يُعرض علينا ما يربطها.</string>
+    <!-- The public privacy page, last on «ما نحفظه عنك» in every build (decided 29 December 2026; Google Play asks
+         that the app itself lead to it). %1$s is its address, for a phone where nothing opens a page -->
+    <string name="keep_page">في التفصيل</string>
+    <string name="keep_page_open">صفحة الخصوصية</string>
+    <string name="keep_page_text">كل ما يُحفظ وما يُرسل ، ومن يصله ، وكم يبقى. تُفتح في متصفحك.</string>
+    <string name="keep_page_unopened">تعذّر فتحها ، لا متصفح في هاتفك. وهذا عنوانها: %1$s</string>
     <string name="settings_privacy">الخصوصية</string>
     <!-- «المحجوبون» (A3): the row with the board's «لا أحد», or how many. Its page is on no frame: the words are ours
          (docs/design-requests.md) -->

@@ -1,0 +1,9 @@
+listen: A page of the Mushaf in its printed letters, the ayah being recited lit, and the listening controls under it.
+search: The results of a search for a word: whole ayahs in the Mushaf's letters, the word lit in its place in each.
+root: A search by the root of the word «رحمة»: ayahs that hold words of that root, each of those words lit.
+page-night: The Mushaf's page on which Surah Ya-Sin begins, in light letters on a dark ground.
+shelf: The page of what is kept: a study collection, two bookmarked ayahs and a note on an ayah.
+radio: The Quran radio: a dial with the pause button in it, and under it the reciter and the surah on air now.
+index: The index of surahs: each name in its own calligraphy, its number of ayahs and its page, juz by juz.
+moon: The moon's page: tonight's moon, its night of the month, and when it rises and sets.
+page: The Mushaf's page on which Surah Ya-Sin begins, as it was printed.

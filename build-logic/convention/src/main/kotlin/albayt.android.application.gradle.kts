@@ -81,16 +81,17 @@ kotlin {
 // The dependency check of ADR 0010: every `play` build is looked at, on every `check`, for self-update code and
 // for the permission to install packages. Since the voice library joined the handed-out app (ADR 0058) it is also
 // looked at for that library's module and for what it would add: the store's build carries none of it while no build
-// of the store can reach a live.
+// of the store can reach a live. Nor does it hold the sign-in or the library that receives our own messages: the
+// store's version begins without an account (ADR 0061), and the public privacy page says so.
 androidComponents {
     onVariants(selector().withFlavor("distribution" to "play")) { variant ->
         val name = variant.name.replaceFirstChar(Char::uppercase)
         val storeRules = tasks.register<StoreBuildCheckTask>("check${name}StoreRules") {
             group = "verification"
-            description = "Fails if the ${variant.name} build can update itself (ADR 0010) or holds the voice (ADR 0058)."
+            description = "Fails if the ${variant.name} build updates itself, or holds the voice or a sign-in."
             manifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
             classpath.set(variant.runtimeConfiguration.incoming.resolutionResult.rootComponent)
-            forbiddenModules.set(setOf(":core:update", ":core:voice"))
+            forbiddenModules.set(setOf(":core:update", ":core:voice", ":core:accounts"))
             forbiddenPermissions.set(
                 setOf(
                     "android.permission.REQUEST_INSTALL_PACKAGES",
@@ -102,7 +103,13 @@ androidComponents {
                 ),
             )
             // The store's build never speaks plainly to any host (ADR 0059), whatever setting a build is given.
-            forbiddenWords.set(setOf("android:networkSecurityConfig", "android:usesCleartextTraffic=\"true\""))
+            forbiddenWords.set(
+                setOf(
+                    "android:networkSecurityConfig",
+                    "android:usesCleartextTraffic=\"true\"",
+                    "com.google.firebase.messaging",
+                ),
+            )
             report.set(layout.buildDirectory.file("reports/store-rules/${variant.name}.txt"))
         }
         tasks.named("check") { dependsOn(storeRules) }

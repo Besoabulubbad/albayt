@@ -161,6 +161,15 @@ Built 25 December 2026 on the players' side, and met by a person since the versi
 - **Counted** ([tracking plan](../../analytics/tracking-plan.md), "When listening is counted" and "When the radio is counted"): a recitation the radio stopped sends its one `audio_stop` with `other_sound`, and a radio a recitation stopped sends its one `radio_stop` with `other_sound`. Neither is also counted as the person's stop.
 - **Where a dock shows** is ADR 0051's rule for each sound ("The radio's dock" below). Whichever sound takes over, the other's dock goes at the tap.
 
+### Outside the app: the phone's own player
+
+What Android shows of a recitation or the radio among its notifications and on the lock screen. Found wanting and mended on 29 December 2026, while the film for the store was taken.
+
+- **It shows the surah, the reciter's name and the app's mark, and no picture.**
+- **Nothing that a sound file says of itself is shown.** Quran Foundation's files carry a photograph and words of their own, and Android laid the photograph over the whole card, in every version up to 0.22.1. Nobody here had chosen it, the design draws none, and the right to show it is not ours. The files are now read without it (`recitationExtractors` in `PlaybackService.kt`, held by `FileTagsTest`); a downloaded surah keeps its file as it came, and shows no more of it.
+- **No picture of ours takes its place** ([design-requests.md](../../design-requests.md), "Decided, not asked").
+- On the iPhone the app gives the lock screen nothing yet, so nothing of the file is shown there either.
+
 ### The two listening rows (Q5)
 
 Built 25 December 2026. What the player does with the two settings is in "«استمع حتى» and «مؤقت النوم»: what the player does", above; this is the rows. The board draws each as a row that ends in an arrow, and does not draw where the choice is made: what was chosen is in [design-requests.md](../../design-requests.md), "Decided, not asked".

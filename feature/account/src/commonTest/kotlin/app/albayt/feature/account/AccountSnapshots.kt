@@ -120,6 +120,10 @@ internal val accountSnapshots = listOf(
     // Before the switch is read, and in a build that counts nothing: the page says nothing of counting.
     SnapshotCase("what_we_keep_before_read") { WhatWeKeepScreen(WhatWeKeepUiState(counts = true), {}) },
     SnapshotCase("what_we_keep_nothing_counted") { WhatWeKeepScreen(WhatWeKeepUiState(counts = false, true), {}) },
+    // The public privacy page asked for on a phone where nothing opens a page: its row gives the address.
+    SnapshotCase("what_we_keep_page_unopened", fullMatrix = true) {
+        WhatWeKeepScreen(WhatWeKeepUiState(counts = false, counting = true, pageUnopened = true), {})
+    },
     SnapshotCase("sources", fullMatrix = true) { SourcesScreen({}) },
     // A build that holds the voice library (ADR 0058): its line, last.
     SnapshotCase("sources_with_voice", fullMatrix = true) { SourcesScreen({}, voiceLibrary = true) },
