@@ -52,6 +52,15 @@ Listening needs audio files and, for the playing-word and playing-ayah states, t
 - A secret-scanning check fails CI if a QF client secret pattern appears in the repo or the APK.
 - The credits screen lists Quran Foundation and علي جابر.
 
+## Read again before the store (29 December 2026)
+
+The [developer terms](https://api-docs.quran.foundation/legal/developer-terms/), last updated on 28 December 2026, were read whole before the first test on Google Play (ADR 0061). What is decided above still stands: a person's own downloads may stay as long as they like, in the app's private storage, credited, and are deleted when the source withdraws them.
+
+Two things they ask are not done yet, and both are on [the store's list](../guides/google-play.md) of what comes before the app opens to everyone:
+
+- **Content Sync.** "Offline", above, was decided and has not been built. The app looks once a week, through our `recitation` function, whether a kept surah's file is still there and still the same (ADR 0034; [errors](../specs/errors.md), C11). The terms name Content Sync as the only way for an offline copy of the records.
+- **A public page of terms of use**, beside the privacy page.
+
 ## Links
 
 - [Quran Foundation quickstart](https://api-docs.quran.foundation/docs/quickstart/), [Developer terms](https://api-docs.quran.foundation/legal/developer-terms/), [Chapter reciter audio file](https://api-docs.quran.foundation/docs/content_apis_versioned/4.0.0/chapter-reciter-audio-file/), [Content Sync](https://api-docs.quran.foundation/docs/tutorials/content-sync/getting-started/)
