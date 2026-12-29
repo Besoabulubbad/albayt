@@ -39,6 +39,8 @@ for language in ("ar", "en"):
             problems.append(f"{path}: more than one line")
         problems += [f"{path}: «{mark}»" for mark in "!·" if mark in words]
         problems += [f"{path}: «{word}»" for word in NEVER[language] if word in words.lower()]
+        if " ،" in words:
+            problems.append(f"{path}: a line may begin with «،»: the space before it is one that does not break, U+00A0")
         plain = re.sub(r"https://\S+", "", words)
         if language == "ar" and re.search(r"[0-9]", plain):
             problems.append(f"{path}: a digit that is not Arabic-Indic")

@@ -32,7 +32,7 @@ tooling/store/proof.sh <the console's words, in a file> <proof.apk>             
 PEPK=<pepk.jar> tooling/store/seal-key.sh <encryption_public_key.pem> <sealed.zip>   # the copy of the key; only on the owner's word
 ```
 
-`pepk.jar` and the public key it seals with come from the console's own page (Test and release > App integrity > Play app signing > Change signing key). `seal-key.sh` was tried with a key made for the trial, never with the real one.
+`pepk.jar` and the public key it seals with come from the console's own page (Protected with Play > Play Store distribution > Go to Play app signing > Change key). `seal-key.sh` was tried with a key made for the trial, never with the real one.
 
 ## Making the file
 
@@ -130,9 +130,9 @@ What the owner of the account does, since only they may accept Google's terms. T
 1. **Register the id.** Android developer verification > Package names: `app.albayt`, with the release key's fingerprint. If the console asks for a proof, it shows a few words; `proof.sh` makes the small file that carries them.
 2. **Create the app:** its name in Arabic, Arabic as the language, an app, free; the console's declarations. The id is given here.
 3. **The key:** Play app signing > change the key > a copy of our own, sealed by `seal-key.sh`, with the upload key's certificate.
-4. **An internal test** for the owner alone: the file is uploaded, installed on their phone over the version from GitHub, and what was kept is looked for. It needs no form and no review.
+4. **The file goes up as an internal test** with nobody on its list. It needs no form and no review. Google then gives back the app as phones will get it ("signed, universal APK", under the file's downloads): `tooling/release/signer.sh` says whether Google signed it with our key, and it is tried over the version everyone has.
 5. **The forms** above, and **the page.**
-6. **The closed test:** all countries, the list of testers by their addresses, a way to write back. The first one is looked at by Google, for up to seven days. *A person in the internal test must leave it to be given the closed one.*
+6. **The closed test:** all countries, the list of testers by their addresses, a way to write back. The first one is looked at by Google, for up to seven days. *A person in the internal test must leave it to be given the closed one, and a phone with an early version from GitHub stays on it: the store does not put a lower number over a higher.*
 7. **Fourteen days in a row** with at least twelve people who joined by the link and did not leave. More are invited than twelve, since some leave.
 8. **Ask for the opening to everyone.** Google asks how the test went, what people said and what was changed for it, so what they say is written down as it comes, without their names.
 
@@ -144,6 +144,7 @@ The testers' addresses are kept in the console alone: never in the repository, a
 - [ ] The two letters about the word data and the page's fonts and layout are sent, and their answers are read.
 - [ ] A short page of terms is on the site, which Quran Foundation asks of each app that uses its service, read by the owner first.
 - [ ] The reciter's records that a phone keeps come through Quran Foundation's Content Sync, as ADR 0007 decided and its terms ask, or its answer says that ours may stay as they are.
+- [ ] The counting is looked at beside Quran Foundation's own requirement, which asks an app for a clear yes before anything about a person's religion is collected ([their page](https://api-docs.quran.foundation/legal/developer-privacy/), read on 29 December 2026). Ours is on until it is switched off (ADR 0039). Asking first, or their word that such counts are not meant: the owner's to decide.
 - [ ] What is kept cannot be lost without a word ([errors.md](../specs/errors.md), version 6).
 - [ ] The privacy page no longer says that the store's version is on trial (row G1).
 
