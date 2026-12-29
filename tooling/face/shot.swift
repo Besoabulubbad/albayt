@@ -1,12 +1,13 @@
 // Draws one element of a page into a PNG with the Mac's own web view, on a clear ground.
 //   shot page.html '#hero' [dark] out.png
+// The page is 1280 wide, or as wide as SHOT_WIDTH says; the picture has two dots for each.
 import AppKit
 import WebKit
 
 let a = CommandLine.arguments
 guard a.count == 4 || a.count == 5 else { print("usage: shot page.html '#panel' [dark] out.png"); exit(2) }
 let dark = a.count == 5
-let width = 1280.0
+let width = Double(ProcessInfo.processInfo.environment["SHOT_WIDTH"] ?? "") ?? 1280.0
 let page = URL(fileURLWithPath: a[1])
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)

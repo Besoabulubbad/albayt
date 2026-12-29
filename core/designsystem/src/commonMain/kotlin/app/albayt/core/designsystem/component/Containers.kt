@@ -106,6 +106,9 @@ sealed interface RowTrailing {
     /** A chevron in `textMuted`: the row opens something. */
     data object Chevron : RowTrailing
 
+    /** The mark of a link that leaves the app, in `textMuted`: the row opens a page in the phone's browser. */
+    data object Leaves : RowTrailing
+
     /**
      * The row's one action as a chip («افحص الآن», «حدّث»): [filled] when it is what the row is for. From large text
      * it goes under the row's words.
@@ -260,6 +263,8 @@ internal fun RowEnd(trailing: RowTrailing) {
         RowTrailing.None -> Unit
         RowTrailing.Chevron ->
             Icon(AppIcon.Forward, contentDescription = null, tint = colors.textMuted, size = Size.iconMedium)
+        RowTrailing.Leaves ->
+            Icon(AppIcon.OpenExternal, contentDescription = null, tint = colors.textMuted, size = Size.iconMedium)
         is RowTrailing.Button -> Chip(
             text = trailing.label,
             selected = trailing.filled,

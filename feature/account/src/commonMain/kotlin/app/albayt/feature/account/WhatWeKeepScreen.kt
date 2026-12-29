@@ -58,6 +58,10 @@ import app.albayt.feature.account.resources.keep_ours_request_text
 import app.albayt.feature.account.resources.keep_ours_role
 import app.albayt.feature.account.resources.keep_ours_role_text
 import app.albayt.feature.account.resources.keep_ours_text
+import app.albayt.feature.account.resources.keep_page
+import app.albayt.feature.account.resources.keep_page_open
+import app.albayt.feature.account.resources.keep_page_text
+import app.albayt.feature.account.resources.keep_page_unopened
 import app.albayt.feature.account.resources.keep_phone
 import app.albayt.feature.account.resources.keep_phone_search
 import app.albayt.feature.account.resources.keep_phone_shelf
@@ -135,6 +139,8 @@ private val lives: Pair<StringResource, StringResource?> =
  * - **The switch** «ساعدنا بتحسين البيت» is on until the person turns it off. Its words say which it is now.
  * - Nothing of the switch is drawn before it is read from the device, so it is never seen changing sides.
  * - **A build that counts nothing** shows no «ما نعدّه»: the page never says the app counts when it does not.
+ * - **«صفحة الخصوصية»,** last, in every build: the public page that says all of it at length, opened in the phone's
+ *   browser (Google Play asks that the app itself lead to it).
  * - **«ليصلك خبر التحديث»** is shown in the app that is told at once of a new version (ADR 0049): the one thing
  *   that needs is said, a random number for the install. While somebody is signed in the same number is what the
  *   phone hears by that the lives' schedule moved (ADR 0054, amended a third time), and the row says so.
@@ -188,7 +194,30 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
                     )
                 }
             }
+            PublicPage(state.pageUnopened, onIntent)
         }
+    }
+}
+
+/**
+ * «في التفصيل», last on the page in every build: the row that opens the public privacy page in the phone's browser.
+ * Where nothing on the phone opens a page ([unopened]), the row says so and gives the page's address.
+ */
+@Composable
+private fun PublicPage(unopened: Boolean, onIntent: (WhatWeKeepIntent) -> Unit) {
+    SectionHeader(stringResource(Res.string.keep_page), Modifier.sectionSpace())
+    RowList {
+        ListRow(
+            title = stringResource(Res.string.keep_page_open),
+            subtitle = if (unopened) {
+                val address = PRIVACY_PAGE.removePrefix("https://").removeSuffix("/")
+                stringResource(Res.string.keep_page_unopened, formatter().isolate(address))
+            } else {
+                stringResource(Res.string.keep_page_text)
+            },
+            trailing = RowTrailing.Leaves,
+            onClick = { onIntent(WhatWeKeepIntent.OpenPage) },
+        )
     }
 }
 

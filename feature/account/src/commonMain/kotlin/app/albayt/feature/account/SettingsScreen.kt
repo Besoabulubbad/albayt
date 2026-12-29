@@ -87,6 +87,7 @@ import app.albayt.feature.account.resources.update_current
 import app.albayt.feature.account.resources.update_downloading
 import app.albayt.feature.account.resources.update_downloading_text
 import app.albayt.feature.account.resources.update_failed
+import app.albayt.feature.account.resources.update_from_store
 import app.albayt.feature.account.resources.update_install
 import app.albayt.feature.account.resources.update_installing
 import app.albayt.feature.account.resources.update_last_check
@@ -298,8 +299,9 @@ private fun UpdateRowItem(row: UpdateRow, onIntent: (SettingsIntent) -> Unit, re
     val running = stringResource(Res.string.update_version, format.version(row.running.name))
     val update = row.update
     when {
-        // A copy that its store updates shows the version it is, and nothing to press.
-        !row.selfUpdating -> ListRow(stringResource(Res.string.update_current), subtitle = running, icon = AppIcon.Done)
+        // A copy that its store updates says which version it is and who brings it the next, with nothing to press. It
+        // asked nobody whether it is the newest, so it does not say that it is.
+        !row.selfUpdating -> ListRow(title = running, subtitle = stringResource(Res.string.update_from_store))
         update is UpdateState.Found -> FoundRow(update, row, onIntent, reducedMotion)
         row.checking -> ListRow(
             title = stringResource(Res.string.update_checking),

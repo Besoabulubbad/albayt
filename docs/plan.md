@@ -118,8 +118,8 @@ The heart of this version, built in this order so that each step works before th
 ### 7. Release
 
 - The server moves from the MacBook to real hosting; push messages; the load it must carry is decided and tested.
-- The privacy policy and «مصادر النص والصوت», checked against what the app really does. A lawyer reads "What this choice risks" in ADR 0039 before the first store upload.
-- Store accounts and listings; the `play` build; Google Play testing; TestFlight.
+- The privacy policy and «مصادر النص والصوت», checked against what the app really does. A lawyer reads "What this choice risks" in ADR 0039 before the app is open to everyone in a store.
+- Store accounts and listings; the `play` build; Google Play testing; TestFlight. **Google Play's closed test comes first and runs beside the other work** (the owner, 29 December 2026; [ADR 0061](adr/0061-google-play-first-as-a-closed-test-without-the-live.md)): Google opens an app of a new personal account to everyone only after twelve people used it for fourteen days in a row. How it is made and sent is in [its guide](guides/google-play.md).
 - GitHub's checks on every pull request, and `main` protected by them ([what GitHub runs](guides/working-rhythm.md#what-github-runs)).
    - *Exit:* the release checklist below is complete.
 

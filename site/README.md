@@ -8,6 +8,8 @@ What «البيت» says of itself outside the app: what it is, what it keeps, a
 | Privacy | `privacy/index.html` | `en/privacy/index.html` |
 | Deleting an account | `delete-account/index.html` | `en/delete-account/index.html` |
 
+`store/recitation-in-the-background.mp4` is no page and no page names it: a silent film of 26 seconds, for the people at Google who read the form on the media player ([google-play.md](../docs/guides/google-play.md)).
+
 `style.css` is the one stylesheet. Its colours, sizes and spaces are copied by value from `design/v10/tokens.json`; when a token changes there, it is changed here by hand.
 
 ## The rule
@@ -38,7 +40,8 @@ tooling/check/links.sh    # the links of the Markdown files, this one among them
 2. a page loads anything from another host, or carries a script;
 3. a gap is left;
 4. an Arabic page has no English twin, the two do not link to each other, or they do not hold the same parts in the same order;
-5. a page has an exclamation mark or «·», or an Arabic page has a digit that is not Arabic-Indic.
+5. a page has an exclamation mark or «·», or an Arabic page has a digit that is not Arabic-Indic;
+6. the address of the privacy page that the app opens is no page of the site.
 
 Its last line is `site read: N pages, N problems`.
 

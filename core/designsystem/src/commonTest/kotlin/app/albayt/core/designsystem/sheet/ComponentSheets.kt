@@ -135,6 +135,8 @@ private fun RowListSheet() = RowList {
         icon = AppIcon.Download,
         trailing = RowTrailing.Busy(still = true),
     )
+    Divider()
+    ListRow("صفحة الخصوصية", subtitle = "تُفتح في متصفحك.", trailing = RowTrailing.Leaves)
 }
 
 /** The slider at its first, a middle and its last step; the ring, still; the head of «عن البيت». */

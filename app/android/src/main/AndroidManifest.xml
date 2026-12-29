@@ -2,8 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Approximate location only, for moon and sun times on the device (docs/specs/screens.md §12). -->
+    <!-- Approximate location only, for moon and sun times on the device (docs/specs/screens.md §12). A city is chosen
+         from the app's own list without it, so a store must not keep the app from a device that has none. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
     <!-- The exact Mushaf page fonts are downloaded once (ADR 0013, 0016); mobile data only if the reader allows it. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

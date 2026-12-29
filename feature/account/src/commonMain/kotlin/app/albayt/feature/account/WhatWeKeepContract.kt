@@ -4,6 +4,9 @@ import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
 import app.albayt.core.ui.UiState
 
+/** The public privacy page, as the site serves it (docs/specs/public-pages.md). `tooling/check/site.sh` reads it. */
+internal const val PRIVACY_PAGE = "https://besoabulubbad.github.io/albayt/privacy/"
+
 /**
  * «ما نحفظه عنك» (design v10 A9). [counting] is the switch «ساعدنا بتحسين البيت»: null until it is read from the
  * device, and on until the person turns it off. [counts] is false in a build that counts nothing (a developer's
@@ -23,6 +26,9 @@ import app.albayt.core.ui.UiState
  * that with their account (ADR 0054, amended). [livesKept]: they set a live that has not begun, and the service keeps
  * its plan with their time zone. [blockedKept]: they blocked somebody in a live, and the account keeps whom. Each has
  * its row while it is so.
+ *
+ * [pageUnopened]: the public privacy page was asked for and nothing on this phone opens a page, so its row says the
+ * page's address instead.
  */
 data class WhatWeKeepUiState(
     val counts: Boolean,
@@ -34,6 +40,7 @@ data class WhatWeKeepUiState(
     val remindersKept: Boolean = false,
     val livesKept: Boolean = false,
     val blockedKept: Boolean = false,
+    val pageUnopened: Boolean = false,
 ) : UiState
 
 sealed interface WhatWeKeepIntent : UiIntent {
@@ -41,8 +48,17 @@ sealed interface WhatWeKeepIntent : UiIntent {
 
     /** The switch «ساعدنا بتحسين البيت». */
     data class Count(val on: Boolean) : WhatWeKeepIntent
+
+    /** The row «صفحة الخصوصية». */
+    data object OpenPage : WhatWeKeepIntent
+
+    /** Nothing on this phone opens a page. */
+    data object PageUnopened : WhatWeKeepIntent
 }
 
 sealed interface WhatWeKeepEffect : UiEffect {
     data object Back : WhatWeKeepEffect
+
+    /** Open [address] in the phone's browser. */
+    data class OpenPage(val address: String) : WhatWeKeepEffect
 }

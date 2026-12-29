@@ -1,0 +1,18 @@
+# All that the store's version asks of a phone, each with what it is for (tooling/store/build.sh compares).
+# The nearest city, when the person presses «استخدم موقعي التقريبي»; the phone keeps it.
+android.permission.ACCESS_COARSE_LOCATION
+# The page fonts, the recitation, the radio, the counts.
+android.permission.INTERNET
+android.permission.ACCESS_NETWORK_STATE
+# A recitation or the radio that goes on when the app is left.
+android.permission.FOREGROUND_SERVICE
+android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+# A download of the recitation that the person began.
+android.permission.RUN_USER_INITIATED_JOBS
+# The moon's reminders; the downloads and the player in the notifications.
+android.permission.POST_NOTIFICATIONS
+# The moon's reminders are set again after the phone restarts; the libraries' own work wakes it.
+android.permission.RECEIVE_BOOT_COMPLETED
+android.permission.WAKE_LOCK
+# The app's own, from the AndroidX library: keeps other apps from sending to receivers it makes while running.
+app.albayt.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

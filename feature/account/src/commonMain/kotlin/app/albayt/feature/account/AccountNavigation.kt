@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -225,9 +226,16 @@ fun AccountNewsRoute(navigator: Navigator, viewModel: AccountNewsViewModel = koi
 @Composable
 fun WhatWeKeepRoute(navigator: Navigator, viewModel: WhatWeKeepViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val browser = LocalUriHandler.current
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             WhatWeKeepEffect.Back -> navigator.back()
+            is WhatWeKeepEffect.OpenPage -> try {
+                browser.openUri(effect.address)
+            } catch (_: IllegalArgumentException) {
+                // What Compose throws where no app of the phone opens a page.
+                viewModel.onIntent(WhatWeKeepIntent.PageUnopened)
+            }
         }
     }
     WhatWeKeepScreen(state, viewModel::onIntent)
