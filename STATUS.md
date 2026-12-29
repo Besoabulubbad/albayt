@@ -60,7 +60,7 @@ Begun 29 December 2026, by the owner's word ([ADR 0061](docs/adr/0061-google-pla
 | | What | State |
 |---|---|---|
 | a | The store's version, its page in Arabic and in English, its pictures, the answers to Google's forms | Ready to be sent |
-| b | The app made in the store, with its id for good and a copy of the key that signs it | Waits for the general supervisor's word on both |
+| b | The app made in the store, with its id for good and a copy of the key that signs it | The id is settled: `app.albayt`. Making the app there is next, by the general supervisor's own hand |
 | c | Twelve people or more, for fourteen days | To be asked, once the link is ready |
 | d | What they report is mended, and 4.1 below with it | With the test |
 | e | A lawyer's reading, and the answers to the two letters | Before it opens to everyone |
@@ -134,7 +134,7 @@ What engineering cannot do alone. The most pressing first.
 | **A recitation to test on:** ten to fifteen minutes from one of our own reciters, on the phone, as it is held in a live | It stays on one machine and is never uploaded. What to recite is written ([verse-tracking.md](docs/research/verse-tracking.md), part 6) | 1.8 |
 | **Where the voice server stands** for people outside the house | After step 1, with its cost laid out | The live for people outside the house |
 | **Testers for Google Play:** at least twelve, for fourteen days in a row | Fifteen to twenty people with an Android phone and a Google account, since some leave | The app open to everyone there |
-| **The app's id, `app.albayt`, for good,** and a copy of the key that signs it given to Google | Yes to both ([why](docs/adr/0061-google-play-first-as-a-closed-test-without-the-live.md)) | The app made in the store |
+| **The app made in Google's console,** with a sealed copy of the key that signs it, and the file sent | In the [guide's](docs/guides/google-play.md) order; only the account's owner can | The closed test |
 | **Whether the store's account is a trader's,** answered in Google's console by 1 February 2027 | A legal answer, so the account owner's alone. Google's page says a non-commercial activity is unlikely to be one | The app staying in the store |
 | **A lawyer's reading** of ADR 0039's risks, ADR 0053's contributor terms, `USING.md` and the privacy pages | One reading for all of them, while the test runs | The app open to everyone in a store |
 | **An Apple developer account,** and an iPhone to test on | When step 1 is near its end | The iPhone (step 2) |

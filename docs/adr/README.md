@@ -77,7 +77,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0058](0058-the-voice-server-and-its-library.md) | The voice server is LiveKit on our own machine, with its libraries in the app: what each sends, what is switched off, what the service must do at "play" | accepted | 2026-12-26 |
 | [0059](0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md) | The first voice is for phones on the house's Wi-Fi; the service's orders are fetched by a program on the Mac, which opens nothing to the internet | accepted | 2026-12-26 |
 | [0060](0060-the-recitation-followed-by-tilawa-on-the-mac.md) | The recitation is followed by Tilawa, on the Mac beside the voice server, switched off until our own reciters are measured; a new ayah needs two words | accepted for the owner's own lives in early versions, 2026-12-28; proposed for everyone | 2026-12-27 |
-| [0061](0061-google-play-first-as-a-closed-test-without-the-live.md) | Google Play begins as a closed test, without the live, signed with our own key | proposed: the order is the owner's, 2026-12-29; the id for good and the copy of the key wait for the owner's word on the day | 2026-12-29 |
+| [0061](0061-google-play-first-as-a-closed-test-without-the-live.md) | Google Play begins as a closed test, without the live, signed with our own key | accepted; the copy of the key is given by the owner's own hand, in the console | 2026-12-29 |
 
 ## How these were decided
 

@@ -1,6 +1,6 @@
 # 0061 — Google Play begins as a closed test, without the live, signed with our own key
 
-- **Status:** proposed. The order of the steps is the owner's (29 December 2026); the app's id for good and a copy of the signing key at Google wait for the owner's word on the day the app is made there
+- **Status:** accepted, 29 December 2026. The order of the steps is the owner's. Asked in one question whether to keep the app's id for good and to give Google a sealed copy of our signing key, the owner answered "Yes keep it". The id is settled by that. The copy of the key is sealed only when the owner brings Google's encryption key from the console, and it is the owner who gives it there
 - **Date:** 2026-12-29
 - **Deciders:** Mohammad Abu Lubad (owner), Claude
 - **Tags:** release, android, distribution, privacy
