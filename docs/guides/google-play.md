@@ -74,7 +74,7 @@ tooling/store/pictures.sh <shots> <pictures>            # a line of words over e
 
 | In the console | What goes there |
 |---|---|
-| App icon, 512 × 512 | `design/v10/brand/png/play-512.png` |
+| App icon, 512 × 512 | `design/v10/brand/png/play-512.png`, saved with a transparency channel, which Google asks for and the design's file does not have (`ffmpeg -i play-512.png -pix_fmt rgba icon-512.png`) |
 | Feature graphic, 1024 × 500 | `design/v10/brand/png/feature-1024x500.png` |
 | Phone, 1080 × 1920 | `ar/` or `en/`, eight, in their order |
 | Foldable | `unfolded/` (square), `wide/` (4:3), `folded/` (10:16): eight at most, one of each kind at least |
@@ -137,8 +137,8 @@ What the owner of the account does, since only they may accept Google's terms. T
 
 1. **Register the id.** Android developer verification > Package names: `app.albayt`, with the release key's fingerprint. If the console asks for a proof, it shows a few words; `proof.sh` makes the small file that carries them.
 2. **Create the app:** its name in Arabic, Arabic as the language, an app, free; the console's declarations. The id is given here.
-3. **The key:** Play app signing > change the key > a copy of our own, sealed by `seal-key.sh`, with the upload key's certificate.
-4. **The file goes up as an internal test** with nobody on its list. It needs no form and no review. Google then gives back the app as phones will get it ("signed, universal APK", under the file's downloads): `tooling/release/signer.sh <file>` says whether Google signed it with our key, and `tooling/release/kept.sh <file>` tries it over the version everyone has.
+3. **The key:** Play app signing > change the key > a copy of our own, sealed by `seal-key.sh`, with the upload key's certificate. It comes before the file: one sent earlier would have to be sent again. Where the console has no such page yet, the same choice stands on the first release's own page (App integrity > Change app signing key).
+4. **The file goes up as an internal test** with nobody on its list. It needs no form and no review. Its notes are in Arabic alone: the console takes a second language only once the store's page has it. Google then gives back the app as phones will get it ("signed, universal APK", under the file's downloads): `tooling/release/signer.sh <file>` says whether Google signed it with our key, and `tooling/release/kept.sh <file>` tries it over the version everyone has.
 5. **The forms** above, and **the page.**
 6. **The closed test:** all countries, the list of testers by their addresses, a way to write back. The first one is looked at by Google, for up to seven days. *A person in the internal test must leave it to be given the closed one, and a phone with an early version from GitHub stays on it: the store does not put a lower number over a higher.*
 7. **Fourteen days in a row** with at least twelve people who joined by the link and did not leave. More are invited than twelve, since some leave.
