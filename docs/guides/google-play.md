@@ -145,6 +145,7 @@ The testers' addresses are kept in the console alone: never in the repository, a
 - [ ] A short page of terms is on the site, which Quran Foundation asks of each app that uses its service, read by the owner first.
 - [ ] The reciter's records that a phone keeps come through Quran Foundation's Content Sync, as ADR 0007 decided and its terms ask, or its answer says that ours may stay as they are.
 - [ ] The counting is looked at beside Quran Foundation's own requirement, which asks an app for a clear yes before anything about a person's religion is collected ([their page](https://api-docs.quran.foundation/legal/developer-privacy/), read on 29 December 2026). Ours is on until it is switched off (ADR 0039). Asking first, or their word that such counts are not meant: the owner's to decide.
+- [ ] The owner has looked once more at the months' names (ADR 0047), now for people who meet the app in a store and do not know the reason. By their order in the year, the month of fasting in 2027 is called صفر in the app. The app says on two pages that this is not the Hijri calendar, and the store's page says it too; the Hijri month is worked out already, so showing it instead, or by choice, is a small change.
 - [ ] What is kept cannot be lost without a word ([errors.md](../specs/errors.md), version 6).
 - [ ] The privacy page no longer says that the store's version is on trial (row G1).
 
