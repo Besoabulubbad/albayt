@@ -28,7 +28,11 @@ An icon is bundled while a screen uses it or `design/v10/ICONS.md` lists it. On 
 
 `thumbs-up` and `thumbs-down` joined on 30 December 2026, from the same package (`lucide-static@1.82.0`) and in the same way, for «أعجبني» at a message's end and «لم يعجبني» in its menu (ours; the board draws neither, `docs/design-requests.md`). `thumbs-up` is bundled a second time filled (`ic_thumbs_up_filled.xml`, by the script's `FILLED`, as `bookmark-check` is), for an «أعجبني» that is one's own. Converting the whole set again gave every other file back byte for byte. With them the bundled set was 62 Lucide icons and the two filled ones.
 
-`reply` joined on the same day, from the same package and in the same way, for «ردّ» in a message's menu (ours; the board draws none, `docs/design-requests.md`). It is drawn for left-to-right and mirrored in Arabic, so that it turns back the way the words came from. Converting the whole set again gave every other file back byte for byte. With it the bundled set is 63 Lucide icons and the two filled ones.
+`reply` joined on the same day, from the same package and in the same way, for «ردّ» in a message's menu (ours; the board draws none, `docs/design-requests.md`). It is drawn for left-to-right and mirrored in Arabic, so that it turns back the way the words came from. Converting the whole set again gave every other file back byte for byte. With it the bundled set was 63 Lucide icons and the two filled ones.
+
+`alarm-clock` and `volume-2` joined on 31 December 2026, from the same package (`lucide-static@1.82.0`) and in the same way, for «تلاوة اليوم» as the board draws it (design v10 T1, T4, T4b; `design/v10/ICONS.md`): a recitation that calls as an alarm, and the alarm's sound. Neither is mirrored for Arabic. Converting the whole set again gave every other file back byte for byte. With them the bundled set is 65 Lucide icons and the two filled ones.
+
+`ic_sun_dawn.xml`, `ic_sun_morning.xml` and `ic_sun_evening.xml` are not Lucide's: they are the designer's own marks for the three recitations (`design/v10/brand/svg/sun-dawn.svg`, `sun-morning.svg`, `sun-evening.svg`; `ICONS.md`, "Drawn for the app"), on the same 24 grid with the same stroke, converted by the same script (its `OWN` list). They are the app's, under the app's own licence, and are not mirrored.
 
 ## The profile pictures
 

@@ -207,6 +207,28 @@ private fun SettingsSheets(
 }
 
 /**
+ * What stands between the page and its page bar. The player bar stands on the paper: the page's side too. While the
+ * radio plays its dock has that slot, and a live's while one is heard (one sound: never two of them). The daily
+ * reading's foot has it only while no sound holds it (ADR 0062).
+ */
+@Composable
+private fun FootSlot(
+    state: MushafUiState,
+    format: AppFormatter,
+    onIntent: (MushafIntent) -> Unit,
+    reducedMotion: Boolean,
+) {
+    val radio = state.radio
+    val live = state.live
+    when {
+        state.playback.active -> OnPaper { Player(state, format, onIntent, reducedMotion) }
+        radio != null -> OnPaper { RadioDock(radio, onIntent, reducedMotion) }
+        live != null -> OnPaper { LiveDock(live, format, onIntent, reducedMotion) }
+        state.daily != null -> OnPaper { DailyDock(state.daily, format, onIntent) }
+    }
+}
+
+/**
  * The top bar, the pages and the page bar. The top bar lies over a room of its own at the top, which stays when the
  * bar is hidden: the page is fitted once and never moves. On a wide screen (a phone on its side) the page fills the
  * width and is scrolled, from under that room, and the page bar follows the last line.
@@ -233,24 +255,14 @@ private fun Reader(
         ) {
             Column(Modifier.fillMaxSize()) {
                 if (!wide) Spacer(Modifier.height(ReaderTopBarHeight))
+                state.daily?.let { OnPaper { DailyEndLine(it, format) } }
                 if (opening != null) {
                     Box(Modifier.weight(1f)) {
                         val number = @Composable { MushafPageNumber(state.current ?: opening, format, margin) }
                         val scrolled = if (wide) ScrolledPage(top = ReaderTopBarHeight, foot = number) else null
                         Pages(state, opening, format, onIntent, PageShape(margin, scrolled))
                     }
-                    // The player bar stands on the paper, between the page and its page bar: the page's side too.
-                    // While the radio plays its dock has that slot, and a live's while one is heard (one sound:
-                    // never two of them).
-                    val radio = state.radio
-                    val live = state.live
-                    when {
-                        state.playback.active -> OnPaper { Player(state, format, onIntent, reducedMotion) }
-                        radio != null -> OnPaper { RadioDock(radio, onIntent, reducedMotion) }
-                        live != null -> OnPaper { LiveDock(live, format, onIntent, reducedMotion) }
-                        // The daily reading's bar has the slot only while no sound holds it (ADR 0062).
-                        state.daily != null -> OnPaper { DailyDock(state.daily, format, onIntent) }
-                    }
+                    FootSlot(state, format, onIntent, reducedMotion)
                     if (!wide) MushafPageNumber(state.current ?: opening, format, margin)
                     FontsLine(state, format)
                 } else if (state.failed) {
@@ -259,7 +271,8 @@ private fun Reader(
             }
             // The bar's controls are on the paper, so their focus ring takes the page's side.
             HidingBar(state.barShown, Modifier.onFocusChanged { barFocused = it.hasFocus }, reducedMotion) {
-                OnPaper { TopBar(onIntent) }
+                // In the daily reading's mode the bar is the reading's own (T2).
+                OnPaper { state.daily?.let { DailyTopBar(it, format, onIntent) } ?: TopBar(onIntent) }
             }
         }
     }

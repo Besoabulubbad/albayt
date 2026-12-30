@@ -22,21 +22,28 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * One of today's recitations: its [time] as kept, the [minute] of the day it is at today and whether that is the
- * sun's ([bySun]), the moment itself ([at]), and whether a hizb read today ticks it ([read]).
+ * One of a day's recitations: its [time] as kept, the [minute] of the day it is at that day and whether that is the
+ * sun's ([bySun]), the moment itself ([at]), and the hizb that was finished in it, if one was ([hizbRead]).
  */
 data class DailySitting(
     val time: DailyTime,
     val minute: Int,
     val bySun: Boolean,
     val at: Instant,
-    val read: Boolean = false,
-)
+    val hizbRead: Int? = null,
+) {
+    /** Whether a hizb read that day ticks it. */
+    val read: Boolean get() = hizbRead != null
+}
+
+/** The recitation that comes next, and whether it is [tomorrow]'s. */
+data class DailyUpcoming(val sitting: DailySitting, val tomorrow: Boolean)
 
 /**
  * The daily reading as its page shows it today: the [hizb] in hand with how many of its pages were turned ([read])
- * and the [page] to go on from; today's recitations in the order of the day; and what the sun gives today, for
- * «عُد إلى وقت الشمس» (null with no city).
+ * and the [page] to go on from; today's recitations in the order of the day; what the sun gives today, for
+ * «مع الشمس» (null with no city); the first recitation of tomorrow that is on ([tomorrow]), for what comes after
+ * the day's last; and whether an alarm offers «بعد عشر دقائق» ([snooze]).
  */
 data class DailyDay(
     val begun: Boolean,
@@ -45,7 +52,28 @@ data class DailyDay(
     val page: Int,
     val sittings: List<DailySitting>,
     val sun: SunMinutes?,
+    val tomorrow: DailySitting? = null,
+    val snooze: Boolean = true,
 ) {
+    /** Whether the hizb in hand was opened: before that its page is its first, and none of it is read. */
+    val opened: Boolean get() = read > 0
+
+    /**
+     * The recitation that comes next from [now]: today's next that is on and not read, or tomorrow's first. Null
+     * with every recitation turned off. A time that passed unread is simply passed: the hizb stays in hand.
+     */
+    fun upcoming(now: Instant): DailyUpcoming? =
+        next(now)?.let { DailyUpcoming(it, tomorrow = false) } ?: tomorrow?.let { DailyUpcoming(it, tomorrow = true) }
+
+    /**
+     * The recitation a reading at [now] belongs to: the last one that is on whose time has come, or the day's first
+     * where none has yet. Null with every recitation turned off.
+     */
+    fun current(now: Instant): DailySitting? {
+        val on = sittings.filter { it.time.on }
+        return on.lastOrNull { it.at <= now } ?: on.firstOrNull()
+    }
+
     val hasCity: Boolean get() = sun != null
 
     /** Whether one more time may be added. */
@@ -58,8 +86,17 @@ data class DailyDay(
     fun next(now: Instant): DailySitting? = sittings.firstOrNull { it.time.on && !it.read && it.at > now }
 }
 
-/** A call to come: which recitation, when, and the hizb and page its words name. */
-data class DailyCallAt(val time: DailyTime, val at: Instant, val hizb: HizbSpan, val page: Int)
+/**
+ * A call to come: which recitation, when, and the hizb and page its words name. [until] is the time of the
+ * recitation after it, whether or not that one calls: a line that called to this one has no place after it (T6).
+ */
+data class DailyCallAt(
+    val time: DailyTime,
+    val at: Instant,
+    val hizb: HizbSpan,
+    val page: Int,
+    val until: Instant? = null,
+)
 
 /** The 60 hizbs with their pages, read once from the Mushaf's own data. */
 class DailyHizbs(private val quran: QuranReader, private val content: ContentReader) {
@@ -118,6 +155,9 @@ class DailyReading(
     /** What is kept, as it changes: for what must follow every change (the calls). */
     val kept: Flow<DailyKept> = store.kept
 
+    /** The moment it is, by the reading's own clock: what "next" and "now" are told from. */
+    fun now(): Instant = clock.now()
+
     /** The city the sun's times are worked out for, as it changes. */
     val chosenCity: Flow<City?> = city.city
 
@@ -134,16 +174,19 @@ class DailyReading(
         val today = clock.today()
         val sun = city?.let { sun(it, today) }
         val sittings = sittings(kept.times, sun, today)
-        val doneToday = kept.done.filter { it.at.toLocalDateTime(clock.timeZone).date == today }.map { it.at }
-        val ticked = DailyRules.ticked(sittings.map { it.at }, doneToday)
+        val doneToday = kept.done.filter { it.at.toLocalDateTime(clock.timeZone).date == today }
+        val read = DailyRules.readIn(sittings.map { it.at }, doneToday)
+        val next = today.plus(DatePeriod(days = 1))
         return AppResult.Success(
             DailyDay(
                 begun = kept.begun,
                 hizb = span,
                 read = DailyRules.read(kept.place, span),
                 page = kept.place.page?.coerceIn(span.firstPage, span.lastPage) ?: span.firstPage,
-                sittings = sittings.mapIndexed { index, sitting -> sitting.copy(read = index in ticked) },
+                sittings = sittings.mapIndexed { index, sitting -> sitting.copy(hizbRead = read[index]) },
                 sun = sun,
+                tomorrow = sittings(kept.times, city?.let { sun(it, next) }, next).firstOrNull { it.time.on },
+                snooze = kept.snooze,
             ),
         )
     }
@@ -163,6 +206,15 @@ class DailyReading(
     suspend fun span(number: Int): HizbSpan? =
         (hizbs() as? AppResult.Success)?.value?.firstOrNull { it.number == number }
 
+    /** The hizb that was finished last and not said yet; kept while the app runs, and no longer. */
+    private var finishedUnsaid: Int? = null
+
+    /**
+     * The hizb that was just finished in the Mushaf, once: the reading's page says «أتممت الحزب» when the person
+     * comes back to it, and asking takes it away. Null where none was, and after the app was closed.
+     */
+    fun takeFinished(): Int? = finishedUnsaid.also { finishedUnsaid = null }
+
     /** The person's first «ابدأ»: from now the recitations call. */
     suspend fun begin() {
         store.update { it.copy(begun = true) }
@@ -180,6 +232,7 @@ class DailyReading(
             finished = move.finished
             kept.copy(begun = true, place = move.place, done = kept.done.with(move.finished))
         }
+        finished?.let { finishedUnsaid = it }
         return finished
     }
 
@@ -190,6 +243,7 @@ class DailyReading(
             finished = kept.place.hizb
             kept.copy(begun = true, place = DailyRules.finished(kept.place), done = kept.done.with(finished))
         }
+        finishedUnsaid = finished
         return finished
     }
 
@@ -203,6 +257,11 @@ class DailyReading(
     /** «ابدأ من حزب آخر»: [hizb] is in hand, at its first page. */
     suspend fun startFrom(hizb: Int) {
         store.update { it.copy(place = DailyPlace(hizb)) }
+    }
+
+    /** T4's switch: whether an alarm offers «بعد عشر دقائق». */
+    suspend fun snooze(on: Boolean) {
+        store.update { it.copy(snooze = on) }
     }
 
     /** Puts [time] in the place of the one kept under its id. */
@@ -254,12 +313,16 @@ class DailyReading(
         val today = clock.today()
         val readToday = (today(kept, city) as? AppResult.Success)?.value?.sittings.orEmpty()
             .filter { it.read }.map { it.time.id }.toSet()
-        (0 until DAYS_AHEAD).flatMap { ahead ->
+        // One day more than is called, so the last day's last recitation knows what comes after it.
+        val days = (0..DAYS_AHEAD).map { ahead ->
             val date = today.plus(DatePeriod(days = ahead))
-            sittings(kept.times, city?.let { sun(it, date) }, date)
-                .filter { it.time.on && it.time.call != DailyCall.None && it.at > now }
+            sittings(kept.times, city?.let { sun(it, date) }, date).filter { it.time.on }
+        }
+        val moments = days.flatten().map { it.at }.sorted()
+        days.take(DAYS_AHEAD).flatMapIndexed { ahead, day ->
+            day.filter { it.time.call != DailyCall.None && it.at > now }
                 .filterNot { ahead == 0 && it.time.id in readToday }
-                .map { DailyCallAt(it.time, it.at, span, page) }
+                .map { call -> DailyCallAt(call.time, call.at, span, page, moments.firstOrNull { it > call.at }) }
         }.sortedBy { it.at }
     }
 

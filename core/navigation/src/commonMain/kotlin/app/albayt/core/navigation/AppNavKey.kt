@@ -204,6 +204,12 @@ enum class SearchDoor { Index, Reader }
  */
 @Serializable data object DailyReadingKey : AppNavKey
 
+/**
+ * «أوقات التلاوة» (the board's T4): the daily reading's recitations, its alarm, its place and its city. One press
+ * from «تلاوة اليوم», and from the row «تلاوة اليوم» of الإعدادات.
+ */
+@Serializable data object DailyTimesKey : AppNavKey
+
 /** «إذاعة القرآن» (R1): the radio's own page, opened from its card on ذِكر and from its dock on the main page. */
 @Serializable data object RadioKey : AppNavKey
 

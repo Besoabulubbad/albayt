@@ -31,13 +31,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
@@ -179,7 +182,7 @@ class DailyReadingTest {
     @Test
     fun with_no_city_three_fixed_times_stand_and_none_is_the_sun_s() = runTest {
         val day = kit(city = false).day()
-        assertEquals(listOf(5 * 60, 6 * 60 + 30, 18 * 60), day.sittings.map { it.minute })
+        assertEquals(listOf(5 * 60, 7 * 60, 18 * 60), day.sittings.map { it.minute })
         assertTrue(day.sittings.none { it.bySun })
         assertFalse(day.hasCity)
     }
@@ -372,6 +375,88 @@ class DailyReadingTest {
         assertEquals(at(7, 56), kit.day().next(at(6, 30))?.at)
     }
 
+    @Test
+    fun a_recitation_that_was_read_says_which_hizb_was_read_in_it() = runTest {
+        val times = listOf(at(6), at(8), at(18))
+        fun readIn(vararg done: DailyDone) = DailyRules.readIn(times, done.toList())
+        assertEquals(emptyMap(), readIn())
+        assertEquals(mapOf(1 to 7), readIn(DailyDone(7, at(9))))
+        assertEquals(mapOf(1 to 7, 2 to 8), readIn(DailyDone(8, at(9, 40)), DailyDone(7, at(9))), "by their moments")
+
+        val kit = kit(now = at(6, 30))
+        kit.reading.shown(10)
+        kit.reading.finish()
+        kit.phone.now = at(8)
+        kit.reading.finish()
+        assertEquals(listOf(1, 2, null), kit.day().sittings.map { it.hizbRead })
+    }
+
+    // ---- What comes next, and what a reading belongs to
+
+    @Test
+    fun what_comes_next_is_todays_next_unread_recitation_and_after_the_last_tomorrows_first() = runTest {
+        val kit = kit()
+        val today = kit.day()
+        val first = assertNotNull(today.upcoming(at(4)))
+        assertEquals(at(6, 10), first.sitting.at)
+        assertFalse(first.tomorrow)
+        assertEquals(at(7, 56), today.upcoming(at(6, 10))?.sitting?.at, "one whose minute has come is not to come")
+        assertEquals(at(17, 50), today.upcoming(at(12))?.sitting?.at)
+        // After sunset: the first light of the day after, as that day's sun gives it.
+        val late = assertNotNull(today.upcoming(at(19)))
+        assertEquals(DailyKind.Dawn, late.sitting.time.kind)
+        assertTrue(late.tomorrow)
+        assertEquals(at(6, 10, day.plus(DatePeriod(days = 1))), late.sitting.at)
+
+        // One that is off is passed over, today and tomorrow.
+        kit.reading.change(DailyRules.DAWN) { it.copy(on = false) }
+        assertEquals(DailyKind.Morning, kit.day().upcoming(at(19))?.sitting?.time?.kind)
+        DailyRules.standing.forEach { time -> kit.reading.change(time.id) { it.copy(on = false) } }
+        assertNull(kit.day().upcoming(at(4)), "with every recitation off nothing comes next")
+        assertNull(kit.day().current(at(12)))
+    }
+
+    @Test
+    fun a_reading_belongs_to_the_last_recitation_whose_time_has_come_or_to_the_days_first() = runTest {
+        val kit = kit()
+        fun DailyDay.kindAt(hour: Int, minute: Int = 0) = current(at(hour, minute))?.time?.kind
+        val day = kit.day()
+        assertEquals(DailyKind.Dawn, day.kindAt(4), "before all of them: the day's first")
+        assertEquals(DailyKind.Dawn, day.kindAt(6, 10))
+        assertEquals(DailyKind.Morning, day.kindAt(12))
+        assertEquals(DailyKind.Evening, day.kindAt(23))
+        kit.reading.change(DailyRules.MORNING) { it.copy(on = false) }
+        assertEquals(DailyKind.Dawn, kit.day().kindAt(12), "one that is off names nothing")
+    }
+
+    @Test
+    fun a_hizb_that_was_finished_is_said_once_and_only_while_the_app_runs() = runTest {
+        val kit = kit()
+        assertNull(kit.reading.takeFinished())
+        (1..10).forEach { kit.reading.shown(it) }
+        assertNull(kit.reading.takeFinished(), "pages turned inside a hizb finish nothing")
+        kit.reading.shown(11)
+        assertEquals(1, kit.reading.takeFinished())
+        assertNull(kit.reading.takeFinished())
+        kit.reading.finish()
+        assertEquals(2, kit.reading.takeFinished())
+        kit.reading.startFrom(9)
+        assertNull(kit.reading.takeFinished(), "another hizb taken in hand finishes none")
+    }
+
+    @Test
+    fun an_alarm_offers_its_ten_minutes_until_the_person_turns_that_off() = runTest {
+        val kit = kit()
+        assertTrue(kit.day().snooze)
+        assertNull(kit.prefs.values.value["daily.snooze"], "the start is kept as nothing")
+        kit.reading.snooze(false)
+        assertFalse(kit.day().snooze)
+        assertFalse(kit.kept().snooze)
+        kit.reading.snooze(true)
+        assertTrue(kit.day().snooze)
+        assertNull(kit.prefs.values.value["daily.snooze"])
+    }
+
     // ---- The calls
 
     @Test
@@ -396,6 +481,24 @@ class DailyReadingTest {
         assertEquals(at(7, 57, tomorrow), calls.first { it.time.kind == DailyKind.Morning && it.at > at(23) }.at)
         assertTrue(calls.all { it.hizb.number == 3 && it.page == first(3) + 4 })
         assertTrue(calls.last().at < at(7) + 30.days)
+    }
+
+    @Test
+    fun each_call_knows_when_the_recitation_after_it_comes_whether_that_one_calls_or_not() = runTest {
+        val kit = kit(now = at(4))
+        kit.reading.begin()
+        // الصباح is silent: it does not call, and الفجر's call still ends at its time.
+        kit.reading.change(DailyRules.MORNING) { it.copy(call = DailyCall.None) }
+        val calls = kit.reading.calls()
+        assertEquals(listOf(at(6, 10), at(17, 50)), calls.take(2).map { it.at })
+        assertEquals(at(7, 56), calls[0].until)
+        // The day's last ends at the first of the day after.
+        assertEquals(at(6, 10, LocalDate(2027, 1, 11)), calls[1].until)
+        // One that is off is not a time that comes: الفجر then lasts until المساء.
+        kit.reading.change(DailyRules.MORNING) { it.copy(on = false) }
+        assertEquals(at(17, 50), kit.reading.calls().first().until)
+        // The month's last call knows the day after the month.
+        assertTrue(kit.reading.calls().all { call -> call.until?.let { it > call.at } == true })
     }
 
     @Test

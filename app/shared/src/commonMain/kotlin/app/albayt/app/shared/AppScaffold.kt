@@ -76,7 +76,6 @@ import app.albayt.core.domain.Listening
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
-import app.albayt.core.navigation.DailyReadingKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonPageKey
@@ -324,17 +323,12 @@ private fun OpenFromNotifications(navigator: StackNavigator, stack: List<NavKey>
                 navigator.goTo(MoonKey)
                 stack.toList()
             }
-            // A call of the daily reading opens its page. An alarm's «اقرأ الآن» is quiet first, then opens the
-            // Mushaf at the person's place in the reading's mode, over the reading's page: Back from the Mushaf
-            // is that page (ADR 0062).
-            channel == DailyCallSync.DAILY && navigator.top != DailyReadingKey -> navigator.goTo(DailyReadingKey)
-            channel == Alarms.READ_NOW -> {
-                alarms.stop()
-                scope.launch {
-                    val page = dailyCalls.pageToRead()
-                    if (navigator.top != DailyReadingKey) navigator.goTo(DailyReadingKey)
-                    page?.let { navigator.goTo(MushafKey(page = it, daily = true)) }
-                }
+            // A call of the daily reading, the quiet line or an alarm's «اقرأ الآن», opens the Mushaf at the
+            // person's place in the reading's mode, over the reading's page: Back from the Mushaf is that page
+            // (ADR 0062; the board's T5 and T6). An alarm is quiet first, and the quiet line leaves the phone.
+            channel == DailyCallSync.DAILY || channel == Alarms.READ_NOW -> {
+                if (channel == Alarms.READ_NOW) alarms.stop()
+                scope.launch { dailyCalls.read(navigator.top)?.forEach(navigator::goTo) }
             }
         }
     }

@@ -55,9 +55,9 @@ object DailyRules {
     /** الصباح is this long after sunrise: "when light come or a bit after" (the owner). */
     val AFTER_SUNRISE = 20.minutes
 
-    /** The three times with no city, or on a day the sun gives none. */
+    /** The three times with no city, or on a day the sun gives none: the board's T0, «٥:٠٠ ص ، ٧:٠٠ ص ، ٦:٠٠ م». */
     private const val FIXED_DAWN = 5 * 60
-    private const val FIXED_MORNING = 6 * 60 + 30
+    private const val FIXED_MORNING = 7 * 60
     private const val FIXED_EVENING = 18 * 60
 
     /** A time the person adds is offered at this minute, to be changed. */
@@ -89,7 +89,8 @@ object DailyRules {
     /** Whether [time] is at the sun's own time that day. */
     fun bySun(time: DailyTime, sun: SunMinutes?): Boolean = time.own == null && sun?.of(time.kind) != null
 
-    private fun fixed(kind: DailyKind): Int = when (kind) {
+    /** The minute a recitation of [kind] is at where the sun gives none. */
+    fun fixed(kind: DailyKind): Int = when (kind) {
         DailyKind.Dawn -> FIXED_DAWN
         DailyKind.Morning -> FIXED_MORNING
         DailyKind.Evening -> FIXED_EVENING
@@ -128,13 +129,19 @@ object DailyRules {
      * ticks the last recitation whose time was not after it (the first of the day, where it was before all), or
      * the next one that is not ticked yet. One that finds them all ticked ticks nothing.
      */
-    fun ticked(times: List<Instant>, done: List<Instant>): Set<Int> {
-        val ticked = mutableSetOf<Int>()
-        done.sorted().forEach { at ->
-            val from = times.indexOfLast { it <= at }.coerceAtLeast(0)
-            (from until times.size).firstOrNull { it !in ticked }?.let(ticked::add)
+    fun ticked(times: List<Instant>, done: List<Instant>): Set<Int> = readIn(times, done.map { DailyDone(0, it) }).keys
+
+    /**
+     * The same, with what was read in each: for each recitation of [times] that was read, by its place, the hizb
+     * finished in it. A day's row says it («الحزب ٢», T1).
+     */
+    fun readIn(times: List<Instant>, done: List<DailyDone>): Map<Int, Int> {
+        val read = mutableMapOf<Int, Int>()
+        done.sortedBy { it.at }.forEach { one ->
+            val from = times.indexOfLast { it <= one.at }.coerceAtLeast(0)
+            (from until times.size).firstOrNull { it !in read }?.let { read[it] = one.hizb }
         }
-        return ticked
+        return read
     }
 
     private const val HOUR = 60

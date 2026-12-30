@@ -52,6 +52,7 @@ kotlin {
             implementation(libs.navigation3.ui)
             implementation(libs.androidx.lifecycle.viewmodelNavigation3)
             implementation(libs.androidx.savedstate) // the back stack's SavedStateConfiguration
+            implementation(libs.navigationevent.compose) // Back on the alarm's page is «ليس الآن»
         }
         androidMain.dependencies {
             api(libs.androidx.work.runtime) // WorkManagerSetup returns WorkManager's Configuration

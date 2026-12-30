@@ -21,6 +21,9 @@ import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.domain.DailyKind
+import app.albayt.core.domain.DailyRules
+import app.albayt.core.domain.DailyTime
 import app.albayt.core.domain.Look
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
@@ -49,9 +52,14 @@ import app.albayt.feature.account.resources.house_roles_about
 import app.albayt.feature.account.resources.house_title
 import app.albayt.feature.account.resources.keep_title
 import app.albayt.feature.account.resources.settings_appearance
+import app.albayt.feature.account.resources.settings_daily
 import app.albayt.feature.account.resources.settings_form
 import app.albayt.feature.account.resources.settings_keep_about
 import app.albayt.feature.account.resources.settings_keep_about_account
+import app.albayt.feature.account.resources.settings_line_daily_dawn
+import app.albayt.feature.account.resources.settings_line_daily_evening
+import app.albayt.feature.account.resources.settings_line_daily_morning
+import app.albayt.feature.account.resources.settings_line_daily_off
 import app.albayt.feature.account.resources.settings_line_month
 import app.albayt.feature.account.resources.settings_line_radio_autoplay_off
 import app.albayt.feature.account.resources.settings_line_radio_autoplay_on
@@ -157,6 +165,10 @@ fun SettingsScreen(
                 Divider()
                 PlaceRow(Res.string.settings_radio, radioLine(state.radioTimer, state.radioAutoplay), AppIcon.OnAir) {
                     onIntent(SettingsIntent.OpenRadio)
+                }
+                Divider()
+                PlaceRow(Res.string.settings_daily, dailyLine(state.dailyTimes), AppIcon.DailyReading) {
+                    onIntent(SettingsIntent.OpenDaily)
                 }
                 // The account's notices, for a signed-in person where the service tells phones (ADR 0054).
                 state.news?.let { news ->
@@ -269,6 +281,25 @@ private fun moonLine(count: MonthCount, reminders: Boolean?): String {
         true -> formatter().parts(month, stringResource(Res.string.settings_line_reminders_on))
         false -> formatter().parts(month, stringResource(Res.string.settings_line_reminders_off))
     }
+}
+
+/** «الفجر ، الصباح ، المساء»: the recitations that are on, one the person added by its time; or that none is. */
+@Composable
+private fun dailyLine(times: List<DailyTime>): String {
+    val format = formatter()
+    if (times.isEmpty()) return stringResource(Res.string.settings_line_daily_off)
+    return format.parts(
+        times.map { time ->
+            when (time.kind) {
+                DailyKind.Dawn -> stringResource(Res.string.settings_line_daily_dawn)
+                DailyKind.Morning -> stringResource(Res.string.settings_line_daily_morning)
+                DailyKind.Evening -> stringResource(Res.string.settings_line_daily_evening)
+                DailyKind.Own -> (time.own ?: DailyRules.OFFERED).let {
+                    format.clock(it / DailyRules.MINUTES_IN_AN_HOUR, it % DailyRules.MINUTES_IN_AN_HOUR)
+                }
+            }
+        },
+    )
 }
 
 /**

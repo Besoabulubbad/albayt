@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -41,6 +42,7 @@ import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.BlockedKey
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DailyReadingKey
+import app.albayt.core.navigation.DailyTimesKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
@@ -569,12 +571,14 @@ class DockJourneyTest {
     /**
      * One press on the way to a page: on what says [label], or on what a screen reader is told [label] of. A thing
      * that holds another button in its middle is pressed [asAScreenReaderDoes], by its own action: the radio's card,
-     * whose middle is its dial.
+     * whose middle is its dial. A word a card also says among its own is pressed where it stands [alone]: the
+     * reciter's «ابدأ» on ذِكر, which the daily reading's card ends with before the reading is begun.
      */
     private data class Step(
         val label: String,
         val scrolledTo: Boolean = false,
         val asAScreenReaderDoes: Boolean = false,
+        val alone: Boolean = false,
     )
 
     /**
@@ -650,6 +654,7 @@ class DockJourneyTest {
         DhikrKey -> Place(Walk.Dhikr, listOf(Step(DHIKR)), landmark = "تلاوة اليوم", dock = false, dial = true)
         // «تلاوة اليوم», from its card on ذِكر: it holds no control of the radio or of a live, so each has its dock.
         DailyReadingKey -> daily()
+        DailyTimesKey -> dailyTimes()
         RadioKey -> Place(
             Walk.Dhikr,
             listOf(Step(DHIKR), Step(RADIO_CARD, asAScreenReaderDoes = true)),
@@ -722,7 +727,12 @@ class DockJourneyTest {
         is LivePlanKey -> newLive()
         // His own, from his line: known by its check, since nothing is begun by a walk.
         is ReciteKey ->
-            Place(Walk.Reciter, listOf(Step(DHIKR), Step("ابدأ")), landmark = "فحص قبل البث", dock = false)
+            Place(
+                Walk.Reciter,
+                listOf(Step(DHIKR), Step("ابدأ", alone = true)),
+                landmark = "فحص قبل البث",
+                dock = false,
+            )
         // A live's own page, entered from its card on ذِكر: its foot is the live's, and no dock stands over it.
         else -> Place(Walk.Live, listOf(Step(DHIKR), Step("ادخل البث")), landmark = "يتبع القارئ", dock = false)
     }
@@ -733,11 +743,16 @@ class DockJourneyTest {
     private fun daily() = Place(
         Walk.Dhikr,
         listOf(Step(DHIKR), Step("تلاوة اليوم")),
-        landmark = "أوقات التلاوة",
+        // Before the reading is begun the page is its first opening, which only it says.
+        landmark = "تغيّر كل هذا متى شئت من أوقات التلاوة.",
         dock = false,
         radio = true,
         live = true,
     )
+
+    /** «أوقات التلاوة», from its row in الإعدادات: a page of the reading, with the same two docks. */
+    private fun dailyTimes() =
+        account("التلاوات", Step(ACCOUNT), Step(SETTINGS), Step("تلاوة اليوم")).copy(radio = true, live = true)
 
     private fun everyLive() =
         Place(Walk.WayIn, listOf(Step(DHIKR), Step("الكل")), landmark = "مواعيد البث", dock = false)
@@ -856,7 +871,7 @@ class DockJourneyTest {
 
     private fun press(step: Step) {
         see(step.label)
-        val said = compose.onNode(saying(step.label))
+        val said = compose.onNode(if (step.alone) hasTextExactly(step.label) else saying(step.label))
         if (step.scrolledTo) said.performScrollTo()
         if (step.asAScreenReaderDoes) said.performSemanticsAction(SemanticsActions.OnClick) else said.performClick()
         compose.waitForIdle()

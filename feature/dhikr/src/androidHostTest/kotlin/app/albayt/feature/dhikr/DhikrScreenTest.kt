@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -77,13 +78,27 @@ class DhikrScreenTest {
 
     private fun show(radio: RadioAir = RadioAir.Stopped) {
         state = DhikrUiState(radio)
-        compose.setContent { Scaled { AppTheme { DhikrScreen(state, { sent += it }, still = true, daily = daily) } } }
+        compose.setContent {
+            Scaled {
+                AppTheme {
+                    DhikrScreen(
+                        state,
+                        { sent += it },
+                        still = true,
+                        daily = daily,
+                        nextDaily = daily?.upcoming(dailyAt(12)),
+                    )
+                }
+            }
+        }
         compose.waitForIdle()
     }
 
     private fun radioCard() = compose.onNode(hasText(RADIO) and hasText(STATION) and button)
 
-    private fun dailyCard() = compose.onNode(hasText(DAILY) and button)
+    /** Once the reading is begun the card is heard as one sentence, which begins with its title. */
+    private fun dailyCard() =
+        compose.onNode((hasText(DAILY) or hasContentDescription(DAILY, substring = true)) and button)
 
     private fun dial(label: String = PLAY) = compose.onNodeWithContentDescription(label)
 
@@ -201,24 +216,27 @@ class DhikrScreenTest {
     }
 
     @Test
-    fun the_daily_readings_card_is_one_button_that_says_the_hizb_and_the_page_and_opens_its_page() {
+    fun the_daily_readings_card_is_one_button_that_says_the_hizb_how_far_and_what_comes_next_and_opens_its_page() {
         show()
         dailyCard().assertExists()
-        dailyCard().assert(hasText("الحزب ٣") and hasText("الصفحة ٤ من ١٠"))
+        dailyCard().assert(
+            hasContentDescription("تلاوة اليوم ، الحزب ٣ ، ٣ من ١٠ صفحات ، التلاوة القادمة المساء ، ٥:٥٠ م"),
+        )
         dailyCard().performTouchInput { click() }
         assertEquals(listOf<DhikrIntent>(DhikrIntent.OpenDaily), sent)
     }
 
     @Test
-    fun before_the_beginning_the_card_names_the_three_recitations_and_unread_it_has_its_title_alone() {
+    fun before_the_beginning_the_card_says_what_the_reading_is_and_unread_it_has_its_title_alone() {
         daily = day(begun = false)
         show()
-        dailyCard().assert(hasText("الحزب ٣") and hasText("الفجر ، الصباح ، المساء"))
-        assertEquals(0, says("الصفحة"), "no page is said before a page was read")
+        dailyCard().assert(hasText("ثلاث تلاوات في اليوم ، حزب في كل تلاوة.") and hasText("ابدأ"))
+        assertEquals(0, says("الحزب"), "no hizb is said before the beginning")
         daily = null
         compose.waitForIdle()
         dailyCard().assertExists()
         assertEquals(0, says("الحزب"))
+        assertEquals(0, says("ابدأ"))
     }
 
     @Test

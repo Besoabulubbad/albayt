@@ -63,7 +63,14 @@ ICONS = [
     "thumbs-up", "thumbs-down",
     # The same day: «ردّ», a message that answers another.
     "reply",
+    # «تلاوة اليوم» (T1, T4): a recitation that calls as an alarm, and the alarm's sound.
+    "alarm-clock", "volume-2",
 ]
+
+# Icons drawn for the app by the designer, not Lucide's (design/v10/ICONS.md, "the sun's three marks"): converted
+# the same way from design/v10/brand/svg, which this script finds beside itself in the tree.
+OWN = ["sun-dawn", "sun-morning", "sun-evening"]
+OWN_SOURCE = Path(__file__).resolve().parents[2] / "design" / "v10" / "brand" / "svg"
 
 
 def num(value: str) -> float:
@@ -132,7 +139,7 @@ def element_to_path(element: ET.Element) -> str | None:
     raise SystemExit(f"Unsupported SVG element <{tag}>")
 
 
-def convert(svg_file: Path, filled: bool = False) -> str:
+def convert(svg_file: Path, filled: bool = False, origin: str = "Lucide") -> str:
     root = ET.parse(svg_file).getroot()
     view_box = root.attrib.get("viewBox", "0 0 24 24").split()
     paths = []
@@ -146,7 +153,7 @@ def convert(svg_file: Path, filled: bool = False) -> str:
         raise SystemExit(f"{svg_file.name}: no drawable elements")
     lines = [
         '<?xml version="1.0" encoding="utf-8"?>',
-        f"<!-- Generated from Lucide '{svg_file.stem}'{' (filled)' if filled else ''} by "
+        f"<!-- Generated from {origin} '{svg_file.stem}'{' (filled)' if filled else ''} by "
         "tooling/scripts/lucide_to_vector.py. Do not edit. -->",
         '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
         '    android:width="24dp"',
@@ -183,7 +190,14 @@ def main(argv: list[str]) -> None:
     for name in FILLED:
         svg = source / f"{name}.svg"
         (target / f"ic_{name.replace('-', '_')}_filled.xml").write_text(convert(svg, filled=True), encoding="utf-8")
-    print(f"Converted {len(ICONS)} icons and {len(FILLED)} filled variants into {target}")
+    for name in OWN:
+        svg = OWN_SOURCE / f"{name}.svg"
+        if not svg.exists():
+            raise SystemExit(f"Missing icon of the app's own: {svg}")
+        (target / f"ic_{name.replace('-', '_')}.xml").write_text(
+            convert(svg, origin="design/v10/brand/svg"), encoding="utf-8"
+        )
+    print(f"Converted {len(ICONS)} icons, {len(FILLED)} filled variants and {len(OWN)} of the app's own into {target}")
 
 
 if __name__ == "__main__":

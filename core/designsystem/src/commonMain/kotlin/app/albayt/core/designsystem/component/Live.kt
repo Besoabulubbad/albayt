@@ -319,6 +319,46 @@ fun WarningLine(text: String, modifier: Modifier = Modifier, icon: AppIcon = App
 }
 
 /**
+ * A warning that lasts and has its own way out (the board's T7, on the same `.warnl`): the mark at the top, [title]
+ * in `label` over [text] in `meta`, both in `onAccentTint`, and 8 under them one filled chip, [action] («افتح
+ * الإعدادات»). It stands on the page for as long as its cause does and goes by itself; it is never a sheet.
+ */
+@Composable
+fun WarningNote(
+    title: String,
+    text: String,
+    action: String,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: AppIcon = AppIcon.Warning,
+) {
+    val colors = AppTheme.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(colors.accentTint, RoundedCornerShape(Radius.option))
+            .padding(horizontal = Space.s12, vertical = Space.s10),
+        horizontalArrangement = Arrangement.spacedBy(Space.s10),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.onAccentTint, size = Size.icon)
+        Column(Modifier.weight(1f)) {
+            Column(Modifier.semantics(mergeDescendants = true) {}) {
+                BasicText(title, style = AppTheme.text.label.copy(color = colors.onAccentTint))
+                BasicText(text, style = AppTheme.text.meta.copy(color = colors.onAccentTint))
+            }
+            Chip(
+                action,
+                selected = true,
+                onClick = onAction,
+                modifier = Modifier.padding(top = Space.s2),
+                action = true,
+            )
+        }
+    }
+}
+
+/**
  * The line only a reciter has on ذِكر (the board's `.strip`; S0): an outlined box of radius `option`, at least 56
  * high, 10 above and below and 12 at its sides: [icon], [title] in `label` over [line] in `meta`, and the one
  * button [action] at its end, in the accent («بث جديد», «ابدأ»). [strong], its outline is `accentInk` at 1.5, as S0

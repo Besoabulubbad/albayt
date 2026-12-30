@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
@@ -492,9 +493,17 @@ class LiveReciterJourneyTest {
 
     // ---- The steps
 
-    private fun shows(label: String): Boolean =
-        compose.onAllNodes(hasText(label) or hasContentDescription(label) or hasStateDescription(label))
-            .fetchSemanticsNodes().isNotEmpty()
+    /**
+     * What says [label]. The reciter's «ابدأ» is a button of that word alone: the card «تلاوة اليوم» ends with the
+     * same word before the reading is begun, among its own.
+     */
+    private fun saying(label: String): SemanticsMatcher = if (label == READY) {
+        hasTextExactly(label)
+    } else {
+        hasText(label) or hasContentDescription(label) or hasStateDescription(label)
+    }
+
+    private fun shows(label: String): Boolean = compose.onAllNodes(saying(label)).fetchSemanticsNodes().isNotEmpty()
 
     private fun see(label: String) = compose.waitUntil("«$label»", WAIT) { shows(label) }
 
@@ -506,7 +515,7 @@ class LiveReciterJourneyTest {
     }
 
     private fun tap(label: String) {
-        val pressed = (hasText(label) or hasContentDescription(label)) and button
+        val pressed = (if (label == READY) saying(label) else hasText(label) or hasContentDescription(label)) and button
         compose.waitUntil("the button «$label»", WAIT) {
             compose.onAllNodes(pressed).fetchSemanticsNodes().isNotEmpty()
         }

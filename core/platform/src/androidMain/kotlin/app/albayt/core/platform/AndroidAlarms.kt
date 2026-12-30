@@ -26,7 +26,9 @@ import kotlin.time.Instant
  *
  * When one rings it is a notification of the alarm kind, on a channel whose sound is the phone's own alarm sound
  * played as an alarm, again and again until it is answered; its page is asked for over the screen
- * (`setFullScreenIntent`), which a locked phone shows whole. It has three answers. Unanswered for
+ * (`setFullScreenIntent`), which a locked phone shows whole. It has three answers, or two where the person turned
+ * «بعد عشر دقائق» off. The sound is the kind's own in the phone's settings, where the person may choose another of
+ * the phone's sounds ([chooseSound]); the phone plays it, at the alarm volume, from its first moment. Unanswered for
  * [Alarms.RINGS_FOR_MINUTES] it is quiet, and one silent line is left on the reminders' own kind.
  *
  * Android forgets alarms when the phone restarts, when its clock or time zone is changed, and when the app is
@@ -60,8 +62,21 @@ internal class AndroidAlarms(
     override fun replace(words: AlarmWords, calls: List<AlarmCall>) {
         val moment = now()
         file.words = words
+        // The kind is made as soon as its words are known, so the phone's settings list it, with its sound to
+        // choose, before its first ring.
+        notifications?.createNotificationChannel(channel(words))
         file.keep(calls.filter { it.at > moment })
         arm()
+    }
+
+    override fun chooseSound() {
+        file.words?.let { notifications?.createNotificationChannel(channel(it)) }
+        val page = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // A phone with no such page keeps its default alarm sound.
+        runCatching { context.startActivity(page) }
     }
 
     /** Every alarm still to come, nearest first: what the phone's alarm is set by. */
@@ -149,7 +164,10 @@ internal class AndroidAlarms(
             .setFullScreenIntent(show, true)
             .setContentIntent(show)
             .addAction(0, words.read, open(Alarms.READ_NOW, READ_REQUEST))
-            .addAction(0, words.later, PendingIntent.getBroadcast(context, LATER_REQUEST, intent(LATER), UPDATE))
+            .apply {
+                if (!call.canWait) return@apply
+                addAction(0, words.later, PendingIntent.getBroadcast(context, LATER_REQUEST, intent(LATER), UPDATE))
+            }
             .addAction(0, words.notNow, PendingIntent.getBroadcast(context, STOP_REQUEST, intent(STOP), UPDATE))
             .build()
         // The sound goes on until the alarm is answered, as a clock's does.
@@ -174,7 +192,6 @@ internal class AndroidAlarms(
             .apply { look?.let { color = it.accent } }
             .setContentTitle(call.title)
             .setContentText(call.text)
-            .setSubText(call.time)
             .setWhen(call.at.toEpochMilliseconds())
             .setStyle(NotificationCompat.BigTextStyle().bigText(call.text))
     }

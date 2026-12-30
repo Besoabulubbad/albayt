@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -25,8 +26,8 @@ import kotlin.test.assertFalse
 
 /**
  * The pieces of «تلاوة اليوم» (ADR 0062), laid out for real and read from the semantics tree: what a screen reader
- * meets in the hizb in hand, in the reader's bar and on the alarm's page, what each press asks for, and that the
- * drawings (the page marks, the sun) say nothing by themselves.
+ * meets in the hizb's ring, in the reader's two bars and on the alarm's page, what each press asks for, and that the
+ * drawings (the page marks, the progress bar, the sun) say nothing by themselves.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,24 +41,44 @@ class DailyReadingPiecesTest {
     private val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
 
     @Test
-    fun the_hizb_in_hand_says_its_three_lines_and_has_one_button() {
-        var pressed = 0
-        compose.setContent {
-            AppTheme { HizbInHand(HIZB, PAGE, WHERE, read = 3, pages = 10, action = GO_ON, onAction = { pressed++ }) }
-        }
-        listOf(HIZB, PAGE, WHERE).forEach { compose.onNodeWithText(it).assertExists() }
-        compose.onAllNodes(button).fetchSemanticsNodes().let { assertEquals(1, it.size) }
-        compose.onNode(hasText(GO_ON) and button).assertHeightIsAtLeast(TOUCH.dp).performClick()
-        assertEquals(1, pressed)
+    fun the_ring_is_a_heading_that_says_the_hizb_and_how_far_and_its_dots_say_nothing() {
+        compose.setContent { AppTheme { HizbRing(HIZB, PAGE, read = 3, pages = 10) } }
+        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        compose.onNode(hasText(HIZB) and hasText(PAGE) and heading).assertExists()
+        assertEquals(1, compose.onAllNodes(heading).fetchSemanticsNodes().size)
     }
 
     @Test
-    fun the_marks_and_the_sun_are_drawings_and_say_nothing() {
+    fun the_readings_top_bar_says_its_title_by_itself_and_its_two_presses_ask_for_their_own() {
+        val asked = mutableListOf<String>()
+        compose.setContent {
+            AppTheme {
+                ReadingTopBar(
+                    TOP,
+                    read = 1,
+                    pages = 10,
+                    labels = ReadingTopBarLabels(BACK, WHOLE),
+                    onBack = { asked += BACK },
+                    onMenu = { asked += WHOLE },
+                )
+            }
+        }
+        compose.onNode(hasText(TOP) and polite).assertExists()
+        listOf(BACK, WHOLE).forEach {
+            compose.onNode(hasContentDescription(it) and button).assertHeightIsAtLeast(TOUCH.dp).performClick()
+        }
+        assertEquals(listOf(BACK, WHOLE), asked)
+    }
+
+    @Test
+    fun the_marks_the_bar_and_the_sun_are_drawings_and_say_nothing() {
         compose.setContent {
             AppTheme {
                 Column {
                     PageMarks(read = 3, pages = 10)
+                    ReadingProgress(0.4f)
                     SunAt.entries.forEach { SunHorizon(it) }
+                    SunHorizon(null)
                 }
             }
         }
@@ -75,12 +96,12 @@ class DailyReadingPiecesTest {
     }
 
     @Test
-    fun the_alarms_page_says_the_time_and_the_hizb_and_each_of_its_three_presses_asks_for_its_own() {
+    fun the_alarms_page_is_heard_as_one_sentence_and_each_of_its_three_presses_asks_for_its_own() {
         val asked = mutableListOf<String>()
         compose.setContent {
             AppTheme {
                 AlarmPage(
-                    AlarmPageWords(TITLE, TIME, LINE, READ, LATER, NOT_NOW),
+                    words(LATER),
                     SunAt.Under,
                     onRead = { asked += READ },
                     onLater = { asked += LATER },
@@ -88,25 +109,42 @@ class DailyReadingPiecesTest {
                 )
             }
         }
-        listOf(TITLE, TIME, LINE).forEach { compose.onNodeWithText(it).assertExists() }
+        compose.onNode(hasContentDescription(SAID) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            .assertExists()
         listOf(READ, LATER, NOT_NOW).forEach {
-            compose.onNode(hasText(it) and button).assertHeightIsAtLeast(TOUCH.dp).performClick()
+            compose.onNode(hasText(it) and button).assertHeightIsAtLeast(ANSWER.dp).performClick()
         }
         assertEquals(listOf(READ, LATER, NOT_NOW), asked)
     }
 
+    @Test
+    fun an_alarm_that_cannot_wait_has_two_answers() {
+        compose.setContent { AppTheme { AlarmPage(words(later = null), null, {}, {}, {}) } }
+        compose.onNodeWithText(LATER).assertDoesNotExist()
+        assertEquals(2, compose.onAllNodes(button).fetchSemanticsNodes().size)
+        compose.onNode(hasText(NOT_NOW) and button).assertHeightIsAtLeast(ANSWER.dp)
+    }
+
+    private fun words(later: String?) =
+        AlarmPageWords(OVER, NAME, CLOCK, HALF, HIZB, FROM, SAID, READ, later, NOT_NOW)
+
     private companion object {
         const val TOUCH = 44
+        const val ANSWER = 56
         const val HIZB = "الحزب ٣"
-        const val PAGE = "الصفحة ٤ من ١٠"
-        const val WHERE = "البقرة ، من الصفحة ٢٢ إلى ٣١"
-        const val GO_ON = "تابع من الصفحة ٢٥"
-        const val BAR = "الحزب ٣ ، الصفحة ٤ من ١٠"
+        const val PAGE = "٣ من ١٠ صفحات"
+        const val TOP = "تلاوة الصباح ، ٢ من ١٠"
+        const val BACK = "رجوع"
+        const val WHOLE = "المصحف كاملًا"
+        const val BAR = "الحزب ٣ ، بقي ٨ صفحات بعد هذه"
         const val COUNTS = "تُحسب الصفحة حين تقلبها"
         const val STOP = "توقّف هنا"
-        const val TITLE = "تلاوة الفجر"
-        const val TIME = "٦:١٠ ص"
-        const val LINE = "الحزب ٣ ، البقرة ، من الصفحة ٢٥"
+        const val OVER = "تلاوة اليوم"
+        const val NAME = "الفجر"
+        const val CLOCK = "٦:٠٨"
+        const val HALF = "ص"
+        const val FROM = "البقرة ، من الصفحة ٢٢"
+        const val SAID = "تلاوة اليوم ، الفجر ، ٦:٠٨ ص ، الحزب ٣ ، البقرة ، من الصفحة ٢٢"
         const val READ = "اقرأ الآن"
         const val LATER = "بعد عشر دقائق"
         const val NOT_NOW = "ليس الآن"

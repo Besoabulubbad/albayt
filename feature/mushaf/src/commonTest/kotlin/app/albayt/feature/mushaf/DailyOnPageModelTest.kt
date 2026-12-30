@@ -9,6 +9,7 @@ import app.albayt.core.data.SunTimesRepository
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.DailyHizbs
+import app.albayt.core.domain.DailyKind
 import app.albayt.core.domain.DailyPlace
 import app.albayt.core.domain.DailyReading
 import app.albayt.core.domain.DailyReadingStore
@@ -36,19 +37,18 @@ import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
  * The reader in the daily reading's mode (ADR 0062; docs/specs/screens/daily-reading.md, "In the Mushaf"), over the
- * real rules: the bar says the hizb in hand and the page, a page counts when it is turned, the last page's turn or
- * its button finishes the hizb, and a reader opened any other way keeps no place of the reading.
+ * real rules: the bars say the recitation, the hizb in hand and the page, a page counts when it is turned, the last
+ * page's turn or its button finishes the hizb and closes the reader, and a reader opened any other way keeps no place
+ * of the reading.
  */
 class DailyOnPageModelTest {
 
@@ -107,6 +107,7 @@ class DailyOnPageModelTest {
         dispatchers: TestDispatcherProvider,
         page: Int,
         daily: Boolean = true,
+        reading: DailyReading = reading(dispatchers),
     ) = MushafViewModel(
         MushafKey(page = page, daily = daily),
         ReadMushaf(quran, Reading()),
@@ -121,7 +122,7 @@ class DailyOnPageModelTest {
         Analytics(sent),
         silentRadio(),
         noLive(),
-        daily = reading(dispatchers),
+        daily = reading,
     )
 
     private suspend fun place() = store.kept.first().place
@@ -132,11 +133,15 @@ class DailyOnPageModelTest {
         val model = model(dispatchers, page = 24)
         model.onIntent(MushafIntent.Shown(page = 24, turned = false))
         runCurrent()
-        assertEquals(DailyOnPage(hizb = 3, page = 4, pages = PAGES), model.state.value.daily)
+        assertEquals(DailyOnPage(hizb = 3, page = 4, pages = PAGES, DailyKind.Dawn, DAWN), model.state.value.daily)
 
         model.onIntent(MushafIntent.Shown(page = 25, turned = true))
         runCurrent()
-        assertEquals(DailyOnPage(hizb = 3, page = 5, pages = PAGES), model.state.value.daily)
+        assertEquals(DailyOnPage(hizb = 3, page = 5, pages = PAGES, DailyKind.Dawn, DAWN), model.state.value.daily)
+        // The reading's bar is its own: a page turn does not take it, nor does a tap outside the words.
+        model.onIntent(MushafIntent.TapOutside)
+        runCurrent()
+        assertEquals(true, model.state.value.barShown)
         assertEquals(DailyPlace(hizb = 3, page = 25), place())
 
         // A look back keeps the furthest page.
@@ -146,28 +151,32 @@ class DailyOnPageModelTest {
     }
 
     @Test
-    fun the_turn_past_the_last_page_finishes_the_hizb_and_the_bar_says_so_for_a_moment() = runAppTest { dispatchers ->
+    fun the_turn_past_the_last_page_finishes_the_hizb_and_the_reader_closes() = runAppTest { dispatchers ->
         store.update { it.copy(begun = true, place = DailyPlace(hizb = 3, page = 30)) }
-        val model = model(dispatchers, page = 30)
+        val daily = reading(dispatchers)
+        val model = model(dispatchers, page = 30, reading = daily)
+        val effects = mutableListOf<MushafEffect>()
+        backgroundScope.launch { model.effects.collect(effects::add) }
         model.onIntent(MushafIntent.Shown(page = 30, turned = false))
         runCurrent()
         assertEquals(true, model.state.value.daily?.last)
+        assertEquals(0, model.state.value.daily?.left)
 
         model.onIntent(MushafIntent.Shown(page = 31, turned = true))
         runCurrent()
-        assertEquals(DailyOnPage(hizb = 4, page = 1, pages = PAGES, finished = 3), model.state.value.daily)
         assertEquals(DailyPlace(hizb = 4, page = 31), place())
         assertEquals(listOf(3), store.kept.first().done.map { it.hizb })
-
-        advanceTimeBy(5.seconds)
-        runCurrent()
-        assertEquals(DailyOnPage(hizb = 4, page = 1, pages = PAGES), model.state.value.daily)
+        // Back is the reading's page, which says «أتممت الحزب ٣» once.
+        assertEquals(listOf<MushafEffect>(MushafEffect.Back), effects)
+        assertEquals(3, daily.takeFinished())
+        assertNull(daily.takeFinished())
     }
 
     @Test
-    fun the_button_finishes_the_hizb_where_the_person_stands_and_stopping_goes_back() = runAppTest { dispatchers ->
+    fun the_button_finishes_the_hizb_where_the_person_stands_and_the_reader_closes() = runAppTest { dispatchers ->
         store.update { it.copy(begun = true, place = DailyPlace(hizb = 60, page = 600)) }
-        val model = model(dispatchers, page = 600)
+        val daily = reading(dispatchers)
+        val model = model(dispatchers, page = 600, reading = daily)
         val effects = mutableListOf<MushafEffect>()
         backgroundScope.launch { model.effects.collect(effects::add) }
         model.onIntent(MushafIntent.Shown(page = 600, turned = false))
@@ -177,11 +186,42 @@ class DailyOnPageModelTest {
         runCurrent()
         // After the Mushaf's last hizb comes its first.
         assertEquals(DailyPlace(hizb = 1), place())
-        assertEquals(60, model.state.value.daily?.finished)
-
-        model.onIntent(MushafIntent.StopDaily)
-        runCurrent()
         assertEquals(listOf<MushafEffect>(MushafEffect.Back), effects)
+        assertEquals(60, daily.takeFinished())
+    }
+
+    @Test
+    fun stopping_goes_back_with_the_place_kept_and_the_menu_opens_the_whole_reader_at_the_same_page() =
+        runAppTest { dispatchers ->
+            store.update { it.copy(begun = true, place = DailyPlace(hizb = 3, page = 24)) }
+            val daily = reading(dispatchers)
+            val model = model(dispatchers, page = 24, reading = daily)
+            val effects = mutableListOf<MushafEffect>()
+            backgroundScope.launch { model.effects.collect(effects::add) }
+            model.onIntent(MushafIntent.Shown(page = 24, turned = false))
+            runCurrent()
+
+            model.onIntent(MushafIntent.WholeReader)
+            model.onIntent(MushafIntent.StopDaily)
+            runCurrent()
+            assertEquals(listOf(MushafEffect.Open(MushafKey(page = 24)), MushafEffect.Back), effects)
+            assertEquals(DailyPlace(hizb = 3, page = 24), place())
+            assertNull(daily.takeFinished(), "nothing was finished")
+        }
+
+    @Test
+    fun the_bar_names_the_recitation_the_reading_belongs_to_now() = runAppTest { dispatchers ->
+        store.update { it.copy(begun = true, place = DailyPlace(hizb = 3, page = 24)) }
+        // 04:00 with no city: none of the three has come yet, so it is the day's first, الفجر at its fixed 05:00.
+        val model = model(dispatchers, page = 24)
+        runCurrent()
+        assertEquals(DailyKind.Dawn, model.state.value.daily?.kind)
+        assertEquals(DAWN, model.state.value.daily?.minute)
+
+        // With every recitation off the bar has no name to say.
+        store.update { kept -> kept.copy(times = kept.times.map { it.copy(on = false) }) }
+        runCurrent()
+        assertNull(model.state.value.daily?.kind)
     }
 
     @Test
@@ -218,5 +258,8 @@ class DailyOnPageModelTest {
     private companion object {
         const val HIZBS = 60
         const val PAGES = 10
+
+        /** الفجر with no city: 05:00, as a minute of the day. */
+        const val DAWN = 5 * 60
     }
 }

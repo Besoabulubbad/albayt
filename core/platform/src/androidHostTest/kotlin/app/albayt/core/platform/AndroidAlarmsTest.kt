@@ -137,6 +137,31 @@ class AndroidAlarmsTest {
     }
 
     @Test
+    fun an_alarm_that_cannot_wait_has_two_answers_and_keeps_the_pages_own_words() {
+        val own = dawn.copy(name = "الفجر", what = "الحزب ٣", where = "البقرة ، من الصفحة ٢٢", canWait = false)
+        alarms.replace(words, listOf(own))
+        assertEquals(listOf(own), alarms.pending(), "read back as it was kept")
+        ring(own.at)
+        val notification = assertNotNull(ringing())
+        assertEquals(listOf("اقرأ الآن", "ليس الآن"), notification.actions.map { it.title.toString() })
+        assertNull(notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT), "the time is in its title")
+        assertEquals(own, alarms.ringing.value)
+    }
+
+    @Test
+    fun the_alarms_kind_is_in_the_phones_settings_before_its_first_ring_and_its_sound_is_chosen_there() {
+        alarms.replace(words, listOf(dawn))
+        val channel = assertNotNull(manager.getNotificationChannel(AndroidAlarms.CHANNEL), "made when it is set")
+        assertEquals(Settings.System.DEFAULT_ALARM_ALERT_URI, channel.sound)
+
+        alarms.chooseSound()
+        val page = assertNotNull(shadowOf(app).nextStartedActivity)
+        assertEquals(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS, page.action)
+        assertEquals(AndroidAlarms.CHANNEL, page.getStringExtra(Settings.EXTRA_CHANNEL_ID))
+        assertEquals(app.packageName, page.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+    }
+
+    @Test
     fun the_page_it_asks_for_is_the_apps_own_alarm_page() {
         alarms.replace(words, listOf(dawn))
         ring(dawn.at)

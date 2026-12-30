@@ -47,13 +47,11 @@ import app.albayt.core.platform.ScreenReader
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Opens at the key's verse or page, or where the Mushaf reading was left (docs/specs/screens.md §4). Pages load around
@@ -162,25 +160,30 @@ class MushafViewModel(
         when (intent) {
             MushafIntent.StopDaily -> sendEffect(MushafEffect.Back)
             MushafIntent.FinishHizb -> write { finishedHizb(dailyMode?.finish()) }
+            MushafIntent.WholeReader -> sendEffect(MushafEffect.Open(MushafKey(page = currentState.current)))
         }
     }
 
-    /** The day as the rules give it: the bar says the hizb in hand and the page the person is on. */
+    /**
+     * The day as the rules give it: the bars say the recitation the reading belongs to now, the hizb in hand and the
+     * page the person is on.
+     */
     private fun onDaily(read: AppResult<DailyDay>) {
         val day = (read as? AppResult.Success)?.value
+        val sitting = day?.current(daily?.now() ?: return)
         setState {
-            copy(daily = day?.let { DailyOnPage(it.hizb.number, it.read + 1, it.hizb.pages, daily?.finished) })
+            copy(
+                daily = day?.let {
+                    DailyOnPage(it.hizb.number, it.read + 1, it.hizb.pages, sitting?.time?.kind, sitting?.minute ?: 0)
+                },
+            )
         }
     }
 
-    /** A hizb was finished: the bar says so for a moment, then counts the next. */
+    /** A hizb was finished: the reader closes, and the reading's page says «أتممت الحزب» (T3). */
     private fun finishedHizb(hizb: Int?) {
         hizb ?: return
-        setState { copy(daily = daily?.copy(finished = hizb)) }
-        launch {
-            delay(FINISHED_SHOWS)
-            setState { copy(daily = daily?.copy(finished = null)) }
-        }
+        sendEffect(MushafEffect.Back)
     }
 
     private fun listen(intent: MushafIntent.Listen) = when (intent) {
@@ -741,6 +744,3 @@ class MushafViewModel(
 internal fun Duration.wholeMinutesLeft(): Int = ((inWholeSeconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE).toInt()
 
 private const val SECONDS_PER_MINUTE = 60L
-
-/** How long the daily reading's bar says that a hizb was finished before it counts the next. */
-private val FINISHED_SHOWS = 4.seconds

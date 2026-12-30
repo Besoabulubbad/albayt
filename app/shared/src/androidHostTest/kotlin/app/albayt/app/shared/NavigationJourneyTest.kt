@@ -251,8 +251,9 @@ class NavigationJourneyTest {
         see(DHIKR_PAGE)
         listOf("تلاوة اليوم", "القرآن", "علي جابر", "اضغط للاستماع").forEach(::see)
         gone(QURAN)
-        // «تلاوة اليوم» is built (ADR 0062): its card says the hizb in hand, and nothing on the page says «قريبًا».
-        see("الحزب ١")
+        // «تلاوة اليوم» is built (ADR 0062): before the reading is begun its card says what it is, and nothing
+        // on the page says «قريبًا».
+        see("ثلاث تلاوات في اليوم ، حزب في كل تلاوة.")
         gone(SOON)
 
         // The words of the radio's card open the radio's own page. The card holds its dial in its middle, so it is

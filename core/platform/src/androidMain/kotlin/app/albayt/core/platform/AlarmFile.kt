@@ -67,6 +67,7 @@ internal class AlarmFile(context: Context) {
     private fun AlarmCall.written() = JSONObject()
         .put(ID, id).put(AT, at.toEpochMilliseconds())
         .put(TITLE, title).put(TEXT, text).put(TIME, time).put(LOOK, look)
+        .put(CALL_NAME, name).put(WHAT, what).put(WHERE, where).put(CAN_WAIT, canWait)
 
     private fun read(item: JSONObject): AlarmCall? = runCatching {
         AlarmCall(
@@ -76,6 +77,10 @@ internal class AlarmFile(context: Context) {
             text = item.getString(TEXT),
             time = item.getString(TIME),
             look = item.getString(LOOK),
+            name = item.optString(CALL_NAME),
+            what = item.optString(WHAT),
+            where = item.optString(WHERE),
+            canWait = item.optBoolean(CAN_WAIT, true),
         )
     }.getOrNull()
 
@@ -90,6 +95,10 @@ internal class AlarmFile(context: Context) {
         const val TEXT = "text"
         const val TIME = "time"
         const val LOOK = "look"
+        const val CALL_NAME = "callName"
+        const val WHAT = "what"
+        const val WHERE = "where"
+        const val CAN_WAIT = "canWait"
         const val NAME = "name"
         const val ABOUT = "about"
         const val READ = "read"

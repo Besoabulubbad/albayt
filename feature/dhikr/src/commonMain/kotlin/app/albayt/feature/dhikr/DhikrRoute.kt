@@ -51,7 +51,14 @@ fun DhikrRoute(
         when (effect) {
             DhikrEffect.Back -> navigator.back()
             DhikrEffect.OpenRadio -> navigator.goTo(RadioKey)
-            DhikrEffect.OpenDaily -> navigator.goTo(DailyReadingKey)
+            DhikrEffect.OpenDaily -> {
+                navigator.goTo(DailyReadingKey)
+                // While a hizb is being read the card's press continues from its page (W2c): the Mushaf in the
+                // reading's mode, over the reading's page, so Back from it is that page.
+                daily.day?.takeIf { it.begun && it.read > 0 }?.let { day ->
+                    navigator.goTo(MushafKey(page = day.page, daily = true))
+                }
+            }
         }
     }
     ScheduleEffects(lives, navigator, notifications)
@@ -62,6 +69,7 @@ fun DhikrRoute(
         onLive = lives::onIntent,
         mayNotify = notifications.allowed,
         daily = daily.day,
+        nextDaily = daily.upcoming,
     )
 }
 

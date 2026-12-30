@@ -1,6 +1,7 @@
 package app.albayt.feature.mushaf
 
 import app.albayt.core.domain.CollectionNames
+import app.albayt.core.domain.DailyKind
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafOrder
@@ -114,10 +115,11 @@ data class MushafUiState(
 
     /**
      * What keeps the top bar on screen, whatever hid it: a selection, an open sheet, a notice, a page that is not
-     * there (loading or failed), or a screen reader. The line over the page and the page bar never leave.
+     * there (loading or failed), a screen reader, or the daily reading's mode, whose bar is the reading's own and
+     * shows the hizb's pages as they are turned (T2). The line over the page and the page bar never leave.
      */
     val barHeld: Boolean
-        get() = selection != null || sheetOpen || notice != null || !pageThere || screenReader
+        get() = selection != null || sheetOpen || notice != null || !pageThere || screenReader || daily != null
 
     val barShown: Boolean get() = !barHidden || barHeld
 
@@ -158,12 +160,22 @@ data class NewName(val text: String = "", val taken: Boolean = false) {
 data class RadioOnPage(val heard: Boolean = false, val surah: String? = null)
 
 /**
- * The daily reading as its bar in the reader says it (ADR 0062): the [hizb] in hand, the [page] the person is on
- * counted from its first, and how many [pages] it has. [finished] is the hizb that was just finished, for the
- * moment the bar says so.
+ * The daily reading as its bars in the reader say it (ADR 0062; the board's T2): the [hizb] in hand, the [page] the
+ * person is on counted from its first, and how many [pages] it has; and the recitation the reading belongs to now,
+ * by its [kind] and, for one the person added, the [minute] of the day it is at. With no [kind], every recitation
+ * is turned off, and the bar says «تلاوة اليوم».
  */
-data class DailyOnPage(val hizb: Int, val page: Int, val pages: Int, val finished: Int? = null) {
+data class DailyOnPage(
+    val hizb: Int,
+    val page: Int,
+    val pages: Int,
+    val kind: DailyKind? = null,
+    val minute: Int = 0,
+) {
     val last: Boolean get() = page >= pages
+
+    /** Pages of the hizb still to turn after this one. */
+    val left: Int get() = (pages - page).coerceAtLeast(0)
 }
 
 /** A live as its dock in the reader says it: its [title], null while it is not known, and what is heard [now]. */
@@ -328,8 +340,11 @@ sealed interface MushafIntent : UiIntent {
     /** A tap on the words of the live's dock: the live's own page. */
     data object OpenLive : Listen
 
-    /** The daily reading's bar (ADR 0062). */
+    /** The daily reading's bars (ADR 0062). */
     sealed interface Daily : MushafIntent
+
+    /** The ⋮ of the reading's top bar: the whole reader, at the same page. */
+    data object WholeReader : Daily
 
     /** «توقّف هنا»: the reader closes; the place is kept as the pages were turned. */
     data object StopDaily : Daily

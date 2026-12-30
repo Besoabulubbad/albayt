@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.CardPair
 import app.albayt.core.designsystem.component.DailyCard
+import app.albayt.core.designsystem.component.DailyCardFirst
+import app.albayt.core.designsystem.component.DailyCardNext
 import app.albayt.core.designsystem.component.Dial
 import app.albayt.core.designsystem.component.DialLabels
 import app.albayt.core.designsystem.component.DialSize
@@ -49,6 +51,7 @@ internal val radioSnapshots = listOf(
     SnapshotCase("radioHeadWaiting") { RadioHeadWaitingSheet() },
     SnapshotCase("radioHeadOff") { RadioHeadOffSheet() },
     SnapshotCase("dhikrCards", fullMatrix = true) { DhikrCardsSheet() },
+    SnapshotCase("dailyCardStates", fullMatrix = true) { DailyCardStatesSheet() },
     SnapshotCase("dhikrCardStates") { DhikrCardStatesSheet() },
     SnapshotCase("dhikrCardsOffline", fullMatrix = true) { DhikrCardsOfflineSheet() },
     SnapshotCase("stationOptions", fullMatrix = true) { StationOptionsSheet() },
@@ -154,9 +157,40 @@ private fun RadioHeadOffSheet() = RadioHead(
 private fun RadioCard(state: DialState, line: String) =
     StationCard("القرآن", STATION, line, state, dialLabels, onDial = noop, onOpen = noop, still = true)
 
-/** The daily reading's card (ADR 0062) with three of its hizb's ten pages read. */
+/** The daily reading's card (ADR 0062; W2c) with three of its hizb's ten pages read, and the evening to come. */
 @Composable
-private fun Daily() = DailyCard("تلاوة اليوم", "الحزب ٣", "الصفحة ٤ من ١٠", read = 3, pages = 10, onOpen = noop)
+private fun Daily() = DailyCard(
+    "تلاوة اليوم",
+    "الحزب ٣",
+    "٣ من ١٠ صفحات",
+    read = 3,
+    pages = 10,
+    onOpen = noop,
+    next = DailyCardNext(AppIcon.SunEvening, "المساء ، ٥:٣٧ م"),
+)
+
+/**
+ * The card's five states (W2c): before the reading is begun; a hizb not opened yet; under way (in the pair above);
+ * the next recitation tomorrow; every recitation turned off, where the foot is empty and the card keeps its size.
+ */
+@Composable
+private fun DailyCardStatesSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+    val first = DailyCardFirst("ثلاث تلاوات في اليوم ، حزب في كل تلاوة.", "ابدأ")
+    CardPair(
+        first = { DailyCard("تلاوة اليوم", "", "", read = 0, pages = 0, onOpen = noop, first = first) },
+        second = {
+            val next = DailyCardNext(AppIcon.SunDawn, "الفجر ، ٦:٠٨ ص")
+            DailyCard("تلاوة اليوم", "الحزب ٣", "١٠ صفحات", read = 0, pages = 10, onOpen = noop, next = next)
+        },
+    )
+    CardPair(
+        first = {
+            val next = DailyCardNext(AppIcon.SunDawn, "الفجر ، غدًا ٦:٠٨ ص")
+            DailyCard("تلاوة اليوم", "الحزب ٤", "٢ من ١٠ صفحات", read = 2, pages = 10, onOpen = noop, next = next)
+        },
+        second = { DailyCard("تلاوة اليوم", "الحزب ٤", "٢ من ١٠ صفحات", read = 2, pages = 10, onOpen = noop) },
+    )
+}
 
 /** The two cards of the ذِكر page as W2c draws them: the radio playing. */
 @Composable

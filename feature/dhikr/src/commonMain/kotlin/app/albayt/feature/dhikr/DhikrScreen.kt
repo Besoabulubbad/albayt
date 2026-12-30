@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.CardPair
 import app.albayt.core.designsystem.component.DailyCard
+import app.albayt.core.designsystem.component.DailyCardFirst
+import app.albayt.core.designsystem.component.DailyCardNext
 import app.albayt.core.designsystem.component.DialLabels
 import app.albayt.core.designsystem.component.DialState
 import app.albayt.core.designsystem.component.StationCard
@@ -22,12 +24,15 @@ import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.DailyDay
+import app.albayt.core.domain.DailyUpcoming
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.ui.NetworkLeaveSheet
 import app.albayt.feature.dhikr.resources.Res
-import app.albayt.feature.dhikr.resources.daily_card_before
-import app.albayt.feature.dhikr.resources.daily_hizb
+import app.albayt.feature.dhikr.resources.daily_begin
+import app.albayt.feature.dhikr.resources.daily_card_first
+import app.albayt.feature.dhikr.resources.daily_card_said
+import app.albayt.feature.dhikr.resources.daily_card_said_alone
 import app.albayt.feature.dhikr.resources.dhikr_back
 import app.albayt.feature.dhikr.resources.dhikr_daily
 import app.albayt.feature.dhikr.resources.dhikr_dial_loading
@@ -73,8 +78,9 @@ import org.jetbrains.compose.resources.stringResource
  *   phone lets the app notify: where it does not, «ذكّرني» asks first, in a sheet over the page (X1). «استمع» asks in
  *   the same manner where the phone keeps the devices of its network from the app (W2d).
  *
- * - **The card «تلاوة اليوم»** shows the hizb in hand and the page the person is on ([daily], the daily reading's
- *   own day; ADR 0062), and before the beginning the three recitations' names. A press opens the reading's page.
+ * - **The card «تلاوة اليوم»** shows the hizb in hand, how far the person is in it and the recitation that comes
+ *   next ([daily], the daily reading's own day, and [nextDaily]; ADR 0062); before the beginning, what the reading
+ *   is and «ابدأ». A press opens the reading's page.
  *   Until the day is read the card has its title alone.
  *
  * With [still], whatever turns or pulses is held still: so do the theme's reduced motion and the pictures.
@@ -89,9 +95,10 @@ fun DhikrScreen(
     onLive: (ScheduleIntent) -> Unit = {},
     mayNotify: Boolean = true,
     daily: DailyDay? = null,
+    nextDaily: DailyUpcoming? = null,
 ) {
     Box(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
-        DhikrPage(state, onIntent, still, live, onLive, mayNotify, daily)
+        DhikrPage(state, onIntent, still, live, onLive, mayNotify, daily, nextDaily)
         SaidLine(live.said, onLive)
         LeaveSheet(live, onLive, still)
         NetworkLeaveSheet(
@@ -112,6 +119,7 @@ private fun DhikrPage(
     onLive: (ScheduleIntent) -> Unit,
     mayNotify: Boolean,
     daily: DailyDay?,
+    nextDaily: DailyUpcoming?,
 ) {
     Column(Modifier.fillMaxSize()) {
         TopBar(
@@ -122,7 +130,7 @@ private fun DhikrPage(
             if (state.announcement != null) SystemLine(state.announcement)
             CardPair(
                 first = {
-                    DailyCardOf(daily) { onIntent(DhikrIntent.OpenDaily) }
+                    DailyCardOf(daily, nextDaily) { onIntent(DhikrIntent.OpenDaily) }
                 },
                 second = {
                     StationCard(
@@ -170,23 +178,33 @@ internal fun dialLabels() = DialLabels(
 )
 
 /**
- * The card «تلاوة اليوم»: the hizb in hand and the page the person is on; before the beginning, the three
- * recitations' names in the place of the page. Until the day is read it has its title alone.
+ * The card «تلاوة اليوم» (W2c): the hizb in hand, how far in it, and the recitation that comes [next] with its time;
+ * before the beginning, what the reading is and «ابدأ». Until the day is read it has its title alone.
  */
 @Composable
-private fun DailyCardOf(day: DailyDay?, onOpen: () -> Unit) {
+private fun DailyCardOf(day: DailyDay?, next: DailyUpcoming?, onOpen: () -> Unit) {
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
+    val title = stringResource(Res.string.dhikr_daily)
+    val hizb = day?.hizb?.name(format).orEmpty()
+    val progress = day?.progress(format).orEmpty()
+    val upcoming = next?.words(format)
     DailyCard(
-        title = stringResource(Res.string.dhikr_daily),
-        hizb = day?.let { stringResource(Res.string.daily_hizb, format.digits(it.hizb.number)) }.orEmpty(),
-        line = when {
-            day == null -> ""
-            day.begun -> day.progress(format)
-            else -> stringResource(Res.string.daily_card_before)
-        },
+        title = title,
+        hizb = hizb,
+        progress = progress,
         read = day?.read ?: 0,
         pages = day?.hizb?.pages ?: 0,
         onOpen = onOpen,
+        next = next?.let { DailyCardNext(it.sitting.time.kind.mark(), upcoming.orEmpty()) },
+        first = DailyCardFirst(
+            line = stringResource(Res.string.daily_card_first),
+            begin = stringResource(Res.string.daily_begin),
+        ).takeIf { day != null && !day.begun },
+        said = when {
+            day == null || !day.begun -> null
+            upcoming != null -> stringResource(Res.string.daily_card_said, hizb, progress, upcoming)
+            else -> stringResource(Res.string.daily_card_said_alone, hizb, progress)
+        },
     )
 }

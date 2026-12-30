@@ -156,6 +156,63 @@ class AndroidRemindersTest {
     }
 
     @Test
+    fun a_kind_with_an_action_shows_one_reminder_at_a_time_with_its_press_and_can_be_taken_away() {
+        val daily = ReminderChannel("daily", "تلاوة اليوم", "في وقت كل تلاوة", action = "اقرأ الآن", oneAtATime = true)
+        val dawn = Reminder("daily-fajr", crescent.at, "تلاوة اليوم ، الفجر", "الحزب ٣")
+        val morning = Reminder("daily-morning", crescent.at + 2.hours, "تلاوة اليوم ، الصباح", "الحزب ٣")
+        reminders.replace(daily, listOf(dawn, morning))
+        reminders.replace(moon, listOf(fullMoon))
+        now = dawn.at
+        reminders.ring()
+        val first = shown.allNotifications.single()
+        assertEquals(listOf("اقرأ الآن"), first.actions.map { it.title.toString() })
+
+        // The next takes the place of the one before it.
+        now = morning.at
+        reminders.ring()
+        assertEquals(listOf("تلاوة اليوم ، الصباح" to "الحزب ٣"), said())
+
+        // A kind with no action has none, and stands beside it.
+        now = fullMoon.at
+        reminders.ring()
+        assertEquals(2, shown.allNotifications.size)
+        assertNull(
+            shown.allNotifications.first { it.extras.getString(Notification.EXTRA_TITLE) == "الليلة بدر" }.actions,
+        )
+
+        reminders.dismiss("daily")
+        assertEquals(listOf("الليلة بدر" to "أشرق القمر ٤:٥٥ م من الشمال الشرقي."), said())
+    }
+
+    @Test
+    fun a_reminder_that_is_true_until_a_moment_leaves_at_it_and_is_not_said_after_it() {
+        val daily = ReminderChannel("daily", "تلاوة اليوم", "في وقت كل تلاوة", oneAtATime = true)
+        val dawn = Reminder("daily-fajr", crescent.at, "تلاوة اليوم ، الفجر", "الحزب ٣", until = crescent.at + 2.hours)
+        reminders.replace(daily, listOf(dawn))
+        assertEquals(listOf(dawn), reminders.pending(), "kept with its end")
+
+        // Ten minutes late: said, and the phone takes it away at the next recitation's time.
+        now = dawn.at + 10.minutes
+        reminders.ring()
+        assertEquals((2.hours - 10.minutes).inWholeMilliseconds, shown.allNotifications.single().timeoutAfter)
+
+        // Found after its end (the phone was off through it): not said at all.
+        manager.cancelAll()
+        val morning = dawn.copy(id = "daily-morning", at = dawn.at + 3.hours, until = dawn.at + 4.hours)
+        reminders.replace(daily, listOf(morning))
+        now = morning.at + 1.hours
+        reminders.ring()
+        assertEquals(emptyList(), said())
+        assertEquals(emptyList(), reminders.pending())
+
+        // One with no end stays until it is pressed or swiped.
+        reminders.replace(moon, listOf(fullMoon))
+        now = fullMoon.at
+        reminders.ring()
+        assertEquals(0L, shown.allNotifications.single().timeoutAfter)
+    }
+
+    @Test
     fun a_person_who_turned_notifications_off_is_shown_nothing() {
         shown.setNotificationsEnabled(false)
         reminders.replace(moon, listOf(crescent))

@@ -61,7 +61,8 @@ Built 24 December 2026, by point B.6 of the design's answers. Where that point i
   - a sheet is open;
   - a line of confirmation shows;
   - the page on screen is loading or could not be opened;
-  - TalkBack or VoiceOver is on.
+  - TalkBack or VoiceOver is on;
+  - the reader is in the daily reading's mode: the bar on top is then the reading's own, whose marks show the hizb's pages as they are turned ([daily-reading.md](daily-reading.md), "In the Mushaf").
 
   Each of them also brings a hidden bar back. When the last of them ends the bar is still there, and the 4 seconds start again.
 - **The page never moves.** Neither does the keyboard move it: opened from a search whose keyboard is still closing, left for one that takes it, or under a sheet that is written on, the page is laid out in its whole room from its first frame ([shell.md](shell.md), "The keyboard"). A hidden bar keeps its room: the page is fitted once, with that room counted, and its letters and lines are the same with the bar and without it. The bar fades out and in, in `motion.base`; with reduced motion it goes and comes at once.

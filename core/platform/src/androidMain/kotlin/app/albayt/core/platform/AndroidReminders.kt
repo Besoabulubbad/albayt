@@ -44,13 +44,19 @@ internal class AndroidReminders(
                     .put(ID, reminder.id)
                     .put(AT, reminder.at.toEpochMilliseconds())
                     .put(TITLE, reminder.title)
-                    .put(TEXT, reminder.text),
+                    .put(TEXT, reminder.text)
+                    .apply { reminder.until?.let { put(UNTIL, it.toEpochMilliseconds()) } },
             )
         }
         val whole = JSONObject().put(NAME, channel.name).put(ABOUT, channel.about).put(HEARD, channel.heard)
+            .put(ACTION, channel.action.orEmpty()).put(ONE, channel.oneAtATime)
             .put(ITEMS, items)
         kept.edit().putString(channel.id, whole.toString()).apply()
         arm()
+    }
+
+    override fun dismiss(channel: String) {
+        notifications?.cancel(channel.hashCode())
     }
 
     /**
@@ -69,7 +75,7 @@ internal class AndroidReminders(
                 val at = Instant.fromEpochMilliseconds(item.getLong(AT))
                 when {
                     at > moment -> later.put(item)
-                    moment - at <= STALE -> show(channel, whole, item)
+                    moment - at <= STALE -> show(channel, whole, item, moment)
                 }
             }
             kept.edit().putString(channel, whole.put(ITEMS, later).toString()).apply()
@@ -88,6 +94,7 @@ internal class AndroidReminders(
                 Instant.fromEpochMilliseconds(item.getLong(AT)),
                 item.getString(TITLE),
                 item.getString(TEXT),
+                item.until(),
             )
         }
     }.sortedBy { it.at }
@@ -114,9 +121,15 @@ internal class AndroidReminders(
      * On the channel's own name, so that the person can turn that kind off in the phone's settings. Quietly, unless
      * the kind is one that is heard ([ReminderChannel.heard]): then with the phone's own notification sound.
      */
-    private fun show(channel: String, whole: JSONObject, item: JSONObject) {
+    private fun JSONObject.until(): Instant? =
+        optLong(UNTIL, 0).takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds)
+
+    private fun show(channel: String, whole: JSONObject, item: JSONObject, moment: Instant) {
         val manager = notifications ?: return
         if (!manager.areNotificationsEnabled()) return
+        // What is true only until a later moment is not said after it, and leaves by itself at it.
+        val left = item.until()?.let { it - moment }
+        if (left != null && !left.isPositive()) return
         val made = NotificationChannel(channel, whole.getString(NAME), importance(whole.optBoolean(HEARD)))
         made.description = whole.getString(ABOUT)
         manager.createNotificationChannel(made)
@@ -130,8 +143,12 @@ internal class AndroidReminders(
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
             .setContentIntent(open(channel))
+            .apply { whole.optString(ACTION).takeIf { it.isNotEmpty() }?.let { addAction(0, it, open(channel)) } }
+            .apply { left?.let { setTimeoutAfter(it.inWholeMilliseconds) } }
             .build()
-        manager.notify(item.getString(ID).hashCode(), notification)
+        // A kind that shows one at a time has one place on the phone, which the next reminder takes.
+        val place = if (whole.optBoolean(ONE)) channel.hashCode() else item.getString(ID).hashCode()
+        manager.notify(place, notification)
     }
 
     /** A press opens the app, and says which kind of reminder it came from ([ReminderOpened]). */
@@ -149,6 +166,8 @@ internal class AndroidReminders(
         private const val NAME = "name"
         private const val ABOUT = "about"
         private const val HEARD = "heard"
+        private const val ACTION = "action"
+        private const val ONE = "one"
 
         /** A kind that is heard sounds as the phone's notifications do; any other is a silent line. */
         fun importance(heard: Boolean): Int =
@@ -158,6 +177,7 @@ internal class AndroidReminders(
         private const val AT = "at"
         private const val TITLE = "title"
         private const val TEXT = "text"
+        private const val UNTIL = "until"
 
         /** Later than this after its moment, a reminder is no longer said. */
         val STALE = 2.hours

@@ -8,9 +8,14 @@ import kotlin.time.Instant
 /**
  * One ring of an alarm (ADR 0062): the moment, and what its page and its notification say.
  *
- * - [title] is whose alarm it is («تلاوة الفجر»), and [text] one line under it.
- * - [time] is the moment as a clock shows it («٥:١٢ ص»).
+ * - [title] and [text] are the notification's two lines («تلاوة اليوم ، الفجر ، ٦:٠٨ ص», «الحزب ٣ ، البقرة ، من
+ *   الصفحة ٢٢»).
+ * - [time] is the moment as a clock shows it («٦:٠٨ ص»).
  * - [look] is a word of the asker's own that says which drawing its page has.
+ * - [name], [what] and [where] are the page's own words, apart: whose alarm it is («الفجر»), what it calls to
+ *   («الحزب ٣») and from where («البقرة ، من الصفحة ٢٢»). An alarm that was set before the page had them comes with
+ *   none, and its page then shows [title] and [text].
+ * - [canWait] is whether it offers «بعد عشر دقائق»: the person may turn that answer off, and then it has two.
  */
 data class AlarmCall(
     val id: String,
@@ -19,6 +24,10 @@ data class AlarmCall(
     val text: String,
     val time: String,
     val look: String,
+    val name: String = "",
+    val what: String = "",
+    val where: String = "",
+    val canWait: Boolean = true,
 )
 
 /**
@@ -61,6 +70,12 @@ interface Alarms {
 
     /** The alarm that rings is quiet, and nothing follows: «ليس الآن», and «اقرأ الآن» once the app is open. */
     fun stop()
+
+    /**
+     * Shows the phone's own page for the alarm's kind, where its sound is chosen among the phone's sounds. The app
+     * ships no sound and keeps no choice: the phone does.
+     */
+    fun chooseSound() = Unit
 
     companion object {
         const val SNOOZE_MINUTES = 10
