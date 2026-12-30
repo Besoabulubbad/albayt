@@ -19,4 +19,5 @@ val dataModule: Module = module {
     single<CityRepository> { BundledCityRepository(get(), get()) }
     single<MoonCalendarRepository> { EngineMoonCalendar(get(), get(), get()) }
     single<SunAndStarsRepository> { EngineSunAndStars(get(), get()) }
+    single<SunTimesRepository> { EngineSunTimes(get()) }
 }

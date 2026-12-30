@@ -85,7 +85,8 @@ What is built and what is left, frame by frame, with a proposed cut into small v
 
 ### 4. ذِكر and the radio
 
-- The ذِكر page (W2c) with the daily reading's card as a placeholder; the notification question before the first reminder (X1).
+- The ذِكر page (W2c); the notification question before the first reminder (X1).
+- «تلاوة اليوم», by the owner's word of 30 December 2026 ([ADR 0062](adr/0062-the-daily-reading-three-times-a-day-with-an-alarm.md), [its page](specs/screens/daily-reading.md)): three recitations a day by hizbs at the sun's times, the place kept, a mode of its own in the Mushaf, and a notification or an alarm for each. Built on Android with the board's own pieces; the designer's round 5 may draw it again. The iPhone has its notifications, not its alarm.
 - The radio (R1, R2, R3): the dial, stations, the sleep timer, the notification and the lock screen. Its player shows that it is loading until the sound starts, as in قُرآن (owner, 2026-12-23).
 - What is on air is worked out on the phone (ADR [0052](adr/0052-the-radio-place-is-worked-out-from-a-schedule-and-the-clock.md), which replaces "read from Firebase"): a table in the app, made at build time from the reciter's timings, the one moment the loop began, and the phone's clock, corrected by the time of the `recitation` function's answers. Nothing is stored and no service runs.
    - *Exit:* two phones with their clocks set apart play the same moment, within 2 seconds, measured; the radio keeps playing in the background, yields to a recitation or a live, plays with no connection from downloaded surahs, and says so when the surah on air is not on the phone and cannot be fetched.
@@ -126,7 +127,7 @@ The heart of this version, built in this order so that each step works before th
 ## Later, not in this version
 
 - The reciter's desktop console (D1, D2) for Mac and Windows, once its design is final.
-- The daily reading (T1 to T4) and everything that hangs on it.
+- What hangs on the daily reading and is not built: «بث اليوم يقرأ هذا الحزب» (T1's line to a live), the iPhone's alarm, and T1 to T4 as the designer draws them again (round 5).
 - ضِياء and فُرقان; first launch; TikTok.
   - The rows of ضِياء and فُرقان, which the main page showed closed with a lock, left it by the owner's word on 25 December 2026 ("remove فرقان و ضياء tabs please keep quran and ذكر"). Whether and where the two return is his to say.
 - The English interface: the owner asked for it on 28 December 2026, the app's own pages alone ([ADR 0014](adr/0014-language-ready.md), [the study](research/english.md)). Proposed after the live and before the stores; the owner has not said when.

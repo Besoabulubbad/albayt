@@ -13,12 +13,15 @@ kotlin {
             api(project(":core:live")) // a live's id and how it repeats, in the rules' own words
             api(libs.kotlinx.datetime) // the time zone the lives' hours are said in is part of the state
             api(libs.kotlinx.coroutines.core) // the minute's beat the lives' schedule is given is a Flow
-            implementation(project(":core:platform")) // the phone's leave to notify, asked before «ذكّرني»
+            // The phone's leave to notify, asked before «ذكّرني»; and the alarm's call, which the daily reading's alarm
+            // page is given (ADR 0062).
+            api(project(":core:platform"))
         }
         commonTest.dependencies {
             // The ViewModels are tested over the radio's real player and a sound that makes no noise.
             implementation(project(":core:audio"))
             implementation(project(":core:data"))
+            implementation(project(":core:quran")) // the daily reading's tests stand on a made-up Mushaf's parts
             implementation(libs.kotlinx.datetime) // the time zone of the clock the tests hold
             implementation(libs.turbine)
         }

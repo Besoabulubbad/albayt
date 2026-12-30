@@ -18,6 +18,9 @@ import app.albayt.core.ui.ScreenViewModel
  * **The announcement line** (O8) is the seam's own state ([House]): it comes and goes by itself, as the phone last
  * heard it from the service, and is kept with no connection. The page asks for nothing of it.
  *
+ * **The card «تلاوة اليوم»** opens the daily reading's page (ADR 0062). What it shows is the reading's own, from
+ * its own ViewModel ([DailyViewModel]), as the live's part is the schedule's.
+ *
  * A start from here, by the dial or by the page's opening, is counted as `radio_play` from `dhikr`, by the radio's
  * own side and only when a listening begins; its stop is counted there too. Nothing else is sent from this page.
  */
@@ -36,5 +39,6 @@ class DhikrViewModel(private val radio: Radio, house: House) :
         DhikrIntent.Back -> sendEffect(DhikrEffect.Back)
         DhikrIntent.PlayRadio -> if (radio.state.value.active) radio.stop() else radio.play(RadioFrom.Dhikr)
         DhikrIntent.OpenRadio -> sendEffect(DhikrEffect.OpenRadio)
+        DhikrIntent.OpenDaily -> sendEffect(DhikrEffect.OpenDaily)
     }
 }

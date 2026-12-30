@@ -76,6 +76,7 @@ import app.albayt.core.domain.Listening
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.navigation.DailyReadingKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonPageKey
@@ -85,6 +86,7 @@ import app.albayt.core.navigation.PageMeta
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.StackNavigator
 import app.albayt.core.navigation.appSavedStateConfiguration
+import app.albayt.core.platform.Alarms
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.MotionSettings
@@ -93,6 +95,8 @@ import app.albayt.core.platform.UpdateState
 import app.albayt.core.realtime.House
 import app.albayt.feature.account.UpdateActions
 import app.albayt.feature.account.accountEntries
+import app.albayt.feature.dhikr.DailyCallKeeper
+import app.albayt.feature.dhikr.DailyCallSync
 import app.albayt.feature.dhikr.dhikrEntries
 import app.albayt.feature.home.homeEntries
 import app.albayt.feature.live.liveEntries
@@ -309,12 +313,28 @@ private fun OpenFromNotifications(navigator: StackNavigator, stack: List<NavKey>
         AppEntry.reached()
     }
     MoonReminderKeeper()
+    DailyCallKeeper()
+    val alarms = koinInject<Alarms>()
+    val dailyCalls = koinInject<DailyCallSync>()
+    val scope = rememberCoroutineScope()
     ReminderOpened { channel ->
         val onTheMoon = navigator.top is MoonPageKey
-        if (channel == MOON_REMINDERS && !onTheMoon) {
-            views.through(Entry.Notification) {
+        when {
+            channel == MOON_REMINDERS && !onTheMoon -> views.through(Entry.Notification) {
                 navigator.goTo(MoonKey)
                 stack.toList()
+            }
+            // A call of the daily reading opens its page. An alarm's «اقرأ الآن» is quiet first, then opens the
+            // Mushaf at the person's place in the reading's mode, over the reading's page: Back from the Mushaf
+            // is that page (ADR 0062).
+            channel == DailyCallSync.DAILY && navigator.top != DailyReadingKey -> navigator.goTo(DailyReadingKey)
+            channel == Alarms.READ_NOW -> {
+                alarms.stop()
+                scope.launch {
+                    val page = dailyCalls.pageToRead()
+                    if (navigator.top != DailyReadingKey) navigator.goTo(DailyReadingKey)
+                    page?.let { navigator.goTo(MushafKey(page = it, daily = true)) }
+                }
             }
         }
     }

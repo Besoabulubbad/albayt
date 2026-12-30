@@ -4,6 +4,11 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.23.3** (30 December 2026, for early versions).
+
+- **The Mushaf's light page is the cream of الفاتحة's page** (the general supervisor, 30 December 2026: "in quran light mode, I need to change the background color similar to الفاتحة yellowish"): every light page now has the paper that is inside the frame of the first two. The dark page is as it was.
+- **Sent without the version's check and without the update's trial,** on the general supervisor's word for this one change ("No need to test just change it and send the update"). The pages' pictures were recorded again right after it and looked at: 331 of them changed, in the reader, the reciter's page and the design system, by the paper alone.
+
 **Version 0.23.2** (30 December 2026, for early versions).
 
 - **A long press on a message of the chat opens what may be done with it,** «ردّ» first (the general supervisor, 30 December 2026, of the reply of 0.23.1: "not nice and obvious and hard. It should be long press and easy to tell whom replying to whom"). The ⋮ stays for whoever looks for it.

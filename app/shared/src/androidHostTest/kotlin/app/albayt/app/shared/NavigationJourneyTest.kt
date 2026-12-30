@@ -251,8 +251,9 @@ class NavigationJourneyTest {
         see(DHIKR_PAGE)
         listOf("تلاوة اليوم", "القرآن", "علي جابر", "اضغط للاستماع").forEach(::see)
         gone(QURAN)
-        // «قريبًا» is the word of «تلاوة اليوم» alone: once on the page, and no line of confirmation.
-        compose.waitUntil(WAIT) { compose.onAllNodesWithText(SOON).fetchSemanticsNodes().size == 1 }
+        // «تلاوة اليوم» is built (ADR 0062): its card says the hizb in hand, and nothing on the page says «قريبًا».
+        see("الحزب ١")
+        gone(SOON)
 
         // The words of the radio's card open the radio's own page. The card holds its dial in its middle, so it is
         // pressed as a screen reader presses it, by its own action.

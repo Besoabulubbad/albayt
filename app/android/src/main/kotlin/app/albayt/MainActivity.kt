@@ -27,6 +27,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Kept as the window's own: when the app's process had died and its window was only remembered, a tap
+        // arrives here before anything is drawn, so nobody listens yet, and the page reads it from here once it is
+        // drawn (found on the emulator, 30 December 2026: an alarm's «اقرأ الآن» opened the main page).
+        setIntent(intent)
         open(intent)
     }
 

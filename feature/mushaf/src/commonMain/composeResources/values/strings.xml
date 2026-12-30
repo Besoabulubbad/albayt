@@ -111,4 +111,14 @@
 
     <!-- The way to «التنزيلات», from «إعدادات القراءة» -->
     <string name="reader_downloads">التنزيلات</string>
+
+    <!-- The daily reading's bar in the reader (ADR 0062). %1$s the hizb, then the page counted from its first, and how many it has -->
+    <string name="reader_daily_page">الحزب %1$s ، الصفحة %2$s من %3$s</string>
+    <string name="reader_daily_note">تُحسب الصفحة حين تقلبها</string>
+    <string name="reader_daily_stop">توقّف هنا</string>
+    <string name="reader_daily_last">الحزب %1$s ، الصفحة الأخيرة</string>
+    <string name="reader_daily_last_note">اضغط حين تتمّها ، أو اقلب الصفحة</string>
+    <string name="reader_daily_done">أتممت الحزب</string>
+    <string name="reader_daily_finished">أتممت الحزب %1$s</string>
+    <string name="reader_daily_next">التالي: الحزب %1$s</string>
 </resources>

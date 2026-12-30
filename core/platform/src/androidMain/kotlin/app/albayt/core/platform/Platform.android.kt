@@ -102,6 +102,7 @@ actual val platformModule: Module = module {
     single<LocationProvider> { AndroidLocationProvider(get()) }
     single<Compass> { AndroidCompass(get()) }
     single<Reminders> { AndroidReminders(get()) }
+    single<Alarms> { AndroidAlarms(get()) }
     single<NetworkInfo> { AndroidNetworkInfo(get()) }
     single<PhoneCalls> { AndroidPhoneCalls(get()) }
     single<KeptApart> { AndroidKeptApart(get()) }

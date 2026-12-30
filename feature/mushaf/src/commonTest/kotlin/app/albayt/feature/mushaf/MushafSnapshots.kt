@@ -142,6 +142,17 @@ internal val mushafSnapshots = listOf(
         MushafScreen(reading.copy(live = evening(HeardNow.Joining)), {}, reducedMotion = true)
     },
     SnapshotCase("reader_live_stopped") { MushafScreen(reading.copy(notice = Notice.LiveNotHeard), {}) },
+    // The daily reading's mode (ADR 0062): its bar in the same slot, in the middle of a hizb at every size, on the
+    // hizb's last page, and for the moment after a hizb was finished.
+    SnapshotCase("reader_daily", fullMatrix = true) {
+        MushafScreen(reading.copy(daily = DailyOnPage(hizb = 3, page = 4, pages = 10)), {})
+    },
+    SnapshotCase("reader_daily_last") {
+        MushafScreen(reading.copy(daily = DailyOnPage(hizb = 3, page = 10, pages = 10)), {})
+    },
+    SnapshotCase("reader_daily_finished") {
+        MushafScreen(reading.copy(daily = DailyOnPage(hizb = 4, page = 1, pages = 11, finished = 3)), {})
+    },
     SnapshotCase("reader_error_apart") {
         PageApart { MushafScreen(MushafUiState(failed = true, look = ReadingLook()), {}) }
     },

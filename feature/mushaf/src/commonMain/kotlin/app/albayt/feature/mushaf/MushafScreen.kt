@@ -248,6 +248,8 @@ private fun Reader(
                         state.playback.active -> OnPaper { Player(state, format, onIntent, reducedMotion) }
                         radio != null -> OnPaper { RadioDock(radio, onIntent, reducedMotion) }
                         live != null -> OnPaper { LiveDock(live, format, onIntent, reducedMotion) }
+                        // The daily reading's bar has the slot only while no sound holds it (ADR 0062).
+                        state.daily != null -> OnPaper { DailyDock(state.daily, format, onIntent) }
                     }
                     if (!wide) MushafPageNumber(state.current ?: opening, format, margin)
                     FontsLine(state, format)

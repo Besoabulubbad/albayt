@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.CardPair
+import app.albayt.core.designsystem.component.DailyCard
 import app.albayt.core.designsystem.component.Dial
 import app.albayt.core.designsystem.component.DialLabels
 import app.albayt.core.designsystem.component.DialSize
@@ -26,7 +27,6 @@ import app.albayt.core.designsystem.component.RadioHead
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SegmentedControl
-import app.albayt.core.designsystem.component.SoonCard
 import app.albayt.core.designsystem.component.StationCard
 import app.albayt.core.designsystem.component.SystemLine
 import app.albayt.core.designsystem.component.TopBar
@@ -154,25 +154,26 @@ private fun RadioHeadOffSheet() = RadioHead(
 private fun RadioCard(state: DialState, line: String) =
     StationCard("القرآن", STATION, line, state, dialLabels, onDial = noop, onOpen = noop, still = true)
 
+/** The daily reading's card (ADR 0062) with three of its hizb's ten pages read. */
 @Composable
-private fun Soon() = SoonCard("تلاوة اليوم", "قريبًا", AppIcon.DailyReading)
+private fun Daily() = DailyCard("تلاوة اليوم", "الحزب ٣", "الصفحة ٤ من ١٠", read = 3, pages = 10, onOpen = noop)
 
 /** The two cards of the ذِكر page as W2c draws them: the radio playing. */
 @Composable
-private fun DhikrCardsSheet() = CardPair(first = { Soon() }, second = { RadioCard(DialState.Playing, NOW) })
+private fun DhikrCardsSheet() = CardPair(first = { Daily() }, second = { RadioCard(DialState.Playing, NOW) })
 
 /** The radio's card stopped (W2b), and while its sound is fetched. */
 @Composable
 private fun DhikrCardStatesSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-    CardPair(first = { Soon() }, second = { RadioCard(DialState.Stopped, "اضغط للاستماع") })
-    CardPair(first = { Soon() }, second = { RadioCard(DialState.Loading, LOADING) })
+    CardPair(first = { Daily() }, second = { RadioCard(DialState.Stopped, "اضغط للاستماع") })
+    CardPair(first = { Daily() }, second = { RadioCard(DialState.Loading, LOADING) })
 }
 
 /** The page with no connection (E3): its line, the radio's card off, and the card that stands in the live's place. */
 @Composable
 private fun DhikrCardsOfflineSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
     SystemLine("لا اتصال الآن")
-    CardPair(first = { Soon() }, second = { RadioCard(DialState.Off, "تحتاج اتصالًا") })
+    CardPair(first = { Daily() }, second = { RadioCard(DialState.Off, "تحتاج اتصالًا") })
     NoticeCard(
         title = "لا نعرف مواعيد البث دون اتصال",
         text = "نعرضها حين يعود الاتصال.",

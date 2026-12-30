@@ -47,7 +47,8 @@ internal class AndroidReminders(
                     .put(TEXT, reminder.text),
             )
         }
-        val whole = JSONObject().put(NAME, channel.name).put(ABOUT, channel.about).put(ITEMS, items)
+        val whole = JSONObject().put(NAME, channel.name).put(ABOUT, channel.about).put(HEARD, channel.heard)
+            .put(ITEMS, items)
         kept.edit().putString(channel.id, whole.toString()).apply()
         arm()
     }
@@ -109,11 +110,14 @@ internal class AndroidReminders(
         }
     }
 
-    /** Quietly, on the channel's own name, so that the person can turn that kind off in the phone's settings. */
+    /**
+     * On the channel's own name, so that the person can turn that kind off in the phone's settings. Quietly, unless
+     * the kind is one that is heard ([ReminderChannel.heard]): then with the phone's own notification sound.
+     */
     private fun show(channel: String, whole: JSONObject, item: JSONObject) {
         val manager = notifications ?: return
         if (!manager.areNotificationsEnabled()) return
-        val made = NotificationChannel(channel, whole.getString(NAME), NotificationManager.IMPORTANCE_LOW)
+        val made = NotificationChannel(channel, whole.getString(NAME), importance(whole.optBoolean(HEARD)))
         made.description = whole.getString(ABOUT)
         manager.createNotificationChannel(made)
         val look = (context.applicationContext as? NotificationLookOwner)?.notificationLook
@@ -144,6 +148,11 @@ internal class AndroidReminders(
         private const val FILE = "reminders"
         private const val NAME = "name"
         private const val ABOUT = "about"
+        private const val HEARD = "heard"
+
+        /** A kind that is heard sounds as the phone's notifications do; any other is a silent line. */
+        fun importance(heard: Boolean): Int =
+            if (heard) NotificationManager.IMPORTANCE_DEFAULT else NotificationManager.IMPORTANCE_LOW
         private const val ITEMS = "items"
         private const val ID = "id"
         private const val AT = "at"

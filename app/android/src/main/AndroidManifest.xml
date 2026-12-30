@@ -68,6 +68,22 @@
             </intent-filter>
         </activity>
 
+        <!-- The page of an alarm that rings (ADR 0062): asked for by the ringing notification, over a locked screen.
+             It is not opened from outside the app, and stays out of the list of recent apps. -->
+        <activity
+            android:name=".AlarmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Bayt">
+            <intent-filter>
+                <action android:name="app.albayt.alarm.SHOW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- WorkManager starts on demand with the app's worker factory (AlbaytApplication), not automatically. -->
         <provider
             android:name="androidx.startup.InitializationProvider"

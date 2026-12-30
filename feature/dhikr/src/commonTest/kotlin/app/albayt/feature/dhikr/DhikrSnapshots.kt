@@ -17,8 +17,13 @@ internal val dhikrSnapshots = listOf(
     SnapshotCase("dhikr_onAir", fullMatrix = true, screen = SnapshotScreen.Page) { Dhikr(onAir) },
     // The line an owner shows everyone (O8), of the eighty letters it may have.
     SnapshotCase("dhikr_announcement", fullMatrix = true, screen = SnapshotScreen.Page) {
-        DhikrScreen(DhikrUiState(announcement = LONGEST_LINE), {}, still = true)
+        DhikrScreen(DhikrUiState(announcement = LONGEST_LINE), {}, still = true, daily = day(read = 3))
     },
+    // The card of the daily reading before the beginning, and before the day is read.
+    SnapshotCase("dhikr_dailyNew", fullMatrix = true) {
+        DhikrScreen(DhikrUiState(), {}, still = true, daily = day(begun = false))
+    },
+    SnapshotCase("dhikr_dailyUnread") { DhikrScreen(DhikrUiState(), {}, still = true) },
     SnapshotCase("dhikr_loading") { Dhikr(RadioAir.Loading) },
     SnapshotCase("dhikr_noConnection") { Dhikr(RadioAir.NoConnection) },
     SnapshotCase("dhikr_failed") { Dhikr(RadioAir.Failed) },
@@ -49,7 +54,7 @@ private const val LONGEST_LINE = "بث جديد يوم الجمعة بعد صل�
 private val onAir = RadioAir.Playing(surah = "البقرة", next = "آل عمران")
 
 @Composable
-private fun Dhikr(radio: RadioAir) = DhikrScreen(DhikrUiState(radio), {}, still = true)
+private fun Dhikr(radio: RadioAir) = DhikrScreen(DhikrUiState(radio), {}, still = true, daily = day(read = 3))
 
 @Composable
 private fun Radio(

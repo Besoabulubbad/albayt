@@ -6,7 +6,24 @@
     <!-- Android forgets alarms when the phone restarts: the app is told, and sets its reminders' alarm again. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- An alarm the person asked for rings at its minute (ADR 0062). Given by the person in the phone's settings on
+         Android 14 and later; without it the alarm is still set, and may be some minutes late. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- The alarm's page shows over a locked screen (ADR 0062). Without it the alarm is a ringing notification. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
     <application>
+        <receiver
+            android:name="app.albayt.core.platform.AlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <receiver
             android:name="app.albayt.core.platform.ReminderReceiver"
             android:exported="false">

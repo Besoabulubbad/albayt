@@ -182,6 +182,34 @@ Editing a table in a `.sq` file alone fails the build (`verifyCommonMainUserData
 - A kill in the very middle of a migration's commit. Android runs a migration inside one transaction; `KeptDataTest` kills it before the commit, with the journal on the disk. A kill between the commit's own writes is SQLite's to mend from its journal, and is not made here: it needs a phone, or a file system that can be stopped between two writes.
 - A file SQLite reports as damaged. The platform's answer is to delete it and start empty, and the app has not changed that (the stage-3 map, open point 35).
 
+## The daily reading
+
+«تلاوة اليوم» (ADR 0062; [its page](../specs/screens/daily-reading.md)) keeps a person's place in the Quran and wakes them for it, so its rules and its alarm are tested as the critical parts are.
+
+| What | Where | How |
+|---|---|---|
+| The rules: the sun's times and the fixed ones, a page counted, a hizb finished by a turn and by its button, the sixtieth then the first, the ticks of a day, a month of calls, a call taken off once its hizb is read | `DailyReadingTest` (`:core:domain`) | over a made-up Mushaf, a made-up sun and a clock the test holds |
+| What a later version reads of what this one kept | `KeptValuesTest` (`:core:domain`) | the four `daily.*` values as 0.24.1 writes them, and every stored word of a choice |
+| The alarm on Android: set as the phone's alarm, exact or not by its leave, the ring, «بعد عشر دقائق», the quiet after five minutes at its minute, late by more than fifteen, set again after a restart | `AndroidAlarmsTest` (`:core:platform`) | Robolectric's alarm manager and notifications |
+| The calls kept in step: nothing before the beginning, notifications and alarms each on their own, a phone with no alarm | `DailyCallSyncTest` (`:feature:dhikr`) | the real rules over reminders and alarms that only keep what they are given |
+| The page's model: each press, two changes at once both kept, the hizb's sheet, the failure | `DailyViewModelTest` | the real rules |
+| The page as a screen reader and a finger meet it, every card and sheet | `DailyScreenTest`, `DhikrScreenTest`, `DailyReadingPiecesTest` (`:core:designsystem`) | laid out for real |
+| The reading's mode in the Mushaf | `DailyOnPageModelTest` (`:feature:mushaf`) | the reader's own model over the real rules |
+| The whole way in the real app over the real Quran: the card, the page, «ابدأ», the Mushaf with its bar, a page turned, the way back, a sheet's change, a call that opens the page, «اقرأ الآن» | `DailyReadingJourneyTest` (`:app:shared`) | the real shell |
+| Every state at every size | `daily_*`, `dhikr_daily*`, `reader_daily*`, and the design system's `pageMarks`, `hizbInHand`, `readingDock`, `sunHorizon`, `alarmPage` | pictures |
+
+**What no test here can show, and is tried by hand on a phone or an emulator before a version that changes the alarm.** On an emulator with a PIN, its sound off, its clock moved to a few seconds before each time (`adb shell cmd alarm set-time`):
+
+- the phone asleep and locked: the alarm's page lights over the lock at its minute and sounds as an alarm (`dumpsys audio` shows `USAGE_ALARM` playing);
+- each answer there: «بعد عشر دقائق» rings again ten minutes on; «ليس الآن» leaves the phone locked and quiet; «اقرأ الآن» asks for the PIN and then opens the Mushaf at the place, with the app open, in the background, and ended (`am kill`);
+- the phone in use: the notification on top with the same three answers;
+- nobody answers: quiet at five minutes, one silent line left;
+- found late: twenty minutes late it does not ring, five minutes late it does;
+- a notification («إشعار») on the sleeping phone, heard;
+- nothing set before «ابدأ»; the alarms still set after an update of the app, and after a restart once the phone is unlocked.
+
+Two things the trial of 30 December 2026 taught about the trial itself. The phone does not go into Doze while an alarm of the clock's kind is near, and moving the clock wakes it, so "in Doze" is tried as a sleeping, unplugged phone left alone for its last minute. And the phone's own recorder (`adb shell screenrecord`) writes an empty file when it starts on a dark screen: a sleeping phone is filmed with the emulator's recorder (`adb emu screenrecord start`). The films are looked at, and the version's block in STATUS.md says it was done. The iPhone has no alarm of the app's yet.
+
 ## The gate of each stage
 
 A stage of [the plan](../plan.md) is done when:

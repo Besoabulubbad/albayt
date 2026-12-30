@@ -78,6 +78,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0059](0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md) | The first voice is for phones on the house's Wi-Fi; the service's orders are fetched by a program on the Mac, which opens nothing to the internet | accepted | 2026-12-26 |
 | [0060](0060-the-recitation-followed-by-tilawa-on-the-mac.md) | The recitation is followed by Tilawa, on the Mac beside the voice server, switched off until our own reciters are measured; a new ayah needs two words | accepted for the owner's own lives in early versions, 2026-12-28; proposed for everyone | 2026-12-27 |
 | [0061](0061-google-play-first-as-a-closed-test-without-the-live.md) | Google Play begins as a closed test, without the live, signed with our own key | accepted; the copy of the key is given by the owner's own hand, in the console | 2026-12-29 |
+| [0062](0062-the-daily-reading-three-times-a-day-with-an-alarm.md) | «تلاوة اليوم»: three recitations a day by hizbs, at the sun's times, with a notification or an alarm like the clock's; the place kept on the phone alone | accepted | 2026-12-30 |
 
 ## How these were decided
 

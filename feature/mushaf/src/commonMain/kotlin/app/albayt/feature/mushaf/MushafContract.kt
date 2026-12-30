@@ -85,6 +85,11 @@ data class MushafUiState(
      */
     val live: LiveOnPage? = null,
     /**
+     * The daily reading, in the reader that was opened in its mode (ADR 0062): its bar stands in the player bar's
+     * slot while no sound holds it. Null in a reader opened any other way.
+     */
+    val daily: DailyOnPage? = null,
+    /**
      * The reading settings as kept on the device; null until they are read. The reader draws nothing before, so a
      * page never opens in one look and jumps to another.
      */
@@ -151,6 +156,15 @@ data class NewName(val text: String = "", val taken: Boolean = false) {
  * [surah] is the name of the surah on air, null while it is not heard or its name cannot be read. Never an ayah.
  */
 data class RadioOnPage(val heard: Boolean = false, val surah: String? = null)
+
+/**
+ * The daily reading as its bar in the reader says it (ADR 0062): the [hizb] in hand, the [page] the person is on
+ * counted from its first, and how many [pages] it has. [finished] is the hizb that was just finished, for the
+ * moment the bar says so.
+ */
+data class DailyOnPage(val hizb: Int, val page: Int, val pages: Int, val finished: Int? = null) {
+    val last: Boolean get() = page >= pages
+}
 
 /** A live as its dock in the reader says it: its [title], null while it is not known, and what is heard [now]. */
 data class LiveOnPage(val title: String?, val now: HeardNow)
@@ -313,6 +327,15 @@ sealed interface MushafIntent : UiIntent {
 
     /** A tap on the words of the live's dock: the live's own page. */
     data object OpenLive : Listen
+
+    /** The daily reading's bar (ADR 0062). */
+    sealed interface Daily : MushafIntent
+
+    /** «توقّف هنا»: the reader closes; the place is kept as the pages were turned. */
+    data object StopDaily : Daily
+
+    /** «أتممت الحزب», on its last page: the hizb is finished, and the next is in hand. */
+    data object FinishHizb : Daily
 
     /** «أضف إلى مجموعة» (Q3d), which the line that says an ayah was saved opens. */
     sealed interface Collect : MushafIntent

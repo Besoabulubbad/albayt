@@ -19,6 +19,16 @@ internal object BoardMeasure {
      */
     val pageStep: Dp = 16.dp
 
+    /** `.drow` (T1): a mark for one page of a hizb is this tall. */
+    val pageMark: Dp = 8.dp
+
+    /**
+     * An alarm's page (ADR 0062), which the board does not draw: the sun's disc, and the height of the sky it
+     * stands in. Ours (docs/design-requests.md, "Decided, not asked"), asked of the designer in round 5.
+     */
+    val alarmSun: Dp = 72.dp
+    val alarmSky: Dp = 168.dp
+
     /** `.hmoon`: the moon in the main page's head. */
     val headMoon: Dp = 36.dp
 
