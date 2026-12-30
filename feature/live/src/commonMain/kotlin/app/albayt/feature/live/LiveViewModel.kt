@@ -7,6 +7,7 @@ import app.albayt.core.common.FailedTry
 import app.albayt.core.common.Problem
 import app.albayt.core.common.tryAgain
 import app.albayt.core.domain.LiveBeside
+import app.albayt.core.domain.LivePortions
 import app.albayt.core.domain.LiveSound
 import app.albayt.core.domain.LiveVerse
 import app.albayt.core.domain.LiveVerses
@@ -17,6 +18,7 @@ import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.Notice
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
+import app.albayt.core.live.Portion
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Reported
 import app.albayt.core.live.Way
@@ -83,6 +85,7 @@ class LiveViewModel(
     private val schedule: Schedule,
     session: Session,
     private val verses: LiveVerses,
+    private val portions: LivePortions,
     beside: LiveBeside,
     private val sound: LiveSound,
     taken: WhatTakesAMicrophone,
@@ -120,6 +123,9 @@ class LiveViewModel(
 
     /** The phone's word on its connection. A phone that says nothing is taken as connected. */
     private var online = true
+
+    /** The portion that was last looked up in the Mushaf: a live's portion is read once. */
+    private var portionOf: Portion? = null
     private var soundFailures = 0
 
     /** The address the service last sent, and what was read for it. */
@@ -478,6 +484,7 @@ class LiveViewModel(
     private fun seen(seen: SeenLive, returning: Boolean) {
         val view = seen.view
         numbers = view.numbers
+        recites(view.portion)
         room.value = VoicesOfRoom(seen.voices, view.phase, view.reciter)
         me.value = view.me.person.takeIf { view.me.seat != null && !view.me.isReciter }
         val was = currentState.page
@@ -500,6 +507,22 @@ class LiveViewModel(
         }
         if (currentState.page !is LivePage.OnAir) left(over = currentState.page !is LivePage.ConnectionLost)
         soundFollows(was)
+    }
+
+    /**
+     * What the live recites is found in the Mushaf, for «في البث» to say it: once for a portion, off the page's way.
+     * One that cannot be read is not said, nothing else waits for it, and it is looked for again with what the live
+     * says next.
+     */
+    private fun recites(portion: Portion) {
+        if (portion == portionOf) return
+        portionOf = portion
+        launch {
+            val read = portions.of(portion) as? AppResult.Success
+            if (portionOf != portion) return@launch
+            if (read == null) portionOf = null
+            setState { copy(portion = read?.value) }
+        }
     }
 
     /** The live while it runs, on the page as it is now. */

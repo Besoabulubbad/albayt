@@ -41,6 +41,7 @@ import app.albayt.feature.live.resources.Res
 import app.albayt.feature.live.resources.live_mic_closed
 import app.albayt.feature.live.resources.live_mic_open
 import app.albayt.feature.live.resources.live_people_count
+import app.albayt.feature.live.resources.live_strip_speaking
 import app.albayt.feature.live.resources.recite_accept
 import app.albayt.feature.live.resources.recite_accept_said
 import app.albayt.feature.live.resources.recite_decline
@@ -159,19 +160,18 @@ private fun OverTheChat(
     )
     val open = stringResource(Res.string.live_mic_open)
     val closed = stringResource(Res.string.live_mic_closed)
+    val speaks = stringResource(Res.string.live_strip_speaking)
     val act = { person: OnStage -> { onIntent(ReciteIntent.OpenPerson(person.id)) } }
     StageGrid(
         live.stage.map { person ->
+            val heard = person.id in voices.speaking
             StageSeat(
                 person = StagePerson(nameOf(person), person.picture),
                 mic = if (person.micOpen) PersonMic.Open else PersonMic.Closed,
                 micSaid = if (person.micOpen) open else closed,
                 role = PersonRole.Reciter.takeIf { person.isReciter },
-                voice = if (person.id in voices.speaking) {
-                    PersonVoice.Heard { voices.levelOf(person.id) }
-                } else {
-                    PersonVoice.Still
-                },
+                voice = if (heard) PersonVoice.Heard { voices.levelOf(person.id) } else PersonVoice.Still,
+                now = speaks.takeIf { heard },
                 onClick = act(person).takeIf { !person.isReciter },
             )
         },

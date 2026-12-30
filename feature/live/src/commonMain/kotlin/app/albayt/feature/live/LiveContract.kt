@@ -4,6 +4,7 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.LiveSound
 import app.albayt.core.domain.LiveVerse
+import app.albayt.core.domain.PortionInMushaf
 import app.albayt.core.domain.SoundState
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
@@ -181,6 +182,8 @@ data class LiveUiState(
     val chatSheet: Boolean = false,
     val person: PersonMenu? = null,
     val said: LiveSaid? = null,
+    /** What the live recites, as it is in the Mushaf; null until it is read, and for one that names no ayah. */
+    val portion: PortionInMushaf? = null,
 ) : UiState {
     /**
      * Whether this person has a chat before them: it is on, or it was closed over words they had not sent, which stay
