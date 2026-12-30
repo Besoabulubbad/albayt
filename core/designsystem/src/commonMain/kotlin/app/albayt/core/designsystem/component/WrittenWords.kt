@@ -40,7 +40,14 @@ internal fun WrittenWords(
     IsWrittenOn()
     val colors = AppTheme.colors
     var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
-    val shown = held.copy(text = value)
+    // Words that come from outside while the caret stood after the last of what was there (a name that was chosen
+    // from a list) have it after their last too: whoever wrote goes on writing.
+    val wasAtTheEnd = held.selection.collapsed && held.selection.end == held.text.length
+    val shown = if (held.text != value && wasAtTheEnd) {
+        held.copy(text = value, selection = TextRange(value.length))
+    } else {
+        held.copy(text = value)
+    }
     SideEffect { if (shown.selection != held.selection || shown.composition != held.composition) held = shown }
     var last by remember(value) { mutableStateOf(value) }
     BasicTextField(

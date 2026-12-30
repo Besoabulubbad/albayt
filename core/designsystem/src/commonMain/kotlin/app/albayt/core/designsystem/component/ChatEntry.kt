@@ -17,6 +17,9 @@ sealed interface ChatEntry {
      *
      * [like]: «أعجبني» at its end, before the ⋮; with none there is nothing there. [note]: one thing more that is
      * said of it to this person alone, in `caption` after the time.
+     *
+     * [quote]: the message it answers, over it. [names]: where in [words] a person is named. [call]: that it is said
+     * to this person («ردّ عليك»), a tag after the time.
      */
     data class Message(
         override val key: String,
@@ -34,11 +37,26 @@ sealed interface ChatEntry {
         val marked: Boolean = false,
         val like: ChatLike? = null,
         val note: String? = null,
+        val quote: ChatQuote? = null,
+        val names: List<IntRange> = emptyList(),
+        val call: String? = null,
     ) : ChatEntry
 
     /** «فتح القارئ المحادثة». */
     data class Line(override val key: String, val words: String) : ChatEntry
 }
+
+/**
+ * What a message answers: whose it was ([name]) and one line of its [words], or with no [name] that it is here no
+ * more. A screen reader hears [said]. [key] is the answered message's own in the list: a press goes to it; with none
+ * there is nowhere to go, and it is not pressed.
+ */
+@Immutable
+data class ChatQuote(val words: String, val said: String, val name: String? = null, val key: String? = null)
+
+/** One whose name may be put into what is written: [said] is what a screen reader hears of the press («اذكر سارة»). */
+@Immutable
+data class ChatName(val key: String, val name: String, val said: String, val picture: Int? = null)
 
 /**
  * «أعجبني» of a message: how many said it ([count], as it is written; null for nobody), and whether this person did

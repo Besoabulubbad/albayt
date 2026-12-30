@@ -34,7 +34,8 @@ const M = 1_000_000;
 const ROLES = { ahmad: "Reciter", omar: "Moderator", sara: "Member", noor: "Member", salma: "Member", reem: "Member" };
 type Who = keyof typeof ROLES;
 
-interface Line { message: string; by: string; text: string; at: number; reportedByMe: boolean; likes: number; mine: string | null; dislikes: number | null; order?: number }
+interface Mention { person: string; start: number; length: number }
+interface Line { message: string; by: string; text: string; at: number; reportedByMe: boolean; likes: number; mine: string | null; dislikes: number | null; replyTo: string | null; mentions: Mention[]; order?: number }
 interface Given {
   number: number;
   same?: boolean;
@@ -315,7 +316,7 @@ test("a deleted message keeps its place, and its words, its writer and its repor
   await reciter.ask({ ask: "DeleteMessage", message: "m1" });
   const { written, changed, ...left } = live.message("m1") as Doc;
   assert.ok(written && changed);
-  assert.deepEqual(left, { by: "", face: { name: null, picture: null }, text: "", at: 0, reports: {}, reporters: [], likes: [], dislikes: [], gone: true, changes: 3 });
+  assert.deepEqual(left, { by: "", face: { name: null, picture: null }, text: "", at: 0, reports: {}, reporters: [], likes: [], dislikes: [], replyTo: null, mentions: [], mentioned: [], gone: true, changes: 3 });
   assert.ok(!JSON.stringify([...live.store.docs]).includes("كلمة تُحذف"));
   await noor.hears(live.word);
   assert.deepEqual(noor.chat(), []);
@@ -465,6 +466,63 @@ test("a deleted message, a deleted account and the live's end leave nothing of w
   assert.deepEqual(live.store.held(`${live.record}/chat/`), []);
 });
 
+// A message that answers another, and one that names people (30 December 2026).
+
+const answers = (id: string, text: string, replyTo: string | null, mentions: Mention[] = []) => ({ ask: "Write", message: id, text, replyTo, mentions });
+
+test("an answer and the names in it are kept with the message, written as any message is, and sent to every phone", async () => {
+  const live = new Running();
+  const reciter = await live.begin();
+  const [sara, noor] = [await live.comes("sara"), await live.comes("noor")];
+  await sara.ask(write("m1", "ما معنى الآية"));
+  live.store.since();
+  const named = { person: "sara", start: 0, length: 5 };
+  const given = (await noor.ask(answers("m2", "@سارة نعم", "m1", [named]))) as Given;
+  const done = live.store.since();
+  assert.deepEqual(done.filter((each) => each.startsWith("hold ")), [], "written as any message is: nothing is held, the one it answers neither");
+  assert.equal((given.view as { replies?: boolean }).replies, true, "the service says that it knows them");
+  for (const phone of [reciter, sara, noor]) await phone.hears(live.word);
+  for (const phone of [reciter, sara, noor]) assert.deepEqual([line(phone, "m2").replyTo, line(phone, "m2").mentions], ["m1", [named]]);
+  assert.deepEqual([line(sara, "m1").replyTo, line(sara, "m1").mentions], [null, []]);
+  const kept = live.message("m2") as Doc;
+  assert.deepEqual([kept.replyTo, kept.mentions, kept.mentioned], ["m1", [named], ["sara"]]);
+  // A like changes the message and leaves what it answers and whom it names.
+  await sara.ask(react("m2", "Like"));
+  assert.deepEqual([(live.message("m2") as Doc).replyTo, (live.message("m2") as Doc).mentioned], ["m1", ["sara"]]);
+  // On an app of today's too, which is sent the whole chat with the live.
+  const old = await live.comes("reem", "p", false);
+  assert.deepEqual([line(old, "m2").replyTo, line(old, "m2").mentions], ["m1", [named]]);
+});
+
+test("a name that does not stand in the words is let go, an answer to nothing is written, and an app of before writes as it did", async () => {
+  const live = new Running();
+  await live.begin();
+  const [sara, noor] = [await live.comes("sara"), await live.comes("noor")];
+  assert.notEqual(typeof (await noor.ask(answers("m1", "سارة نعم", "nowhere", [{ person: "sara", start: 0, length: 4 }]))), "string");
+  assert.deepEqual([(live.message("m1") as Doc).replyTo, (live.message("m1") as Doc).mentions, (live.message("m1") as Doc).mentioned], ["nowhere", [], []]);
+  await sara.ask(write("m2"));
+  assert.deepEqual([(live.message("m2") as Doc).replyTo, (live.message("m2") as Doc).mentions], [null, []]);
+  await assert.rejects(() => noor.ask({ ...write("m3"), mentions: [{ person: "sara", start: "0", length: 2 }] }), "what is no name is no ask");
+  assert.equal(live.message("m3"), undefined);
+});
+
+test("a deleted message's answers stay and say what they answered, and a deleted account is named by nobody", async () => {
+  const live = new Running();
+  const reciter = await live.begin();
+  const [sara, noor] = [await live.comes("sara"), await live.comes("noor")];
+  await sara.ask(write("m1"));
+  await noor.ask(answers("m2", "@سارة و @أحمد", "m1", [{ person: "sara", start: 0, length: 5 }, { person: "ahmad", start: 8, length: 5 }]));
+  await sara.ask({ ask: "DeleteMessage", message: "m1" });
+  assert.equal((live.message("m2") as Doc).replyTo, "m1", "a phone that holds no such message says that it is gone");
+  await onair.forgetInLives(live.store.house, "sara", live.at);
+  const kept = live.message("m2") as Doc;
+  assert.deepEqual([kept.mentions, kept.mentioned, kept.text], [[{ person: "ahmad", start: 8, length: 5 }], ["ahmad"], "@سارة و @أحمد"]);
+  await noor.ask({ ask: "DeleteMessage", message: "m2" });
+  assert.deepEqual([(live.message("m2") as Doc).replyTo, (live.message("m2") as Doc).mentioned], [null, []]);
+  await reciter.ask({ ask: "End", keepChat: false });
+  assert.deepEqual(live.store.held(`${live.record}/chat/`), []);
+});
+
 test("one who floods is told to slow down on whichever phone, and deleting is no way round it", async () => {
   const live = new Running();
   await live.begin();
@@ -488,8 +546,9 @@ test("an app of today's is answered as it always was, and no phone is sent a fie
   const seen = (await reciter.hears(live.word)) as Given;
   assert.equal(seen.chat, undefined);
   assert.equal(seen.view.number, seen.number);
-  // What was added since (30 December 2026: who liked it, as counts) an app of before passes over.
-  assert.deepEqual(Object.keys(seen.view.messages[0]).sort(), ["at", "by", "dislikes", "likes", "message", "mine", "reportedByMe", "text"]);
+  // What was added since (30 December 2026: who liked it, as counts; what it answers and whom it names) an app of
+  // before passes over.
+  assert.deepEqual(Object.keys(seen.view.messages[0]).sort(), ["at", "by", "dislikes", "likes", "mentions", "message", "mine", "replyTo", "reportedByMe", "text"]);
   // His press brings the whole of it too: his page holds nothing by itself.
   assert.equal(((await reciter.ask("StartBreak")) as Given).view.messages.length, 1);
   // What a report tells its own reporter comes with its answer, under a number their phone has not heard yet.

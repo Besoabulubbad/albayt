@@ -30,6 +30,9 @@ export interface RuledMessage {
   /** Who said «أعجبني» of it, and who «لم يعجبني»: a person is in one of the two at most. */
   likes: string[];
   dislikes: string[];
+  /** The message it answers, which may be in the chat no more; and the people it names, each where in its words. */
+  replyTo: string | null;
+  mentions: { person: string; start: number; length: number }[];
 }
 
 /** A message as it is kept, and as a server remembers it. */
@@ -49,7 +52,7 @@ const writersIn = (db: Firestore, live: string) => db.collection(`liveStates/${l
 
 /** In place of a writer: a message that is gone says nothing of whose it was. No account has an empty name. */
 const NOBODY = "";
-const GONE = { by: NOBODY, face: { name: null, picture: null }, text: "", at: 0, reports: {}, reporters: [], likes: [], dislikes: [], gone: true };
+const GONE = { by: NOBODY, face: { name: null, picture: null }, text: "", at: 0, reports: {}, reporters: [], likes: [], dislikes: [], replyTo: null, mentions: [], mentioned: [], gone: true };
 
 const micros = (moment: unknown): number =>
   moment instanceof Timestamp ? moment.seconds * 1_000_000 + Math.floor(moment.nanoseconds / 1000) : 0;
@@ -63,6 +66,9 @@ const messageOf = (kept: DocumentSnapshot): Message => ({
   // A message written before «أعجبني» says nothing of it.
   likes: (kept.get("likes") ?? []) as string[],
   dislikes: (kept.get("dislikes") ?? []) as string[],
+  // Nor does one written before answers and names say anything of them.
+  replyTo: (kept.get("replyTo") ?? null) as string | null,
+  mentions: (kept.get("mentions") ?? []) as RuledMessage["mentions"],
   face: kept.get("face") as Message["face"],
   gone: kept.get("gone") === true,
   order: micros(kept.get("written")),
@@ -172,13 +178,15 @@ export async function latelyOf(db: Firestore, live: string, person: string): Pro
  */
 export async function made(db: Firestore, live: string, message: RuledMessage, face: Message["face"], wrote: number[]): Promise<boolean> {
   const { message: id, by, text, at } = message;
+  // `mentioned` is who it names, for the one question that finds them: whose account is deleted.
+  const names = { replyTo: message.replyTo ?? null, mentions: message.mentions ?? [], mentioned: (message.mentions ?? []).map(({ person }) => person) };
   let tries = 0;
   try {
     await onceMore(async () => {
       tries += 1;
       const batch = db.batch();
       const now = FieldValue.serverTimestamp();
-      batch.create(chatIn(db, live).doc(id), { by, face, text, at, reports: {}, reporters: [], likes: [], dislikes: [], written: now, changed: now, changes: 1 });
+      batch.create(chatIn(db, live).doc(id), { by, face, text, at, reports: {}, reporters: [], likes: [], dislikes: [], ...names, written: now, changed: now, changes: 1 });
       batch.set(writersIn(db, live).doc(by), { wrote });
       await batch.commit();
     });
@@ -215,7 +223,7 @@ export async function changed<T>(
 const ONE_MORE = () => ({ changed: FieldValue.serverTimestamp(), changes: FieldValue.increment(1) });
 
 /** A message as the rules read it, and with nothing they do not. */
-export const ruled = ({ message, by, text, at, reports, likes, dislikes }: Message): RuledMessage => ({ message, by, text, at, reports, likes, dislikes });
+export const ruled = ({ message, by, text, at, reports, likes, dislikes, replyTo, mentions }: Message): RuledMessage => ({ message, by, text, at, reports, likes, dislikes, replyTo, mentions });
 
 /** A message that was written into a live that ended in that very moment takes itself away. */
 export async function takenBack(db: Firestore, live: string, message: string, by: string): Promise<void> {
@@ -224,24 +232,26 @@ export async function takenBack(db: Firestore, live: string, message: string, by
 }
 
 /**
- * [person]'s account is deleted: their messages lose their words and their writer, and others' lose their reports and
- * that they liked them or did not.
+ * [person]'s account is deleted: their messages lose their words and their writer, and others' lose their reports,
+ * that they liked them or did not, and that they name them (the name stays as the words somebody else wrote).
  */
 export async function forgetWriter(db: Firestore, live: string, person: string): Promise<boolean> {
   const chat = chatIn(db, live);
   const [theirs, ...touched] = await Promise.all([
     onceMore(() => chat.where("by", "==", person).get()),
-    ...["reporters", "likes", "dislikes"].map((list) => onceMore(() => chat.where(list, "array-contains", person).get())),
+    ...["reporters", "likes", "dislikes", "mentioned"].map((list) => onceMore(() => chat.where(list, "array-contains", person).get())),
   ]);
   // One they reported and liked is one record, changed once.
   const others = new Map(touched.flatMap((found) => found.docs).map((each) => [each.ref.path, each]));
   const work: [DocumentReference, Record<string, unknown>][] = [
     ...theirs.docs.map((each): [DocumentReference, Record<string, unknown>] => [each.ref, GONE]),
     ...[...others.values()].map((each): [DocumentReference, Record<string, unknown>] => {
-      const { reports: all, likes, dislikes } = messageOf(each);
+      const { reports: all, likes, dislikes, mentions: named } = messageOf(each);
       const reports = Object.fromEntries(Object.entries(all).filter(([by]) => by !== person));
       const without = (list: string[]) => list.filter((by) => by !== person);
-      return [each.ref, { reports, reporters: Object.keys(reports), likes: without(likes), dislikes: without(dislikes) }];
+      const mentions = named.filter((each) => each.person !== person);
+      const names = { mentions, mentioned: mentions.map((each) => each.person) };
+      return [each.ref, { reports, reporters: Object.keys(reports), likes: without(likes), dislikes: without(dislikes), ...names }];
     }),
   ];
   // One by one, so that a chat of any length goes; done twice, a message is as gone.

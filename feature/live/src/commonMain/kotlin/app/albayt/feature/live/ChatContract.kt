@@ -40,6 +40,10 @@ data class ChatIs(
     val menu: ChatMenu? = null,
     val zone: TimeZone = TimeZone.UTC,
     val isComing: Boolean = false,
+    /** The message that what is being written answers. */
+    val replyingTo: Quoted? = null,
+    /** The people whose name the letters after «@» begin: one of them may be put into the words. */
+    val names: List<Writer> = emptyList(),
 ) {
     override fun toString() = "ChatIs(open $isOpen, ${lines.size} lines, $typed typed, $writing, $unread new)"
 }
@@ -82,6 +86,14 @@ sealed interface ChatLine {
         val dislikes: Int? = null,
         /** This person may say either of it now: it is another's, the chat is on, and the service knows the two. */
         val mayReact: Boolean = false,
+        /** The message it answers. */
+        val quote: Quoted? = null,
+        /** Where in [text] a person is named. */
+        val names: List<IntRange> = emptyList(),
+        /** It is said to this person. */
+        val toMe: ToMe? = null,
+        /** This person may answer it now: it has arrived, the chat is on, and the service knows an answer. */
+        val mayReply: Boolean = false,
     ) : ChatLine {
         override fun toString() = "Message(${id.value}, by ${by.id.value}, $sending)"
     }
@@ -102,6 +114,17 @@ sealed interface Sending {
     data class NotSent(val why: Problem?, val mayAgain: Boolean) : Sending
 }
 
+/**
+ * A message that another answers: whose it was and its words. With neither it is here no more: deleted, hidden, of
+ * somebody this person blocked, or older than what the live still has.
+ */
+data class Quoted(val id: MessageId, val by: Writer? = null, val text: String? = null) {
+    override fun toString() = "Quoted(${id.value}, ${if (text == null) "gone" else "here"})"
+}
+
+/** How a message is said to this person: it answers one of theirs, or it names them. */
+enum class ToMe { Answers, Names }
+
 /** What may be done with a message, or with who wrote it, from its ⋮ (L4e, M6). */
 enum class ChatAct {
     Delete,
@@ -117,6 +140,9 @@ enum class ChatAct {
 
     /** «احجب»: none of their messages is shown to this person, in this live and later ones. */
     Block,
+
+    /** «ردّ»: what is written next answers this message. */
+    Reply,
 
     /** «لم يعجبني»: it reaches those who run the live, and nobody else sees it. */
     Dislike,
@@ -139,6 +165,12 @@ sealed interface ChatIntent {
 
     /** «أعجبني» of a message was pressed: said, or taken back where it was this person's already. */
     data class Like(val id: MessageId) : ChatIntent
+
+    /** What is written answers no message after all. */
+    data object CancelReply : ChatIntent
+
+    /** One of the people offered after «@» was chosen: their name goes into the words. */
+    data class Name(val person: PersonId) : ChatIntent
     data object CloseMenu : ChatIntent
 
     /** Something is done with the message whose menu is open. */

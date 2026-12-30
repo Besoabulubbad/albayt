@@ -12,16 +12,22 @@ import app.albayt.core.designsystem.component.ChatFieldGone
 import app.albayt.core.designsystem.component.ChatFrame
 import app.albayt.core.designsystem.component.ChatLike
 import app.albayt.core.designsystem.component.ChatList
+import app.albayt.core.designsystem.component.ChatName
+import app.albayt.core.designsystem.component.ChatNames
 import app.albayt.core.designsystem.component.ChatNone
+import app.albayt.core.designsystem.component.ChatQuote
+import app.albayt.core.designsystem.component.ChatReplying
 import app.albayt.core.designsystem.component.PersonRole
 import app.albayt.core.live.MessageId
 import app.albayt.core.live.Moment
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Reaction
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.pluralString
 import app.albayt.core.ui.words
 import app.albayt.feature.live.resources.Res
+import app.albayt.feature.live.resources.live_chat_answers_me
 import app.albayt.feature.live.resources.live_chat_closed
 import app.albayt.feature.live.resources.live_chat_closed_on_words
 import app.albayt.feature.live.resources.live_chat_closed_text
@@ -34,6 +40,8 @@ import app.albayt.feature.live.resources.live_chat_like
 import app.albayt.feature.live.resources.live_chat_liked
 import app.albayt.feature.live.resources.live_chat_likes_more
 import app.albayt.feature.live.resources.live_chat_menu
+import app.albayt.feature.live.resources.live_chat_name
+import app.albayt.feature.live.resources.live_chat_names_me
 import app.albayt.feature.live.resources.live_chat_new_few
 import app.albayt.feature.live.resources.live_chat_new_many
 import app.albayt.feature.live.resources.live_chat_new_one
@@ -43,6 +51,9 @@ import app.albayt.feature.live.resources.live_chat_not_sent_why
 import app.albayt.feature.live.resources.live_chat_on_its_way
 import app.albayt.feature.live.resources.live_chat_open
 import app.albayt.feature.live.resources.live_chat_opened
+import app.albayt.feature.live.resources.live_chat_reply_cancel
+import app.albayt.feature.live.resources.live_chat_reply_gone
+import app.albayt.feature.live.resources.live_chat_reply_to
 import app.albayt.feature.live.resources.live_chat_send
 import app.albayt.feature.live.resources.live_chat_stopped
 import app.albayt.feature.live.resources.live_chat_write
@@ -125,6 +136,8 @@ private fun Field(
 ) {
     val closed = stringResource(Res.string.live_chat_closed_on_words)
     val count = stringResource(Res.string.live_chat_count, format.digits(chat.typed), format.digits(chat.longest))
+    val over: (@Composable () -> Unit)? =
+        if (chat.replyingTo != null || chat.names.isNotEmpty()) ({ OverTheField(chat, onChat) }) else null
     when (chat.writing) {
         Writing.Closed -> Unit
         Writing.Stopped -> ChatFieldGone(stringResource(Res.string.live_chat_stopped))
@@ -139,6 +152,8 @@ private fun Field(
             count = count.takeIf { chat.typed >= chat.countedFrom },
             onPress = { onChat(ChatIntent.SignIn) }.takeIf { chat.writing == Writing.NeedsAccount },
             start = start,
+            above = over,
+            focus = chat.replyingTo?.id,
         )
     }
 }
@@ -163,6 +178,10 @@ private fun entriesOf(chat: ChatIs, format: AppFormatter): List<ChatEntry> {
         liked = stringResource(Res.string.live_chat_liked),
         likes = countsOf(format),
         dislikes = dislikesOf(format),
+        answers = answersOf(),
+        answeredGone = stringResource(Res.string.live_chat_reply_gone),
+        answersMe = stringResource(Res.string.live_chat_answers_me),
+        namesMe = stringResource(Res.string.live_chat_names_me),
     )
     val marked = chat.menu?.message?.id
     return remember(chat.lines, marked, words, format, chat.zone) {
@@ -208,7 +227,51 @@ private fun ChatWords.entry(line: ChatLine.Message, time: String, marked: Boolea
             pressable = line.mayReact,
         ).takeIf { line.mayReact || line.likes > 0 },
         note = line.dislikes?.takeIf { it > 0 }?.let(dislikes),
+        quote = line.quote?.let(::quote),
+        names = line.names,
+        call = when (line.toMe) {
+            ToMe.Answers -> answersMe
+            ToMe.Names -> namesMe
+            null -> null
+        },
     )
+}
+
+/** What a message answers, as the list draws it: a press goes to it while it is here. */
+private fun ChatWords.quote(answered: Quoted): ChatQuote {
+    val text = answered.text ?: return ChatQuote(words = answeredGone, said = answeredGone)
+    val name = answered.by?.name ?: unnamed
+    return ChatQuote(words = text, said = "${answers(name)}: $text", name = name, key = answered.id.value)
+}
+
+/** «ردّ على سارة». Its words are read once, with a mark where the name goes. */
+@Composable
+private fun answersOf(): (String) -> String {
+    val words = stringResource(Res.string.live_chat_reply_to, NUMBER)
+    return remember(words) { { name -> words.replace(NUMBER, name) } }
+}
+
+/** What stands over the field: the message that is answered, and the people whose name is being written. */
+@Composable
+private fun OverTheField(chat: ChatIs, onChat: (ChatIntent) -> Unit) {
+    val unnamed = stringResource(Res.string.live_person_unnamed)
+    chat.replyingTo?.let { answered ->
+        ChatReplying(
+            title = stringResource(Res.string.live_chat_reply_to, answered.by?.name ?: unnamed),
+            words = answered.text.orEmpty(),
+            cancel = stringResource(Res.string.live_chat_reply_cancel),
+            onCancel = { onChat(ChatIntent.CancelReply) },
+        )
+    }
+    if (chat.names.isNotEmpty()) {
+        ChatNames(
+            people = chat.names.map {
+                val name = it.name ?: unnamed
+                ChatName(it.id.value, name, stringResource(Res.string.live_chat_name, name), it.picture)
+            },
+            onPick = { onChat(ChatIntent.Name(PersonId(it))) },
+        )
+    }
 }
 
 /** How many, as it is written in the little room under the hand: «٣», and past [MOST_COUNTED] «+٩٩٩». */

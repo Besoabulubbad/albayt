@@ -11,7 +11,11 @@ import app.albayt.core.designsystem.component.ChatField
 import app.albayt.core.designsystem.component.ChatFieldGone
 import app.albayt.core.designsystem.component.ChatLike
 import app.albayt.core.designsystem.component.ChatList
+import app.albayt.core.designsystem.component.ChatName
+import app.albayt.core.designsystem.component.ChatNames
 import app.albayt.core.designsystem.component.ChatNone
+import app.albayt.core.designsystem.component.ChatQuote
+import app.albayt.core.designsystem.component.ChatReplying
 import app.albayt.core.designsystem.component.MenuItem
 import app.albayt.core.designsystem.component.MenuSheet
 import app.albayt.core.designsystem.component.PersonRole
@@ -24,11 +28,15 @@ import app.albayt.core.testing.SnapshotCase
  * The chat's own pieces (design v10 L4a, L4d, L4e, L6c, S5, M6): messages with and without a role, a picture and a
  * name that fits; one whose menu is open, one in Latin letters, one on its way and one that was not sent; «أعجبني»
  * with nobody's, with many, as one's own, and where it only shows; what whoever runs the live is told besides; the
- * field empty, grown, full and closed on what was typed; what stands in its place; and a message's menu. The names
- * and the words are made up. Light and dark at 100, 130 and 200 %, also at 320 dp.
+ * field empty, grown, full and closed on what was typed; what stands in its place; and a message's menu. A message
+ * that answers another, one that names people, one that is said to this person, one whose answered message is here no
+ * more; and over the field, the message that is answered and the people a name may be. The names and the words are
+ * made up. Light and dark at 100, 130 and 200 %, also at 320 dp.
  */
 internal val chatSnapshots = listOf(
     SnapshotCase("chatMessages", fullMatrix = true) { ChatMessagesSheet() },
+    SnapshotCase("chatAnswers", fullMatrix = true) { ChatAnswersSheet() },
+    SnapshotCase("chatAnswering", fullMatrix = true) { ChatAnsweringSheet() },
     SnapshotCase("chatFields", fullMatrix = true) { ChatFieldsSheet() },
     SnapshotCase("chatMenu", fullMatrix = true) { ChatMenuSheet() },
 )
@@ -61,6 +69,68 @@ private fun ChatMessagesSheet() = ChatList(
     toTheEnd = { "آخر الرسائل" },
     modifier = Modifier.height(560.dp),
 )
+
+private const val ASKED = "هل الصبر في الآية ١٥٣ عام في كل أمر ، أم في ما ذُكر قبلها وحده؟"
+
+@Composable
+private fun ChatAnswersSheet() {
+    val asked = ASKED
+    ChatList(
+        entries = listOf(
+            message("1", "سارة", asked, 25).copy(like = ChatLike(LIKE, count = "٣")),
+            message("2", "ليلى", "عام ، وسياق الآيات يدل عليه.", 33).copy(
+                role = PersonRole.Moderator,
+                quote = ChatQuote(asked, "ردّ على سارة: $asked", "سارة", "1"),
+                like = ChatLike(LIKE),
+            ),
+            message("3", "Omar", "@نور @عبد الرحمن السالم thank you both", null)
+                .copy(names = listOf(0..3, 5..22), call = "إشارة إليك", like = ChatLike(LIKE)),
+            message("4", "عبد الرحمن عبد العزيز السالم", "نعم ، أسمعكم.")
+                .copy(quote = ChatQuote("وصلت رسالتي الأولى", "ردّ على نور: وصلت", "نور", "7"), call = "ردّ عليك"),
+            message("5", "نور", "شكرًا @ليلى على الجواب", 30).copy(
+                mine = true,
+                names = listOf(6..10),
+                quote = ChatQuote("رسالة لم تعد هنا", "رسالة لم تعد هنا"),
+            ),
+        ),
+        onMenu = {},
+        onAgain = {},
+        toTheEnd = { "آخر الرسائل" },
+        modifier = Modifier.height(560.dp),
+    )
+}
+
+@Composable
+private fun ChatAnsweringSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s16)) {
+    val asked = ASKED
+    ChatField(
+        value = "",
+        onValueChange = {},
+        placeholder = "اكتب للجميع",
+        send = "أرسل",
+        onSend = null,
+        above = { ChatReplying("ردّ على سارة", asked, "إلغاء الردّ", noop) },
+    )
+    ChatField(
+        value = "شكرًا @",
+        onValueChange = {},
+        placeholder = "اكتب للجميع",
+        send = "أرسل",
+        onSend = noop,
+        above = {
+            ChatReplying("ردّ على عبد الرحمن عبد العزيز السالم", "Hello, the sound is clear here.", "إلغاء الردّ", noop)
+            ChatNames(
+                listOf(
+                    ChatName("1", "ليلى", "اذكر ليلى", 33),
+                    ChatName("2", "عبد الرحمن عبد العزيز السالم", "اذكر", null),
+                    ChatName("3", "Omar", "اذكر Omar", null),
+                    ChatName("4", "سارة", "اذكر سارة", 25),
+                ),
+                {},
+            )
+        },
+    )
+}
 
 @Composable
 private fun ChatFieldsSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s16)) {

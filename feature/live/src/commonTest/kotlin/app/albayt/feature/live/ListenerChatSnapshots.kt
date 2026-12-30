@@ -56,7 +56,7 @@ internal val listenerChatSnapshots = listOf(
     },
     // After «لم يعجبني»: the menu offers to take it back, and the page says once where it went.
     SnapshotCase("live_chatMenuDisliked") {
-        val acts = listOf(ChatAct.UndoDislike, ChatAct.Report, ChatAct.Block)
+        val acts = listOf(ChatAct.Reply, ChatAct.UndoDislike, ChatAct.Report, ChatAct.Block)
         Listens(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, acts))))
     },
     SnapshotCase("live_chatDisliked") {
@@ -68,7 +68,35 @@ internal val listenerChatSnapshots = listOf(
         Listens(aBreakWith(theChat().copy(lines = plain)))
     },
     SnapshotCase("live_chatMenuOwn") {
-        Listens(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage.copy(mine = true), listOf(ChatAct.Delete)))))
+        val own = ChatMenu(sarasMessage.copy(mine = true), listOf(ChatAct.Reply, ChatAct.Delete))
+        Listens(aBreakWith(theChat().copy(menu = own)))
+    },
+    // A message is being answered, and a name is being written: both stand over the field.
+    SnapshotCase("live_chatAnswering", fullMatrix = true) {
+        val answering = theChat().let { it.copy(lines = it.lines + anAnswer.copy(mayReact = true)) }.copy(
+            draft = "شكرًا @",
+            typed = 7,
+            replyingTo = Quoted(sarasMessage.id, sarasMessage.by, sarasMessage.text),
+            names = listOf(
+                Writer(PersonId("5"), "مريم عبد الرحمن", 22),
+                Writer(PersonId("3"), "يوسف", null),
+                sarasMessage.by,
+                Writer(PersonId("1"), "ليلى", 33, LivePart.Moderator),
+            ),
+        )
+        Listens(aBreakWith(answering))
+    },
+    // Said to this person: an answer to what they wrote, and their name.
+    SnapshotCase("live_chatToMe") {
+        val lines = (theChat().lines + anAnswer).map {
+            when ((it as? ChatLine.Message)?.id?.value) {
+                "5" -> (it as ChatLine.Message)
+                    .copy(toMe = ToMe.Names, text = "@ليلى جزاكم الله خيرًا", names = listOf(0..4))
+                "6" -> (it as ChatLine.Message).copy(toMe = ToMe.Answers, quote = Quoted(MessageId("0")))
+                else -> it
+            }
+        }
+        Listens(aBreakWith(theChat().copy(lines = lines)))
     },
     SnapshotCase("live_chatPerson") {
         Listens(aBreakWith(theChat()).copy(person = PersonMenu(sara, listOf(ChatAct.Report, ChatAct.Block))))
@@ -93,7 +121,7 @@ internal fun theChat() = aChat().let { chat ->
 }
 
 /** What a listener may do with another's message. */
-internal val forAListener = listOf(ChatAct.Dislike, ChatAct.Report, ChatAct.Block)
+internal val forAListener = listOf(ChatAct.Reply, ChatAct.Dislike, ChatAct.Report, ChatAct.Block)
 
 private val closedOnWords = ChatIs(draft = "هل نقف هنا؟", typed = 11, writing = Writing.ClosedOnWords)
 

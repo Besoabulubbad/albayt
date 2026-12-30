@@ -230,7 +230,27 @@ async function play(): Promise<object> {
 // The chat, from his side and from another listener's.
 let written = 0;
 let writing: NodeJS.Timeout | undefined;
-const writes = (text: string) => ear.tries({ ask: "Write", message: randomUUID(), text });
+const writes = (text: string, more: object = {}) => ear.tries({ ask: "Write", message: randomUUID(), text, ...more });
+
+/** The message that says what the address gives under [key], as the listener is sent it. */
+async function saying(url: URL, key: string) {
+  const text = url.searchParams.get(key);
+  if (text === null) return undefined;
+  const found = (await ear.see()).view.messages.find((each) => each.text === text);
+  if (found === undefined) throw new Error(`no message says «${text}»`);
+  return found;
+}
+
+/** Writes, answering the message that says `answers` and naming, at the end, whoever wrote the one that says `names`. */
+async function writesTo(url: URL) {
+  const answered = await saying(url, "answers");
+  const named = await saying(url, "names");
+  const name = named === undefined ? undefined : `@${held.faces[named.by]?.name ?? ""}`;
+  const text = [url.searchParams.get("text") ?? "", ...(name === undefined ? [] : [name])].join(" ");
+  const mentions =
+    named === undefined || name === undefined ? [] : [{ person: named.by, start: text.length - name.length, length: name.length }];
+  return writes(text, { ...(answered === undefined ? {} : { replyTo: answered.message }), mentions });
+}
 const another = () => writes(`رسالة رقم ${(written += 1).toLocaleString("ar-EG", { useGrouping: false })} عن هذه الآية`);
 
 // Where he is, for a wheel that has to turn.
@@ -248,7 +268,7 @@ const hears: Record<string, (url: URL) => Promise<object>> = {
 
 const chats: Record<string, (url: URL) => Promise<object>> = {
   "/chat": (url) => asked(url.searchParams.get("open") === "0" ? "CloseChat" : "OpenChat"),
-  "/write": async (url) => ({ refused: await writes(url.searchParams.get("text") ?? "") }),
+  "/write": async (url) => ({ refused: await writesTo(url) }),
   "/many": async (url) => {
     for (let n = Number(url.searchParams.get("n") ?? 400); n > 0; n -= 1) await another();
     return { written };
@@ -281,6 +301,18 @@ const chats: Record<string, (url: URL) => Promise<object>> = {
     const of = async (who: typeof ear) =>
       (await who.see()).view.messages.slice(-5).map(({ text, likes, mine, dislikes }) => ({ text, likes, mine, dislikes }));
     return { he: await of(reciter), listener: await of(ear) };
+  },
+  // What each of the last messages answers and whom it names, as the reciter is sent it.
+  "/answers": async () => {
+    const said = (await reciter.see()).view.messages;
+    const words = (id?: string | null) => (id == null ? null : (said.find((each) => each.message === id)?.text ?? "gone"));
+    return {
+      last: said.slice(-5).map(({ text, replyTo, mentions }) => ({
+        text,
+        answers: words(replyTo),
+        names: (mentions ?? []).map((each) => text.slice(each.start, each.start + each.length)),
+      })),
+    };
   },
 };
 

@@ -709,6 +709,7 @@ class LiveViewModel(
                 ChatAct.Report -> withAnAccount { chat.report(Reported.AMessage(message.id)) }
                 ChatAct.Block -> withAnAccount { chat.block(message.by) }
                 ChatAct.Dislike -> withAnAccount { chat.react(message.id, Reaction.Dislike) }
+                ChatAct.Reply -> withAnAccount { chat.reply(message.id) }
                 // A visitor is offered nothing else.
                 else -> Unit
             }

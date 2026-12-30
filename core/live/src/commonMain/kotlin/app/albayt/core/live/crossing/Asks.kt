@@ -65,7 +65,13 @@ fun Ask.asTree(): Tree = when (this) {
     is StageAsk.Remove -> about("Remove", person)
     is ChatAsk.StopWriting -> about("StopWriting", person)
     is ChatAsk.Block -> about("Block", person)
-    is ChatAsk.Write -> mapOf("ask" to "Write", "message" to id.value, "text" to text)
+    is ChatAsk.Write -> mapOf(
+        "ask" to "Write",
+        "message" to id.value,
+        "text" to text,
+        "replyTo" to replyTo?.value,
+        "mentions" to mentions.map { it.asTree() },
+    )
     is ChatAsk.DeleteMessage -> mapOf("ask" to "DeleteMessage", "message" to id.value)
     is ChatAsk.Report -> about("Report", about)
     is ChatAsk.TakeBackReport -> about("TakeBackReport", about)
@@ -89,7 +95,8 @@ fun askFrom(said: Tree): Ask? = readOrNull {
 private fun Tree.anotherAsk(name: String): Ask = when (name) {
     "End" -> StateAsk.End(yes("keepChat"))
     "Enter" -> PresenceAsk.Enter(oneOf<Way>("way"))
-    "Write" -> ChatAsk.Write(message(), text("text"))
+    // An app older than replies and mentions says neither.
+    "Write" -> ChatAsk.Write(message(), text("text"), maybe("replyTo") { MessageId(id(it)) }, mentions())
     "DeleteMessage" -> ChatAsk.DeleteMessage(message())
     "Report" -> ChatAsk.Report(reported())
     "TakeBackReport" -> ChatAsk.TakeBackReport(reported())

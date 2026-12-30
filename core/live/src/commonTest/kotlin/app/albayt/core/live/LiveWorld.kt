@@ -136,7 +136,7 @@ internal class World(private val reciter: Asker) {
             .go(Kind.HandUp.asker, StageAsk.RaiseHand)
             .go(reciter, ChatAsk.OpenChat)
             .go(Others.writer, ChatAsk.Write(Others.plain, "سلام"))
-            .go(Others.writer, ChatAsk.Write(Others.reported, "سلام عليكم"))
+            .go(Others.writer, ChatAsk.Write(Others.reported, "سلام عليكم", replyTo = Others.plain))
             .go(Others.reporter, ChatAsk.Report(Reported.AMessage(Others.reported)))
             .go(Others.reporter, ChatAsk.Report(Reported.APerson(Others.writer.id)))
             .go(Others.reporter, ChatAsk.React(Others.plain, Reaction.Like))

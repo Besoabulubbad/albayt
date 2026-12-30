@@ -30,6 +30,7 @@ import app.albayt.feature.live.resources.live_chat_disliked
 import app.albayt.feature.live.resources.live_chat_menu_note
 import app.albayt.feature.live.resources.live_chat_not_done
 import app.albayt.feature.live.resources.live_chat_not_done_so
+import app.albayt.feature.live.resources.live_chat_reply
 import app.albayt.feature.live.resources.live_chat_report
 import app.albayt.feature.live.resources.live_chat_report_note
 import app.albayt.feature.live.resources.live_chat_reported
@@ -146,6 +147,7 @@ private fun ChatAct.item(onPress: () -> Unit): MenuItem? = when (this) {
         stringResource(Res.string.live_chat_block_note),
         onPress,
     )
+    ChatAct.Reply -> MenuItem(AppIcon.Reply, stringResource(Res.string.live_chat_reply), onClick = onPress)
     ChatAct.Delete -> MenuItem(AppIcon.Delete, stringResource(Res.string.live_chat_delete_mine), onClick = onPress)
     ChatAct.Dislike -> MenuItem(
         AppIcon.Dislike,

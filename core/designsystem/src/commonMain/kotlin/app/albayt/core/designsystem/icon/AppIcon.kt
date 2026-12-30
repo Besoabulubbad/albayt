@@ -57,6 +57,7 @@ import app.albayt.core.designsystem.resources.ic_plus
 import app.albayt.core.designsystem.resources.ic_radio
 import app.albayt.core.designsystem.resources.ic_repeat
 import app.albayt.core.designsystem.resources.ic_repeat_1
+import app.albayt.core.designsystem.resources.ic_reply
 import app.albayt.core.designsystem.resources.ic_scale
 import app.albayt.core.designsystem.resources.ic_search
 import app.albayt.core.designsystem.resources.ic_send
@@ -142,6 +143,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Chat(Res.drawable.ic_message_circle), // the chat of a live (S3d, L3i, L4d)
     Block(Res.drawable.ic_ban), // see no more of a person's messages (L4e)
     Report(Res.drawable.ic_flag),
+    Reply(Res.drawable.ic_reply, drawnFor = LayoutDirection.Ltr), // «ردّ»: it turns back the way the words came from
     Like(Res.drawable.ic_thumbs_up), // «أعجبني», of a message of the chat
     Liked(Res.drawable.ic_thumbs_up_filled), // the same once it is one's own: drawn filled, so not by colour alone
     Dislike(Res.drawable.ic_thumbs_down), // «لم يعجبني», in a message's menu

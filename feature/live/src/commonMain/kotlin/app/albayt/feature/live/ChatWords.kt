@@ -19,4 +19,10 @@ internal data class ChatWords(
     val likes: (Int) -> String,
     /** «لم يعجب ٣», for whoever runs the live. */
     val dislikes: (Int) -> String,
+    /** «ردّ على سارة», over a message that answers hers; and what stands there for one that is here no more. */
+    val answers: (String) -> String,
+    val answeredGone: String,
+    /** The tag of a message that answers one of this person's, and of one that names them. */
+    val answersMe: String,
+    val namesMe: String,
 )

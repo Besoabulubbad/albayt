@@ -174,6 +174,33 @@ class ListenerChatScreenTest {
     }
 
     @Test
+    fun an_answer_begins_from_the_menu_stands_over_the_field_and_is_let_go_and_a_name_is_chosen_there() {
+        show(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, forAListener))))
+        compose.onNode(hasText("ردّ") and button).performClick()
+        assertEquals(chat(ChatIntent.Do(ChatAct.Reply)), asked.last())
+        val answering = theChat().copy(
+            lines = theChat().lines + anAnswer,
+            draft = "شكرًا @",
+            typed = 7,
+            replyingTo = Quoted(sarasMessage.id, sarasMessage.by, sarasMessage.text),
+            names = listOf(Writer(PersonId("3"), "يوسف", null)),
+        )
+        becomes(aBreakWith(answering))
+        // What is answered is over the field, and never on it; its ✕ lets it go.
+        val over = compose.onNode(hasContentDescription("ردّ على سارة ، ${sarasMessage.text}")).getBoundsInRoot()
+        assertTrue(over.bottom <= field.getBoundsInRoot().top, "$over, over ${field.getBoundsInRoot()}")
+        act("إلغاء الردّ").performClick()
+        assertEquals(chat(ChatIntent.CancelReply), asked.last())
+        act("اذكر يوسف").performClick()
+        assertEquals(chat(ChatIntent.Name(PersonId("3"))), asked.last())
+        // In the list, an answer has what it answers over it, to be pressed.
+        compose.onNode(hasContentDescription("ردّ على سارة: ${sarasMessage.text}") and button).assertExists()
+        // Nothing stands over the field of one who answers nobody and names nobody.
+        becomes(aBreakWith(theChat()))
+        gone("ردّ على سارة", "اذكر يوسف")
+    }
+
+    @Test
     fun oneself_is_nobody_to_report() {
         show(aBreakWith(theChat(), Standing.Seated(OwnMicrophoneIs.Closed)).copy(people = true))
         compose.onNode(hasContentDescription("سارة") and button).assertIsDisplayed()

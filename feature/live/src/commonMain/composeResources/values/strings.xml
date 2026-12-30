@@ -121,6 +121,14 @@
     <string name="live_chat_dislike_undo">تراجع عن «لم يعجبني»</string>
     <string name="live_chat_disliked">وصل رأيك للمشرفين.</string>
     <string name="live_chat_dislikes">لم يعجب %1$s</string>
+    <!-- A message that answers another, and one that names people (30 December 2026). Ours: the board draws neither. -->
+    <string name="live_chat_reply">ردّ</string>
+    <string name="live_chat_reply_to">ردّ على %1$s</string>
+    <string name="live_chat_reply_gone">رسالة لم تعد هنا</string>
+    <string name="live_chat_reply_cancel">إلغاء الردّ</string>
+    <string name="live_chat_answers_me">ردّ عليك</string>
+    <string name="live_chat_names_me">إشارة إليك</string>
+    <string name="live_chat_name">اذكر %1$s</string>
     <!-- Ours: the chat is not built yet, and the page says so -->
 
     <!-- The reciter away, and back (L6b; the answers' point 13) -->

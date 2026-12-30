@@ -15,7 +15,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasImeAction
@@ -250,6 +252,81 @@ class ChatPiecesTest {
             compose.onAllNodes(hasContentDescription("أعجبني", substring = true)).fetchSemanticsNodes().size,
         )
         assertEquals(emptyList(), menus)
+    }
+
+    @Test
+    fun what_a_message_answers_stands_over_it_and_a_press_brings_its_reader_to_it() {
+        val answer = ChatQuote(words = "رسالة 2", said = "ردّ على عمر: رسالة 2", name = "عمر", key = "2")
+        val gone = ChatQuote(words = "رسالة لم تعد هنا", said = "رسالة لم تعد هنا")
+        entries = said(1..28) + message("29").copy(quote = gone) +
+            message("30").copy(quote = answer, call = "ردّ عليك", names = listOf(0..4))
+        show()
+        assertTrue(!sees("2"))
+        // It is a thing of its own to a screen reader, before the message, and 48 to touch.
+        val quote = compose.onNode(hasContentDescription("ردّ على عمر: رسالة 2") and button)
+        val least = with(compose.density) { 48.dp.roundToPx() }
+        assertTrue(quote.fetchSemanticsNode().size.height >= least, "48 to touch")
+        // That it is said to this person is heard with the message.
+        compose.onNode(hasContentDescription("عمر ، ٨:٢٥ ، ردّ عليك ، رسالة 30")).assertExists()
+        // One that is here no more says so, and is not pressed.
+        compose.onNode(hasContentDescription("رسالة لم تعد هنا") and !button).assertExists()
+        quote.performClick()
+        compose.waitForIdle()
+        assertTrue(sees("2"), "its reader is brought to what was answered")
+        assertEquals(emptyList(), menus)
+    }
+
+    @Test
+    fun over_the_field_an_answer_is_let_go_and_a_name_is_chosen_and_the_field_is_written_in_at_once() {
+        var words by mutableStateOf("شكرًا @ع")
+        var answered by mutableStateOf<String?>(null)
+        val picked = mutableListOf<String>()
+        compose.setContent {
+            AppTheme {
+                Column {
+                    ChatField(
+                        value = words,
+                        onValueChange = { words = it },
+                        placeholder = "اكتب للجميع",
+                        send = "أرسل",
+                        onSend = {},
+                        focus = answered,
+                        above = {
+                            answered?.let { ChatReplying("ردّ على سارة", it, "إلغاء الردّ", { answered = null }) }
+                            ChatNames(
+                                listOf(ChatName("omar", "عمر", "اذكر عمر"), ChatName("ali", "علي", "اذكر علي", 12)),
+                                { picked += it },
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        val field = compose.onNode(hasSetTextAction())
+        field.assertIsNotFocused()
+        val least = with(compose.density) { 48.dp.roundToPx() }
+        val name = compose.onNode(hasContentDescription("اذكر عمر") and button)
+        assertTrue(name.fetchSemanticsNode().size.let { it.width >= least && it.height >= least }, "48 to touch")
+        name.performClick()
+        assertEquals(listOf("omar"), picked)
+
+        // A message is chosen to be answered: the field is written in without a press on it.
+        answered = "كيف الصوت؟"
+        compose.waitForIdle()
+        field.assertIsFocused()
+        compose.onNode(hasContentDescription("ردّ على سارة ، كيف الصوت؟")).assertExists()
+        // The name that was chosen comes into the words from outside: the caret is after it, and typing goes on.
+        words = "شكرًا @عمر "
+        compose.waitForIdle()
+        field.performTextInput("نعم")
+        assertEquals("شكرًا @عمر نعم", words)
+        val cancel = compose.onNode(hasContentDescription("إلغاء الردّ") and button)
+        assertTrue(cancel.fetchSemanticsNode().size.let { it.width >= least && it.height >= least }, "48 to touch")
+        cancel.performClick()
+        compose.waitForIdle()
+        assertNull(answered)
+        assertTrue(!pill("ردّ على سارة"))
+        assertEquals("شكرًا @عمر نعم", words, "the words stay")
     }
 
     @Test
