@@ -3,6 +3,7 @@ package app.albayt.core.designsystem.tokens
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import app.albayt.core.designsystem.LightMushafPage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -98,8 +99,8 @@ class ContrastTest {
             match(LightPalette, "light") + match(DarkPalette, "dark") +
             pressed(LightPalette, "light") + pressed(DarkPalette, "dark") +
             focus(LightPalette, "light") + focus(DarkPalette, "dark") +
-            page(MushafPapers.light, "light") + page(MushafPapers.dark, "dark") +
-            onPaper(LightPalette, MushafPapers.light, "light") + onPaper(DarkPalette, MushafPapers.dark, "dark")
+            page(LightMushafPage, "light") + page(MushafPapers.dark, "dark") +
+            onPaper(LightPalette, LightMushafPage, "light") + onPaper(DarkPalette, MushafPapers.dark, "dark")
         val report = all.map { it to ratio(it.text, it.background) }
         val failures = report.filter { (pair, value) -> value < pair.minimum }
         assertTrue(

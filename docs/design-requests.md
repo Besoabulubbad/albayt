@@ -116,6 +116,10 @@ The owner asked for "a file for the designer for everything we did that we don't
 
 *Meanwhile:* everything is built as its own entry says.
 
+### Decided by the owner, for the designer to know
+
+- **The Mushaf's light paper is `#F8F3E7`, the cream inside the frame of الفاتحة's page** (the owner, 30 December 2026: "in quran light mode, I need to change the background color similar to الفاتحة yellowish"). `mushafPage.light.paper` in `tokens.json` says `#FBF8F1`; the file is the designer's and was not changed, so the two differ until the designer's next package takes the owner's colour. The other seven colours of the light page are the token's. On the new paper the page's words keep their contrast (the ink 17.8 to 1, the quiet words 5.8 to 1), and the band behind a recited ayah is as light on every page as it already was on الفاتحة's.
+
 ### Decided, not asked
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.

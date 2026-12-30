@@ -4,6 +4,13 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.23.2** (30 December 2026, for early versions).
+
+- **A long press on a message of the chat opens what may be done with it,** «ردّ» first (the general supervisor, 30 December 2026, of the reply of 0.23.1: "not nice and obvious and hard. It should be long press and easy to tell whom replying to whom"). The ⋮ stays for whoever looks for it.
+- **What a message answers stands inside it,** under its writer's name: the mark of an answer, the answered person's name and one line of their words.
+- **The reply's final look is asked of the designer** (round 5, handed to the general supervisor the same day, with everything else the app has that the board does not draw).
+- **The live's functions were deployed to the real project** on 30 December 2026, on the general supervisor's word, so what 0.23.1 brought to the chat (an answer, a name, «أعجبني», «لم يعجبني») now shows.
+
 **Version 0.23.1** (30 December 2026, for early versions; 0.23.0 is left free for a version for everyone).
 
 - **A message of the chat answers another** (the owner, 30 December 2026: "You did not add reply to a message in the chat with mentions"). «ردّ» is the first row of a message's ⋮; the answered words stand over the answer, and a press on them goes to that message.
