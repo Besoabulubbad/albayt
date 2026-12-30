@@ -81,7 +81,7 @@ export interface Seen {
     placeCount: number;
     shown: { surah: number; ayah: number }[];
     chatOpen: boolean;
-    messages: { message: string; by: string; text: string }[];
+    messages: { message: string; by: string; text: string; likes?: number; mine?: string | null; dislikes?: number | null }[];
     me: { stoppedWriting: boolean; removed: boolean };
   };
   subjects: { id: string; name: string }[];

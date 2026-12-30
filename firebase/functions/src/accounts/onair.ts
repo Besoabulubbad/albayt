@@ -721,7 +721,7 @@ const newerOf = (value: unknown): number | null => {
 // A message: the chat's own requests, which never touch the live's record.
 
 /** The rules' requests about one message, which name it. A report of a person names none, and is the live's. */
-const OF_A_MESSAGE = ["Write", "DeleteMessage", "Report", "TakeBackReport", "Keep"];
+const OF_A_MESSAGE = ["Write", "DeleteMessage", "Report", "TakeBackReport", "Keep", "React"];
 
 function messageOf(what: Record<string, unknown>): string | null {
   if (!OF_A_MESSAGE.includes(what.ask as string) || what.message === undefined || what.message === null) return null;

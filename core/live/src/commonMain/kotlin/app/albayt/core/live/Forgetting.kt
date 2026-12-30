@@ -40,7 +40,9 @@ private fun LiveState.forgotten(person: PersonId): Step {
 }
 
 private fun Chat.without(person: PersonId): Chat = copy(
-    messages = messages.filterNot { it.by == person }.map { it.copy(reports = it.reports - person) },
+    messages = messages.filterNot { it.by == person }.map {
+        it.copy(reports = it.reports - person, likes = it.likes - person, dislikes = it.dislikes - person)
+    },
     stopped = stopped - person,
     reportedPeople = (reportedPeople - person).mapValues { it.value - person }.filterValues { it.isNotEmpty() },
     lately = lately - person,

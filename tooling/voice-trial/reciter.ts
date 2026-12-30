@@ -31,6 +31,9 @@
  *   /many?n=400   /rate?ms=250   /hush     so many of them; one every so often, until it is enough
  *   /stop                                  he stops the app's person from writing until the end
  *   /said                                  what that other listener is sent of the chat, and how many messages stand reported
+ *   /react?text=...&as=Like                that other listener says «أعجبني» of the message with these words, or
+ *                                          «لم يعجبني» (as=Dislike), or takes it back (no `as`)
+ *   /liked                                 what he and that listener are each sent of it, for the last five messages
  *   /kept?text=...                         whether the service holds these words anywhere, in any document
  *   /gone                                  his phone is cut off: it says nothing more, and leaves the sound
  *   /back                                  it is there again, by the way a phone comes back
@@ -268,6 +271,17 @@ const chats: Record<string, (url: URL) => Promise<object>> = {
     return { chatOpen: seen.chatOpen, last: seen.messages.slice(-5).map(({ text }) => text), reported: run.length };
   },
   "/kept": async (url) => ({ kept: (await allText()).includes(url.searchParams.get("text") ?? "") }),
+  "/react": async (url) => {
+    const text = url.searchParams.get("text") ?? "";
+    const about = (await ear.see()).view.messages.find((each) => each.text === text);
+    if (about === undefined) throw new Error(`no message says «${text}»`);
+    return { refused: await ear.tries({ ask: "React", message: about.message, reaction: url.searchParams.get("as") }) };
+  },
+  "/liked": async () => {
+    const of = async (who: typeof ear) =>
+      (await who.see()).view.messages.slice(-5).map(({ text, likes, mine, dislikes }) => ({ text, likes, mine, dislikes }));
+    return { he: await of(reciter), listener: await of(ear) };
+  },
 };
 
 const does: Record<string, (url: URL) => Promise<object>> = {

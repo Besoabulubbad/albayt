@@ -23,6 +23,10 @@ import app.albayt.feature.live.resources.live_chat_block
 import app.albayt.feature.live.resources.live_chat_block_note
 import app.albayt.feature.live.resources.live_chat_blocked
 import app.albayt.feature.live.resources.live_chat_delete_mine
+import app.albayt.feature.live.resources.live_chat_dislike
+import app.albayt.feature.live.resources.live_chat_dislike_note
+import app.albayt.feature.live.resources.live_chat_dislike_undo
+import app.albayt.feature.live.resources.live_chat_disliked
 import app.albayt.feature.live.resources.live_chat_menu_note
 import app.albayt.feature.live.resources.live_chat_not_done
 import app.albayt.feature.live.resources.live_chat_not_done_so
@@ -143,6 +147,14 @@ private fun ChatAct.item(onPress: () -> Unit): MenuItem? = when (this) {
         onPress,
     )
     ChatAct.Delete -> MenuItem(AppIcon.Delete, stringResource(Res.string.live_chat_delete_mine), onClick = onPress)
+    ChatAct.Dislike -> MenuItem(
+        AppIcon.Dislike,
+        stringResource(Res.string.live_chat_dislike),
+        stringResource(Res.string.live_chat_dislike_note),
+        onPress,
+    )
+    ChatAct.UndoDislike ->
+        MenuItem(AppIcon.Dislike, stringResource(Res.string.live_chat_dislike_undo), onClick = onPress)
     // Whoever runs the live is offered these, on their own pages.
     ChatAct.StopWriting, ChatAct.Remove -> null
 }
@@ -152,6 +164,7 @@ private fun ChatAct.item(onPress: () -> Unit): MenuItem? = when (this) {
 internal fun ChatSaid.words(): String = when (this) {
     is ChatSaid.ReportSent -> stringResource(Res.string.live_chat_reported)
     is ChatSaid.Done -> stringResource(Res.string.live_chat_blocked)
+    ChatSaid.Disliked -> stringResource(Res.string.live_chat_disliked)
     is ChatSaid.NotDone -> notDone(problem)
 }
 

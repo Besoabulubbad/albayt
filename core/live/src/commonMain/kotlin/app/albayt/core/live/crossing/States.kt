@@ -143,6 +143,8 @@ private fun Chat.asTree(): Tree = mapOf(
             "text" to it.text,
             "at" to it.at.ms,
             "reports" to it.reports.asTree(),
+            "likes" to it.likes.map { person -> person.value },
+            "dislikes" to it.dislikes.map { person -> person.value },
         )
     },
     "stopped" to stopped.map { it.value },
@@ -159,6 +161,9 @@ private fun Tree.chat() = Chat(
             it.text("text"),
             it.moment("at"),
             it.tree("reports").reports(),
+            // A message kept from before «أعجبني» says nothing of it.
+            it.maybe("likes") { field -> texts(field) }.orEmpty().mapTo(LinkedHashSet(), ::PersonId),
+            it.maybe("dislikes") { field -> texts(field) }.orEmpty().mapTo(LinkedHashSet(), ::PersonId),
         )
     },
     stopped = texts("stopped").map(::PersonId).toSet(),

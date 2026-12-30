@@ -63,13 +63,18 @@ data class Hand(val person: PersonId, val device: DeviceId, val at: Moment)
  */
 data class SetPlace(val ayah: Ayah, val by: PersonId?, val at: Moment)
 
-/** A chat message. [reports] holds who reported it and when; nobody is shown them. */
+/**
+ * A chat message. [reports] holds who reported it and when; nobody is shown them. [likes] and [dislikes] hold who
+ * said «أعجبني» and «لم يعجبني» of it: a person is in one of them at most, and nobody is shown who they are.
+ */
 data class Message(
     val id: MessageId,
     val by: PersonId,
     val text: String,
     val at: Moment,
     val reports: Map<PersonId, Moment> = emptyMap(),
+    val likes: Set<PersonId> = emptySet(),
+    val dislikes: Set<PersonId> = emptySet(),
 )
 
 data class Chat(
@@ -108,7 +113,8 @@ enum class EndReason {
 
 /**
  * One live, whole. The service holds it and decides on it; a phone holds a copy to show or hide its controls. What a
- * phone is sent of it is the service's to cut: [Question.by], [Message.reports] and [SetPlace.by] stay there.
+ * phone is sent of it is the service's to cut: [Question.by], [Message.reports], who is in [Message.likes] and
+ * [Message.dislikes], and [SetPlace.by] stay there.
  */
 data class LiveState(
     val id: LiveId,

@@ -23,7 +23,7 @@ STROKE_WIDTH = "1.75"
 SVG_NS = "{http://www.w3.org/2000/svg}"
 
 # Icons drawn filled (`ic_<name>_filled`), and only so: the saved state.
-FILLED = ["bookmark-check"]
+FILLED = ["bookmark-check", "thumbs-up"]
 
 # Lucide name → drawable name (ic_<name> with underscores). One icon per meaning: an icon is here while a screen
 # uses it or design/v10/ICONS.md lists it, and `AppIcon` names the same set.
@@ -59,6 +59,8 @@ ICONS = [
     "hand", "square", "ear", "headphones",
     # A message's menu (L4e): see no more of a person's messages.
     "ban",
+    # A message of the chat (30 December 2026): «أعجبني», drawn filled once it is one's own, and «لم يعجبني».
+    "thumbs-up", "thumbs-down",
 ]
 
 

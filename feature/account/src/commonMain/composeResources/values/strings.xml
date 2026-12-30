@@ -284,8 +284,8 @@
     <!-- What a person says in a live (A9's «أسئلتك في البث» and «المحادثة»): kept with the live, and gone with it -->
     <string name="keep_ours_questions">أسئلتك في البث</string>
     <string name="keep_ours_questions_text">الآية وموضوعها. تصل إلى القارئ بلا اسمك ، وتُحذف حين ينتهي البث</string>
-    <string name="keep_ours_chat">ما تكتبه في محادثة البث ، وما تبلّغ عنه</string>
-    <string name="keep_ours_chat_text">يرى من في البث ما تكتبه مع اسمك وصورتك ، ولا يُقال من بلّغ. يُحذف كله حين ينتهي البث ، أو بعده بساعتين إن أبقى القارئ المحادثة</string>
+    <string name="keep_ours_chat">ما تكتبه في محادثة البث ، وما تبلّغ عنه ، ورأيك في رسائلها</string>
+    <string name="keep_ours_chat_text">يرى من في البث ما تكتبه مع اسمك وصورتك ، ولا يُقال من بلّغ ولا من أعجبته رسالة أو لم تعجبه. يُحذف كله حين ينتهي البث ، أو بعده بساعتين إن أبقى القارئ المحادثة</string>
     <string name="keep_ours_blocked">من حجبتهم</string>
     <string name="keep_ours_blocked_text">لا يُخبَر أحد بذلك ، ويُحذف حين تلغي الحجب</string>
     <string name="keep_never">لا نحفظه أبدًا</string>

@@ -19,6 +19,7 @@ import app.albayt.core.live.Notice
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Portion
+import app.albayt.core.live.Reaction
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Reported
 import app.albayt.core.live.Way
@@ -707,6 +708,7 @@ class LiveViewModel(
             when (does.act) {
                 ChatAct.Report -> withAnAccount { chat.report(Reported.AMessage(message.id)) }
                 ChatAct.Block -> withAnAccount { chat.block(message.by) }
+                ChatAct.Dislike -> withAnAccount { chat.react(message.id, Reaction.Dislike) }
                 // A visitor is offered nothing else.
                 else -> Unit
             }

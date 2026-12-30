@@ -12,4 +12,11 @@ internal data class ChatWords(
     val notSent: String,
     val whyNotSent: Map<Problem, String?>,
     val again: String,
+    /** «أعجبني», as a screen reader hears the hand; and «أعجبك», its state once it is this person's. */
+    val like: String,
+    val liked: String,
+    /** How many said it, as it is written under the hand. */
+    val likes: (Int) -> String,
+    /** «لم يعجب ٣», for whoever runs the live. */
+    val dislikes: (Int) -> String,
 )

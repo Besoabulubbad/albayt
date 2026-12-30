@@ -11,6 +11,7 @@ import app.albayt.core.live.LiveView
 import app.albayt.core.live.MessageId
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
+import app.albayt.core.live.Reaction
 import app.albayt.core.live.ReportedMessage
 import app.albayt.core.live.Role
 import app.albayt.core.live.Running
@@ -47,6 +48,7 @@ fun LiveView.asTree(): Tree = mapOf(
     "me" to me.asTree(),
     "running" to running?.asTree(),
     "moderators" to moderators.map { it.value },
+    "reactions" to reactions,
 )
 
 /** A cut as it arrived, or null when anything of it is not what it must be. */
@@ -76,6 +78,7 @@ fun liveViewFrom(said: Tree): LiveView? = readOrNull {
         running = said.maybe("running") { tree(it).running() },
         // A service older than the app does not say it.
         moderators = said.maybe("moderators") { texts(it).map(::PersonId).toSet() }.orEmpty(),
+        reactions = said.maybe("reactions") { yes(it) } ?: false,
     )
 }
 
@@ -96,6 +99,9 @@ private fun SeenMessage.asTree(): Tree = mapOf(
     "text" to text,
     "at" to at.ms,
     "reportedByMe" to reportedByMe,
+    "likes" to likes,
+    "mine" to mine?.name,
+    "dislikes" to dislikes,
 )
 
 /** A message of a live's chat as it arrived apart from the live, or null when it is none. */
@@ -104,8 +110,17 @@ fun messageFrom(said: Tree): SeenMessage? = readOrNull { said.message() }
 /** The same of a reported one, for those who run the live. */
 fun reportedMessageFrom(said: Tree): ReportedMessage? = readOrNull { said.reportedMessage() }
 
-private fun Tree.message() =
-    SeenMessage(MessageId(id("message")), person("by"), text("text"), moment("at"), yes("reportedByMe"))
+// A service from before «أعجبني» says nothing of it: nobody did, then.
+private fun Tree.message() = SeenMessage(
+    id = MessageId(id("message")),
+    by = person("by"),
+    text = text("text"),
+    at = moment("at"),
+    reportedByMe = yes("reportedByMe"),
+    likes = maybe("likes") { whole(it) } ?: 0,
+    mine = maybe("mine") { oneOf<Reaction>(it) },
+    dislikes = maybe("dislikes") { whole(it) },
+)
 
 private fun Self.asTree(): Tree = mapOf(
     "person" to person.value,

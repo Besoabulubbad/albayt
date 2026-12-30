@@ -11,6 +11,7 @@ import app.albayt.core.live.MessageId
 import app.albayt.core.live.Moment
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
+import app.albayt.core.live.Reaction
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Reported
 import app.albayt.core.live.StageAsk
@@ -71,6 +72,14 @@ internal class LiveChat(
     /** Those this person has just blocked: the service keeps their messages back from the next word on. */
     private var hidden: Set<PersonId> = emptySet()
 
+    /**
+     * What this person has just said of a message with a press (null: taken back): it shows at once, and stands
+     * until the live is seen again after its answer, so that nothing blinks between the two. While the live has not
+     * answered ([asking]) a second press on the same message waits.
+     */
+    private var pressed: Map<MessageId, Reaction?> = emptyMap()
+    private var asking: Set<MessageId> = emptySet()
+
     /** Everything up to here was in sight, or was there before this person came. */
     private var read: Set<MessageId>? = null
     private var isInSight = false
@@ -127,6 +136,8 @@ internal class LiveChat(
         this.returning = returning
         typed = memory.of(live, now.view.me.person)
         if (was != null && !was.chatOpen && now.view.chatOpen) opened(was, now.view)
+        // What the live has answered is in what it sends from then on: the press has nothing more to say.
+        pressed = pressed.filterKeys { it in asking }
         val there = now.view.messages.mapTo(HashSet()) { it.id }
         typed.unsent = typed.unsent.filter { it.id !in there }.map { if (was == null) it.left() else it }
         read = when {
@@ -173,8 +184,22 @@ internal class LiveChat(
     /** The messages of those not blocked, where the chat was opened between them, and last what is on its way. */
     private fun linesOf(now: SeenLive): List<ChatLine> {
         val me = now.view.me.person
+        val mayReact = now.view.reactions && now.view.chatOpen && !now.view.me.stoppedWriting && isInside
         val said: List<ChatLine> = now.view.messages.filter { it.by !in hidden }.map {
-            ChatLine.Message(it.id, writer(it.by, now), it.text, it.at, mine = it.by == me, reported = it.reportedByMe)
+            // What was just pressed shows before the live has answered, counted as the live will count it.
+            val mine = if (it.id in pressed) pressed[it.id] else it.mine
+            ChatLine.Message(
+                id = it.id,
+                by = writer(it.by, now),
+                text = it.text,
+                at = it.at,
+                mine = it.by == me,
+                reported = it.reportedByMe,
+                likes = it.likes + one(mine == Reaction.Like) - one(it.mine == Reaction.Like),
+                reaction = mine,
+                dislikes = it.dislikes?.plus(one(mine == Reaction.Dislike) - one(it.mine == Reaction.Dislike)),
+                mayReact = mayReact && it.by != me,
+            )
         }
         val own = typed.unsent.map {
             ChatLine.Message(it.id, writer(me, now), it.text, it.at, mine = true, sending = it.sending)
@@ -211,6 +236,7 @@ internal class LiveChat(
                 menu = intent.id
                 removing = false
             }
+            is ChatIntent.Like -> like(intent.id)
             ChatIntent.CloseMenu -> closeMenu()
             is ChatIntent.Do -> act(intent.act)
             is ChatIntent.Turn -> turn(intent.open)
@@ -343,6 +369,7 @@ internal class LiveChat(
                 ChatAct.Remove.takeIf { part != LivePart.Reciter },
             )
             else -> listOfNotNull(
+                dislikeOf(message),
                 ChatAct.Report.takeIf { !message.reported },
                 ChatAct.Block.takeIf { part == null },
             )
@@ -370,6 +397,40 @@ internal class LiveChat(
             ChatAct.Remove -> ask(StageAsk.Remove(message.by.id)) { page.say(ChatSaid.Done(act, message.by)) }
             ChatAct.Report -> report(Reported.AMessage(message.id))
             ChatAct.Block -> block(message.by)
+            ChatAct.Dislike -> react(message.id, Reaction.Dislike)
+            ChatAct.UndoDislike -> react(message.id, null)
+        }
+    }
+
+    // «أعجبني» and «لم يعجبني».
+
+    private fun dislikeOf(message: ChatLine.Message): ChatAct? = when {
+        !message.mayReact -> null
+        message.reaction == Reaction.Dislike -> ChatAct.UndoDislike
+        else -> ChatAct.Dislike
+    }
+
+    /** The hand at a message's end: said, or taken back where it was this person's already. */
+    private fun like(id: MessageId) {
+        val message = message(id)?.takeIf { it.mayReact } ?: return
+        react(id, Reaction.Like.takeIf { message.reaction != Reaction.Like })
+    }
+
+    /**
+     * [reaction] of the message [id], or with null neither: it shows at once, and goes back if the live did not take
+     * it. One press at a time for a message: the next waits for the answer, so that two never arrive out of order.
+     */
+    fun react(id: MessageId, reaction: Reaction?) {
+        if (id in asking || message(id)?.mayReact != true) return
+        asking = asking + id
+        pressed = pressed + (id to reaction)
+        draw()
+        val undone = {
+            pressed = pressed - id
+            draw()
+        }
+        ask(ChatAsk.React(id, reaction), answered = { asking = asking - id }, undone = undone) {
+            if (reaction == Reaction.Dislike) page.say(ChatSaid.Disliked)
         }
     }
 
@@ -429,6 +490,8 @@ internal class LiveChat(
 
     private companion object {
         val LINE_BREAK = Regex("\r\n|\r|\n")
+
+        fun one(so: Boolean): Int = if (so) 1 else 0
 
         /** The first [longest] characters, as the rules count them, and no half of one. */
         fun String.first(longest: Int): String {

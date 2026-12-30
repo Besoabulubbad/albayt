@@ -10,17 +10,20 @@ internal fun LiveState.chat(by: Asker, ask: ChatAsk): Verdict = when (ask) {
     is ChatAsk.Report -> report(by, ask.about)
     is ChatAsk.TakeBackReport -> takeBackReport(by, ask.about)
     is ChatAsk.Keep -> keep(by, ask.about)
-    // The live does not change: the list is the account's. Nobody else is told ("nobody is shown who blocked").
-    is ChatAsk.Block -> when {
-        ask.person == by.id -> no(Refusal.NotYourOwn)
-        isReciter(ask.person) -> no(Refusal.NotTheReciterEver)
-        moderates(ask.person) -> no(Refusal.RunsTheLive)
-        else -> yes(
-            this,
-            onlyTo(by.id, Notice.Blocked(ask.person)),
-            Tell(Audience.TheService, Notice.Blocked(ask.person)),
-        )
-    }
+    is ChatAsk.React -> react(by, ask.id, ask.reaction)
+    is ChatAsk.Block -> block(by, ask.person)
+}
+
+/** The live does not change: the list is the account's. Nobody else is told ("nobody is shown who blocked"). */
+private fun LiveState.block(by: Asker, person: PersonId): Verdict = when {
+    person == by.id -> no(Refusal.NotYourOwn)
+    isReciter(person) -> no(Refusal.NotTheReciterEver)
+    moderates(person) -> no(Refusal.RunsTheLive)
+    else -> yes(
+        this,
+        onlyTo(by.id, Notice.Blocked(person)),
+        Tell(Audience.TheService, Notice.Blocked(person)),
+    )
 }
 
 /**
@@ -100,6 +103,37 @@ private fun LiveState.deleteMessage(by: Asker, id: MessageId): Verdict {
             ),
         )
     }
+}
+
+/**
+ * «أعجبني» and «لم يعجبني» (30 December 2026). Of another's message, while the chat is on, by anyone who may write in
+ * it: so one who was stopped from writing is silent here too. A person holds one of the two at most; the other goes
+ * with the press. It hides nothing and tells nobody: the message is another, and each phone is sent its own cut of it.
+ */
+private fun LiveState.react(by: Asker, id: MessageId, reaction: Reaction?): Verdict {
+    val message = chat.messages.firstOrNull { it.id == id }
+    val now = message?.reactionOf(by.id)
+    return when {
+        !chat.open -> no(Refusal.ChatClosed)
+        by.id in chat.stopped -> no(Refusal.StoppedFromWriting)
+        message == null -> no(Refusal.NoSuchMessage)
+        message.by == by.id -> no(Refusal.NotYourOwn)
+        now == reaction -> no(Refusal.AlreadySo)
+        else -> {
+            val becomes = message.copy(
+                likes = if (reaction == Reaction.Like) message.likes + by.id else message.likes - by.id,
+                dislikes = if (reaction == Reaction.Dislike) message.dislikes + by.id else message.dislikes - by.id,
+            )
+            yes(copy(chat = chat.copy(messages = chat.messages.map { if (it.id == id) becomes else it })))
+        }
+    }
+}
+
+/** What [person] said of this message with a press, or null for nothing. */
+internal fun Message.reactionOf(person: PersonId): Reaction? = when (person) {
+    in likes -> Reaction.Like
+    in dislikes -> Reaction.Dislike
+    else -> null
 }
 
 /** "A person stopped from writing stays stopped until the live ends." */

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -58,7 +60,8 @@ import org.jetbrains.compose.resources.stringResource
  *   has scrolled up stays at the message they read, whatever comes or goes, and [toTheEnd] stands over the list's end
  *   with how many came since: a press goes there. What they send themselves takes them there too.
  * - **The keyboard takes from its top,** and never from the newest message.
- * - A press on a message's ⋮ is [onMenu], and on what tries a message again [onAgain], each with the message's key.
+ * - A press on a message's ⋮ is [onMenu], on what tries a message again [onAgain], and on its «أعجبني» [onLike], each
+ *   with the message's key.
  *
  * It shows what it is given: who may write and what is hidden are the service's.
  */
@@ -69,6 +72,7 @@ fun ChatList(
     onAgain: (String) -> Unit,
     toTheEnd: @Composable (came: Int) -> String,
     modifier: Modifier = Modifier,
+    onLike: (String) -> Unit = {},
 ) {
     val list = rememberLazyListState()
     val place = remember(list) { ReadingPlace(list) }
@@ -87,7 +91,8 @@ fun ChatList(
         ) {
             items(entries.asReversed(), key = { it.key }, contentType = { it is ChatEntry.Message }) { entry ->
                 when (entry) {
-                    is ChatEntry.Message -> ChatMessage(entry, { onMenu(entry.key) }, { onAgain(entry.key) })
+                    is ChatEntry.Message ->
+                        ChatMessage(entry, { onMenu(entry.key) }, { onAgain(entry.key) }, { onLike(entry.key) })
                     is ChatEntry.Line -> SystemLine(entry.words)
                 }
             }
@@ -166,17 +171,20 @@ private fun ToTheEnd(words: String, modifier: Modifier, onClick: () -> Unit) {
  * time in `caption`; under them the words in `field`, whole; and the ⋮ at the end, 48 to touch. 16 from the sides, 8
  * above and below. A message whose menu is open stands on `surface` (`.selm`, M6).
  *
+ * - **«أعجبني» stands before the ⋮** ([ChatLike]; ours, the board draws none): the hand of 16 with how many under it
+ *   in `caption`, 48 to touch. `textMuted`; once it is this person's own, `accentInk` and drawn filled, so that it is
+ *   not told by colour alone. Where nobody said it and this person may not, nothing stands there.
  * - **The words are the person's own,** in the app's font, whatever they hold: nothing in them is drawn as a verse and
  *   no address can be pressed. Words of the other direction run their own way and stand at the same side.
  * - **One that was not sent** says so under its words, with the way on.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChatMessage(message: ChatEntry.Message, onMenu: () -> Unit, onAgain: () -> Unit) {
+private fun ChatMessage(message: ChatEntry.Message, onMenu: () -> Unit, onAgain: () -> Unit, onLike: () -> Unit) {
     val colors = AppTheme.colors
     val text = AppTheme.text
     val role = message.role?.let { stringResource(it.word) }
-    val said = listOfNotNull(message.name, role, message.time, message.words, message.state)
+    val said = listOfNotNull(message.name, role, message.time, message.words, message.note, message.state)
     Row(
         Modifier
             .fillMaxWidth()
@@ -199,6 +207,9 @@ private fun ChatMessage(message: ChatEntry.Message, onMenu: () -> Unit, onAgain:
                         BasicText(message.name, style = text.label.copy(color = colors.text))
                         if (message.role != null) RoleTag(message.role)
                         BasicText(message.time, style = text.caption.copy(color = colors.textMuted))
+                        if (message.note != null) {
+                            BasicText(message.note, style = text.caption.copy(color = colors.textMuted))
+                        }
                     }
                     val arrived = !message.onItsWay && message.notSent == null
                     BasicText(
@@ -211,6 +222,7 @@ private fun ChatMessage(message: ChatEntry.Message, onMenu: () -> Unit, onAgain:
             }
             if (message.notSent != null) NotSent(message.notSent, message.again, onAgain)
         }
+        if (message.like != null) Like(message.name, message.like, onLike)
         if (message.menu != null) {
             Box(
                 Modifier
@@ -222,6 +234,32 @@ private fun ChatMessage(message: ChatEntry.Message, onMenu: () -> Unit, onAgain:
         } else {
             Box(Modifier.size(Space.screenGutter))
         }
+    }
+}
+
+/** «أعجبني» of a message: the hand, and under it how many said it. One thing to a screen reader, with its count. */
+@Composable
+private fun Like(name: String, like: ChatLike, onLike: () -> Unit) {
+    val ink = if (like.mine) AppTheme.colors.accentInk else AppTheme.colors.textMuted
+    val said = Modifier.semantics(mergeDescendants = true) {
+        contentDescription = name + META_SEPARATOR + like.said
+        if (like.state != null) stateDescription = like.state
+    }
+    Column(
+        Modifier
+            .sizeIn(minWidth = Size.tapTarget, minHeight = Size.tapTarget)
+            .then(said)
+            .then(if (like.pressable) Modifier.tappable(CircleShape, Role.Button, onLike) else Modifier),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            if (like.mine) AppIcon.Liked else AppIcon.Like,
+            contentDescription = null,
+            tint = ink,
+            size = Size.iconSmall,
+        )
+        if (like.count != null) BasicText(like.count, style = AppTheme.text.caption.copy(color = ink), maxLines = 1)
     }
 }
 
