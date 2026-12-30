@@ -27,15 +27,13 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.19.1, on 27 December 2026 |
-| Published to early versions | 0.23.2, on 30 December 2026 |
+| Published to early versions | 0.23.3, on 30 December 2026 |
 | Being prepared | «تلاوة اليوم», by the general supervisor's word of 30 December 2026: three recitations a day by hizbs, with their times and an alarm. Then the live's moderators. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.23.2 brings** (for early versions)
+**What 0.23.3 brings** (for early versions)
 
-- **A long press on a message of the chat opens what may be done with it,** «ردّ» first (the general supervisor, 30 December 2026, of the reply of 0.23.1: "not nice and obvious and hard. It should be long press and easy to tell whom replying to whom"). The ⋮ stays for whoever looks for it.
-- **What a message answers stands inside it,** under its writer's name: the mark of an answer, the answered person's name and one line of their words.
-- **The reply's final look is asked of the designer** (round 5, handed to the general supervisor the same day, with everything else the app has that the board does not draw).
-- **The live's functions were deployed to the real project** on 30 December 2026, on the general supervisor's word, so what 0.23.1 brought to the chat (an answer, a name, «أعجبني», «لم يعجبني») now shows.
+- **The Mushaf's light page is the cream of الفاتحة's page** (the general supervisor, 30 December 2026: "in quran light mode, I need to change the background color similar to الفاتحة yellowish"): every light page now has the paper that is inside the frame of the first two. The dark page is as it was.
+- **Sent without the version's check and without the update's trial,** on the general supervisor's word for this one change ("No need to test just change it and send the update"). The pages' pictures in the repository still show the old paper; they are recorded again in the change that follows.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 

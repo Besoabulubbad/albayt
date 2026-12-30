@@ -24,6 +24,7 @@ Built 24 December 2026, as the board draws them. They replace the bar that held 
   - The page does not move sideways when a recitation begins or the radio plays: the player bar takes a little of its height, and the gaps between the words take that.
   - On a phone held upright nothing changed: the page has the width, at the margin the person chose.
 - **The room left to the page.** The top bar no longer grows with the text, since it holds no words. On a screen where the page is fitted to its height, what the bars and lines take is in "The page check" of [the Quran's testing page](../../testing/quran.md).
+- **The light page's paper is the cream inside the frame of الفاتحة's page** (`#F8F3E7`; the owner, 30 December 2026: "in quran light mode, I need to change the background color similar to الفاتحة yellowish"), so every light page is of one paper with the first two. The token's paper (`#FBF8F1`) was paler; the design's file is not changed, and the theme takes this one colour from the frame's own (`LightMushafPage` in `core:designsystem`). The dark page is the token's.
 - **Not in this version:** the fonts' progress line moving under the top bar (Q10b, with «التنزيلات»). «لون الصفحة» changes the page's colours alone since «إعدادات القراءة» was built (below).
 
 ### Where the reader is
