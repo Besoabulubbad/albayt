@@ -25,6 +25,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
@@ -255,14 +256,14 @@ class ChatPiecesTest {
     }
 
     @Test
-    fun what_a_message_answers_stands_over_it_and_a_press_brings_its_reader_to_it() {
+    fun what_a_message_answers_stands_inside_it_and_a_press_brings_its_reader_to_it() {
         val answer = ChatQuote(words = "رسالة 2", said = "ردّ على عمر: رسالة 2", name = "عمر", key = "2")
         val gone = ChatQuote(words = "رسالة لم تعد هنا", said = "رسالة لم تعد هنا")
         entries = said(1..28) + message("29").copy(quote = gone) +
             message("30").copy(quote = answer, call = "ردّ عليك", names = listOf(0..4))
         show()
         assertTrue(!sees("2"))
-        // It is a thing of its own to a screen reader, before the message, and 48 to touch.
+        // It is a thing of its own to a screen reader, inside the message, and 48 to touch.
         val quote = compose.onNode(hasContentDescription("ردّ على عمر: رسالة 2") and button)
         val least = with(compose.density) { 48.dp.roundToPx() }
         assertTrue(quote.fetchSemanticsNode().size.height >= least, "48 to touch")
@@ -274,6 +275,28 @@ class ChatPiecesTest {
         compose.waitForIdle()
         assertTrue(sees("2"), "its reader is brought to what was answered")
         assertEquals(emptyList(), menus)
+    }
+
+    @Test
+    fun a_long_press_on_a_message_is_its_menu_and_a_short_one_is_nothing() {
+        entries = said(1..3) + message("4").copy(menu = null)
+        show()
+        val third = compose.onNode(hasContentDescription(said("3")))
+        third.performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList(), menus, "a press alone does nothing")
+        third.performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertEquals(listOf("3"), menus)
+        // A screen reader is offered the same, by the menu's own name.
+        val offered = third.fetchSemanticsNode().config[SemanticsActions.OnLongClick]
+        assertEquals("خيارات الرسالة", offered.label)
+        // A message nothing may be done with answers no long press.
+        val fourth = compose.onNode(hasContentDescription(said("4")))
+        fourth.performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertEquals(listOf("3"), menus)
+        assertTrue(SemanticsActions.OnLongClick !in fourth.fetchSemanticsNode().config)
     }
 
     @Test

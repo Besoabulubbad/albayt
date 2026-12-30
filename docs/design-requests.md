@@ -104,6 +104,18 @@ H4 and H4b are built (24 December 2026). The board gives one evening in one city
 
 *Meanwhile:* as written.
 
+### Round 5, handed to the owner for the designer (30 December 2026)
+
+The owner asked for "a file for the designer for everything we did that we don't have screen for it". It was given to the owner that day as one file with thirty-nine of the app's own pictures; the designer has not answered yet. Its points, each built already and described under "Decided, not asked" below unless it says otherwise:
+
+- **A. The chat of a live.** A1, answering a message: the owner is not happy with what was drawn and wants a long press and one look that says who answers whom; the designer is asked for the way in, the quote in the list, the bar over the field, the mark on the answered message, «ردّ عليك» and «رسالة لم تعد هنا». A2, naming a person with «@». A3, «أعجبني» and «لم يعجبني». A4, a message's menu. A5, the chat's states the board is silent on.
+- **B. The live's page.** B1, «في البث» with who is heard and what is recited. B2, the voice that is seen. B3, cuts and returns. B4, a live heard without entering. B5, the hand and speaking in the break. B6, a question about an ayah. B7, the reciter's page.
+- **C. «تلاوة اليوم»,** by the owner's word of the same day (its decision record and its page come with its build): T1 to T4 drawn again for three recitations a day by hizbs, and what is new: the first opening, the alarm's page over a locked phone, its notification, the lines that ask for a leave. Three questions go with it: one hizb or two at a sitting; whether «بث اليوم يقرأ هذا الحزب» stays; the name of the settings.
+- **D. Round 4,** still open, below.
+- **E. Everything else under "Decided, not asked",** for the designer to overrule by name.
+
+*Meanwhile:* everything is built as its own entry says.
+
 ### Decided, not asked
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
@@ -118,7 +130,8 @@ The final package left three choices to the owner. The owner handed them to engi
   - **Two icons joined** (`thumbs-up`, `thumbs-down`; `core/designsystem/licenses/SOURCES.md`). They are not in `design/v10/ICONS.md`, which lists the board's.
 - **A message of the chat may answer another and name people** (engineering, 30 December 2026, after the owner said of the chat: "You did not add reply to a message in the chat with mentions"). The owner asked for the two; how they look and what they do not do is ours. The board draws neither.
   - **«ردّ» is the first row of a message's ⋮,** not a swipe and not a button on the message: the row's end already holds the hand and the ⋮, and a swipe is found by nobody who is not told of it and is no use to a screen reader. A swipe may join it later.
-  - **What a message answers is one muted line over it,** with its writer's name, and a press goes to it. Not the answers gathered under their message: the chat is one line of talk that everybody reads in the order it was said, and a live's chat is deleted at its end.
+  - **Changed the same day on the owner's word** ("your design in replying to a message in the chat is not nice and obvious and hard. It should be long press and easy to tell whom replying to whom"): **a long press on a message opens that same menu,** and **what a message answers stands inside it,** under its writer's name, as a block with the mark of an answer. Both are engineering's stopgap; the look is asked of the designer in round 5, point A1.
+  - **What a message answers is one muted line,** with its writer's name, and a press goes to it. Not the answers gathered under their message: the chat is one line of talk that everybody reads in the order it was said, and a live's chat is deleted at its end.
   - **A name is chosen from a row over the field after «@».** Only a chosen name names its person, so nobody is named by a guess at a name two people share. It is marked by the accent's tint and a heavier weight, not by the accent's ink, which is black on a light page.
   - **Nobody is told outside the page.** No notice, no sound, no count of answers: a tag after the message's time says «ردّ عليك» or «إشارة إليك» to whoever reads the chat, and that is all. A notice for a name would bring a person back to a chat that the reciter may have closed, and during the recitation nothing but the reciter is to take anybody's ear.
   - **At most five names in a message,** and at most eight people offered at once. The marked message stays marked for 1.6 seconds (`BoardTimes.answeredShown`).
