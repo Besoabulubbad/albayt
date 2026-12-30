@@ -19,7 +19,7 @@ JS = r'''
   const hex = c => '#' + c.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
   const label = el => { let t = (el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className) || el.tagName; return String(t).slice(0, 40) };
   const txt = el => (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 46);
-  const TAP = '.ib,.btn,.btn2,.chip,.sw,.pc,.fbar>span,.seg>span,.hrow,.hsq,.mm,.hb,.mpb,.opt,.ropt,.cand,.srq,.mcell,.nav3>span,.abd>span,.bigb,.backpill,.hmoon,.rd,.na';   // a status pill is not a button; a toast's action is transient and checked by eye
+  const TAP = '.ib,.btn,.btn2,.chip,.sw,.pc,.fbar>span,.seg>span,.hrow,.hsq,.mm,.lik:not(.none):not(.own),.rq:not(.gone):not(.mhd),.hb,.mpb,.opt,.ropt,.cand,.srq,.mcell,.nav3>span,.abd>span,.bigb,.backpill,.hmoon,.rd,.na';   // a status pill is not a button; a toast's action is transient and checked by eye
   document.querySelectorAll('figure.fr.duo .duow > .ph').forEach(ph => {
     const fig = ph.closest('figure'); if (fig.closest('#assets')) return;
     const pr = ph.getBoundingClientRect(); const L = pr.left + 7, R = pr.right - 7, T = pr.top + 7, B = pr.bottom - 7;

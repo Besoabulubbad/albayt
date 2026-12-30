@@ -2,119 +2,39 @@
 
 What engineering still needs from the design. **The open list is the first section: design v10.** Everything after it is the record of requests on designs v4 to v9, kept as history; a later design or [ADR 0036](adr/0036-design-v10-final.md) has answered or ended them.
 
-## v10: answered three times, and what is still open (23 December 2026)
+## v10: answered five times, and what the app still owes to the answers (30 December 2026)
 
-Rounds 1, 2 and 3 are answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design/v10/DESIGN-ANSWERS-v10.md), and the board is redrawn to match (ADR [0038](adr/0038-design-v10-answers.md), [0041](adr/0041-round-2-and-the-apps-own-update.md), [0042](adr/0042-design-v10-final-package.md)). Every "meanwhile" of those rounds has ended: build what that file says. The final package also brought the moon page (H4 to H10), the rules for sizes (Z1 to Z10), profile pictures, and the measures and states of the theme (K1 to K5), with a test report.
+Rounds 1 to 5 are answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design/v10/DESIGN-ANSWERS-v10.md), and the board is redrawn to match (ADR [0038](adr/0038-design-v10-answers.md), [0041](adr/0041-round-2-and-the-apps-own-update.md), [0042](adr/0042-design-v10-final-package.md), [0063](adr/0063-design-v10-rounds-4-and-5.md)). Every "meanwhile" of those rounds has ended: build what that file says. Nothing is open with the designer today.
 
-### Round 4, open
+### Rounds 4 and 5: answered on 30 December 2026
 
-Not sent yet. Ten points, the first since decided here. Until a point is answered, the app does what is written under "Meanwhile".
+The package of 30 December is `design/v10/` since that night. It answers round 4's ten points and round 5 (the file the owner carried to the designer: the chat of a live, the live's page, «تلاوة اليوم», and everything under "Decided, not asked"). Eighteen frames are new and about thirty are redrawn; on the board a note that begins with **Round 5.** or **Round 4** marks each.
 
-#### 1. After an update is installed, Android does not open the app again
+**What the answers confirm as built** needs nothing more: round 4's points 1 to 4; «أعجبني» and «لم يعجبني» at 100% (A3); the chat's four silent states (A5); a live heard without entering (B4); the hand, the question and the reciter's five screens (B5 to B7); and, of "Decided, not asked", the entries the designer read in full (the keyboard, how one page gives way to the next, the Mushaf page on an unfolded phone and a tablet, the words of a failure, the chat where the board was silent). The designer read the titles of the other entries, not every line: silence on an entry is not a confirmation of each line in it.
 
-The update's row and its notification say «الإصدار ١٫١. يُغلق البيت ويفتح من جديد.» (U6, U8).
+**What the answers change, and the app does not do yet.** A line leaves this list in the change that builds it.
 
-- When an app replaces itself, Android closes it and removes its screen. Since Android 10 an app may not open a screen by itself from the background, so the new version cannot bring itself back. Only the store's own updater can.
-- **Tried on the emulator (Android 17, 23 December):** when the install ended, the system opened the app again by itself, each time it was tried.
-- **On the owner's phone (a Samsung), the same evening:** the app updated, closed, and stayed closed. So the drawn words are not true on every phone.
+- **The chat (A1, A2, A3, A4).** A long press opens a message's menu, a sheet, and the list holds still under the finger. What a message answers is one box inside the message with the answered person's picture; the same box stands over the field. The answered message is marked with the accent's tint for 1.6 seconds. «ردّ عليك» and «إشارة إليك» are on the accent itself. Naming is a short list over the field, and the row of chips only where fewer than two rows fit. From 150% the hand and the ⋮ stand under the words. The menu's head is the message itself, «ردّ» stands alone, each row has its second line. The one line «اضغط مطولًا على رسالة لتردّ عليها.», once.
+- **The live's page (B1, B2, B3).** «في البث» says what is recited as a row, then who is heard, three by three, in the stage's own order. The voice's ring and bars take their numbers from the token file. A listener's cut is a tinted line under the bar that stays; a return is the dark line over the foot, for the reciter too.
+- **«تلاوة اليوم» (C).** T0 to T7 and the card's five states, as drawn: the first opening, the ring of dots, the reading's bar on top of the Mushaf, «أتممت الحزب», «أوقات التلاوة» as a page of its own with one recitation's sheet, the alarm's page always dark with the sun against the horizon, two channels, the phone's own alarm sound chosen in the phone's picker, the switch for «بعد عشر دقائق», the row in الإعدادات.
+- **The main page of two places.** Upright, the room is shared two parts over the pair and three under it.
+- **Round 4, point 6.** A switch «تحديثات البيت» in the group «التحديث» of الإعدادات.
+- **Round 4, point 7.** What a screen reader is told on the Mushaf page: «تُتلى الآن», «نتيجة البحث», «موضع سجدة», «بداية ربع حزب»; pause marks passed over.
+- **Round 4, point 8.** The update's notification takes up a download the person started, when the app leaves the screen.
+- **Round 4, point 9.** At large text the reader's bars keep the height they have at 100%.
+- **Round 4, point 10.** «لا تغرب الشمس في مدينتك هذه الأيام ، فلا ليلة تُعدّ.», and «لا شروق اليوم» to a screen reader in place of «—».
+- **From "Decided, not asked".** A phone with no Google Play services gets its sentence in the sheet «الدخول». A failed page's way back is a button of words under the outlined one. A failure in the dock and in the player bar says its cause in the second line. A line with «تراجع» stays 5 seconds; one with a button that mends stays until it is pressed, the cause ends or the page is left. A failure that belongs to no page is the dark line with the `alert` icon, for 6 seconds. The radio's time left moves under its label where the two no longer share a line.
 
-*Decided, 27 December 2026 (engineering, on the owner's word that the two phones he updates are "unpredictable"):* the app says what is true of the phone in hand, in one sentence of five; the drawn words are one of them and are shown where they are true. It is written with its reasons under "The app comes back after its update" ("Decided, not asked", below). The notification that says the file is ready (U6) keeps «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.», which is true everywhere: its «ثبّت» opens the app, and the app then says the rest.
+**Done with the package itself:** the launcher icon and the splash mark, redrawn inside the safe circle (round 4, point 5), are the app's; the token file's new values are generated (`type.clock`, six measures, five numbers of the chat, one of the live).
 
-#### 2. The required update when its download stops
+**Where the app keeps its own, and why**
 
-U4 draws the page with its button and says the button becomes the progress. U5 draws the stop as a line on the main page. The required page with a stopped download is not drawn.
+- **«الصباح» is twenty minutes after sunrise.** The board's times assume fifteen; the designer says the number is ours, and ADR 0062 gave it with its reason.
+- **The Mushaf's light paper is the owner's cream** (below). The package's `tokens.json` still names the paler one.
 
-*Meanwhile:* the reason (one of U5's three) takes the place of the page's line, and the button says «أعد المحاولة». While it downloads, the bar stands where the button was, with «يُنزَّل التحديث ، ٤٠٪» under it.
+**For the owner: eight choices of round 5.** Each is drawn with the designer's pick, and the app is built to that pick until the owner says otherwise ("Still open" in the answers file): the ⋮ on a message beside the long press; the count of «لم يعجبني» for those who run the live alone; one hizb at each recitation; the line that tied the day's hizb to the live, gone; «أوقات التلاوة» as the settings' name; all three recitations begin as «إشعار»; the alarm's page always dark; the main page's pair a little above the middle.
 
-#### 3. The head's line without a city
-
-The moon page's rules say that without a city "the phase, the night and how much is lit still show". Our astronomy cannot count the night without a place: a night starts at sunset, and the first night is the first evening the moon sets after the sun at the person's city. The same holds for the month's name near its first and last nights.
-
-**Please say** what the head's line and H4 show before a city is chosen.
-
-*Meanwhile:* the head's line is the phase's name alone («تربيع أخير»). On H4 the phase's name takes the title's place under the moon, with how much is lit and how far it is, and the row «اختر مدينتك لترى الشروق والغروب» takes the place of everything else.
-
-#### 4. The player while it loads (the owner asked on 23 December)
-
-Playing over the internet takes a moment, and nothing on the player says so. The owner wants it shown in قُرآن's player bar, in the dock and in the radio, from the tap until the first sound. It is not drawn, also not in the redrawn player bar (Q4).
-
-**Please design:** the play button while the sound is being fetched, in the player bar (Q4), the dock (Q4b) and the radio (R1), and what it says to a screen reader.
-
-*Meanwhile, built (24 December 2026):* a ring turns around the play button, a gap away from it (the ring token for the gap and for the line; the turning ring's colours and its 1.6 seconds), in the player bar and in the dock. The button shows the pause while it loads. A screen reader hears «يُحمَّل الصوت». The radio takes the same button with its stage.
-
-#### 5. The launcher icon under a round mask
-
-The Android icon is built from `brand/android/res` as delivered, and the final package did not change it. Under a round mask (the Pixel launcher) the two ends of the threshold line reach the edge of the circle. Android keeps only the middle 66 of the 108 grid safe from every mask; the mark is about 58 wide and sits low, so its lowest corners fall outside that circle.
-
-**Please redraw** `ic_launcher_foreground.xml` (and the monochrome layer) so the whole mark, the line's round ends included, sits inside a circle of 66 at the centre of the 108 grid.
-
-*Meanwhile:* the files as delivered. A test keeps the app's copies the same as the design's files, so the fix arrives by replacing them there.
-
-#### 6. Where a person allows the update's notification
-
-From Android 13 an app's notifications are off until the person allows them. The answers file asks for that leave on the first «ذكّرني» and when a notification switch is turned on in الإعدادات. An update needs neither, and الإعدادات (A3) has no switch for «تحديثات البيت», so a person who only reads never sees the update's notification. The owner's phone showed none.
-
-**Please say** when the app asks: for example a switch «تحديثات البيت» in the group «التحديث», or once, after the first update is installed.
-
-*Meanwhile, built (24 December 2026):* the app asks once, the first time «حدّث» is pressed in the app and the leave is missing. The download starts at once, and X1's sheet comes up with words for the update: «نخبرك بتحديثات البيت», «نحتاج إذن الإشعارات لنخبرك حين يتوفر إصدار جديد ، وحين يكتمل تحديثه.», «اسمح», «ليس الآن». After «ليس الآن» the app does not ask by itself again. A switch for «تحديثات البيت» in الإعدادات is not built.
-
-#### 7. What a screen reader is told on the Mushaf page
-
-A screen reader is now given the page ayah by ayah: the ayah's name, «البقرة ، الآية ٢٥٥», then its own words (24 December 2026; before, with the page fonts on the device, it was given the fonts' codes). Two things have no words in the design:
-
-- the ayah being recited, or the one a search arrived at: nothing says so to a person who cannot see the lit band;
-- the pause, sajda and quarter marks inside the text: the phone's voice reads them as it finds them, and the verse data is not changed for it.
-
-**Please say** what is said of the recited ayah, and whether those marks are spoken or passed over.
-
-*Meanwhile:* the recited ayah is not announced, and the marks are left to the phone's voice.
-
-#### 8. A download that is under way when the person leaves the app
-
-U2's line says «أكمل ما تفعل ، ونخبرك حين يجهز.», and the answers file says the row, the line and the notification always show the same state. U6 says the notification is for a person who has not opened the app, is sent once for each version, and goes away when the app is opened. So two cases are not drawn:
-
-- the person presses «حدّث» in the app and leaves it before the file is here;
-- the person presses «حدّث» on the notification, opens the app while the file comes, and leaves again.
-
-**Please say** whether the notification takes the download up again when the app is left (its percent, then «تحديث البيت جاهز» or «تعذّر تحديث البيت»), although the app was opened since the version was found.
-
-*Meanwhile:* it does not. Once the app was on screen, nothing more is posted for that version. The download goes on only as long as Android keeps the app alive, and the line says how it ended the next time the app is opened.
-
-#### 9. The Mushaf page at large text on a short screen
-
-The page never follows the text size: its letters follow the screen's width only. But the bars above and below it do grow with the text, and on a screen where the page is fitted to its height (the narrowest phone, the 560 column, most phones at 200% with the player open) they leave the page less height, so its letters come out smaller than at 100%: on the narrowest phone, 57 pixels at 100% become 53 at 200%, and 47 become 40 while the player is open. A person who made their text larger gets a smaller Mushaf. (Measured with the bars of Q2, 24 December 2026. The top bar of Q2 holds no words and no longer grows; under the bars before it, 60 became 44.)
-
-**Please say** which gives way: the bars keep to their 100% size on the reader, or the page keeps its letters and scrolls, or the bars hide by themselves sooner at large text.
-
-*Meanwhile:* as built. The page check lists every page and look where it happens (`KnownFaults.kt`).
-
-#### 10. The Moon page's words where the design is silent
-
-H4 and H4b are built (24 December 2026). The board gives one evening in one city; the page also has to speak on every other evening and place. Each line below is what the app says now.
-
-- **The moon below the horizon:** «القمر تحت الأفق الآن», and under it «يشرق ٤:٤٩ م من الشمال الشرقي».
-- **Where the moon does not rise or set for days** (far north or south): «لا يشرق اليوم» under the first; in the card of three, «لا يغرب» for a moon that stays up, and «—» for a rise that is days old. Where it does not come up at all, the card of three is not drawn.
-- **Where the sun does not set,** so no night can be counted: the phase's name takes the title's place, as without a city.
-- **A search that finds no city:** «لم نجد مدينة بهذا الاسم».
-- **The approximate location refused or not to be had:** the row's second line becomes «الموقع غير متاح ، اختر مدينتك من القائمة».
-- **The eight phases** in words are the main page's: محاق، هلال، تربيع أول، أحدب متزايد، بدر، أحدب متناقص، تربيع أخير، هلال متناقص. `COPY.md` has «بدر» only.
-- **On the month, the crescent and the moments:** «تبدأ مع غروب…» for a night still to come; «على يمين مغرب الشمس»; «والقمر يشرق»; the planets' names (عطارد، الزهرة، المريخ، المشتري، زحل); «حلقي» and «كلي» for the other kinds of eclipse; and a page that cannot be computed for the city (no night can be counted there), which holds only its bar and the way back, with no words.
-
-**Please say** if any of these should read otherwise.
-
-*Meanwhile:* as written.
-
-### Round 5, handed to the owner for the designer (30 December 2026)
-
-The owner asked for "a file for the designer for everything we did that we don't have screen for it". It was given to the owner that day as one file with thirty-nine of the app's own pictures; the designer has not answered yet. Its points, each built already and described under "Decided, not asked" below unless it says otherwise:
-
-- **A. The chat of a live.** A1, answering a message: the owner is not happy with what was drawn and wants a long press and one look that says who answers whom; the designer is asked for the way in, the quote in the list, the bar over the field, the mark on the answered message, «ردّ عليك» and «رسالة لم تعد هنا». A2, naming a person with «@». A3, «أعجبني» and «لم يعجبني». A4, a message's menu. A5, the chat's states the board is silent on.
-- **B. The live's page.** B1, «في البث» with who is heard and what is recited. B2, the voice that is seen. B3, cuts and returns. B4, a live heard without entering. B5, the hand and speaking in the break. B6, a question about an ayah. B7, the reciter's page.
-- **C. «تلاوة اليوم»,** by the owner's word of the same day ([ADR 0062](adr/0062-the-daily-reading-three-times-a-day-with-an-alarm.md), [its page](specs/screens/daily-reading.md); built, as "Decided, not asked" says below): T1 to T4 drawn again for three recitations a day by hizbs, and what is new: the first opening, the alarm's page over a locked phone, its notification, the lines that ask for a leave. Three questions go with it: one hizb or two at a sitting; whether «بث اليوم يقرأ هذا الحزب» stays; the name of the settings.
-- **D. Round 4,** still open, below.
-- **E. Everything else under "Decided, not asked",** for the designer to overrule by name.
-
-*Meanwhile:* everything is built as its own entry says.
+**Still open from before, on the designer's side:** page 2's scale in the kit, the desktop console, first launch, and the board's older words on H1e, M5, M7, Z8, A1, A1b, O3 to O5 and N1 (the app's words win).
 
 ### Decided by the owner, for the designer to know
 

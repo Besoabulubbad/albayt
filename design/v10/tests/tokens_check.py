@@ -17,7 +17,7 @@ problems = []
 
 # ---------- 1. the generator's rules ----------
 GROUPS_NOW = {'_note', 'color', 'colorFixed', 'colorNotes', 'font', 'type', 'textScale', 'radius', 'size', 'brand', 'mushafPage', 'space', 'motion', 'elevation', 'verseSize', 'chat', 'live'}
-NEW_GROUPS = {'border': 'dp', 'measure': 'dp', 'share': 'number'}       # asked of engineering in round 3, point 4
+NEW_GROUPS = {'border': 'dp', 'measure': 'dp', 'share': 'number'}       # added in round 3, point 4; the generator has read them since 24 December
 PROSE = {'note', 'use', 'unit', 'dark', 'reducedMotion'}
 HEX = re.compile(r'#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$'); IDENT = re.compile(r'[a-zA-Z][a-zA-Z0-9]*$'); SHADOW = re.compile(r'0 (\d+)px (\d+)px (#[0-9A-Fa-f]{8})$')
 def vals(g): return [(k, v) for k, v in g.items() if k not in PROSE]
@@ -69,7 +69,13 @@ KEPT = [(('space', '16'), 16), (('space', 'roles', 'screenGutter'), 16), (('radi
         (('type', 'body'), {'size': 15, 'weight': 400, 'lineHeight': 1.6}), (('type', 'title'), {'size': 20, 'weight': 500, 'lineHeight': 1.35}), (('type', 'count'), {'size': 17, 'weight': 500}),
         (('motion', 'durationMs', 'base'), 200), (('motion', 'durationMs', 'onAirPulse'), 1600), (('motion', 'easing', 'leaving'), [0.4, 0, 1, 1]),
         (('elevation', '1'), '0 1px 3px #00000033'), (('elevation', '3'), '0 6px 24px #00000055'),
-        (('verseSize', 'searchResult'), 0.75), (('textScale', 'max'), 2.0), (('chat', 'maxChars'), 300), (('live', 'autoReturnSeconds'), 20)]
+        (('verseSize', 'searchResult'), 0.75), (('textScale', 'max'), 2.0), (('chat', 'maxChars'), 300), (('live', 'autoReturnSeconds'), 20),
+        # added to the generator's tests between 24 and 30 December
+        (('radius', 'inner'), 12), (('size', 'columnMaxWidth'), 560), (('border', 'strong'), 1.5), (('border', 'focusGap'), 2), (('measure', 'barButton'), 56),
+        (('mushafPage', 'dark', 'neutral'), '#2C2C30'), (('mushafPage', 'dark', 'shownRing'), '#FFD43B'), (('colorFixed', 'moonLit'), '#F1E9D2'), (('color', 'avatarFace', 'dark'), '#4A4A4E'),
+        (('type', 'button'), {'size': 14, 'weight': 500, 'lineHeight': 1.4}), (('type', 'metaStrong'), {'size': 12, 'weight': 500, 'lineHeight': 1.5}),
+        (('verseSize', 'lineHeight'), 1.9), (('textScale', 'large'), 1.5), (('share', 'pressedWash'), 0.1)]
+if [k for k in T['mushafPage']['light']] != [k for k in T['mushafPage']['dark']]: problems.append('generator tests: the two sides of mushafPage must name the same colours, in the same order')
 for path, want in KEPT:
     v = T
     try:
@@ -97,11 +103,12 @@ PINS = [  # token path, selector, property, how to read
  ('radius.bar', '.fbar', 'borderTopLeftRadius'), ('radius.bar', '.plb', 'borderTopLeftRadius'), ('radius.option', '.ropt', 'borderTopLeftRadius'), ('radius.option', '.toast', 'borderTopLeftRadius'),
  ('radius.inner', '.fbar > span', 'borderTopLeftRadius'), ('radius.inner', '.ia.c', 'borderTopLeftRadius'), ('radius.small', '.anum', 'borderTopLeftRadius'),
  ('radius.band', '.page .sel', 'borderTopLeftRadius'), ('radius.band', '.page .cur', 'borderTopLeftRadius'), ('radius.band', '.q .hl', 'borderTopLeftRadius'),
- ('measure.topBar', '.top', 'minHeight'), ('measure.iconButton', '.ib:not(.hb)', 'width'), ('measure.button', '.btn', 'minHeight'), ('measure.button', '.btn2', 'minHeight'),
+ ('measure.topBar', '.top', 'minHeight'), ('measure.iconButton', '.ib:not(.hb)', 'width'), ('measure.button', '.btn:not(.tall)', 'minHeight'), ('measure.button', '.btn2:not(.tall)', 'minHeight'),
+ ('measure.alarmButton', '.btn.tall', 'minHeight'), ('measure.alarmButton', '.btn2.tall', 'minHeight'), ('measure.avatarMini', '.av.xs', 'width'),
  ('measure.buttonPadding', '.btn', 'paddingLeft'), ('measure.field', '.field', 'minHeight'), ('measure.fieldPadding', '.field', 'paddingLeft'),
  ('measure.chip', '.chip', 'minHeight'), ('measure.chipPadding', '.chip:not(.mbar .chip)', 'paddingLeft'), ('measure.chipPaddingTight', '.mbar .chip', 'paddingLeft'), ('measure.segmentInset', '.seg', 'paddingTop'),
- ('measure.row', '.row', 'minHeight'), ('measure.rowTall', '.acc', 'minHeight'), ('measure.switchWidth', '.sw', 'width'), ('measure.switchHeight', '.sw', 'height'), ('measure.switchThumb', '.sw > i', 'width'),
- ('measure.radio', '.rd', 'width'), ('measure.avatar', '.av:not(.s):not(.l)', 'width'), ('measure.avatarSmall', '.av.s', 'width'), ('measure.avatarLarge', '.av.l', 'width'),
+ ('measure.row', '.row', 'minHeight'), ('measure.rowTall', 'div.acc', 'minHeight'), ('measure.switchWidth', '.sw', 'width'), ('measure.switchHeight', '.sw', 'height'), ('measure.switchThumb', '.sw > i', 'width'),
+ ('measure.radio', '.rd', 'width'), ('measure.avatar', '.av:not(.s):not(.l):not(.xs)', 'width'), ('measure.avatarSmall', '.av.s', 'width'), ('measure.avatarLarge', '.av.l', 'width'),
  ('measure.avatarPickerCell', '.avc', 'minHeight'), ('measure.grabWidth', '.grab', 'width'), ('measure.grabHeight', '.grab', 'height'),
  ('measure.dock', '.mp', 'minHeight'), ('measure.dockButton', '.mpb', 'width'), ('measure.barButton', '.fbar > span', 'minWidth'), ('measure.dot', '.dot', 'width'),
  ('measure.badge', '.hbk', 'height'), ('measure.progressBar', '.pbar', 'height'), ('measure.mainSquare', '.hsq', 'width'), ('measure.mainRow', '.hrow', 'minHeight'),
@@ -163,7 +170,8 @@ def shadow_ok(s, theme):
         if not m: return False
         col, x, y, blur, spread = hexc(m.group(1)), *[float(m.group(i)) for i in (2, 3, 4, 5)]
         if x == 0 and y == 0 and blur == 0:                     # a ring: its width is a line width, or the speaker's ring outside its gap
-            if spread not in LINES and spread != T['border']['ring'] * 2: return False
+            voice = T['border']['ring'] * 2 < spread <= T['border']['ring'] * 2 + T['measure'].get('voiceRing', 0)      # the soft ring that grows with a voice, outside the speaker's ring
+            if spread not in LINES and spread != T['border']['ring'] * 2 and not voice: return False
             if col.upper() not in PAL[theme]: return False
         else:
             if len(col) == 7: col += 'FF'
@@ -213,7 +221,7 @@ for what, by in sorted(bad.items()):
 
 counts = collections.Counter(d['kind'] for d in data)
 print(f"tokens: {TOKENS}\nboard:  {BOARD}")
-print(f"1. generator rules: {'pass' if not n_gen else str(n_gen) + ' problems'} ({len(KEPT)} values its tests expect, found); new groups it must learn: {', '.join(k for k in NEW_GROUPS if k in T)}")
+print(f"1. generator rules: {'pass' if not n_gen else str(n_gen) + ' problems'} ({len(KEPT)} values its tests expect, found); every group is one the generator reads")
 print(f"2. pins: {n_pin} of {len(PINS) + len(RULE_PINS)} read from the board and all equal")
 counts_f = counts['fade']
 print(f"3. measured on {len({(d['code'], d['theme']) for d in data})} phones: {counts['radius']} corners, {counts['line']} lines, {counts['shadow']} shadows, {counts['type']} text styles, {counts['colour']} colours, {counts['space']} spacings, {counts_f} fades")
