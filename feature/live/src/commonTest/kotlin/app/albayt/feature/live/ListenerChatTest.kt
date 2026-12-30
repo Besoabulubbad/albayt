@@ -75,6 +75,7 @@ class ListenerChatTest {
             beside(phone.lives, sound, phone.session, dispatchers),
             sound,
             WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo()),
+            FakeNetworkInfo(),
             memory,
             HouseClock(house),
             MutableSharedFlow(),

@@ -3,7 +3,9 @@ package app.albayt.feature.live
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
+import app.albayt.core.common.FailedTry
 import app.albayt.core.common.Problem
+import app.albayt.core.common.tryAgain
 import app.albayt.core.domain.LiveBeside
 import app.albayt.core.domain.LiveSound
 import app.albayt.core.domain.LiveVerse
@@ -18,6 +20,7 @@ import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Reported
 import app.albayt.core.live.Way
+import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.Lives
@@ -83,6 +86,7 @@ class LiveViewModel(
     beside: LiveBeside,
     private val sound: LiveSound,
     taken: WhatTakesAMicrophone,
+    network: NetworkInfo,
     memory: ChatMemory,
     clock: AppClock,
     /** A beat each time a live that has not begun should be asked about again: each minute, unless a test holds it. */
@@ -113,6 +117,9 @@ class LiveViewModel(
     private var numbers = LiveNumbers()
     private var entering: Job? = null
     private var failures = 0
+
+    /** The phone's word on its connection. A phone that says nothing is taken as connected. */
+    private var online = true
     private var soundFailures = 0
 
     /** The address the service last sent, and what was read for it. */
@@ -210,6 +217,7 @@ class LiveViewModel(
         launch { here.isStopped.collect { closesIfStopped() } }
         launch { session.state.collect { now -> setState { copy(signedIn = now is SessionState.SignedIn) } } }
         launch { sound.state.collect(::heard) }
+        launch { network.connected.collect(::connection) }
         // A service that sends nothing by itself is asked again while the page waits for a live to begin.
         launch { beats.collect { if (currentState.page is LivePage.NotBegun) schedule.refresh() } }
     }
@@ -227,7 +235,7 @@ class LiveViewModel(
             LiveIntent.SaidRead -> setState { copy(said = null) }
             LiveIntent.Shown -> {
                 // While another page stood over this one, that one had the live, or what is beside the app did.
-                if (!here.hasTheLive && !here.isStopped.value) enter()
+                if (!here.hasTheLive && !here.isStopped.value) enter() else entersAgain()
                 if (currentState.sound is SoundState.Failed) hear()
                 // Back from the way in with no account: what waited for one is let go.
                 if (!currentState.signedIn) awaitsAccount = null
@@ -295,20 +303,68 @@ class LiveViewModel(
 
     // Entering.
 
-    private fun enter() {
+    /**
+     * Enters the live. [byItself] is the page entering again when the connection is back: a phone says that it is
+     * connected a moment before a request gets through, so a try that fails for the connection is made again, a few
+     * times and quietly, before the page says that it did not enter.
+     */
+    private fun enter(byItself: Boolean = false) {
         if (entering?.isActive == true) return
         val known = cardOf(schedule.state.value, live)?.phase?.takeIf { it.running }
         setState { copy(page = LivePage.Entering(known), people = false, said = null) }
         // Heard beside the app until now: the live is on this phone already, and is shown as it is.
         (lives.state.value as? LiveLink.In)?.let(::linked)
         entering = launch {
-            when (val answer = withTimeoutOrNull(numbers.joiningGivesUpAfter) { here.enter() }) {
+            val answer = if (byItself) tryAgain(failed = ::failedForTheConnection, work = ::asked) else asked()
+            when (answer) {
                 null -> notEntered(null)
                 is Answer.Done -> entered()
                 is Answer.Refused -> refused(answer.why)
                 is Answer.Failed -> notEntered(Problem.of(answer.cause, again = failures++ > 0))
             }
         }
+    }
+
+    /** One asking to enter: null where no answer came in the rules' ten seconds. */
+    private suspend fun asked(): Answer<Unit, Refusal>? =
+        withTimeoutOrNull(numbers.joiningGivesUpAfter) { here.enter() }
+
+    /** Only a connection that is not there yet is worth a second try here: every other answer is the page's to say. */
+    private fun failedForTheConnection(answer: Answer<Unit, Refusal>?): FailedTry? =
+        (answer as? Answer.Failed)?.cause?.takeIf { it.isOfTheConnection }?.let(::FailedTry)
+
+    /**
+     * The phone says whether it has a connection (docs/specs/errors.md, "Solve it first"). A page that could not
+     * enter, or whose phone stopped trying, says while there is none that it goes on by itself, and enters again
+     * when the connection is back: at once where it is on screen, and when it next is otherwise, so that no sound
+     * begins in a pocket.
+     */
+    private fun connection(now: Boolean) {
+        val back = now && !online
+        online = now
+        if (back && inFront && waitsForAConnection) return enter(byItself = true)
+        setState {
+            when (val page = page) {
+                is LivePage.NotEntered -> copy(page = page.copy(waits = !now))
+                is LivePage.ConnectionLost -> copy(page = page.copy(waits = !now))
+                else -> this
+            }
+        }
+    }
+
+    /** The page stands where only entering again leads on, and nothing but the connection was in its way. */
+    private val waitsForAConnection: Boolean
+        get() = when (val page = currentState.page) {
+            is LivePage.NotEntered -> page.problem == null || page.problem.cause.isOfTheConnection
+            is LivePage.ConnectionLost -> true
+            else -> false
+        } && !here.isStopped.value
+
+    private val Cause.isOfTheConnection: Boolean get() = this == Cause.Offline || this == Cause.Lost
+
+    /** The page is back on screen: what waited for a connection that is there now enters again. */
+    private fun entersAgain() {
+        if (online && waitsForAConnection) enter(byItself = true)
     }
 
     /** The phone is in the live: what it is sent is in the seam's state. */
@@ -371,7 +427,7 @@ class LiveViewModel(
 
     private fun notEntered(problem: Problem?) {
         // An answer that came after all (the phone got in while the page gave up waiting) is the one that stands.
-        if (currentState.page is LivePage.Entering) setState { copy(page = LivePage.NotEntered(problem)) }
+        if (currentState.page is LivePage.Entering) setState { copy(page = LivePage.NotEntered(problem, !online)) }
     }
 
     /** What the rules said to entering, in that reason's own state. Only the first four can be said to a listener. */
@@ -392,7 +448,7 @@ class LiveViewModel(
     /** Work of this page that failed and that nothing caught, while it was entering: it did not enter. */
     override fun failed(cause: Cause) {
         if (currentState.page !is LivePage.Entering) return super.failed(cause)
-        setState { copy(page = LivePage.NotEntered(Problem.of(cause, again = failures++ > 0))) }
+        setState { copy(page = LivePage.NotEntered(Problem.of(cause, again = failures++ > 0), !online)) }
     }
 
     // What the seam says.
@@ -412,7 +468,7 @@ class LiveViewModel(
     private fun lost(cause: Cause) {
         follow()
         val was = currentState.page
-        val page = if (cause == Cause.Gone) LivePage.Ended(null) else LivePage.ConnectionLost(cause)
+        val page = if (cause == Cause.Gone) LivePage.Ended(null) else LivePage.ConnectionLost(cause, !online)
         setState { copy(page = page, people = false, said = null) }
         seat.gone(lost = cause != Cause.Gone)
         chat.gone(over = cause == Cause.Gone)

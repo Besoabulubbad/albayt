@@ -189,7 +189,7 @@ internal class PlacedVerse(
     val width: Int,
     val height: Int,
     /** The height of one line. */
-    private val line: Float,
+    val line: Float,
     /**
      * Where only some of its lines are in its room: how far up the verse is moved so that those lines are the ones
      * in it. Null for a verse that is drawn whole.

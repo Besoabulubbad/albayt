@@ -108,6 +108,7 @@ class LiveSeatTest {
             beside(phone.lives, sound, phone.session, dispatchers),
             sound,
             WhatTakesAMicrophone(calls, network),
+            network,
             ChatMemory(),
             HouseClock(house),
             MutableSharedFlow(),

@@ -36,11 +36,13 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -550,6 +552,7 @@ private fun WheelBeside(wheel: VerseWheelState, sizes: WheelSizes, here: Reciter
 private fun Beside(side: Side, wheel: VerseWheelState, showsFar: Boolean, here: ReciterMark?, press: Choosing?) {
     val colors = AppTheme.colors
     val look = remember(colors.textMuted) { VerseLook(colors.textMuted) }
+    val trail = remember(colors.surface) { Trail(colors.surface) }
     val beside = { wheel.now()?.beside(wheel.place + side.away, side.over) }
     val there by remember(side, wheel) { derivedStateOf { wheel.verse(side.away) != null } }
     val hisAyah by remember(side, wheel) {
@@ -568,7 +571,7 @@ private fun Beside(side: Side, wheel: VerseWheelState, showsFar: Boolean, here: 
     Layout(
         content = {
             val shown = { beside()?.lines?.takeIf { it > 0 }?.let { wheel.verse(side.away)?.cut(it, side.over) } }
-            VerseLinesOf(look, seen, shown) { beside()?.cut }
+            VerseLinesOf(look, trail, seen, shown) { beside()?.cut }
             if (mark != null) HereMark(mark)
         },
         modifier = does
@@ -597,11 +600,12 @@ private fun VerseWheelState.spoken(away: Int): String? = book?.run { run.at(plac
 
 /**
  * The lines of a verse that are [shown], drawn as they were laid out, and [cut] of them while the wheel rolls between
- * two rests that do not show as many.
+ * two rests that do not show as many. Where it has more lines than are shown, it [trail]s off toward them.
  */
 @Composable
 private fun VerseLinesOf(
     look: VerseLook,
+    trail: Trail,
     seen: Boolean,
     shown: () -> PlacedVerse?,
     cut: () -> Float?,
@@ -610,13 +614,50 @@ private fun VerseLinesOf(
         modifier = Modifier
             .drawBehind {
                 val verse = shown() ?: return@drawBehind
-                val part = cut() ?: return@drawBehind draw(verse, look)
-                clipRect(bottom = size.height * part) { draw(verse, look) }
+                clipRect(bottom = size.height * (cut() ?: 1f)) {
+                    draw(verse, look)
+                    with(trail) { over(verse) }
+                }
             }
             .then(if (seen) toldToProbe(shown) else Modifier),
         measurePolicy = MeasurePolicy { _, limits -> layout(limits.maxWidth, shown()?.height ?: 0) {} },
     )
 }
+
+/**
+ * How an ayah beside the band says that it goes on: the line at the edge where its other lines are left out fades
+ * into the [card] it stands on, from nothing a quarter into the line ([TRAIL_BEGINS]) to [TRAILS_TO] at the cut.
+ * An ayah whose first lines stand under the band would else read on into the first lines of the next as one
+ * passage, which is not the Quran's text; one that is shown whole ends in its own mark and is not touched. The veil
+ * is the card's own colour drawn over the words, so it costs a rectangle and no layer, and rolls with its ayah.
+ */
+private class Trail(private val card: Color) {
+    private var line = 0f
+    private var toTheCut: Brush? = null
+    private var fromTheCut: Brush? = null
+
+    fun DrawScope.over(verse: PlacedVerse) {
+        val lifted = verse.lifted ?: return
+        if (verse.line != line) {
+            line = verse.line
+            val clear = card.copy(alpha = 0f)
+            val veiled = card.copy(alpha = TRAILS_TO)
+            val begins = line * TRAIL_BEGINS
+            toTheCut = Brush.verticalGradient(listOf(clear, veiled), startY = begins, endY = line)
+            fromTheCut = Brush.verticalGradient(listOf(veiled, clear), startY = 0f, endY = line - begins)
+        }
+        // Its last lines are shown: the cut is over them. Its first: under them.
+        val over = lifted > 0f
+        val brush = (if (over) fromTheCut else toTheCut) ?: return
+        translate(top = if (over) 0f else size.height - line) { drawRect(brush, size = DrawnSize(size.width, line)) }
+    }
+}
+
+/** How much of the card's colour stands over the words at the edge where an ayah beside the band is cut. */
+private const val TRAILS_TO = 0.8f
+
+/** How far into the edge line the fade begins, from its near side: the heads of its letters stay as they are. */
+private const val TRAIL_BEGINS = 0.25f
 
 /**
  * The band: the ayah the wheel holds, whole, or two on their way through it. The box grows and shrinks from the one's
