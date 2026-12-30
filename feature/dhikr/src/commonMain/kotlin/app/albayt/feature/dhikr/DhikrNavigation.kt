@@ -5,6 +5,7 @@ import androidx.navigation3.runtime.NavKey
 import app.albayt.core.analytics.ScreenName
 import app.albayt.core.live.LiveId
 import app.albayt.core.navigation.DailyReadingKey
+import app.albayt.core.navigation.DailyTimesKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.LivePlanKey
 import app.albayt.core.navigation.LiveScheduleKey
@@ -29,6 +30,7 @@ import org.koin.dsl.module
 fun EntryProviderScope<NavKey>.dhikrEntries(navigator: Navigator) {
     entry<DhikrKey> { DhikrRoute(navigator) }
     entry<DailyReadingKey> { DailyRoute(navigator) }
+    entry<DailyTimesKey> { DailyTimesRoute(navigator) }
     entry<RadioKey> { RadioRoute(navigator) }
     entry<RadioSettingsKey> { RadioRoute(navigator, settingsOpen = true) }
     entry<LiveScheduleKey> { ScheduleRoute(navigator) }

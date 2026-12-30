@@ -22,12 +22,26 @@ internal object BoardMeasure {
     /** `.drow` (T1): a mark for one page of a hizb is this tall. */
     val pageMark: Dp = 8.dp
 
+    /** `.rtop` of T2: the marks of a hizb in the reading's top bar are no wider than this. */
+    val readingMarks: Dp = 150.dp
+
     /**
-     * An alarm's page (ADR 0062), which the board does not draw: the sun's disc, and the height of the sky it
-     * stands in. Ours (docs/design-requests.md, "Decided, not asked"), asked of the designer in round 5.
+     * T1's ring of dots, read from the board's drawing: the ring is 196 across; a page that was read is a dot of
+     * radius 8.2, one that was not an outline of radius 7.1 with a line of 1.4.
      */
-    val alarmSun: Dp = 72.dp
-    val alarmSky: Dp = 168.dp
+    val hizbRing: Dp = 196.dp
+    val ringDot: Dp = 8.2.dp
+    val ringDotOpen: Dp = 7.1.dp
+    val ringDotLine: Dp = 1.4.dp
+
+    /**
+     * T5's sun against the horizon, read from the board's drawing: the sky is 160 high with the horizon across its
+     * middle, 24 in from each side; the sun's centre is 34 from the horizon where it is wholly under or over it.
+     * The disc itself is the token's (`measure.sunDisc`).
+     */
+    val alarmSky: Dp = 160.dp
+    val alarmHorizonInset: Dp = 24.dp
+    val alarmSunAway: Dp = 34.dp
 
     /** `.hmoon`: the moon in the main page's head. */
     val headMoon: Dp = 36.dp

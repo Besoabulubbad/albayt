@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,7 +15,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.albayt.core.designsystem.AppTheme
-import app.albayt.core.domain.DailyCall
 import app.albayt.core.domain.DailyRules
 import org.junit.Rule
 import org.junit.Test
@@ -25,9 +25,9 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 
 /**
- * «تلاوة اليوم» (ADR 0062; docs/specs/screens/daily-reading.md), read and pressed as a screen reader and a finger
- * do: what the hizb in hand and each recitation's row say, what each press asks for, the lines that speak only
- * when they have something to say, and a recitation's sheet.
+ * «تلاوة اليوم» and «أوقات التلاوة» (ADR 0062; docs/specs/screens/daily-reading.md; the board's T0 to T7), read and
+ * pressed as a screen reader and a finger do: the first opening, the day, «أتممت الحزب», the times' page with its
+ * note, a recitation's sheet, and the sheet that asks for the leave.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // words are measured as a phone measures them
@@ -38,9 +38,8 @@ class DailyScreenTest {
     val compose = createComposeRule()
 
     private val sent = mutableListOf<DailyIntent>()
-    private var state by mutableStateOf(DailyUiState(loading = false, day = day(read = 3, ticked = 1)))
+    private var state by mutableStateOf(dailyState(day(read = 3, ticked = 1)))
     private var leaves by mutableStateOf(DailyLeaves())
-    private var asked = mutableListOf<String>()
 
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
 
@@ -49,144 +48,150 @@ class DailyScreenTest {
         compose.waitForIdle()
     }
 
+    private fun showTimes() {
+        compose.setContent { AppTheme { DailyTimesScreen(state, { sent += it }, leaves = leaves, still = true) } }
+        compose.waitForIdle()
+    }
+
     private fun says(word: String) = compose.onAllNodes(hasText(word, substring = true)).fetchSemanticsNodes().size
 
     @Test
-    fun the_hizb_in_hand_says_where_the_person_is_and_its_button_goes_on_from_there() {
+    fun the_first_opening_says_what_the_reading_is_and_begin_is_its_one_filled_button() {
+        state = dailyState(day(begun = false))
+        leaves = DailyLeaves(notifications = false)
         show()
-        listOf("الحزب ٣", "الصفحة ٤ من ١٠", "البقرة ، من الصفحة ٢٢ إلى ٣١").forEach {
+        compose.onNodeWithText("ثلاث تلاوات في اليوم ، حزب في كل تلاوة ، من حيث وقفت.").assertExists()
+        compose.onNodeWithText("نوصي بتلاوتين في اليوم على الأقل: حزبان جزء ، وجزء كل يوم ختمة كل شهر.").assertExists()
+        compose.onNodeWithText("تغيّر كل هذا متى شئت من أوقات التلاوة.").assertExists()
+        compose.onNode(hasText("الفجر") and hasText("٦:١٠ ص ، مع أول الضوء")).assertExists()
+        compose.onNode(hasText("الصباح") and hasText("٧:٥٦ ص ، بعد الشروق بقليل")).assertExists()
+        compose.onNode(hasText("المساء") and hasText("٥:٥٠ م ، مع الغروب")).assertExists()
+        compose.onNode(hasText("عمّان") and hasText("الأوقات من شمسها ، وتتبعها يومًا بيوم")).assertExists()
+        assertEquals(0, says("الحزب"), "no hizb and no count before the beginning")
+        assertEquals(0, compose.onAllNodes(hasContentDescription("أوقات التلاوة")).fetchSemanticsNodes().size)
+
+        compose.onNode(hasText("ابدأ") and button).performClick()
+        assertEquals(listOf<DailyIntent>(DailyIntent.Begin(mayNotify = false)), sent)
+    }
+
+    @Test
+    fun on_the_first_opening_a_rows_chip_changes_how_it_calls_and_the_row_opens_its_sheet() {
+        state = dailyState(day(begun = false))
+        show()
+        compose.onNode(hasContentDescription("تذكير الفجر: إشعار") and button).performClick()
+        compose.onNode(hasText("المساء") and hasText("٥:٥٠ م ، مع الغروب")).performClick()
+        compose.onNode(hasText("عمّان") and button).performScrollTo().performClick()
+        assertEquals(
+            listOf<DailyIntent>(
+                DailyIntent.NextCall(DailyRules.DAWN, alarms = true, mayNotify = true),
+                DailyIntent.OpenTime(DailyRules.EVENING),
+                DailyIntent.OpenCity,
+            ),
+            sent,
+        )
+    }
+
+    @Test
+    fun with_no_city_the_first_opening_offers_to_choose_one_and_says_the_times_until_then() {
+        state = dailyState(day(begun = false, city = false))
+        show()
+        compose.onNode(hasText("اختر مدينتك") and hasText("حتى ذلك: ٥:٠٠ ص ، ٧:٠٠ ص ، ٦:٠٠ م")).assertExists()
+        compose.onNode(hasText("الصباح") and hasText("٧:٠٠ ص ، بعد الشروق بقليل")).assertExists()
+    }
+
+    @Test
+    fun the_day_says_the_hizb_how_far_and_where_and_its_button_goes_on_from_there() {
+        show()
+        compose.onNode(hasText("الحزب ٣") and hasText("٣ من ١٠ صفحات")).assertExists()
+        compose.onNodeWithText("البقرة ، من الصفحة ٢٢ إلى ٣١").assertExists()
+        compose.onNode(hasText("تابع من الصفحة ٢٥") and button).performClick()
+        compose.onNodeWithContentDescription("أوقات التلاوة").performClick()
+        assertEquals(listOf<DailyIntent>(DailyIntent.Read, DailyIntent.OpenTimes), sent)
+    }
+
+    @Test
+    fun a_hizb_that_is_not_opened_says_how_many_pages_it_has_and_its_button_begins_it() {
+        state = dailyState(day(read = 0))
+        show()
+        compose.onNode(hasText("الحزب ٣") and hasText("١٠ صفحات")).assertExists()
+        compose.onNode(hasText("ابدأ الحزب ٣") and button).assertExists()
+    }
+
+    @Test
+    fun todays_rows_say_what_was_read_and_how_each_calls_and_nothing_marks_one_that_was_not_read() {
+        state = dailyState(day(read = 3, ticked = 1, alarm = true, quietMorning = true))
+        show()
+        compose.onNodeWithText("تلاوات اليوم").assertExists()
+        // The dawn's was read: the tick, and the hizb that was read in it.
+        compose.onNode(hasText("الفجر") and hasText("٦:١٠ ص") and hasText("الحزب ٢")).assertExists()
+        compose.onNode(hasText("المساء") and hasText("٥:٥٠ م")).performScrollTo().performClick()
+        assertEquals(listOf<DailyIntent>(DailyIntent.OpenTime(DailyRules.EVENING)), sent)
+        listOf("لم تُقرأ", "فاتتك تلاوة", "متأخر").forEach { assertEquals(0, says(it), it) }
+    }
+
+    @Test
+    fun a_recitation_that_is_off_is_not_among_todays_and_one_the_person_added_is_named_by_its_time() {
+        state = dailyState(day(read = 3, more = 3))
+        show()
+        assertEquals(1, says("تلاوة ٩:٠٠ م"))
+        assertEquals(0, says("تلاوة ٩:٤٥ م"), "the second is off")
+        assertEquals(1, says("تلاوة ١٠:٣٠ م"))
+        assertEquals(0, says("متوقفة"))
+    }
+
+    @Test
+    fun where_the_phone_does_not_notify_a_row_that_would_call_says_so() {
+        state = dailyState(day(read = 3, quietMorning = true))
+        leaves = DailyLeaves(notifications = false)
+        show()
+        assertEquals(2, says("بلا إذن الإشعارات"), "the dawn's and the evening's; the morning's does not call")
+    }
+
+    @Test
+    fun the_khatma_says_the_hizb_of_the_sixty_and_counts_no_days() {
+        show()
+        compose.onNodeWithText("الحزب ٣ من ٦٠").assertExists()
+        compose.onNodeWithText("لا نعدّ الأيام التي فاتتك.").assertExists()
+        assertEquals(0, says("نوصي"), "the recommendation is the first opening's alone")
+    }
+
+    @Test
+    fun a_finished_hizb_is_said_with_what_comes_next_and_the_way_to_read_on_now() {
+        state = dailyState(day(read = 0, ticked = 2, hizb = fourth), finished = third)
+        show()
+        compose.onNodeWithText("أتممت الحزب ٣").assertExists()
+        compose.onNode(hasText("الحزب ٣") and hasText("١٠ من ١٠ صفحات")).assertExists()
+        compose.onNodeWithText("البقرة ١٤٢ إلى ٢٠٢").assertExists()
+        // The two rows say and open nothing: they are words.
+        listOf("التلاوة القادمة", "المساء ، ٥:٥٠ م", "الحزب ٤", "من الصفحة ٣٢ ، مع التلاوة القادمة").forEach {
             compose.onNodeWithText(it).assertExists()
         }
-        compose.onNode(hasText("تابع من الصفحة ٢٥") and button).performClick()
+        compose.onNode(hasText("اقرأ من الحزب ٤ الآن") and button).performScrollTo().performClick()
         assertEquals(listOf<DailyIntent>(DailyIntent.Read), sent)
     }
 
     @Test
-    fun the_button_says_begin_before_the_beginning_and_the_next_hizb_when_none_of_it_is_read() {
-        state = DailyUiState(loading = false, day = day(begun = false))
+    fun after_the_days_last_what_comes_next_is_tomorrows_first() {
+        state = dailyState(day(read = 0, ticked = 3, hizb = fourth), finished = third, at = dailyAt(19))
         show()
-        compose.onNode(hasText("ابدأ") and button).assertExists()
-        state = DailyUiState(loading = false, day = day(read = 0))
-        compose.waitForIdle()
-        compose.onNode(hasText("اقرأ الحزب ٣") and button).assertExists()
-        compose.onNodeWithText("الصفحة ١ من ١٠").assertExists()
+        compose.onNodeWithText("الفجر ، غدًا ٦:١٠ ص").assertExists()
     }
 
     @Test
-    fun each_recitation_says_its_time_and_its_call_and_a_press_opens_its_sheet() {
+    fun the_sheet_before_the_phones_question_says_what_the_leave_is_for_and_has_two_answers() {
+        state = dailyState(day(read = 0), asking = true)
         show()
-        compose.onNode(hasText("الفجر") and hasText("٦:١٠ ص ، مع الشمس ، إشعار ، قُرئت اليوم")).assertExists()
-        compose.onNode(hasText("الصباح") and hasText("٧:٥٦ ص ، مع الشمس ، إشعار")).assertExists()
-        compose.onNode(hasText("المساء") and hasText("٥:٥٠ م ، مع الشمس ، إشعار")).performScrollTo().performClick()
-        compose.onNodeWithText("أضف وقتًا").performScrollTo().performClick()
-        assertEquals(listOf(DailyIntent.OpenTime(DailyRules.EVENING), DailyIntent.Add), sent)
-    }
-
-    @Test
-    fun at_six_times_no_more_can_be_added_and_one_that_is_off_says_so() {
-        state = DailyUiState(loading = false, day = day(read = 3, more = 3))
-        show()
-        assertEquals(0, says("أضف وقتًا"))
-        assertEquals(1, says("متوقفة"))
-        assertEquals(3, says("تلاوة أخرى"))
-    }
-
-    @Test
-    fun the_recommendation_is_said_once_and_counts_nothing() {
-        show()
-        compose.onNodeWithText("حزبان في اليوم: تختم القرآن في شهر.").assertExists()
-        compose.onNodeWithText("لا نعدّ الأيام التي فاتتك.").assertExists()
-        compose.onNodeWithText("الحزب ٣ من ٦٠").assertExists()
-        compose.onNodeWithText("ابدأ من حزب آخر").performScrollTo().performClick()
-        assertEquals(listOf<DailyIntent>(DailyIntent.Hizb.Open), sent)
-    }
-
-    @Test
-    fun the_lines_speak_only_when_they_have_something_to_say_each_with_its_press() {
-        leaves = DailyLeaves(allowNotifications = { asked += "notify" }, allowExact = { asked += "exact" })
-        show()
-        listOf("الأوقات لا تتبع الشمس بعد", "الإشعارات مغلقة", "المنبّه قد يتأخر دقائق").forEach {
-            assertEquals(0, says(it), it)
-        }
-
-        state = DailyUiState(loading = false, day = day(read = 3, city = false, alarm = true))
-        leaves = leaves.copy(notifications = false, exact = false)
-        compose.waitForIdle()
-        compose.onNode(hasText("افتح صفحة القمر") and button).performScrollTo().performClick()
-        compose.onNode(hasText("اسمح") and button).performScrollTo().performClick()
-        compose.onNode(hasText("افتح الإعدادات") and button).performScrollTo().performClick()
-        assertEquals(listOf<DailyIntent>(DailyIntent.OpenCity), sent)
-        assertEquals(listOf("notify", "exact"), asked)
-        assertEquals(0, says("مع الشمس"), "with no city no time is the sun's")
-    }
-
-    @Test
-    fun before_the_beginning_nothing_is_said_of_notifications_since_the_first_begin_asks() {
-        state = DailyUiState(loading = false, day = day(begun = false))
-        leaves = DailyLeaves(notifications = false)
-        show()
-        assertEquals(0, says("الإشعارات مغلقة"))
-    }
-
-    @Test
-    fun the_alarms_line_is_only_for_a_recitation_that_rings() {
-        leaves = DailyLeaves(exact = false)
-        show()
-        assertEquals(0, says("المنبّه قد يتأخر دقائق"), "none rings: nothing to say of alarms")
-    }
-
-    @Test
-    fun a_recitations_sheet_changes_its_time_and_its_call_and_keeps_each_at_once() {
-        state = DailyUiState(loading = false, day = day(read = 3), time = DailyRules.DAWN)
-        show()
-        compose.onNodeWithText("تلاوة الفجر").assertExists()
-        compose.onNodeWithContentDescription("الساعة السابقة").performClick()
-        compose.onNodeWithContentDescription("خمس دقائق أكثر").performClick()
-        compose.onNodeWithText("منبّه").performClick()
-        compose.onNodeWithText("بلا تنبيه").performClick()
-        assertEquals(
-            listOf<DailyIntent>(
-                DailyIntent.Time.Hour(-1),
-                DailyIntent.Time.Minute(1),
-                DailyIntent.Time.Call(DailyCall.Alarm),
-                DailyIntent.Time.Call(DailyCall.None),
-            ),
-            sent,
-        )
-        assertEquals(0, says("عُد إلى وقت الشمس"), "it is the sun's already")
-        assertEquals(0, says("احذف هذا الوقت"), "the three are not deleted")
-    }
-
-    @Test
-    fun a_time_the_person_set_has_the_way_back_to_the_sun_and_one_they_added_can_be_deleted() {
-        state = DailyUiState(loading = false, day = day(read = 3, dawnAt = 5 * 60), time = DailyRules.DAWN)
-        show()
-        compose.onNodeWithText("وقت الشمس اليوم ٦:١٠ ص").assertExists()
-        // 05:00: the minute stands at its hour's start.
-        compose.onNodeWithContentDescription("خمس دقائق أقل").assertIsNotEnabled()
-        compose.onNode(hasText("عُد إلى وقت الشمس") and button).performClick()
-
-        state = DailyUiState(loading = false, day = day(read = 3, more = 1), time = "own1")
-        compose.waitForIdle()
-        assertEquals(0, says("عُد إلى وقت الشمس"))
-        compose.onNode(hasText("احذف هذا الوقت") and button).performScrollTo().performClick()
-        assertEquals(listOf<DailyIntent>(DailyIntent.Time.BySun, DailyIntent.Time.Delete), sent)
-    }
-
-    @Test
-    fun a_phone_with_no_alarm_of_the_apps_is_not_offered_one() {
-        leaves = DailyLeaves(alarms = false)
-        state = DailyUiState(loading = false, day = day(read = 3, alarm = true), time = DailyRules.EVENING)
-        show()
-        assertEquals(0, says("منبّه"))
-        // The row and the sheet say what it will be there: a notification.
-        compose.onNode(hasText("المساء") and hasText("٥:٥٠ م ، مع الشمس ، إشعار")).assertExists()
+        compose.onNodeWithText("نذكّرك بتلاوتك").assertExists()
+        compose.onNodeWithText("نحتاج إذن الإشعارات لنذكّرك في أوقات تلاوتك.").assertExists()
+        compose.onNode(hasText("اسمح") and button).performClick()
+        compose.onNode(hasText("ليس الآن") and button).performClick()
+        assertEquals(listOf<DailyIntent>(DailyIntent.Leave.Allow, DailyIntent.Leave.NotNow), sent)
     }
 
     @Test
     fun another_hizb_is_shown_with_where_it_begins() {
-        state = DailyUiState(loading = false, day = day(read = 3), startFrom = third.copy(number = 1, firstPage = 1))
-        show()
+        state = dailyState(day(read = 3), startFrom = third.copy(number = 1, firstPage = 1))
+        showTimes()
         compose.onNodeWithText("البقرة ، الصفحة ١").assertExists()
         compose.onNodeWithContentDescription("الحزب السابق").assertIsNotEnabled()
         compose.onNodeWithContentDescription("الحزب التالي").performClick()
@@ -195,12 +200,13 @@ class DailyScreenTest {
     }
 
     @Test
-    fun a_mushaf_that_cannot_be_read_is_said_with_a_way_to_try_again() {
+    fun a_mushaf_that_cannot_be_read_is_said_with_a_way_to_try_again_on_both_pages() {
         state = DailyUiState(loading = false, failed = true)
         show()
         compose.onNodeWithText("تعذّرت قراءة أحزاب المصحف").assertExists()
         compose.onNode(hasText("أعد المحاولة") and button).performClick()
         compose.onNodeWithContentDescription("رجوع").performClick()
-        assertEquals(listOf(DailyIntent.Retry, DailyIntent.Back), sent)
+        assertEquals(listOf<DailyIntent>(DailyIntent.Retry, DailyIntent.Back), sent)
+        assertEquals(0, compose.onAllNodes(hasContentDescription("أوقات التلاوة")).fetchSemanticsNodes().size)
     }
 }

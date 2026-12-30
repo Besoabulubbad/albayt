@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.resources.Res
+import app.albayt.core.designsystem.resources.ic_alarm_clock
 import app.albayt.core.designsystem.resources.ic_arrow_right
 import app.albayt.core.designsystem.resources.ic_ban
 import app.albayt.core.designsystem.resources.ic_bell
@@ -69,6 +70,9 @@ import app.albayt.core.designsystem.resources.ic_skip_forward
 import app.albayt.core.designsystem.resources.ic_sliders_horizontal
 import app.albayt.core.designsystem.resources.ic_square
 import app.albayt.core.designsystem.resources.ic_sun
+import app.albayt.core.designsystem.resources.ic_sun_dawn
+import app.albayt.core.designsystem.resources.ic_sun_evening
+import app.albayt.core.designsystem.resources.ic_sun_morning
 import app.albayt.core.designsystem.resources.ic_target
 import app.albayt.core.designsystem.resources.ic_thumbs_down
 import app.albayt.core.designsystem.resources.ic_thumbs_up
@@ -77,6 +81,7 @@ import app.albayt.core.designsystem.resources.ic_timer
 import app.albayt.core.designsystem.resources.ic_trash_2
 import app.albayt.core.designsystem.resources.ic_user
 import app.albayt.core.designsystem.resources.ic_users
+import app.albayt.core.designsystem.resources.ic_volume_2
 import app.albayt.core.designsystem.resources.ic_x
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -137,6 +142,12 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     SleepTimer(Res.drawable.ic_timer),
     Download(Res.drawable.ic_download),
     DailyReading(Res.drawable.ic_sun), // «تلاوة اليوم»: its card on the ذِكر page (W2c)
+    SunDawn(Res.drawable.ic_sun_dawn), // «الفجر»: the sun under the horizon, its light over it. Never mirrored
+    SunMorning(Res.drawable.ic_sun_morning), // «الصباح»: the sun just over the horizon
+    SunEvening(Res.drawable.ic_sun_evening), // «المساء»: the sun touching the horizon
+    Alarm(Res.drawable.ic_alarm_clock), // a recitation that calls as an alarm, and the alarm's own settings (T1, T4)
+    AlarmSound(Res.drawable.ic_volume_2), // the alarm's sound (T4): drawn as the board draws it, never mirrored
+    Adjust(Res.drawable.ic_sliders_horizontal), // the settings of one thing: «أوقات التلاوة» (T1, T3)
 
     // Asking, the chat and its reports (the live, stage 5)
     Ask(Res.drawable.ic_message_circle_question),

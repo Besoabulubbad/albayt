@@ -168,9 +168,13 @@ internal fun dailyAt(hour: Int, minute: Int = 0, date: LocalDate = DAILY_DAY): I
 internal class KeptReminders(override val supported: Boolean = true) : Reminders {
     val kept = mutableMapOf<String, List<Reminder>>()
     var channel: ReminderChannel? = null
+    val dismissed = mutableListOf<String>()
     override fun replace(channel: ReminderChannel, reminders: List<Reminder>) {
         this.channel = channel
         kept[channel.id] = reminders
+    }
+    override fun dismiss(channel: String) {
+        dismissed += channel
     }
 }
 
@@ -185,8 +189,12 @@ internal class KeptAlarms(override val supported: Boolean = true) : Alarms {
         this.words = words
         this.calls = calls
     }
+    var soundAsked = 0
     override fun later() = Unit
     override fun stop() {
         stopped++
+    }
+    override fun chooseSound() {
+        soundAsked++
     }
 }

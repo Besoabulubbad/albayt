@@ -1,5 +1,7 @@
 package app.albayt.feature.account
 
+import app.albayt.core.domain.DailyRules
+import app.albayt.core.domain.DailyTime
 import app.albayt.core.domain.Look
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.SleepTimer
@@ -50,6 +52,8 @@ data class UpdateRow(
  *   It is null in a build that cannot remind, whose row then says the count alone.
  * - [radioTimer] and [radioAutoplay] are the radio's own choices, «مؤقت النوم» and «شغّلها عند فتح ذِكر», as its
  *   settings keep them (design v10 R3). They are changed there, in the radio's sheet, and only said here.
+ * - [dailyTimes] are the daily reading's recitations that are on (ADR 0062), which the row «تلاوة اليوم» names; they
+ *   are changed on «أوقات التلاوة», which the row opens.
  * - [earlyVersions] is whether the person takes every tried version before it becomes the newest for everyone
  *   (ADR 0043).
  * - [signedIn] is whether a person is signed in on this phone: the row «ما نحفظه عنك» then says the board's line,
@@ -68,6 +72,7 @@ data class SettingsUiState(
     val textForm: TextForm = TextForm.Printed,
     val radioTimer: SleepTimer = SleepTimer.Off,
     val radioAutoplay: Boolean = false,
+    val dailyTimes: List<DailyTime> = DailyRules.standing,
     val signedIn: Boolean = false,
     val blocked: Int? = null,
     val house: HouseWay? = null,
@@ -130,6 +135,9 @@ sealed interface SettingsIntent : UiIntent {
 
     /** The row «الإذاعة». */
     data object OpenRadio : SettingsIntent
+
+    /** The row «تلاوة اليوم»: «أوقات التلاوة». */
+    data object OpenDaily : SettingsIntent
 
     /** The row «أخبار حسابك». */
     data object OpenNews : SettingsIntent

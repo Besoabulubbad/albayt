@@ -2,6 +2,9 @@ package app.albayt.feature.account
 
 import androidx.compose.runtime.Composable
 import app.albayt.core.domain.Appearance
+import app.albayt.core.domain.DailyKind
+import app.albayt.core.domain.DailyRules
+import app.albayt.core.domain.DailyTime
 import app.albayt.core.domain.Look
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.SleepTimer
@@ -40,8 +43,18 @@ internal val accountSnapshots = listOf(
             moonReminders = true,
             radioTimer = SleepTimer.Thirty,
             radioAutoplay = true,
+            // The morning's recitation off, and one the person added at ten in the evening.
+            dailyTimes = listOf(
+                DailyRules.standing.first(),
+                DailyRules.standing.last(),
+                DailyTime("own1", DailyKind.Own, own = 22 * 60),
+            ),
         )
         SettingsScreen(chosen, {})
+    },
+    // Every recitation of the daily reading turned off.
+    SnapshotCase("settings_daily_off") {
+        SettingsScreen(settings(row(checked = today)).copy(dailyTimes = emptyList()), {})
     },
     // The radio's row with its timer at an hour, and not starting by itself.
     SnapshotCase("settings_radio_hour") {

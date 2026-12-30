@@ -35,6 +35,7 @@ class KeptValuesTest {
             "own1,Own,1,Notice,1260", // v0.24.1
         "daily.place" to "3,25", // v0.24.1
         "daily.done" to "2,1799553600000", // v0.24.1
+        "daily.snooze" to "0", // v0.25.0: kept only once the person turned «بعد عشر دقائق» off
     )
 
     @Test
@@ -80,6 +81,7 @@ class KeptValuesTest {
         )
         assertEquals(DailyPlace(hizb = 3, page = 25), reading.place)
         assertEquals(listOf(DailyDone(2, Instant.fromEpochMilliseconds(1_799_553_600_000))), reading.done)
+        assertEquals(false, reading.snooze)
     }
 
     /** Every choice a published version could have written is still a choice, under the word it was written as. */

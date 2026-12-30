@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -555,8 +556,14 @@ class LiveScheduleJourneyTest {
         }
     }
 
-    private fun saying(words: String): Int =
-        compose.onAllNodes(hasText(words) or hasContentDescription(words)).fetchSemanticsNodes().size
+    /**
+     * What says [words]. The reciter's «ابدأ» is a button of that word alone: the card «تلاوة اليوم» ends with the
+     * same word before the reading is begun, among its own.
+     */
+    private fun saying(words: String): Int {
+        val said = if (words == "ابدأ") hasTextExactly(words) else hasText(words) or hasContentDescription(words)
+        return compose.onAllNodes(said).fetchSemanticsNodes().size
+    }
 
     private fun shows(label: String): Boolean = saying(label) > 0
 

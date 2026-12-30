@@ -7,6 +7,7 @@ import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.BlockedKey
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DailyReadingKey
+import app.albayt.core.navigation.DailyTimesKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
@@ -100,6 +101,7 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     DhikrKey -> false
     RadioKey -> false
     DailyReadingKey -> false
+    DailyTimesKey -> false
     RadioSettingsKey -> false
     LiveScheduleKey -> false
     is LivePlanKey -> false
@@ -153,6 +155,7 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     RadioKey -> false
     // «تلاوة اليوم» has no control of the radio or of a live: what is heard has its dock there.
     DailyReadingKey -> true
+    DailyTimesKey -> true
     // The same page, with the sheet of its settings open over it.
     RadioSettingsKey -> false
     // «مواعيد البث» is a page of ذِكر with no dial of its own: the radio's dock shows there, as in its own place.
@@ -222,6 +225,7 @@ private fun livesDockShowsOn(key: AppNavKey): Boolean = when (key) {
     RadioKey -> true
     // «تلاوة اليوم» has no control of the radio or of a live: what is heard has its dock there.
     DailyReadingKey -> true
+    DailyTimesKey -> true
     RadioSettingsKey -> true
     // «مواعيد البث» lists the live and has no control of it.
     LiveScheduleKey -> true

@@ -149,6 +149,13 @@
     <string name="settings_line_radio_timer_hour">مؤقت النوم ساعة</string>
     <string name="settings_line_radio_autoplay_on">تبدأ عند فتح ذِكر</string>
     <string name="settings_line_radio_autoplay_off">لا تبدأ عند فتح ذِكر</string>
+    <!-- The row «تلاوة اليوم», which opens «أوقات التلاوة» (design v10, round 5): its line names the recitations that
+         are on, or says that none is -->
+    <string name="settings_daily">تلاوة اليوم</string>
+    <string name="settings_line_daily_dawn">الفجر</string>
+    <string name="settings_line_daily_morning">الصباح</string>
+    <string name="settings_line_daily_evening">المساء</string>
+    <string name="settings_line_daily_off">كل التلاوات متوقفة</string>
 
     <!-- The update's row and its six states (U7, U8) -->
     <string name="settings_update">التحديث</string>

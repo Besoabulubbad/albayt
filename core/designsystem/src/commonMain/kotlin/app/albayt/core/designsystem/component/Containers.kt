@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -113,7 +114,15 @@ sealed interface RowTrailing {
      * The row's one action as a chip («افحص الآن», «حدّث»): [filled] when it is what the row is for. From large text
      * it goes under the row's words.
      */
-    data class Button(val label: String, val onClick: () -> Unit, val filled: Boolean = false) : RowTrailing
+    data class Button(
+        val label: String,
+        val onClick: () -> Unit,
+        val filled: Boolean = false,
+        /** An icon before the chip's word (T0: the bell of «إشعار»). */
+        val icon: AppIcon? = null,
+        /** What a screen reader hears of the chip, where its word alone does not say what a press does. */
+        val said: String? = null,
+    ) : RowTrailing
 
     /**
      * How far something is, 0 to 1, as a bar at the row's end. The row's words say the number. [wide], it is the bar
@@ -131,6 +140,13 @@ sealed interface RowTrailing {
     /** A still check mark in `text` (the board's Q10): what the row tells of is done. The row's words say so. */
     data object Check : RowTrailing
 
+    /**
+     * A still mark in `textMuted` (the board's T1): an [icon] that says how the row's thing stands (a bell, a clock),
+     * or a small check before [text] in `meta` for what was done («الحزب ٢»). It is not pressed, and says nothing
+     * to a screen reader beyond its [text]: the caller puts the rest in the row's words.
+     */
+    data class Mark(val icon: AppIcon, val text: String? = null) : RowTrailing
+
     /** A turning ring: the row is working, and its action is gone until it ends. */
     data class Busy(val still: Boolean = false) : RowTrailing
 
@@ -140,7 +156,10 @@ sealed interface RowTrailing {
     /** A badge, e.g. a waiting count. */
     data class Badge(val text: String) : RowTrailing
 
-    /** A [Switch]; the row's title is its label. */
+    /**
+     * A [Switch]; the row's title is its label. A row that also opens something (`onClick`: T4's rows, which open a
+     * recitation's sheet) keeps the switch as a target of its own at its end, and the rest of the row opens.
+     */
     data class Toggle(
         val checked: Boolean,
         val onCheckedChange: (Boolean) -> Unit,
@@ -179,8 +198,8 @@ private fun Modifier.pressedAsARow(trailing: RowTrailing, onClick: (() -> Unit)?
     // A row has no corner of its own: its wash fills it from edge to edge, and the list it sits in cuts it (K2).
     val shape = RectangleShape
     return when {
-        // The whole row is the switch, not only its knob.
-        trailing is RowTrailing.Toggle -> toggles(trailing, shape)
+        // The whole row is the switch, not only its knob, unless the row opens something itself.
+        trailing is RowTrailing.Toggle && onClick == null -> toggles(trailing, shape)
         trailing is RowTrailing.Bell -> toggles(trailing.asToggle(), shape)
         onClick != null -> tappable(shape, Role.Button, onClick, ringInside = true)
         else -> this
@@ -247,7 +266,7 @@ fun ListRow(
                 }
                 if (note != null) BasicText(note, style = AppTheme.text.caption.copy(color = colors.textMuted))
             }
-            if (!under) RowEnd(trailing)
+            if (!under) RowEnd(trailing, apart = onClick != null, title = title)
         }
         if (under) {
             // A button brings its own room, and a bar has none.
@@ -256,21 +275,24 @@ fun ListRow(
     }
 }
 
+/**
+ * The end of a row. [apart], a switch is a target of its own there, named by the row's [title]: the row itself
+ * opens something.
+ */
 @Composable
-internal fun RowEnd(trailing: RowTrailing) {
+internal fun RowEnd(trailing: RowTrailing, apart: Boolean = false, title: String? = null) {
     val colors = AppTheme.colors
     when (trailing) {
         RowTrailing.None -> Unit
-        RowTrailing.Chevron ->
-            Icon(AppIcon.Forward, contentDescription = null, tint = colors.textMuted, size = Size.iconMedium)
-        RowTrailing.Leaves ->
-            Icon(AppIcon.OpenExternal, contentDescription = null, tint = colors.textMuted, size = Size.iconMedium)
+        RowTrailing.Chevron, RowTrailing.Leaves -> MarkEnd(trailing.sign(), text = null)
         is RowTrailing.Button -> Chip(
             text = trailing.label,
             selected = trailing.filled,
             onClick = trailing.onClick,
             height = BoardMeasure.rowChip,
+            icon = trailing.icon,
             action = true,
+            said = trailing.said,
         )
         is RowTrailing.Level -> LevelEnd(trailing)
         is RowTrailing.Voice -> VoiceEnd(trailing)
@@ -278,7 +300,8 @@ internal fun RowEnd(trailing: RowTrailing) {
         is RowTrailing.Busy -> TurningRing(still = trailing.still)
         is RowTrailing.Value -> BasicText(trailing.text, style = AppTheme.text.meta.copy(color = colors.textMuted))
         is RowTrailing.Badge -> Badge(trailing.text)
-        is RowTrailing.Toggle -> TouchTarget { SwitchTrack(trailing.checked) }
+        is RowTrailing.Toggle -> ToggleEnd(trailing, apart, title)
+        is RowTrailing.Mark -> MarkEnd(trailing.icon, trailing.text)
         is RowTrailing.Action -> IconButton(
             icon = trailing.icon,
             label = trailing.label,
@@ -288,6 +311,43 @@ internal fun RowEnd(trailing: RowTrailing) {
         )
         is RowTrailing.Bell ->
             Icon(AppIcon.Reminders, contentDescription = null, tint = trailing.tint(), size = Size.iconMedium)
+    }
+}
+
+/** A switch at a row's end: the row's own, or [apart], a target of its own that says the row's [title]. */
+@Composable
+private fun ToggleEnd(toggle: RowTrailing.Toggle, apart: Boolean, title: String?) {
+    if (apart) {
+        TouchTarget(
+            Modifier
+                .toggles(toggle, CircleShape)
+                .semantics { if (title != null) contentDescription = title },
+        ) { SwitchTrack(toggle.checked) }
+    } else {
+        TouchTarget { SwitchTrack(toggle.checked) }
+    }
+}
+
+/** The icon of a row that opens something: out of the app where it [RowTrailing.Leaves], else the chevron. */
+private fun RowTrailing.sign(): AppIcon = if (this == RowTrailing.Leaves) AppIcon.OpenExternal else AppIcon.Forward
+
+/**
+ * A quiet mark at a row's end: an icon alone (the chevron, the way out of the app, a recitation's bell), or a
+ * small one before its words («✓ الحزب ٢»).
+ */
+@Composable
+private fun MarkEnd(icon: AppIcon, text: String?) {
+    val colors = AppTheme.colors
+    if (text == null) {
+        Icon(icon, contentDescription = null, tint = colors.textMuted, size = Size.iconMedium)
+        return
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Space.s4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.textMuted, size = Size.iconMini)
+        BasicText(text, style = AppTheme.text.meta.copy(color = colors.textMuted))
     }
 }
 

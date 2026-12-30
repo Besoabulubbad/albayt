@@ -5,6 +5,7 @@ import app.albayt.core.model.AyahKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Instant
@@ -49,12 +50,14 @@ data class DailyDone(val hizb: Int, val at: Instant)
 
 /**
  * Everything the daily reading keeps. [begun] is false until the person's first «ابدأ»: until then nothing calls.
+ * [snooze] is whether an alarm offers «بعد عشر دقائق» (T4's switch); it does until the person turns it off.
  */
 data class DailyKept(
     val begun: Boolean = false,
     val times: List<DailyTime> = DailyRules.standing,
     val place: DailyPlace = DailyPlace(),
     val done: List<DailyDone> = emptyList(),
+    val snooze: Boolean = true,
 )
 
 /**
@@ -86,9 +89,13 @@ class DailyReadingStore(private val preferences: PreferencesRepository) {
         preferences.observe(TIMES),
         preferences.observe(PLACE),
         preferences.observe(DONE),
-    ) { begun, times, place, done ->
-        DailyKept(begun == YES, timesOf(times), placeOf(place), doneOf(done))
+        preferences.observe(SNOOZE),
+    ) { begun, times, place, done, snooze ->
+        DailyKept(begun == YES, timesOf(times), placeOf(place), doneOf(done), snooze != NO)
     }
+
+    /** The recitations alone, for a page that says no more of the reading than them: one value read, not five. */
+    val times: Flow<List<DailyTime>> = preferences.observe(TIMES).map(::timesOf)
 
     /** Changes what is kept, one change at a time, and returns what stands after it. */
     suspend fun update(change: (DailyKept) -> DailyKept): DailyKept = writing.withLock {
@@ -106,6 +113,7 @@ class DailyReadingStore(private val preferences: PreferencesRepository) {
                 preferences.put(DONE, now.done.joinToString(LINE) { "${it.hizb}$PART${it.at.toEpochMilliseconds()}" })
             }
         }
+        if (now.snooze != was.snooze) if (now.snooze) preferences.remove(SNOOZE) else preferences.put(SNOOZE, NO)
         now
     }
 
@@ -149,6 +157,7 @@ class DailyReadingStore(private val preferences: PreferencesRepository) {
         const val TIMES = "daily.times"
         const val PLACE = "daily.place"
         const val DONE = "daily.done"
+        const val SNOOZE = "daily.snooze"
         const val YES = "1"
         const val NO = "0"
         const val NONE = "-"

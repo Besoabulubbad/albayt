@@ -77,7 +77,8 @@ private fun ButtonKind.disabledLook(): ButtonLook {
 /**
  * A button: a `pill`, 44 visible and at least 48 to touch. [icon] sits before the words, at `iconSmall` (the board's
  * «نزّل كل القرآن», Q10). The words are the button's spoken label, in `button`; a button of words only
- * ([ButtonKind.Text]) has them in `label`.
+ * ([ButtonKind.Text]) has them in `label`. [tall], it is 56 high (the board's `.btn.tall`: the answers of an
+ * alarm's page, T5), so a thumb finds it without looking.
  */
 @Composable
 fun Button(
@@ -87,6 +88,7 @@ fun Button(
     kind: ButtonKind = ButtonKind.Primary,
     icon: AppIcon? = null,
     enabled: Boolean = true,
+    tall: Boolean = false,
 ) {
     val shape = RoundedCornerShape(Radius.pill)
     val look = if (enabled) kind.look() else kind.disabledLook()
@@ -110,7 +112,7 @@ fun Button(
         content = {
             Row(
                 modifier = Modifier
-                    .heightIn(min = Measure.button)
+                    .heightIn(min = if (tall) Measure.alarmButton else Measure.button)
                     .background(fill, shape)
                     .then(border)
                     .then(click)

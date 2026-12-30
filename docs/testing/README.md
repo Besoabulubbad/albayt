@@ -188,15 +188,17 @@ Editing a table in a `.sq` file alone fails the build (`verifyCommonMainUserData
 
 | What | Where | How |
 |---|---|---|
-| The rules: the sun's times and the fixed ones, a page counted, a hizb finished by a turn and by its button, the sixtieth then the first, the ticks of a day, a month of calls, a call taken off once its hizb is read | `DailyReadingTest` (`:core:domain`) | over a made-up Mushaf, a made-up sun and a clock the test holds |
-| What a later version reads of what this one kept | `KeptValuesTest` (`:core:domain`) | the four `daily.*` values as 0.24.1 writes them, and every stored word of a choice |
-| The alarm on Android: set as the phone's alarm, exact or not by its leave, the ring, «بعد عشر دقائق», the quiet after five minutes at its minute, late by more than fifteen, set again after a restart | `AndroidAlarmsTest` (`:core:platform`) | Robolectric's alarm manager and notifications |
-| The calls kept in step: nothing before the beginning, notifications and alarms each on their own, a phone with no alarm | `DailyCallSyncTest` (`:feature:dhikr`) | the real rules over reminders and alarms that only keep what they are given |
-| The page's model: each press, two changes at once both kept, the hizb's sheet, the failure | `DailyViewModelTest` | the real rules |
-| The page as a screen reader and a finger meet it, every card and sheet | `DailyScreenTest`, `DhikrScreenTest`, `DailyReadingPiecesTest` (`:core:designsystem`) | laid out for real |
-| The reading's mode in the Mushaf | `DailyOnPageModelTest` (`:feature:mushaf`) | the reader's own model over the real rules |
-| The whole way in the real app over the real Quran: the card, the page, «ابدأ», the Mushaf with its bar, a page turned, the way back, a sheet's change, a call that opens the page, «اقرأ الآن» | `DailyReadingJourneyTest` (`:app:shared`) | the real shell |
-| Every state at every size | `daily_*`, `dhikr_daily*`, `reader_daily*`, and the design system's `pageMarks`, `hizbInHand`, `readingDock`, `sunHorizon`, `alarmPage` | pictures |
+| The rules: the sun's times and the fixed ones, a page counted, a hizb finished by a turn and by its button, the sixtieth then the first, the marks of a day and the hizb each names, what comes next today and tomorrow, the recitation a reading belongs to, a finished hizb said once, the alarm's ten minutes, a month of calls each with the time it ends at, a call taken off once its hizb is read | `DailyReadingTest` (`:core:domain`) | over a made-up Mushaf, a made-up sun and a clock the test holds |
+| What a later version reads of what this one kept | `KeptValuesTest` (`:core:domain`) | the `daily.*` values as 0.24.1 writes them, and every stored word of a choice |
+| The alarm on Android: set as the phone's alarm, exact or not by its leave, the ring, «بعد عشر دقائق» and an alarm that has none, the quiet after five minutes at its minute, late by more than fifteen, set again after a restart, the kind made before the first ring and its page in the phone's settings | `AndroidAlarmsTest` (`:core:platform`) | Robolectric's alarm manager and notifications |
+| The quiet call on Android: one at a time with its press, taken away, gone at the time it ends at and never shown after it | `AndroidRemindersTest` (`:core:platform`) | the same |
+| The calls kept in step: nothing before the beginning, notifications and alarms each on their own, a phone with no alarm, the line that goes when the person reads on, what a call's press opens | `DailyCallSyncTest` (`:feature:dhikr`) | the real rules over reminders and alarms that only keep what they are given |
+| The pages' model: each press, two changes at once both kept, the leave asked once, a finished hizb, the hizb's sheet, the failure | `DailyViewModelTest` | the real rules |
+| The pages as a screen reader and a finger meet them: the first opening, the day, a finished hizb, «أوقات التلاوة», every sheet | `DailyScreenTest`, `DailyTimesScreenTest`, `DhikrScreenTest`, `DailyReadingPiecesTest` (`:core:designsystem`) | laid out for real |
+| The reading's mode in the Mushaf: the bars' words, a page counted, the bar that stays, the reader closed by a finished hizb, the whole reader | `DailyOnPageModelTest` (`:feature:mushaf`) | the reader's own model over the real rules |
+| The row in الإعدادات | `SettingsViewModelTest` (`:feature:account`) | the real store |
+| The whole way in the real app over the real Quran: the card, the first opening, «ابدأ», the day, the Mushaf with its bars, a page turned, the way back, a hizb finished, «أوقات التلاوة» from the day and from الإعدادات, a sheet's change, a call that opens the Mushaf, the card's press mid-hizb | `DailyReadingJourneyTest` (`:app:shared`) | the real shell |
+| Every state at every size | `daily_*`, `dhikr_daily*`, `reader_daily*`, `settings_daily_off`, and the design system's `pageMarks`, `hizbRing`, `readingTopBar`, `readingDock`, `dailyRows`, `dailyCardStates`, `warningNote`, `sunHorizon`, `alarmPage*` | pictures |
 
 **What no test here can show, and is tried by hand on a phone or an emulator before a version that changes the alarm.** On an emulator with a PIN, its sound off, its clock moved to a few seconds before each time (`adb shell cmd alarm set-time`):
 

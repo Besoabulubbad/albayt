@@ -17,8 +17,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * «تلاوة اليوم» (ADR 0062) over the reading as the app wires it: what the page shows, what its one button does, and
- * what each press in a recitation's sheet keeps.
+ * «تلاوة اليوم» (ADR 0062) over the reading as the app wires it: what the pages show, what «ابدأ» and the filled
+ * button do, when the leave to notify is asked for, and what each press on a recitation keeps.
  */
 class DailyViewModelTest {
 
@@ -50,43 +50,157 @@ class DailyViewModelTest {
     }
 
     @Test
-    fun the_first_press_on_the_button_is_the_beginning_and_opens_the_mushaf_at_the_place() = runAppTest { dispatchers ->
+    fun begin_starts_the_reading_and_asks_for_the_leave_only_where_it_is_missing() = runAppTest { dispatchers ->
         val kit = DailyKit(dispatchers)
         val page = page(kit)
         page.effects.test {
-            page.onIntent(DailyIntent.Read)
-            assertEquals(DailyEffect.Read(page = 1, first = true), awaitItem())
+            page.onIntent(DailyIntent.Begin(mayNotify = false))
             runCurrent()
             assertTrue(kit.store.kept.first().begun)
+            assertEquals(true, page.state.value.day?.begun)
+            assertTrue(page.state.value.asking, "three recitations call, and the phone does not let them yet")
+            expectNoEvents()
 
-            // The reader turned three pages; back on the page, the button goes on from the fourth.
-            (2..4).forEach { kit.reading.shown(it) }
-            page.onIntent(DailyIntent.Shown)
+            page.onIntent(DailyIntent.Leave.Allow)
+            assertFalse(page.state.value.asking)
+            assertEquals(DailyEffect.AskToNotify, awaitItem())
+        }
+
+        val allowed = page(DailyKit(dispatchers))
+        allowed.onIntent(DailyIntent.Begin(mayNotify = true))
+        runCurrent()
+        assertFalse(allowed.state.value.asking)
+    }
+
+    @Test
+    fun not_now_asks_nothing_of_the_phone_and_the_sheet_is_not_shown_twice_in_a_visit() = runAppTest { dispatchers ->
+        val page = page(DailyKit(dispatchers))
+        page.effects.test {
+            page.onIntent(DailyIntent.Begin(mayNotify = false))
             runCurrent()
-            assertEquals(listOf(3, 4), page.state.value.day?.let { listOf(it.read, it.page) })
-            page.onIntent(DailyIntent.Read)
-            assertEquals(DailyEffect.Read(page = 4, first = false), awaitItem())
+            page.onIntent(DailyIntent.Leave.NotNow)
+            assertFalse(page.state.value.asking)
+
+            page.onIntent(DailyIntent.OpenTime(DailyRules.DAWN))
+            page.onIntent(DailyIntent.Time.Call(DailyCall.Alarm, mayNotify = false))
+            runCurrent()
+            assertFalse(page.state.value.asking)
+            expectNoEvents()
         }
     }
 
     @Test
-    fun the_hour_and_the_minute_make_a_time_the_persons_own_and_the_sun_takes_it_back() = runAppTest { dispatchers ->
+    fun a_reading_whose_recitations_do_not_call_begins_without_asking() = runAppTest { dispatchers ->
+        val kit = DailyKit(dispatchers)
+        val page = page(kit)
+        DailyRules.standing.forEach { time -> kit.reading.change(time.id) { it.copy(call = DailyCall.None) } }
+        runCurrent()
+        page.onIntent(DailyIntent.Begin(mayNotify = false))
+        runCurrent()
+        assertFalse(page.state.value.asking)
+        assertTrue(kit.store.kept.first().begun)
+    }
+
+    @Test
+    fun the_button_opens_the_mushaf_at_the_place() = runAppTest { dispatchers ->
+        val kit = DailyKit(dispatchers)
+        val page = page(kit)
+        page.effects.test {
+            page.onIntent(DailyIntent.Read)
+            assertEquals(DailyEffect.Read(page = 1), awaitItem())
+
+            // The reader turned three pages; back on the page, the button goes on from the fourth.
+            (1..4).forEach { kit.reading.shown(it) }
+            page.onIntent(DailyIntent.Returned)
+            runCurrent()
+            assertEquals(listOf(3, 4), page.state.value.day?.let { listOf(it.read, it.page) })
+            assertNull(page.state.value.finished)
+            page.onIntent(DailyIntent.Read)
+            assertEquals(DailyEffect.Read(page = 4), awaitItem())
+        }
+    }
+
+    @Test
+    fun a_hizb_finished_in_the_mushaf_is_said_once_on_the_way_back_until_the_person_reads_on() =
+        runAppTest { dispatchers ->
+            val kit = DailyKit(dispatchers)
+            val card = page(kit)
+            val page = page(kit)
+            (1..11).forEach { kit.reading.shown(it) }
+
+            // The card on ذِكر reads the day again as well, and takes nothing from the page.
+            card.onIntent(DailyIntent.Shown)
+            runCurrent()
+            assertNull(card.state.value.finished)
+
+            page.onIntent(DailyIntent.Returned)
+            runCurrent()
+            assertEquals(1, page.state.value.finished?.number)
+            assertEquals(2, page.state.value.day?.hizb?.number)
+
+            page.onIntent(DailyIntent.Returned)
+            runCurrent()
+            assertEquals(1, page.state.value.finished?.number, "it stands while the page does")
+
+            page.effects.test {
+                page.onIntent(DailyIntent.Read)
+                assertEquals(DailyEffect.Read(page = 11), awaitItem())
+            }
+            assertNull(page.state.value.finished)
+            page.onIntent(DailyIntent.Returned)
+            runCurrent()
+            assertNull(page.state.value.finished, "said once")
+        }
+
+    @Test
+    fun what_comes_next_is_todays_next_recitation_and_after_the_last_tomorrows_first() = runAppTest { dispatchers ->
+        val morning = page(DailyKit(dispatchers, now = dailyAt(4)))
+        val next = assertNotNull(morning.state.value.upcoming)
+        assertEquals(listOf<Any>(DailyKind.Dawn, false), listOf(next.sitting.time.kind, next.tomorrow))
+
+        val night = page(DailyKit(dispatchers, now = dailyAt(20)))
+        val tomorrow = assertNotNull(night.state.value.upcoming)
+        assertEquals(listOf<Any>(DailyKind.Dawn, true), listOf(tomorrow.sitting.time.kind, tomorrow.tomorrow))
+        assertEquals(6 * 60 + 10, tomorrow.sitting.minute)
+
+        val off = DailyKit(dispatchers)
+        DailyRules.standing.forEach { time -> off.reading.change(time.id) { it.copy(on = false) } }
+        assertNull(page(off).state.value.upcoming, "with every recitation off nothing comes next")
+    }
+
+    @Test
+    fun a_time_chosen_on_the_clock_is_the_persons_own_and_the_sun_takes_it_back() = runAppTest { dispatchers ->
         val page = page(DailyKit(dispatchers))
         page.onIntent(DailyIntent.OpenTime(DailyRules.DAWN))
         assertEquals(6 * 60 + 10, page.state.value.sitting?.minute)
 
-        page.onIntent(DailyIntent.Time.Hour(-1))
+        page.effects.test {
+            page.onIntent(DailyIntent.Time.Choose)
+            assertEquals(DailyEffect.PickTime(6 * 60 + 10), awaitItem(), "the clock opens at the time it has")
+        }
+        assertEquals(true, page.state.value.sitting?.bySun, "nothing is changed until a time is chosen")
+
+        page.onIntent(DailyIntent.Time.At(5 * 60 + 30))
         runCurrent()
-        assertEquals(5 * 60 + 10, page.state.value.sitting?.minute)
+        assertEquals(5 * 60 + 30, page.state.value.sitting?.minute)
         assertEquals(false, page.state.value.sitting?.bySun)
-        page.onIntent(DailyIntent.Time.Minute(1))
-        runCurrent()
-        assertEquals(5 * 60 + 15, page.state.value.sitting?.minute)
 
         page.onIntent(DailyIntent.Time.BySun)
         runCurrent()
         assertEquals(6 * 60 + 10, page.state.value.sitting?.minute)
         assertEquals(true, page.state.value.sitting?.bySun)
+    }
+
+    @Test
+    fun the_hour_and_the_minute_step_a_time_where_the_phone_has_no_clock() = runAppTest { dispatchers ->
+        val page = page(DailyKit(dispatchers))
+        page.onIntent(DailyIntent.OpenTime(DailyRules.DAWN))
+        page.onIntent(DailyIntent.Time.Hour(-1))
+        runCurrent()
+        assertEquals(5 * 60 + 10, page.state.value.sitting?.minute)
+        page.onIntent(DailyIntent.Time.Minute(1))
+        runCurrent()
+        assertEquals(5 * 60 + 15, page.state.value.sitting?.minute)
     }
 
     @Test
@@ -101,26 +215,57 @@ class DailyViewModelTest {
     }
 
     @Test
-    fun the_switch_and_the_call_are_kept_at_once() = runAppTest { dispatchers ->
+    fun the_switch_the_call_and_the_snooze_are_kept_at_once() = runAppTest { dispatchers ->
         val kit = DailyKit(dispatchers)
         val page = page(kit)
         page.onIntent(DailyIntent.OpenTime(DailyRules.EVENING))
-        page.onIntent(DailyIntent.Time.Call(DailyCall.Alarm))
-        page.onIntent(DailyIntent.Time.On(false))
+        page.onIntent(DailyIntent.Time.Call(DailyCall.Alarm, mayNotify = true))
+        page.onIntent(DailyIntent.Switch(DailyRules.EVENING, on = false))
+        page.onIntent(DailyIntent.Snooze(on = false))
         runCurrent()
-        val evening = kit.store.kept.first().times.first { it.id == DailyRules.EVENING }
+        val kept = kit.store.kept.first()
+        val evening = kept.times.first { it.id == DailyRules.EVENING }
         assertEquals(DailyCall.Alarm, evening.call)
         assertFalse(evening.on)
+        assertFalse(kept.snooze)
+        assertEquals(false, page.state.value.day?.snooze)
         page.onIntent(DailyIntent.CloseSheet)
         assertNull(page.state.value.sitting)
+
+        page.onIntent(DailyIntent.Snooze(on = true))
+        runCurrent()
+        assertTrue(kit.store.kept.first().snooze)
     }
 
     @Test
-    fun a_time_of_ones_own_is_added_with_its_sheet_open_and_deleted_from_it() = runAppTest { dispatchers ->
+    fun the_chip_of_the_first_opening_goes_round_the_ways_of_calling() = runAppTest { dispatchers ->
         val kit = DailyKit(dispatchers)
         val page = page(kit)
-        page.onIntent(DailyIntent.Add)
+        suspend fun dawn() = kit.store.kept.first().times.first { it.id == DailyRules.DAWN }.call
+        val seen = mutableListOf<DailyCall>()
+        repeat(3) {
+            page.onIntent(DailyIntent.NextCall(DailyRules.DAWN, alarms = true, mayNotify = false))
+            runCurrent()
+            seen += dawn()
+        }
+        assertEquals(listOf(DailyCall.Alarm, DailyCall.None, DailyCall.Notice), seen)
+        assertFalse(page.state.value.asking, "before the beginning nothing calls: «ابدأ» is where the leave is asked")
+
+        // A phone with no alarm of the app's goes between the other two.
+        page.onIntent(DailyIntent.NextCall(DailyRules.DAWN, alarms = false, mayNotify = true))
         runCurrent()
+        assertEquals(DailyCall.None, dawn())
+    }
+
+    @Test
+    fun a_recitation_is_added_with_its_sheet_and_the_clock_open_and_deleted_from_it() = runAppTest { dispatchers ->
+        val kit = DailyKit(dispatchers)
+        val page = page(kit)
+        page.effects.test {
+            page.onIntent(DailyIntent.Add)
+            runCurrent()
+            assertEquals(DailyEffect.PickTime(DailyRules.OFFERED), awaitItem())
+        }
         val added = assertNotNull(page.state.value.sitting)
         assertEquals(DailyKind.Own, added.time.kind)
         assertEquals(DailyRules.OFFERED, added.minute)
@@ -172,14 +317,20 @@ class DailyViewModelTest {
     }
 
     @Test
-    fun back_and_the_citys_line_ask_the_page_around_it() = runAppTest { dispatchers ->
+    fun back_the_city_the_times_and_the_sound_ask_the_page_around_it() = runAppTest { dispatchers ->
         val page = page(DailyKit(dispatchers, city = false))
         assertEquals(false, page.state.value.day?.hasCity)
+        assertNull(page.state.value.city)
         page.effects.test {
             page.onIntent(DailyIntent.OpenCity)
             assertEquals(DailyEffect.OpenCity, awaitItem())
+            page.onIntent(DailyIntent.OpenTimes)
+            assertEquals(DailyEffect.OpenTimes, awaitItem())
+            page.onIntent(DailyIntent.Sound)
+            assertEquals(DailyEffect.ChooseSound, awaitItem())
             page.onIntent(DailyIntent.Back)
             assertEquals(DailyEffect.Back, awaitItem())
         }
+        assertEquals("عمّان", page(DailyKit(dispatchers)).state.value.city)
     }
 }

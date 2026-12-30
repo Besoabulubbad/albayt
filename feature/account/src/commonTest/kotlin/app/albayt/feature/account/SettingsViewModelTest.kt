@@ -8,6 +8,8 @@ import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.ChosenMoment
+import app.albayt.core.domain.DailyReadingStore
+import app.albayt.core.domain.DailyRules
 import app.albayt.core.domain.DeviceRadioChoices
 import app.albayt.core.domain.Look
 import app.albayt.core.domain.MonthCountChoice
@@ -17,6 +19,7 @@ import app.albayt.core.live.Role
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.TextForm
+import app.albayt.core.navigation.DailyTimesKey
 import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.HouseRequestsKey
@@ -107,6 +110,7 @@ class SettingsViewModelTest {
         house,
         requests,
         notices,
+        daily = DailyReadingStore(preferences),
     )
 
     // ---- The privacy row's line follows who is there
@@ -392,6 +396,28 @@ class SettingsViewModelTest {
         asked.drop("moment")
         testScheduler.runCurrent()
         assertEquals(false, viewModel.state.value.moonReminders)
+    }
+
+    @Test
+    fun the_daily_readings_row_names_the_recitations_that_are_on_and_opens_their_page() = runAppTest {
+        val reading = DailyReadingStore(preferences)
+        val viewModel = viewModel()
+        testScheduler.runCurrent()
+        assertEquals(DailyRules.standing.map { it.id }, viewModel.state.value.dailyTimes.map { it.id })
+
+        reading.update { kept -> kept.copy(times = kept.times.map { it.copy(on = it.id != DailyRules.MORNING) }) }
+        testScheduler.runCurrent()
+        assertEquals(listOf(DailyRules.DAWN, DailyRules.EVENING), viewModel.state.value.dailyTimes.map { it.id })
+
+        reading.update { kept -> kept.copy(times = kept.times.map { it.copy(on = false) }) }
+        testScheduler.runCurrent()
+        assertEquals(emptyList(), viewModel.state.value.dailyTimes)
+
+        viewModel.effects.test {
+            viewModel.onIntent(SettingsIntent.OpenDaily)
+            assertEquals(SettingsEffect.Open(DailyTimesKey), awaitItem())
+        }
+        assertTrue(sent.events.isEmpty(), "nothing of the reading is counted")
     }
 
     @Test

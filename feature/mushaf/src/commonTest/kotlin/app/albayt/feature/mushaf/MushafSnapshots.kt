@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.PageColor
 import app.albayt.core.designsystem.ThemeMode
+import app.albayt.core.domain.DailyKind
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.PageMargins
 import app.albayt.core.domain.PageTheme
@@ -142,16 +143,21 @@ internal val mushafSnapshots = listOf(
         MushafScreen(reading.copy(live = evening(HeardNow.Joining)), {}, reducedMotion = true)
     },
     SnapshotCase("reader_live_stopped") { MushafScreen(reading.copy(notice = Notice.LiveNotHeard), {}) },
-    // The daily reading's mode (ADR 0062): its bar in the same slot, in the middle of a hizb at every size, on the
-    // hizb's last page, and for the moment after a hizb was finished.
+    // The daily reading's mode (ADR 0062; the board's T2): the reading's own bar on top and its foot in the player
+    // bar's slot, in the middle of a hizb at every size; on the hizb's last page, with the line that says its end;
+    // and for a recitation the person added, in a hizb of fourteen pages.
     SnapshotCase("reader_daily", fullMatrix = true) {
-        MushafScreen(reading.copy(daily = DailyOnPage(hizb = 3, page = 4, pages = 10)), {})
+        MushafScreen(reading.copy(daily = DailyOnPage(hizb = 3, page = 2, pages = 10, kind = DailyKind.Morning)), {})
     },
-    SnapshotCase("reader_daily_last") {
-        MushafScreen(reading.copy(daily = DailyOnPage(hizb = 3, page = 10, pages = 10)), {})
+    SnapshotCase("reader_daily_last", fullMatrix = true) {
+        MushafScreen(reading.copy(daily = DailyOnPage(hizb = 3, page = 10, pages = 10, kind = DailyKind.Evening)), {})
     },
-    SnapshotCase("reader_daily_finished") {
-        MushafScreen(reading.copy(daily = DailyOnPage(hizb = 4, page = 1, pages = 11, finished = 3)), {})
+    SnapshotCase("reader_daily_own") {
+        val own = DailyOnPage(hizb = 60, page = 13, pages = 14, kind = DailyKind.Own, minute = 22 * 60)
+        MushafScreen(reading.copy(daily = own), {})
+    },
+    SnapshotCase("reader_daily_unnamed") {
+        MushafScreen(reading.copy(daily = DailyOnPage(hizb = 3, page = 9, pages = 10)), {})
     },
     SnapshotCase("reader_error_apart") {
         PageApart { MushafScreen(MushafUiState(failed = true, look = ReadingLook()), {}) }

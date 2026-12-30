@@ -37,6 +37,7 @@ import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.BlockedKey
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DailyReadingKey
+import app.albayt.core.navigation.DailyTimesKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
@@ -135,6 +136,7 @@ internal fun screenName(key: AppNavKey): ScreenName? = when (key) {
     RadioKey -> ScreenName.Radio
     // The daily reading is on the phone alone, and the tracking plan has no name for its page (ADR 0062).
     DailyReadingKey -> null
+    DailyTimesKey -> null
     // The radio's page with the sheet of its settings open over it: the same screen, reached from الإعدادات.
     RadioSettingsKey -> ScreenName.Radio
     // «مواعيد البث», the page «الكل» opens from ذِكر's live part (tracking plan v3.18).

@@ -288,7 +288,7 @@ class ArrivingPageSpeedTest {
         Reader("the index → the reader at a page", THIRD_SURAH, OF_ALL, MENU, Bars(11, statements = 34, ms = 180)),
         Moon("main → the Moon page", MOON, NO_CITY, DHIKR, Bars(composedIn = 8, statements = 6, ms = 70)),
         Account("main → حسابي", ACCOUNT, ABOUT, DHIKR, Bars(composedIn = 8, statements = 0, ms = 60)),
-        Settings("حسابي → الإعدادات", SETTINGS, LOOK, ABOUT, Bars(composedIn = 8, statements = 9, ms = 80)),
+        Settings("حسابي → الإعدادات", SETTINGS, LOOK, ABOUT, Bars(composedIn = 8, statements = 12, ms = 80)),
     }
 
     /**
@@ -300,7 +300,8 @@ class ArrivingPageSpeedTest {
      *   6 for the search, 8 for the reader, whose two pages beside the open one follow it. Three more are let pass.
      * - [statements]: the statements SQLite runs, the middle of the ten runs. Then: none for the index, the main
      *   page and حسابي; 2 for the search, 26 for the reader, 3 for the Moon page, 6 for الإعدادات (7 since
-     *   26 December 2026, when its moon row began to say whether anything reminds).
+     *   26 December 2026, when its moon row began to say whether anything reminds; 10 since 31 December 2026, when
+     *   the row «تلاوة اليوم» began to name the recitations that are on).
      * - [ms]: the fastest of the ten runs on the machine this was measured on, at about four times what it
      *   took there while the machine was busy with other work. A run is slowed by what else the machine does and
      *   never made faster; elsewhere the times are printed and not held.

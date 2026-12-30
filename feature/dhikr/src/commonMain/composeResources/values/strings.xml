@@ -269,70 +269,123 @@
     <string name="plan_not_cancelled">تعذّر إلغاء البث ، %1$s</string>
     <string name="plan_refused">تعذّر ذلك الآن.</string>
 
-    <!-- «تلاوة اليوم» (ADR 0062, docs/specs/screens/daily-reading.md). %1$s of a hizb's line is its number. -->
+    <!-- «تلاوة اليوم» (ADR 0062, docs/specs/screens/daily-reading.md; the board's W2c and T0 to T7, whose words these
+         are). %1$s of a hizb's line is its number. -->
     <string name="daily_title">تلاوة اليوم</string>
     <string name="daily_hizb">الحزب %1$s</string>
-    <!-- Where the person is in the hizb: %1$s is the page they are on, counted from its first, %2$s how many it has -->
-    <string name="daily_progress">الصفحة %1$s من %2$s</string>
-    <!-- Before the beginning, on the card of ذِكر, in the place of the progress -->
-    <string name="daily_card_before">الفجر ، الصباح ، المساء</string>
+    <!-- How far in the hizb: %1$s pages read of its %2$s. The noun follows the count that stands before it. -->
+    <string name="daily_pages_of_few">%1$s من %2$s صفحات</string>
+    <string name="daily_pages_of_many">%1$s من %2$s صفحة</string>
+    <!-- A hizb that is not begun: how many pages it has -->
+    <string name="daily_pages_few">%1$s صفحات</string>
+    <string name="daily_pages_many">%1$s صفحة</string>
+    <!-- The card of ذِكر before the reading is begun (W2c) -->
+    <string name="daily_card_first">ثلاث تلاوات في اليوم ، حزب في كل تلاوة.</string>
+    <!-- The card's foot, and T3's row: the next recitation and its time; then the same for tomorrow's first -->
+    <string name="daily_next">%1$s ، %2$s</string>
+    <string name="daily_next_tomorrow">%1$s ، غدًا %2$s</string>
+    <!-- What a screen reader hears of the card: the hizb, how far, then the next recitation; and with none -->
+    <string name="daily_card_said">تلاوة اليوم ، %1$s ، %2$s ، التلاوة القادمة %3$s</string>
+    <string name="daily_card_said_alone">تلاوة اليوم ، %1$s ، %2$s</string>
     <!-- Where the hizb lies: %1$s its surah, then its first and last pages of the Mushaf -->
     <string name="daily_where">%1$s ، من الصفحة %2$s إلى %3$s</string>
     <!-- The same for a hizb that ends in another surah: %1$s and %2$s its first and last surahs -->
     <string name="daily_where_two">من %1$s إلى %2$s ، من الصفحة %3$s إلى %4$s</string>
     <string name="daily_begin">ابدأ</string>
     <string name="daily_continue">تابع من الصفحة %1$s</string>
-    <string name="daily_read_hizb">اقرأ الحزب %1$s</string>
+    <string name="daily_begin_hizb">ابدأ الحزب %1$s</string>
+    <!-- T0, the first opening -->
+    <string name="daily_first_line">ثلاث تلاوات في اليوم ، حزب في كل تلاوة ، من حيث وقفت.</string>
+    <string name="daily_recommend">نوصي بتلاوتين في اليوم على الأقل: حزبان جزء ، وجزء كل يوم ختمة كل شهر.</string>
+    <string name="daily_first_note">تغيّر كل هذا متى شئت من أوقات التلاوة.</string>
+    <!-- What each of the three follows, after its time -->
+    <string name="daily_dawn_follows">مع أول الضوء</string>
+    <string name="daily_morning_follows">بعد الشروق بقليل</string>
+    <string name="daily_evening_follows">مع الغروب</string>
+    <string name="daily_city_follows">الأوقات من شمسها ، وتتبعها يومًا بيوم</string>
+    <string name="daily_city_choose">اختر مدينتك</string>
+    <!-- With no city, under «اختر مدينتك»: the three fixed times -->
+    <string name="daily_city_until">حتى ذلك: %1$s ، %2$s ، %3$s</string>
+    <!-- What a screen reader hears of the chip at a row's end on T0: %1$s the recitation, %2$s how it calls now -->
+    <string name="daily_call_said">تذكير %1$s: %2$s</string>
+    <!-- T1 -->
+    <string name="daily_today">تلاوات اليوم</string>
     <string name="daily_times">أوقات التلاوة</string>
     <string name="daily_dawn">الفجر</string>
     <string name="daily_morning">الصباح</string>
     <string name="daily_evening">المساء</string>
-    <string name="daily_own">تلاوة أخرى</string>
+    <!-- A recitation the person added is named by its time: «تلاوة ١٠:٠٠ م» -->
+    <string name="daily_own_at">تلاوة %1$s</string>
     <string name="daily_dawn_title">تلاوة الفجر</string>
     <string name="daily_morning_title">تلاوة الصباح</string>
     <string name="daily_evening_title">تلاوة المساء</string>
     <string name="daily_by_sun">مع الشمس</string>
-    <string name="daily_call_none">بلا تنبيه</string>
+    <string name="daily_own_time">وقت أختاره</string>
+    <string name="daily_call_none">بلا تذكير</string>
     <string name="daily_call_notice">إشعار</string>
     <string name="daily_call_alarm">منبّه</string>
+    <string name="daily_call_notice_line">سطر هادئ بين إشعاراتك.</string>
+    <string name="daily_call_alarm_line">يرنّ كمنبّه الساعة حتى تجيب ، ويضيء الشاشة.</string>
+    <string name="daily_call_none_line">تجد التلاوة في مكانها حين تفتح البيت.</string>
+    <string name="daily_no_leave">بلا إذن الإشعارات</string>
     <string name="daily_off">متوقفة</string>
-    <!-- Said for the tick at a row's end -->
-    <string name="daily_read_today">قُرئت اليوم</string>
-    <string name="daily_add">أضف وقتًا</string>
-    <string name="daily_recommend">حزبان في اليوم: تختم القرآن في شهر.</string>
-    <string name="daily_no_count">لا نعدّ الأيام التي فاتتك.</string>
     <string name="daily_khatma">الختمة</string>
+    <string name="daily_no_count">لا نعدّ الأيام التي فاتتك.</string>
     <!-- %1$s the hizb in hand, %2$s how many the Mushaf has -->
     <string name="daily_of_all">الحزب %1$s من %2$s</string>
+    <!-- T3 -->
+    <string name="daily_finished">أتممت الحزب %1$s</string>
+    <!-- A hizb's first and last ayah: within one surah, and across two -->
+    <string name="daily_ayahs">%1$s %2$s إلى %3$s</string>
+    <string name="daily_ayahs_two">%1$s %2$s إلى %3$s %4$s</string>
+    <string name="daily_next_title">التلاوة القادمة</string>
+    <string name="daily_next_hizb">من الصفحة %1$s ، مع التلاوة القادمة</string>
+    <string name="daily_next_hizb_alone">من الصفحة %1$s</string>
+    <string name="daily_read_next">اقرأ من الحزب %1$s الآن</string>
+    <!-- T4, «أوقات التلاوة» -->
+    <string name="daily_recitations">التلاوات</string>
+    <string name="daily_add">أضف تلاوة</string>
+    <string name="daily_alarm_group">المنبّه</string>
+    <string name="daily_alarm_sound">صوت المنبّه</string>
+    <string name="daily_alarm_sound_line">صوت منبّه الهاتف</string>
+    <string name="daily_snooze">بعد عشر دقائق</string>
+    <string name="daily_snooze_line">زر في صفحة المنبّه يعيده بعد عشر دقائق</string>
+    <string name="daily_place">الموضع</string>
+    <!-- %1$s the hizb's surah, %2$s the page the person is on -->
+    <string name="daily_place_at">%1$s ، الصفحة %2$s</string>
     <string name="daily_start_from">ابدأ من حزب آخر</string>
     <string name="daily_start_here">ابدأ من هنا</string>
     <string name="daily_less_hizb">الحزب السابق</string>
     <string name="daily_more_hizb">الحزب التالي</string>
-    <!-- %1$s the hizb's first surah, %2$s its first page -->
-    <string name="daily_starts_at">%1$s ، الصفحة %2$s</string>
-    <string name="daily_city_title">الأوقات لا تتبع الشمس بعد</string>
-    <string name="daily_city_line">اختر مدينتك في صفحة القمر لتتبع الأوقاتُ الشمس.</string>
-    <string name="daily_city_action">افتح صفحة القمر</string>
-    <string name="daily_notify_title">الإشعارات مغلقة</string>
-    <string name="daily_notify_line">اسمح بالإشعارات لتصلك أوقات التلاوة.</string>
-    <string name="daily_notify_action">اسمح</string>
-    <string name="daily_exact_title">المنبّه قد يتأخر دقائق</string>
-    <string name="daily_exact_line">اسمح بالمنبّهات ليرنّ المنبّه في دقيقته.</string>
+    <string name="daily_city">المدينة</string>
+    <string name="daily_city_line">أوقات التلاوة من شمسها</string>
+    <!-- T7: the two leaves -->
+    <string name="daily_leave_title">نذكّرك بتلاوتك</string>
+    <string name="daily_leave_text">نحتاج إذن الإشعارات لنذكّرك في أوقات تلاوتك.</string>
+    <string name="daily_exact_title">المنبّه يحتاج إذنًا من إعدادات الهاتف</string>
+    <string name="daily_exact_line">إذن «المنبّهات والتذكيرات» ، ليرنّ في وقته تمامًا. حتى ذلك يصلك إشعار.</string>
     <string name="daily_exact_action">افتح الإعدادات</string>
     <string name="daily_failed_title">تعذّرت قراءة أحزاب المصحف</string>
-    <string name="daily_on">مفعّلة</string>
+    <!-- T4b, one recitation's sheet -->
     <string name="daily_time">الوقت</string>
+    <!-- %1$s the sun's time today, %2$s what it follows -->
+    <string name="daily_sun_line">%1$s اليوم ، %2$s. يتبع الشمس يومًا بيوم.</string>
     <string name="daily_back_to_sun">عُد إلى وقت الشمس</string>
-    <!-- %1$s the sun's time today, as a clock shows it -->
-    <string name="daily_sun_today">وقت الشمس اليوم %1$s</string>
-    <string name="daily_call">التنبيه</string>
-    <string name="daily_delete">احذف هذا الوقت</string>
-    <!-- What a call says. The kinds as the phone's settings list them, then the line: the hizb, its surah, the page -->
+    <string name="daily_call">التذكير</string>
+    <string name="daily_delete">احذف هذه التلاوة</string>
+    <!-- What a call says. The kinds as the phone's settings list them; the quiet one's title («تلاوة اليوم ،
+         المساء»), the alarm's with its time; then the line: the hizb, its surah, the page -->
     <string name="daily_channel">تلاوة اليوم</string>
     <string name="daily_channel_about">إشعار في وقت كل تلاوة اخترت لها إشعارًا</string>
     <string name="daily_alarm_channel">منبّه التلاوة</string>
     <string name="daily_alarm_channel_about">يرنّ في وقت كل تلاوة اخترت لها منبّهًا</string>
+    <string name="daily_call_title">تلاوة اليوم ، %1$s</string>
+    <string name="daily_alarm_title">تلاوة اليوم ، %1$s ، %2$s</string>
     <string name="daily_call_line">الحزب %1$s ، %2$s ، من الصفحة %3$s</string>
+    <!-- The alarm's page: where the hizb goes on from -->
+    <string name="daily_call_where">%1$s ، من الصفحة %2$s</string>
+    <!-- What a screen reader hears of the alarm's page: the recitation, the time, the hizb, where -->
+    <string name="daily_alarm_said">تلاوة اليوم ، %1$s ، %2$s ، %3$s ، %4$s</string>
     <string name="daily_alarm_read">اقرأ الآن</string>
     <string name="daily_alarm_later">بعد عشر دقائق</string>
     <string name="daily_alarm_not_now">ليس الآن</string>
