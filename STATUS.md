@@ -5,7 +5,7 @@
   <img src="docs/face/ayah-009-105.webp" alt="سورة التوبة ، الآية ١٠٥">
 </picture>
 
-**Updated 29 December 2026.** What is being done now, the path from here to the finish in order, and what is waited on. It changes with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. What each stage must prove is in [the plan](docs/plan.md).
+**Updated 30 December 2026.** What is being done now, the path from here to the finish in order, and what is waited on. It changes with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. What each stage must prove is in [the plan](docs/plan.md).
 
 ## At a glance
 
@@ -27,17 +27,19 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.19.1, on 27 December 2026 |
-| Published to early versions | 0.22.1, on 28 December 2026 |
-| Being prepared | The closed test on Google Play, below. The live's moderators come after it |
+| Published to early versions | 0.23.1, on 30 December 2026 |
+| Being prepared | The live's moderators. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.22.1 brings** (for early versions; 0.22.0 is left free for a version for everyone)
+**What 0.23.1 brings** (for early versions; 0.23.0 is left free for a version for everyone)
 
-- **The ayah follows the reciter by itself** (the owner, 28 December 2026: "I would like to give it to me on an update ready to use"). A program on the machine that holds the voice server hears the reciter, and every phone in the live moves from ayah to ayah with the recitation. On the reciter's own phone the page goes with it, and turns by itself.
-- **A person's word stands.** An ayah pressed by the reciter or a moderator is on every phone at once, nothing heard before it undoes it, and the following goes on from there. When the program loses the place, the last sure ayah stays and the page says so. In a break nothing moves.
-- **It is on where that program was started** ([ADR 0060](docs/adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md), for the owner's own lives), and the place is moved by hand everywhere else. Nothing of a voice is written down: the program keeps which ayah it took, when, and which ayahs were put by hand.
-- **A live is heard beside the rest of the app** ([live-heard-beside.md](docs/specs/live-heard-beside.md)): from its card on ذِكر with «استمع», or by going back from its page. A line at the foot of the other pages says the ayah and stops it.
-- **Whoever spoke in a break hears the recitation from its first word.** Until now they missed its first two seconds, while their phone came back as a listener's.
-- **A voice server that stops and starts in the middle of a live** gives its people their room back by itself.
+- **A message of the chat answers another** (the owner, 30 December 2026: "You did not add reply to a message in the chat with mentions"). «ردّ» is the first row of a message's ⋮; the answered words stand over the answer, and a press on them goes to that message.
+- **A person is named after «@»,** chosen from a row over the field, and marked in the message. A message that answers this person or names them says so beside its time. No notice and no sound follow.
+- **«أعجبني» at a message's end,** with how many said it; **«لم يعجبني» in its ⋮,** which reaches those who run the live alone. Nobody is told who said either.
+- **«في البث» says who is heard, in words,** and what is recited («الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢»).
+- **A listener's page comes back by itself** after its network was cut, and an ayah that was cut says so.
+- **The chat follows again** after a press to its end, and the reciter's room keeps its place.
+
+*Waits for the service:* an answer, a name, «أعجبني» and «لم يعجبني» show once the live's functions are deployed to the real project, which is the general supervisor's word to give. Until then the app shows none of the four, and everything else is as before.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 
@@ -55,7 +57,7 @@ In order, as it was set on 27 December 2026. A step is done when what stands at 
 
 ### Beside the steps: the closed test on Google Play
 
-Begun 29 December 2026, by the owner's word ([ADR 0061](docs/adr/0061-google-play-first-as-a-closed-test-without-the-live.md), [how it is done](docs/guides/google-play.md)). Google opens the app to everyone only after at least twelve people used it for fourteen days in a row. So the test runs while the work below goes on, with what everyone has today: no live, and no sign-in.
+**Set aside the same day, by the same word** ("I'll postpone store for sometime. I want to do more things is the app"): what was prepared stays ready, and nothing is sent to the store until the general supervisor says so. Begun 29 December 2026, by the owner's word ([ADR 0061](docs/adr/0061-google-play-first-as-a-closed-test-without-the-live.md), [how it is done](docs/guides/google-play.md)). Google opens the app to everyone only after at least twelve people used it for fourteen days in a row. So the test runs while the work below goes on, with what everyone has today: no live, and no sign-in.
 
 | | What | State |
 |---|---|---|
@@ -73,7 +75,7 @@ Begun 29 December 2026, by the owner's word ([ADR 0061](docs/adr/0061-google-pla
 | 1.2 | The voice that is seen, as pieces every later page uses | Done, in early versions |
 | 1.3 | Raise a hand and speak in the break, one of nine with the reciter; accepted or declined; everyone silenced the moment the recitation goes on, and heard again at the next pause | Done, in early versions; used on two phones |
 | 1.4 | Questions about an ayah, which the reciter sees by ayah, with no name | Done, in early versions |
-| 1.5 | The chat, which the reciter opens and closes, with «بلّغ» and «احجب», and «المحجوبون» in الإعدادات | Done, in early versions |
+| 1.5 | The chat, which the reciter opens and closes, with «بلّغ» and «احجب», and «المحجوبون» in الإعدادات; an answer to a message, a person named, «أعجبني» and «لم يعجبني» | Done, in early versions; the last four wait for the service to be deployed |
 | 1.6 | **Coming and going:** a network lost and back, the app closed and opened, a page left and returned to, on both sides; a live that begins shows on an open page at once | Built, and walked on an emulator ([what was tried](docs/testing/live.md#coming-and-going)); two real phones are next |
 | 1.7 | The moderators: who joins, who is muted or taken down, the messages and the reports, a nudge to the reciter, the ayah moved by hand | Being built |
 | 1.8 | **The recitation followed by itself.** The program beside the voice server hears the reciter and moves the ayah on every phone. Over a whole recitation of the Quran and hours of six other reciters it never jumped to an ayah that was not being recited, and was never wrong for longer than 2.8 seconds ([its result](docs/research/verse-tracking.md)). With a teacher who recites quickly, in a speaking voice, and stops to explain, it showed no wrong ayah, and only 27 of the 67 in the longer passages: there it stands still often, and a press moves it on | In early versions, for the owner's own lives. *Next:* the quick, spoken recitation, by what those lives show. For everyone it *waits for* two answers of ADR 0060, and for our own reciters: ten to fifteen minutes from one of them first |
