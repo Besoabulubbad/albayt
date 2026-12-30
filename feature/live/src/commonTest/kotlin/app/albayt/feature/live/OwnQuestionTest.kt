@@ -81,6 +81,7 @@ class OwnQuestionTest {
             beside(phone.lives, sound, phone.session, dispatchers),
             sound,
             WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo()),
+            FakeNetworkInfo(),
             ChatMemory(),
             HouseClock(house),
             MutableSharedFlow(),

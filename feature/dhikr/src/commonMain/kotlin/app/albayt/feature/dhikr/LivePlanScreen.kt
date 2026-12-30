@@ -165,7 +165,7 @@ fun LivePlanScreen(
 private fun Form(state: LivePlanUiState, format: AppFormatter, onIntent: (LivePlanIntent) -> Unit) {
     val sides = Modifier.padding(horizontal = Space.screenGutter)
     val between = Arrangement.spacedBy(Space.s8)
-    SectionHeader(stringResource(Res.string.plan_what))
+    SectionHeader(stringResource(Res.string.plan_what), Modifier.sectionSpace())
     Column(sides, verticalArrangement = between) {
         SegmentedControl(
             options = KINDS.map { stringResource(it.word()) },
@@ -181,12 +181,13 @@ private fun Form(state: LivePlanUiState, format: AppFormatter, onIntent: (LivePl
             moreLabel = stringResource(state.kind.more()),
         )
     }
-    SectionHeader(stringResource(Res.string.plan_name))
+    SectionHeader(stringResource(Res.string.plan_name), Modifier.sectionSpace())
     NameField(
         value = state.title,
         onValueChange = { onIntent(LivePlanIntent.Title(it)) },
         placeholder = stringResource(Res.string.plan_name_hint),
-        modifier = sides,
+        // The board's `.field` keeps ten under itself.
+        modifier = sides.padding(bottom = Space.s10),
         note = if (state.titleTooLong) {
             stringResource(Res.string.plan_name_long, format.digits(state.longest))
         } else {
@@ -194,7 +195,7 @@ private fun Form(state: LivePlanUiState, format: AppFormatter, onIntent: (LivePl
         },
         refusing = state.titleTooLong,
     )
-    SectionHeader(stringResource(Res.string.plan_when))
+    SectionHeader(stringResource(Res.string.plan_when), Modifier.sectionSpace())
     if (state.begins && state.live == null) {
         SegmentedControl(
             options = listOf(stringResource(Res.string.plan_now), stringResource(Res.string.plan_later)),
@@ -233,6 +234,9 @@ private fun Form(state: LivePlanUiState, format: AppFormatter, onIntent: (LivePl
     }
 }
 
+/** The room above and below a part's title (the board's `.sec`): the title belongs to what is under it. */
+private fun Modifier.sectionSpace(): Modifier = padding(top = Space.s8, bottom = Space.s6)
+
 /** A live for a later hour: its day, its hour and its minute, and whether it repeats. */
 @Composable
 private fun Later(state: LivePlanUiState, format: AppFormatter, onIntent: (LivePlanIntent) -> Unit) {
@@ -248,7 +252,7 @@ private fun Later(state: LivePlanUiState, format: AppFormatter, onIntent: (LiveP
             )
         }
     }
-    SectionHeader(stringResource(Res.string.plan_repeat))
+    SectionHeader(stringResource(Res.string.plan_repeat), Modifier.sectionSpace())
     Column(sides, verticalArrangement = between) { Repeats(state, onIntent) }
 }
 

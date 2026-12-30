@@ -107,9 +107,10 @@ sealed interface LivePage {
 
     /**
      * «تعذّر الدخول»: no answer came in ten seconds ([problem] is null), or the request failed with a cause, which
-     * is said in its own line.
+     * is said in its own line. With [waits] the phone says that it has no connection, and the page says that it goes
+     * on by itself when one is back.
      */
-    data class NotEntered(val problem: Problem?) : LivePage
+    data class NotEntered(val problem: Problem?, val waits: Boolean = false) : LivePage
 
     /** The live has not begun: it is to come, or with [soon] about to begin. The page enters it when it begins. */
     data class NotBegun(val soon: Boolean) : LivePage
@@ -124,8 +125,11 @@ sealed interface LivePage {
         val takesPresses: Boolean get() = isInside && !returning
     }
 
-    /** «تعذّر الاتصال»: the phone stopped trying. Entering again is the way back. */
-    data class ConnectionLost(val cause: Cause) : LivePage
+    /**
+     * «تعذّر الاتصال»: the phone stopped trying. Entering again is the way back, and the page takes it by itself
+     * when the phone's connection is back: with [waits] the phone says that it has none, and the page says so.
+     */
+    data class ConnectionLost(val cause: Cause, val waits: Boolean = false) : LivePage
 
     /** «انتهى البث» (L5). [reason] is null where the service did not say how it ended. */
     data class Ended(val reason: EndReason?) : LivePage

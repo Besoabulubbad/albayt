@@ -200,7 +200,7 @@ internal fun LiveScreen(
             if (!room.tight) Bar(state, format, room.short, onIntent, still)
             when (val page = state.page) {
                 is LivePage.Entering -> Entering(still)
-                is LivePage.NotEntered -> NotEntered(page.problem, onIntent)
+                is LivePage.NotEntered -> NotEntered(page.problem, page.waits, onIntent)
                 is LivePage.NotBegun -> Stopped(
                     title = stringResource(Res.string.live_not_begun),
                     text = stringResource(
@@ -212,7 +212,7 @@ internal fun LiveScreen(
                 is LivePage.OnAir -> OnAir(page, state, format, room, onIntent, voices, still)
                 is LivePage.ConnectionLost -> Stopped(
                     title = stringResource(Res.string.live_lost),
-                    text = Problem.of(page.cause).words()?.body,
+                    text = (if (page.waits) WaitsForAConnection else Problem.of(page.cause)).words()?.body,
                     act = LiveAct(stringResource(Res.string.live_retry), { onIntent(LiveIntent.Retry) }),
                     second = LiveAct(stringResource(Res.string.live_leave), { onIntent(LiveIntent.Back) }),
                     icon = AppIcon.Warning,
@@ -328,14 +328,20 @@ private fun ColumnScope.Entering(still: Boolean) {
     }
 }
 
+/**
+ * What a stopped page says while the phone has no connection: the design's line for what goes on by itself when one
+ * is back (docs/specs/errors.md, "Solve it first"). The buttons stay: the phone's word is no promise.
+ */
+private val WaitsForAConnection = Problem.BeingSolved(Cause.Offline)
+
 @Composable
-private fun ColumnScope.NotEntered(problem: Problem?, onIntent: (LiveIntent) -> Unit) {
+private fun ColumnScope.NotEntered(problem: Problem?, waits: Boolean, onIntent: (LiveIntent) -> Unit) {
     val words = problem?.words()
     // What is gone cannot be tried again: the way back is the bar's.
     val retry = if (problem == null) stringResource(Res.string.live_retry) else words?.action(ProblemButton.Retry)
     Stopped(
         title = stringResource(Res.string.live_not_entered),
-        text = words?.body,
+        text = if (waits) WaitsForAConnection.words()?.body else words?.body,
         act = retry?.let { LiveAct(it, { onIntent(LiveIntent.Retry) }) },
         icon = AppIcon.Warning,
     )

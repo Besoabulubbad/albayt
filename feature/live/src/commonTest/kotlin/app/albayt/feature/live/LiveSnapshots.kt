@@ -226,6 +226,8 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_notEnteredOffline", fullMatrix = true) {
         Page(LivePage.NotEntered(Problem.of(Cause.Offline)))
     },
+    // The phone says that it has no connection: the page goes on by itself when one is back, and says so.
+    SnapshotCase("live_notEnteredWaits") { Page(LivePage.NotEntered(Problem.of(Cause.Offline), waits = true)) },
     SnapshotCase("live_notEnteredService") { Page(LivePage.NotEntered(Problem.of(Cause.Service))) },
     SnapshotCase("live_notEnteredAgain") {
         Page(LivePage.NotEntered(Problem.of(Cause.Unexpected, again = true)))
@@ -238,6 +240,7 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_connectionLost", fullMatrix = true, screen = SnapshotScreen.Page) {
         Page(LivePage.ConnectionLost(Cause.Lost))
     },
+    SnapshotCase("live_connectionLostWaits") { Page(LivePage.ConnectionLost(Cause.Lost, waits = true)) },
     // L5 as far as it is built: that the live ended, and how.
     SnapshotCase("live_ended", fullMatrix = true, screen = SnapshotScreen.Page) {
         Page(LivePage.Ended(EndReason.ByTheReciter))
