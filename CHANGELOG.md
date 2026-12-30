@@ -4,6 +4,17 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.23.1** (30 December 2026, for early versions; 0.23.0 is left free for a version for everyone).
+
+- **A message of the chat answers another** (the owner, 30 December 2026: "You did not add reply to a message in the chat with mentions"). «ردّ» is the first row of a message's ⋮; the answered words stand over the answer, and a press on them goes to that message.
+- **A person is named after «@»,** chosen from a row over the field, and marked in the message. A message that answers this person or names them says so beside its time. No notice and no sound follow.
+- **«أعجبني» at a message's end,** with how many said it; **«لم يعجبني» in its ⋮,** which reaches those who run the live alone. Nobody is told who said either.
+- **«في البث» says who is heard, in words,** and what is recited («الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢»).
+- **A listener's page comes back by itself** after its network was cut, and an ayah that was cut says so.
+- **The chat follows again** after a press to its end, and the reciter's room keeps its place.
+
+*Waits for the service:* an answer, a name, «أعجبني» and «لم يعجبني» show once the live's functions are deployed to the real project, which is the general supervisor's word to give. Until then the app shows none of the four, and everything else is as before.
+
 **Version 0.22.1** (28 December 2026, for early versions; 0.22.0 is left free for a version for everyone).
 
 - **The ayah follows the reciter by itself** (the owner, 28 December 2026: "I would like to give it to me on an update ready to use"). A program on the machine that holds the voice server hears the reciter, and every phone in the live moves from ayah to ayah with the recitation. On the reciter's own phone the page goes with it, and turns by itself.
