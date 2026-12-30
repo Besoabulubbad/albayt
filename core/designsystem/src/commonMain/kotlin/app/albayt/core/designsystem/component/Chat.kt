@@ -1,22 +1,19 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -36,10 +33,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
@@ -54,7 +55,6 @@ import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.BoardTimes
-import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
@@ -210,7 +210,9 @@ private fun ToTheEnd(words: String, modifier: Modifier, onClick: () -> Unit) {
  *   not told by colour alone. Where nobody said it and this person may not, nothing stands there.
  * - **The words are the person's own,** in the app's font, whatever they hold: nothing in them is drawn as a verse and
  *   no address can be pressed. Words of the other direction run their own way and stand at the same side.
- * - **What it answers stands over it** ([Quote]; ours, the board draws none), from where its words begin. **A name in
+ * - **What it answers stands inside it** ([Quote]; ours, the board draws none), under the writer's name and over the
+ *   words, so that who answers whom is one look (the owner, 30 December 2026). **A long press on the message is its
+ *   ⋮** (the same word of the owner's): it is the way to answer it. **A name in
  *   its words** stands on `accentTint` in the weight of `label`: the accent's ink is black in light, and would not
  *   be told from the words around it. **Said to this person,** it has a tag after its time.
  * - **One that was not sent** says so under its words, with the way on.
@@ -227,7 +229,6 @@ private fun ChatMessage(
     val colors = AppTheme.colors
     val text = AppTheme.text
     val role = message.role?.let { stringResource(it.word) }
-    // What it answers is heard before it, as a thing of its own that can be pressed.
     val said =
         listOfNotNull(message.name, role, message.time, message.call, message.words, message.note, message.state)
     val name = SpanStyle(
@@ -235,58 +236,77 @@ private fun ChatMessage(
         background = colors.accentTint,
         fontWeight = text.label.fontWeight,
     )
-    Column(
+    val haptic = LocalHapticFeedback.current
+    // A long press anywhere on the message is its ⋮: what may be done with it, the answer first.
+    val held = if (message.menu == null) {
+        Modifier
+    } else {
+        Modifier.pointerInput(onMenu) {
+            detectTapGestures(
+                onLongPress = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onMenu()
+                },
+            )
+        }
+    }
+    Row(
         Modifier
             .fillMaxWidth()
-            .then(if (message.marked) Modifier.background(colors.surface) else Modifier),
+            .then(if (message.marked) Modifier.background(colors.surface) else Modifier)
+            .padding(start = Space.screenGutter),
     ) {
-        // Over all of it, so that its hand and its ⋮ stay beside its own words.
-        if (message.quote != null) Quote(message.quote, onQuote)
-        Row(Modifier.fillMaxWidth().padding(start = Space.screenGutter)) {
-            Column(Modifier.weight(1f)) {
-                Row(
-                    Modifier
-                        .clearAndSetSemantics { contentDescription = said.joinToString(META_SEPARATOR) }
-                        .padding(vertical = Space.s8),
-                    horizontalArrangement = Arrangement.spacedBy(Space.s10),
-                ) {
+        Column(Modifier.weight(1f).then(held)) {
+            Row(Modifier.padding(vertical = Space.s8), horizontalArrangement = Arrangement.spacedBy(Space.s10)) {
+                Box(Modifier.clearAndSetSemantics {}) {
                     PersonCircle(message.name, picture = message.picture, size = PersonCircleSize.Small)
-                    Column(Modifier.weight(1f)) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(Space.s6),
-                            itemVerticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            BasicText(message.name, style = text.label.copy(color = colors.text))
-                            if (message.role != null) RoleTag(message.role)
-                            BasicText(message.time, style = text.caption.copy(color = colors.textMuted))
-                            if (message.call != null) Tag(message.call)
-                            if (message.note != null) {
-                                BasicText(message.note, style = text.caption.copy(color = colors.textMuted))
-                            }
-                        }
-                        val arrived = !message.onItsWay && message.notSent == null
-                        BasicText(
-                            message.words.with(message.names, name),
-                            style = text.field.copy(color = if (arrived) colors.text else colors.textMuted)
-                                .inItsDirection(message.words),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
                 }
-                if (message.notSent != null) NotSent(message.notSent, message.again, onAgain)
+                Column(Modifier.weight(1f)) {
+                    FlowRow(
+                        // The whole message is heard here; what it answers is heard after it, and can be pressed.
+                        Modifier.clearAndSetSemantics {
+                            contentDescription = said.joinToString(META_SEPARATOR)
+                            if (message.menu != null) {
+                                onLongClick(message.menu) {
+                                    onMenu()
+                                    true
+                                }
+                            }
+                        },
+                        horizontalArrangement = Arrangement.spacedBy(Space.s6),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BasicText(message.name, style = text.label.copy(color = colors.text))
+                        if (message.role != null) RoleTag(message.role)
+                        BasicText(message.time, style = text.caption.copy(color = colors.textMuted))
+                        if (message.call != null) Tag(message.call)
+                        if (message.note != null) {
+                            BasicText(message.note, style = text.caption.copy(color = colors.textMuted))
+                        }
+                    }
+                    if (message.quote != null) Quote(message.quote, onMarked = message.marked, onQuote = onQuote)
+                    val arrived = !message.onItsWay && message.notSent == null
+                    BasicText(
+                        message.words.with(message.names, name),
+                        style = text.field.copy(color = if (arrived) colors.text else colors.textMuted)
+                            .inItsDirection(message.words),
+                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+                    )
+                }
             }
-            if (message.like != null) Like(message.name, message.like, onLike)
-            if (message.menu != null) {
-                Box(
-                    Modifier
-                        .size(Size.tapTarget)
-                        .semantics { contentDescription = message.name + META_SEPARATOR + message.menu }
-                        .tappable(CircleShape, Role.Button, onMenu),
-                    Alignment.Center,
-                ) { Icon(AppIcon.Menu, contentDescription = null, tint = colors.textMuted, size = Size.iconSmall) }
-            } else {
-                Box(Modifier.size(Space.screenGutter))
-            }
+            if (message.notSent != null) NotSent(message.notSent, message.again, onAgain)
+        }
+        if (message.like != null) Like(message.name, message.like, onLike)
+        if (message.menu != null) {
+            Box(
+                Modifier
+                    .size(Size.tapTarget)
+                    .semantics { contentDescription = message.name + META_SEPARATOR + message.menu }
+                    .tappable(CircleShape, Role.Button, onMenu),
+                Alignment.Center,
+            ) { Icon(AppIcon.Menu, contentDescription = null, tint = colors.textMuted, size = Size.iconSmall) }
+        } else {
+            Box(Modifier.size(Space.screenGutter))
         }
     }
 }
@@ -298,37 +318,34 @@ private fun String.with(names: List<IntRange>, style: SpanStyle): AnnotatedStrin
 }
 
 /**
- * What a message answers, over it and from where its words begin: a thin line, the name of whoever wrote it in
- * `captionStrong`, and one line of its words in `caption`. 48 to touch: a press goes to it. One that is here no more
- * (deleted, hidden, or older than what the live still has) is one muted line, and is not pressed.
+ * What a message answers, inside it: under its writer's name and over its words, so that one look says who answers
+ * whom. A block on `surface` (on `bg` in a message that is itself marked) with the corners of `Radius.small`: the
+ * mark of an answer, the name of whoever is answered in `captionStrong`, and one line of their words in `caption`.
+ * 48 to touch: a press goes to that message. One that is here no more (deleted, hidden, or older than what the live
+ * still has) is one muted line with the same mark, and is not pressed.
  */
 @Composable
-private fun Quote(quote: ChatQuote, onQuote: (String) -> Unit) {
+private fun Quote(quote: ChatQuote, onMarked: Boolean, onQuote: (String) -> Unit) {
     val colors = AppTheme.colors
     val text = AppTheme.text
+    val shape = RoundedCornerShape(Radius.small)
     val press = if (quote.key == null) {
         Modifier
     } else {
-        Modifier
-            .heightIn(min = Size.tapTarget)
-            .tappable(RoundedCornerShape(Radius.small), Role.Button, { onQuote(quote.key) })
+        Modifier.heightIn(min = Size.tapTarget).tappable(shape, Role.Button, { onQuote(quote.key) })
     }
     Row(
         Modifier
-            .padding(
-                start = Space.screenGutter + Measure.avatarSmall + Space.s10,
-                top = Space.s8,
-                end = Space.screenGutter,
-            )
+            .padding(vertical = Space.s4)
             .fillMaxWidth()
+            .background(if (onMarked) colors.bg else colors.surface, shape)
             .then(press)
             .clearAndSetSemantics { contentDescription = quote.said }
-            .height(IntrinsicSize.Min),
+            .padding(horizontal = Space.s10, vertical = Space.s6),
         horizontalArrangement = Arrangement.spacedBy(Space.s8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val line = Modifier.fillMaxHeight().padding(vertical = if (quote.key == null) Space.s2 else Space.s6)
-        Box(line.width(Border.strong).background(colors.line))
+        Icon(AppIcon.Reply, contentDescription = null, tint = colors.textMuted, size = Size.iconSmall)
         Column(Modifier.weight(1f)) {
             if (quote.name != null) {
                 BasicText(
