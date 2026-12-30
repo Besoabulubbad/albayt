@@ -175,7 +175,9 @@ private fun StageOthers(others: List<StagePerson>, more: String?, quiet: Boolean
 /**
  * A person in the grid of the stage: who they are, their [role] where they hold one, how their microphone stands
  * ([mic], with [micSaid] as a screen reader hears it: «الميكروفون مفتوح», «الميكروفون مغلق»), and how their voice
- * stands now ([voice]). With [onClick] the person can be acted on from here (M5).
+ * stands now ([voice]). [now] is what they do while they are heard, in the screen's words («يقرأ الآن»,
+ * «يتحدث الآن»): it is written under their name for as long as it is so, and it is their state to a screen reader in
+ * the place of the microphone's. With [onClick] the person can be acted on from here (M5).
  */
 @Immutable
 class StageSeat(
@@ -184,6 +186,7 @@ class StageSeat(
     val micSaid: String,
     val role: PersonRole? = null,
     val voice: PersonVoice = PersonVoice.Still,
+    val now: String? = null,
     val onClick: (() -> Unit)? = null,
 )
 
@@ -191,13 +194,15 @@ class StageSeat(
  * Everyone on the stage (the board's `.sg`; L3c): three in a row, up to nine. Each is a circle of 52 with the mark
  * of their microphone, their name in `label` under it, and under that their role in `caption`, in the role's own
  * word for everyone who holds it; a person with no role keeps the line's room, so the rows stay level. The one who
- * is heard has the ring.
+ * is heard has the ring, and in that line, in `accentInk`, what they do now ([StageSeat.now]) for as long as they
+ * are heard: the ring is said in words too. Their role stands there again when they are quiet, and a screen reader
+ * hears it all the while.
  *
  * [five]: five in a row, as the reciter's room draws them (`.sg.five`; S5), with circles of 40 and the names alone
  * under them: the circle says the role to a screen reader. From large text (150%) it is three again.
  *
- * A screen reader hears each person as one thing: the name, the role, and the microphone as their state. A person
- * who can be acted on is a button, at least 48 to touch.
+ * A screen reader hears each person as one thing: the name, the role, and as their state that they are heard, or
+ * else how their microphone stands. A person who can be acted on is a button, at least 48 to touch.
  */
 @Composable
 fun StageGrid(seats: List<StageSeat>, modifier: Modifier = Modifier, five: Boolean = false) {
@@ -230,7 +235,8 @@ private fun StageCell(seat: StageSeat, close: Boolean, modifier: Modifier) {
             size = if (close) PersonCircleSize.Medium else PersonCircleSize.Large,
             voice = seat.voice,
             mic = seat.mic,
-            said = PersonSaid(seat.role, seat.micSaid),
+            // Whoever is heard is said to be: an open microphone alone is not a voice.
+            said = PersonSaid(seat.role, seat.now ?: seat.micSaid),
             onClick = seat.onClick,
         )
         // The circle has said the name and the role: the words under it are for the eye.
@@ -243,9 +249,13 @@ private fun StageCell(seat: StageSeat, close: Boolean, modifier: Modifier) {
             )
             if (!close) {
                 BasicText(
-                    seat.role?.let { stringResource(it.word) }.orEmpty(),
-                    style = AppTheme.text.caption.copy(color = colors.textMuted, textAlign = TextAlign.Center),
+                    seat.now ?: seat.role?.let { stringResource(it.word) }.orEmpty(),
+                    style = AppTheme.text.caption.copy(
+                        color = if (seat.now != null) colors.accentInk else colors.textMuted,
+                        textAlign = TextAlign.Center,
+                    ),
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

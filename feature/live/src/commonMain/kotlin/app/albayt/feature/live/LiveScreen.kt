@@ -1,6 +1,7 @@
 package app.albayt.feature.live
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -989,9 +990,10 @@ internal fun SaidLine(
 }
 
 /**
- * Everyone in the live (L3c): how many of the stage's seats are taken and how many listen, that only the reciter
- * is heard while he recites, and the stage as a grid, with the ring of whoever is heard. A press on somebody else opens
- * what may be done about them: «بلّغ» and «احجب» ([PersonSheet]).
+ * Everyone in the live (L3c): what is recited in it, how many of the stage's seats are taken and how many listen, that
+ * only the reciter is heard while he recites, and the stage as a grid, with the ring of whoever is heard and, under
+ * their name, that they are («يقرأ الآن», «يتحدث الآن»). A press on somebody else opens what may be done about them:
+ * «بلّغ» and «احجب» ([PersonSheet]).
  */
 @Composable
 private fun PeopleSheet(
@@ -1009,43 +1011,64 @@ private fun PeopleSheet(
     ) {
         if (live == null) return@ModalSheet
         val reciting = live.phase == Phase.Reciting
-        SheetText(
-            title = stringResource(Res.string.live_people_title),
-            text = format.parts(
-                stringResource(
-                    Res.string.live_people_count,
-                    format.digits(live.stage.size),
-                    format.digits(live.seats),
-                ),
-                listenersLine(live.listeners, format),
-            ),
-        )
-        if (reciting) SheetText(stringResource(Res.string.live_people_reciting))
-        val open = stringResource(Res.string.live_mic_open)
-        val closed = stringResource(Res.string.live_mic_closed)
-        val seats = live.stage.map { person ->
-            // Their own is as this phone has it: closed here, it is shown closed before the live has heard of it.
-            val isOpen = if (person.isMe) state.standing.isOpen else person.micOpen
-            StageSeat(
-                person = StagePerson(nameOf(person), person.picture),
-                mic = if (isOpen) PersonMic.Open else PersonMic.Closed,
-                micSaid = if (isOpen) open else closed,
-                role = PersonRole.Reciter.takeIf { person.isReciter },
-                voice = live.voiceOf(
-                    person,
-                    heard = when {
-                        reciting -> person.isReciter && person.micOpen
-                        person.isMe -> isOpen && person.id in voices.speaking
-                        else -> person.id in voices.speaking
-                    },
-                    voices,
-                ),
-                onClick = { onIntent(LiveIntent.OpenPerson(person.id)) }.takeIf { !person.isMe },
+        // The two lines of the live itself stand together, as one block under its title.
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s4)) {
+            SheetText(
+                title = stringResource(Res.string.live_people_title),
+                // What is recited in it, once it was read from the Mushaf: «الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢».
+                text = state.portion?.let { portionWords(it, format) } ?: peopleCount(live, format),
             )
+            if (state.portion != null) SheetText(peopleCount(live, format))
         }
-        StageGrid(seats, Modifier.padding(top = Space.s12, bottom = Space.s8))
+        if (reciting) SheetText(stringResource(Res.string.live_people_reciting))
+        StageGrid(
+            seatsOf(live, state.standing.isOpen, voices, onIntent),
+            Modifier.padding(top = Space.s12, bottom = Space.s8),
+        )
     }
 }
+
+/**
+ * The stage's people as the grid draws them: each with their microphone's mark, the ring while they are heard, and
+ * then that they are, in the strip's words. [mineIsOpen] is this person's own microphone as this phone has it: closed
+ * here, it is shown closed before the live has heard of it.
+ */
+@Composable
+private fun seatsOf(
+    live: OnAirLive,
+    mineIsOpen: Boolean,
+    voices: Voices,
+    onIntent: (LiveIntent) -> Unit,
+): List<StageSeat> {
+    val reciting = live.phase == Phase.Reciting
+    val open = stringResource(Res.string.live_mic_open)
+    val closed = stringResource(Res.string.live_mic_closed)
+    val heardNow = stringResource(if (reciting) Res.string.live_strip_reciting else Res.string.live_strip_speaking)
+    return live.stage.map { person ->
+        val isOpen = if (person.isMe) mineIsOpen else person.micOpen
+        val heard = when {
+            reciting -> person.isReciter && person.micOpen
+            person.isMe -> isOpen && person.id in voices.speaking
+            else -> person.id in voices.speaking
+        }
+        StageSeat(
+            person = StagePerson(nameOf(person), person.picture),
+            mic = if (isOpen) PersonMic.Open else PersonMic.Closed,
+            micSaid = if (isOpen) open else closed,
+            role = PersonRole.Reciter.takeIf { person.isReciter },
+            voice = live.voiceOf(person, heard, voices),
+            now = heardNow.takeIf { heard },
+            onClick = { onIntent(LiveIntent.OpenPerson(person.id)) }.takeIf { !person.isMe },
+        )
+    }
+}
+
+/** «٩ من ٩ ، ١٬٤٢٠ يستمعون»: how many of the stage's seats are taken, and how many listen. */
+@Composable
+private fun peopleCount(live: OnAirLive, format: AppFormatter): String = format.parts(
+    stringResource(Res.string.live_people_count, format.digits(live.stage.size), format.digits(live.seats)),
+    listenersLine(live.listeners, format),
+)
 
 private val SILENCE = { 0f }
 

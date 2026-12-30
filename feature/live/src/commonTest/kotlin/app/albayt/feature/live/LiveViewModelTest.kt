@@ -9,6 +9,7 @@ import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.common.TryAgain
+import app.albayt.core.domain.LivePortions
 import app.albayt.core.domain.LiveSound
 import app.albayt.core.domain.LiveTurn
 import app.albayt.core.domain.LiveVerses
@@ -23,6 +24,7 @@ import app.albayt.core.live.LiveId
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceAsk
+import app.albayt.core.live.Portion
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.StageAsk
 import app.albayt.core.model.AyahKey
@@ -60,6 +62,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -105,8 +108,10 @@ class LiveViewModelTest {
         val beside = beside(lives, hears, on.session, dispatchers)
         val taken = WhatTakesAMicrophone(FakePhoneCalls(), network)
         val clock = HouseClock(house)
+        val portions = LivePortions(quran, PagedQuran())
         return LiveViewModel(
-            of, lives, on.schedule, on.session, verses, beside, hears, taken, network, ChatMemory(), clock, beats,
+            of, lives, on.schedule, on.session, verses, portions, beside, hears, taken, network, ChatMemory(), clock,
+            beats,
         ).also {
             pages.put("live-${opened++}", it)
             runCurrent()
@@ -395,6 +400,37 @@ class LiveViewModelTest {
         quran.broken = false
         to(LiveScript.PLACE_MOVES)
         assertEquals(AyahKey(2, 143), page.at.reciter.key)
+    }
+
+    // ---- What is recited
+
+    @Test
+    fun what_the_live_recites_is_found_in_the_mushaf_for_the_page_to_say() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+
+        val recited = assertNotNull(page.state.value.portion, "the scripted live recites the third hizb")
+        assertEquals(Portion.Hizb(3), recited.portion)
+        assertEquals(AyahKey(2, 142), recited.from.key)
+        assertEquals(AyahKey(2, 202), recited.to.key)
+        assertEquals("البقرة", recited.from.surahName)
+
+        // It is the live's own, and stays as the place moves.
+        to(LiveScript.PLACE_MOVES)
+        assertEquals(recited, page.state.value.portion)
+    }
+
+    @Test
+    fun a_portion_that_cannot_be_read_is_not_said_and_is_looked_for_again() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        quran.broken = true
+        val page = page(dispatchers)
+        assertNull(page.state.value.portion, "nothing is said of a portion that was not read")
+        assertEquals(Phase.Reciting, page.onAir.live.phase, "and the live is as it was")
+
+        quran.broken = false
+        to(LiveScript.PLACE_MOVES)
+        assertEquals(AyahKey(2, 142), assertNotNull(page.state.value.portion).from.key)
     }
 
     @Test

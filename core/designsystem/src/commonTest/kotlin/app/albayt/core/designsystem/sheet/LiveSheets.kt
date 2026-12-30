@@ -267,7 +267,14 @@ private fun StageGridSheet() = Column(
 ) {
     val closed = "الميكروفون مغلق"
     val nine = listOf(
-        StageSeat(reciter, PersonMic.Open, "الميكروفون مفتوح", PersonRole.Reciter, voice = PersonVoice.Heard()),
+        StageSeat(
+            reciter,
+            PersonMic.Open,
+            "الميكروفون مفتوح",
+            PersonRole.Reciter,
+            voice = PersonVoice.Heard(),
+            now = "يقرأ الآن",
+        ),
         StageSeat(StagePerson("أحمد"), PersonMic.Closed, closed, PersonRole.Moderator),
         StageSeat(StagePerson("ليلى", 6), PersonMic.Closed, closed, PersonRole.SeniorModerator),
         StageSeat(StagePerson("عمر"), PersonMic.Closed, closed),

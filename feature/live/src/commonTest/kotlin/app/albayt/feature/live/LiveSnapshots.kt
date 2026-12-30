@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.domain.PlaceInMushaf
+import app.albayt.core.domain.PortionInMushaf
 import app.albayt.core.domain.SoundState
 import app.albayt.core.domain.SoundStop
 import app.albayt.core.live.Ayah
@@ -12,8 +14,10 @@ import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceHead
+import app.albayt.core.live.Portion
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.SubjectId
+import app.albayt.core.model.AyahKey
 import app.albayt.core.realtime.Subject
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
@@ -61,6 +65,8 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_peopleBreak") {
         Live(onAir(fixed(FixedWhy.Chosen), Phase.Break, stage = nine.take(3)), people = true)
     },
+    // Before the portion was read, and for one that names no ayah: the sheet as the board draws it.
+    SnapshotCase("live_peopleNoPortion") { Live(onAir(wheel(1)), people = true, portion = null) },
     // L4d: the fixed ayah, and what stands in the chat's place while it is off. With it on: ListenerChatSnapshots.
     SnapshotCase("live_break", fullMatrix = true, screen = SnapshotScreen.Page) {
         Live(onAir(fixed(FixedWhy.Chosen), Phase.Break))
@@ -276,6 +282,13 @@ private fun wheel(index: Int) = LiveSamples.wheel(index)
 /** The nine in a break in which the fourth was let speak, and opened their microphone. */
 private val withOpenMic = nine.mapIndexed { index, person -> if (index == 3) person.copy(micOpen = true) else person }
 
+/** What the pictured live recites: the third hizb, where its wheel stands. */
+private val thirdHizb = PortionInMushaf(
+    Portion.Hizb(3),
+    PlaceInMushaf(AyahKey(2, 142), "البقرة", 22),
+    PlaceInMushaf(AyahKey(2, 202), "البقرة", 31),
+)
+
 /** The person holding this phone, on the stage. */
 private val me = OnStage(PersonId("me"), "ليلى", 33, micOpen = true, isReciter = false, isMe = true)
 
@@ -374,6 +387,7 @@ private fun Live(
     seatSheet: SeatSheet? = null,
     askSheet: AskSheet? = null,
     asks: Boolean = standing != Standing.None,
+    portion: PortionInMushaf? = thirdHizb,
 ) = LiveScreen(
     LiveUiState(
         TITLE,
@@ -387,6 +401,7 @@ private fun Live(
         asks = asks,
         askSheet = askSheet,
         said = said,
+        portion = portion,
     ),
     {},
     heard = remember { mutableStateOf(heard) },

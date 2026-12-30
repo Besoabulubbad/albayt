@@ -257,6 +257,14 @@ class LivePiecesTest {
                             StageSeat(StagePerson("أحمد"), PersonMic.Closed, MIC_CLOSED, PersonRole.Moderator),
                             StageSeat(StagePerson("سارة"), PersonMic.Closed, MIC_CLOSED, onClick = { pressed++ }),
                             StageSeat(StagePerson("نور"), PersonMic.Closed, MIC_CLOSED),
+                            StageSeat(
+                                StagePerson("ليلى"),
+                                PersonMic.Open,
+                                MIC_OPEN,
+                                PersonRole.Moderator,
+                                PersonVoice.Heard(),
+                                now = SPEAKS,
+                            ),
                         ),
                     )
                 }
@@ -264,6 +272,8 @@ class LivePiecesTest {
         }
         compose.onNode(hasContentDescription("أنس ، قارئ") and hasStateDescription(MIC_OPEN)).assertExists()
         compose.onNode(hasContentDescription("أحمد ، مشرف") and hasStateDescription(MIC_CLOSED)).assertExists()
+        // Whoever is said to be heard has that as their state, and their role all the while.
+        compose.onNode(hasContentDescription("ليلى ، مشرف") and hasStateDescription(SPEAKS)).assertExists()
         // The name under a circle is for the eye: a screen reader hears each person once.
         compose.onAllNodesWithText("أحمد").assertCountEquals(0)
 
@@ -599,6 +609,7 @@ class LivePiecesTest {
         const val UNDO = "ألغِ التذكير"
         const val STRIP_SAID = "أنس يقرأ الآن ، ٩ على المنصة"
         const val MIC_OPEN = "الميكروفون مفتوح"
+        const val SPEAKS = "يتحدث الآن"
         const val MIC_CLOSED = "الميكروفون مغلق"
         const val HAND = "اطلب الانضمام"
         const val SENT = "أُرسل"

@@ -41,13 +41,17 @@ import app.albayt.core.designsystem.component.DrawnVerse
 import app.albayt.core.designsystem.component.LocalVerseProbe
 import app.albayt.core.designsystem.component.VerseProbe
 import app.albayt.core.domain.LiveVerse
+import app.albayt.core.domain.PlaceInMushaf
+import app.albayt.core.domain.PortionInMushaf
 import app.albayt.core.domain.SoundState
 import app.albayt.core.domain.SoundStop
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceHead
+import app.albayt.core.live.Portion
 import app.albayt.core.live.Refusal
+import app.albayt.core.model.AyahKey
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -385,11 +389,12 @@ class LiveScreenTest {
         compose.onNode(hasText("في البث") and heading).assertExists()
         see("٩ من ٩ ، ١٬٤٢٠ يستمعون")
         see("أثناء التلاوة يُسمع القارئ وحده.")
-        // Each person is heard as one thing: the name, the reciter's role, and the microphone as their state.
+        // Each person is heard as one thing: the name, the reciter's role, and as their state that they are heard,
+        // or else how their microphone stands.
         val reciter = compose.onNode(hasContentDescription("أحمد ، قارئ"))
         reciter.assertExists()
         assertEquals(
-            "الميكروفون مفتوح",
+            "يقرأ الآن",
             reciter.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription),
         )
         stage.drop(1).forEach { person ->
@@ -409,6 +414,42 @@ class LiveScreenTest {
         live(fixed(FixedWhy.Chosen), Phase.Break, state = LiveUiState(people = true))
         see("في البث")
         gone("أثناء التلاوة يُسمع القارئ وحده.")
+    }
+
+    @Test
+    fun the_sheet_says_what_is_recited_once_it_is_known_and_the_count_after_it() {
+        val hizb = PortionInMushaf(
+            Portion.Hizb(3),
+            PlaceInMushaf(AyahKey(2, 142), "البقرة", 22),
+            PlaceInMushaf(AyahKey(2, 202), "البقرة", 31),
+        )
+        live(wheel(1), state = LiveUiState(people = true))
+        gone("الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢")
+        see("٩ من ٩ ، ١٬٤٢٠ يستمعون")
+
+        shown = shown.copy(portion = hizb)
+        compose.waitForIdle()
+        see("الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢")
+        see("٩ من ٩ ، ١٬٤٢٠ يستمعون")
+    }
+
+    @Test
+    fun in_a_break_whoever_speaks_is_said_to_speak_and_a_quiet_open_microphone_is_only_open() {
+        val speaker = stage[1].copy(micOpen = true)
+        val quiet = stage[2].copy(micOpen = true)
+        val people = listOf(stage[0], speaker, quiet)
+        heard.value = VoicesHeard(speaking = setOf(speaker.id), levels = mapOf(speaker.id to 0.6f))
+        show(
+            LiveUiState(
+                title = TITLE,
+                page = LivePage.OnAir(OnAirLive(Phase.Break, LISTENERS, people, SEATS, false, fixed(FixedWhy.Chosen))),
+                people = true,
+            ),
+        )
+        fun stateOf(person: OnStage) = compose.onNode(hasContentDescription(checkNotNull(person.name)))
+            .fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+        assertEquals("يتحدث الآن", stateOf(speaker))
+        assertEquals("الميكروفون مفتوح", stateOf(quiet))
     }
 
     // ---- The sound of the live
