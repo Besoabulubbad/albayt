@@ -6,8 +6,10 @@ import app.albayt.core.live.ChatAsk
 import app.albayt.core.live.MessageId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PresenceAsk
+import app.albayt.core.live.Reaction
 import app.albayt.core.live.Reported
 import app.albayt.core.live.StateAsk
+import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.CastMember
@@ -382,6 +384,51 @@ class LiveChatTest {
 
     // ---- What may be done with a message
 
+    /** «أعجبني» and «لم يعجبني» are offered where the service knows them, and not by an app ahead of its service. */
+    @Test
+    fun a_service_from_before_the_likes_is_not_asked_for_them() = runAppTest {
+        onAir()
+        val omar = comes(Cast.omar)
+        val sara = comes(Cast.sara)
+        writes(omar, "كلام")
+        assertTrue(sara.messages.single().mayReact)
+        val seen = assertIs<LiveLink.In>(sara.phone.lives.state.value).seen
+        sara.chat.seen(seen.copy(view = seen.view.copy(reactions = false)), returning = false)
+        val message = sara.messages.single()
+        assertFalse(message.mayReact)
+        assertEquals(listOf(ChatAct.Report, ChatAct.Block), sara.menuOf("كلام").acts)
+        does(sara, ChatIntent.CloseMenu, ChatIntent.Like(message.id))
+        assertNull(sara.messages.single().reaction, "a press that could not be there asks nothing")
+        assertEquals(0, assertIs<LiveLink.In>(omar.phone.lives.state.value).seen.view.messages.single().likes)
+    }
+
+    /**
+     * A press shows at once and stands, over a phone that is cut off as over one that is answered late: nothing blinks
+     * back, a second press waits for the first one's answer, and what the live says afterwards is what shows.
+     */
+    @Test
+    fun a_press_stands_until_the_live_has_answered_and_then_the_live_is_what_shows() = runAppTest {
+        onAir()
+        val omar = comes(Cast.omar)
+        val sara = comes(Cast.sara)
+        writes(omar, "كلام")
+        val id = sara.messages.single().id
+        does(sara, ChatIntent.Like(id))
+        assertEquals(1 to Reaction.Like, sara.messages.single().let { it.likes to it.reaction })
+        // Somebody else likes it too: hers is counted once, with theirs.
+        reciterAsks(ChatAsk.React(id, Reaction.Like))
+        assertEquals(2 to Reaction.Like, sara.messages.single().let { it.likes to it.reaction })
+        // Taken back from her other phone, it is taken back here: the live is what shows, and not her old press.
+        val other = house.phone("sara-other").also { it.signInAs(Cast.sara) }
+        other.lives.ask(live, PresenceAsk.Enter())
+        assertIs<Answer.Done<*>>(other.lives.ask(live, ChatAsk.React(id, null)))
+        runCurrent()
+        assertEquals(1 to null, sara.messages.single().let { it.likes to it.reaction })
+        does(sara, ChatIntent.Like(id))
+        assertEquals(2 to Reaction.Like, sara.messages.single().let { it.likes to it.reaction })
+        assertEquals(emptyList(), sara.said)
+    }
+
     @Test
     fun each_person_is_offered_what_the_rules_give_them_and_no_more() = runAppTest {
         onAir()
@@ -393,7 +440,8 @@ class LiveChatTest {
         assertEquals(LivePart.Reciter, sara.messages.last().by.part)
         assertNull(sara.messages.first().by.part)
         assertEquals(listOf(ChatAct.Delete), sara.menuOf("من سارة").acts)
-        assertEquals(listOf(ChatAct.Report), sara.menuOf("من القارئ").acts, "nobody blocks the reciter")
+        val ofHis = listOf(ChatAct.Dislike, ChatAct.Report)
+        assertEquals(ofHis, sara.menuOf("من القارئ").acts, "nobody blocks the reciter")
         val runs = listOf(ChatAct.Delete, ChatAct.StopWriting, ChatAct.Remove)
         assertEquals(runs, his.menuOf("من سارة").acts)
         assertEquals(runs, khalid.menuOf("من سارة").acts)
@@ -424,7 +472,7 @@ class LiveChatTest {
         val khalid = comes(Cast.moderator)
         writes(khalid, "بدأت الاستراحة")
         assertEquals(LivePart.Moderator, sara.messages.single().by.part)
-        assertEquals(listOf(ChatAct.Report), sara.menuOf("بدأت الاستراحة").acts)
+        assertEquals(listOf(ChatAct.Dislike, ChatAct.Report), sara.menuOf("بدأت الاستراحة").acts)
         // A service older than the app does not say it: then nothing stands beside the name, and the rules refuse it.
         val seen = assertIs<LiveLink.In>(sara.phone.lives.state.value).seen
         sara.chat.seen(seen.copy(view = seen.view.copy(moderators = emptySet())), returning = false)
@@ -446,10 +494,10 @@ class LiveChatTest {
         val about = assertIs<ChatSaid.ReportSent>(sara.said.single()).about
         assertEquals(Reported.AMessage(omar.messages.single().id), about)
         assertEquals(listOf("كلام"), sara.read)
-        assertEquals(listOf(ChatAct.Block), sara.menuOf("كلام").acts, "it is reported once")
+        assertEquals(listOf(ChatAct.Dislike, ChatAct.Block), sara.menuOf("كلام").acts, "it is reported once")
         sara.chat.takeBack(about)
         runCurrent()
-        assertEquals(listOf(ChatAct.Report, ChatAct.Block), sara.menuOf("كلام").acts)
+        assertEquals(listOf(ChatAct.Dislike, ChatAct.Report, ChatAct.Block), sara.menuOf("كلام").acts)
         assertEquals(emptyList(), omar.said, "and nobody is told who reported")
     }
 

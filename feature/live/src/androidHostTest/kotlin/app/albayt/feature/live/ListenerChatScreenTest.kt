@@ -21,6 +21,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -137,8 +138,10 @@ class ListenerChatScreenTest {
         show(aBreakWith(theChat()))
         act("سارة ، خيارات الرسالة").performClick()
         assertEquals(chat(ChatIntent.OpenMenu(MessageId("2"))), asked.last())
-        becomes(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, listOf(ChatAct.Report, ChatAct.Block)))))
-        see("يصل بلاغك للمشرفين.")
+        becomes(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, forAListener))))
+        see("يصل بلاغك للمشرفين.", "يصل للمشرفين وحدهم ، ولا يراه غيرهم.")
+        compose.onNode(hasText("لم يعجبني", substring = true) and button).performClick()
+        assertEquals(chat(ChatIntent.Do(ChatAct.Dislike)), asked.last())
         compose.onNode(hasText("احجب", substring = true) and button).performClick()
         assertEquals(chat(ChatIntent.Do(ChatAct.Block)), asked.last())
 
@@ -148,6 +151,26 @@ class ListenerChatScreenTest {
         becomes(aBreakWith(theChat()).copy(person = PersonMenu(sara, listOf(ChatAct.Report, ChatAct.Block))))
         compose.onNode(hasText("بلّغ", substring = true) and button).performClick()
         assertEquals<LiveIntent>(LiveIntent.Report, asked.last())
+    }
+
+    @Test
+    fun the_hand_of_a_message_likes_it_and_says_how_many_did() {
+        show(aBreakWith(theChat()))
+        // Nobody's yet: the hand alone. One's own: said so, with how many.
+        act("مريم عبد الرحمن ، أعجبني").performClick()
+        assertEquals(chat(ChatIntent.Like(MessageId("5"))), asked.last())
+        compose.onNode(hasContentDescription("سارة ، أعجبني") and hasStateDescription("أعجبك") and hasText("٣"))
+            .performClick()
+        assertEquals(chat(ChatIntent.Like(MessageId("2"))), asked.last())
+        compose.onNode(hasContentDescription("ليلى ، أعجبني") and hasText("١٢")).assertIsDisplayed()
+        // A listener is told of nobody how many did not like their words.
+        gone("لم يعجب ٢")
+
+        becomes(aBreakWith(theChat()).copy(said = LiveSaid.InChat(ChatSaid.Disliked)))
+        see("وصل رأيك للمشرفين.")
+        becomes(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, listOf(ChatAct.UndoDislike)))))
+        compose.onNode(hasText("تراجع عن «لم يعجبني»") and button).performClick()
+        assertEquals(chat(ChatIntent.Do(ChatAct.UndoDislike)), asked.last())
     }
 
     @Test

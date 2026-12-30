@@ -161,7 +161,7 @@ private fun ChatAct.item(mine: Boolean, onChat: (ChatIntent) -> Unit): MenuItem?
             act,
         )
         // Whoever listens is offered these, on the listener's page.
-        ChatAct.Report, ChatAct.Block -> null
+        ChatAct.Report, ChatAct.Block, ChatAct.Dislike, ChatAct.UndoDislike -> null
     }
 }
 

@@ -14,11 +14,13 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
@@ -61,6 +63,7 @@ class ChatPiecesTest {
     private var room by mutableStateOf(400.dp)
     private val menus = mutableListOf<String>()
     private val again = mutableListOf<String>()
+    private val liked = mutableListOf<String>()
 
     private fun said(numbers: IntRange): List<ChatEntry> = numbers.map { message("$it") }
 
@@ -86,7 +89,13 @@ class ChatPiecesTest {
         compose.setContent {
             AppTheme(reducedMotion = true) {
                 Box(Modifier.size(390.dp, room)) {
-                    ChatList(entries, { menus += it }, { again += it }, { came -> "end $came" })
+                    ChatList(
+                        entries,
+                        { menus += it },
+                        { again += it },
+                        { came -> "end $came" },
+                        onLike = { liked += it },
+                    )
                 }
             }
         }
@@ -210,6 +219,39 @@ class ChatPiecesTest {
     }
 
     @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun the_hand_of_a_message_is_pressed_by_its_key_says_whose_and_how_many_and_only_shows_where_it_may_not_be() {
+        val like = ChatLike("أعجبني")
+        entries = listOf(
+            message("1").copy(like = like),
+            message("2").copy(like = like.copy(count = "٣", mine = true, state = "أعجبك")),
+            message("3").copy(like = like.copy(count = "٧", pressable = false)),
+            message("4"),
+        )
+        show()
+        val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+        val first = compose.onNode(hasContentDescription("سارة ، أعجبني") and button)
+        first.performClick()
+        assertEquals(listOf("1"), liked)
+        val target = first.fetchSemanticsNode().size
+        val least = with(compose.density) { 48.dp.roundToPx() }
+        assertTrue(target.width >= least && target.height >= least, "48 to touch: $target")
+
+        // One's own says so in words, with how many; a press takes it back.
+        val mine = compose.onNode(hasContentDescription("عمر ، أعجبني") and hasStateDescription("أعجبك") and button)
+        mine.assert(hasText("٣"))
+        mine.performClick()
+        assertEquals(listOf("1", "2"), liked)
+
+        // Where it may not be pressed it shows how many, and is no button; with nobody's and no leave, nothing.
+        compose.onNode(hasContentDescription("عمر ، أعجبني") and hasText("٧") and !button).assertExists()
+        assertEquals(
+            3,
+            compose.onAllNodes(hasContentDescription("أعجبني", substring = true)).fetchSemanticsNodes().size,
+        )
+        assertEquals(emptyList(), menus)
+    }
+
     @Test
     fun the_field_sends_by_its_button_by_the_phones_key_and_by_a_keyboards_and_never_what_it_may_not() {
         var words by mutableStateOf("")

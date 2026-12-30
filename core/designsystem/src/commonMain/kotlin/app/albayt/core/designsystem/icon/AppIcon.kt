@@ -69,6 +69,9 @@ import app.albayt.core.designsystem.resources.ic_sliders_horizontal
 import app.albayt.core.designsystem.resources.ic_square
 import app.albayt.core.designsystem.resources.ic_sun
 import app.albayt.core.designsystem.resources.ic_target
+import app.albayt.core.designsystem.resources.ic_thumbs_down
+import app.albayt.core.designsystem.resources.ic_thumbs_up
+import app.albayt.core.designsystem.resources.ic_thumbs_up_filled
 import app.albayt.core.designsystem.resources.ic_timer
 import app.albayt.core.designsystem.resources.ic_trash_2
 import app.albayt.core.designsystem.resources.ic_user
@@ -139,6 +142,9 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Chat(Res.drawable.ic_message_circle), // the chat of a live (S3d, L3i, L4d)
     Block(Res.drawable.ic_ban), // see no more of a person's messages (L4e)
     Report(Res.drawable.ic_flag),
+    Like(Res.drawable.ic_thumbs_up), // «أعجبني», of a message of the chat
+    Liked(Res.drawable.ic_thumbs_up_filled), // the same once it is one's own: drawn filled, so not by colour alone
+    Dislike(Res.drawable.ic_thumbs_down), // «لم يعجبني», in a message's menu
     MicOpen(Res.drawable.ic_mic), // a person's microphone is open: the mark on their circle (L3c, S5)
     MicClosed(Res.drawable.ic_mic_off), // and closed
     Listeners(Res.drawable.ic_users), // how many are listening: the live's card (W2), and the stage

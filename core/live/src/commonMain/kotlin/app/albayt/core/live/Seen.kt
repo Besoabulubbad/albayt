@@ -49,9 +49,14 @@ data class LiveView(
     val moderators: Set<PersonId> = emptySet(),
     /** How many times a person has put the place ([LiveState.placeCount]). 0 from a service older than the app. */
     val placeCount: Int = 0,
+    /**
+     * The service knows «أعجبني» and «لم يعجبني» ([ChatAsk.React]). False from one older than the app, which a phone
+     * then does not ask for them.
+     */
+    val reactions: Boolean = false,
 )
 
-/** A message as a phone is sent it: without who reported it. */
+/** A message as a phone is sent it: without who reported it, and without who liked it or did not. */
 data class SeenMessage(
     val id: MessageId,
     val by: PersonId,
@@ -59,6 +64,15 @@ data class SeenMessage(
     val at: Moment,
     /** This person reported it: their own report is theirs to see, and to take back for five seconds. */
     val reportedByMe: Boolean,
+    /** How many said «أعجبني»: everyone is sent it. */
+    val likes: Int = 0,
+    /** What this person said of it themselves. */
+    val mine: Reaction? = null,
+    /**
+     * How many said «لم يعجبني»: sent to those who run the live and to nobody else, the writer neither. Nobody is
+     * shown a count against them.
+     */
+    val dislikes: Int? = null,
 )
 
 /** How the viewer is in the live. */
@@ -134,7 +148,7 @@ fun LiveState.seenBy(viewer: Asker, blocked: Set<PersonId> = emptySet()): LiveVi
         listeners = listeners,
         stage = stage,
         chatOpen = chat.open,
-        messages = if (inside) chatFor(viewer.id, blocked).map { it.seenBy(viewer.id) } else emptyList(),
+        messages = if (inside) chatFor(viewer.id, blocked).map { it.seenBy(viewer.id, runsIt) } else emptyList(),
         place = shownToListeners,
         placeCount = placeCount,
         shown = everShown,
@@ -156,11 +170,21 @@ fun LiveState.seenBy(viewer: Asker, blocked: Set<PersonId> = emptySet()): LiveVi
             chosen = chosen?.ayah.takeIf { isReciter(viewer.id) },
         ),
         running = if (runsIt) running() else null,
+        reactions = true,
     )
     return cut.copy(moderators = cut.named.filterTo(LinkedHashSet()) { !isReciter(it) && moderates(it) })
 }
 
-private fun Message.seenBy(viewer: PersonId) = SeenMessage(id, by, text, at, reportedByMe = viewer in reports)
+private fun Message.seenBy(viewer: PersonId, runsIt: Boolean) = SeenMessage(
+    id = id,
+    by = by,
+    text = text,
+    at = at,
+    reportedByMe = viewer in reports,
+    likes = likes.size,
+    mine = reactionOf(viewer),
+    dislikes = dislikes.size.takeIf { runsIt },
+)
 
 private fun LiveState.running() = Running(
     hands = hands,

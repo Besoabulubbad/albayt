@@ -77,7 +77,13 @@ sealed interface ChatAsk : Ask {
 
     /** «احجب». The list is the account's, kept by the service across lives; the live itself does not change. */
     data class Block(val person: PersonId) : ChatAsk
+
+    /** «أعجبني» or «لم يعجبني» of a message: one of the two for a person, and with [reaction] null neither. */
+    data class React(val id: MessageId, val reaction: Reaction?) : ChatAsk
 }
+
+/** What a person says of another's message with one press. */
+enum class Reaction { Like, Dislike }
 
 /** The place in the Quran, moved by hand, and what surrounds it. */
 sealed interface PlaceAsk : Ask {

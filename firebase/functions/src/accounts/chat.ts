@@ -9,8 +9,10 @@
  *   them); this file keeps what they answer.
  * - **The order is the database's own moment of writing,** and then the message's name: the same for every phone, with
  *   a new message always the last.
- * - **A message that was deleted keeps its place** with no words, no writer and no reports, so that a phone that shows
- *   it learns that it is gone. It goes with the live.
+ * - **A message that was deleted keeps its place** with no words, no writer, no reports and nobody who liked it or did
+ *   not, so that a phone that shows it learns that it is gone. It goes with the live.
+ * - **Who liked a message and who did not** («أعجبني», «لم يعجبني») are two lists in its own record, changed as a
+ *   report is: holding that message and no other.
  * - **A server keeps the chat in its memory while it is asked for,** and reads only what changed since. So a word that
  *   sets fifty phones asking is one reading and not fifty.
  * - **When the live is over nothing of it is left** ([clearChat]).
@@ -25,6 +27,9 @@ export interface RuledMessage {
   text: string;
   at: number;
   reports: Record<string, number>;
+  /** Who said «أعجبني» of it, and who «لم يعجبني»: a person is in one of the two at most. */
+  likes: string[];
+  dislikes: string[];
 }
 
 /** A message as it is kept, and as a server remembers it. */
@@ -44,7 +49,7 @@ const writersIn = (db: Firestore, live: string) => db.collection(`liveStates/${l
 
 /** In place of a writer: a message that is gone says nothing of whose it was. No account has an empty name. */
 const NOBODY = "";
-const GONE = { by: NOBODY, face: { name: null, picture: null }, text: "", at: 0, reports: {}, reporters: [], gone: true };
+const GONE = { by: NOBODY, face: { name: null, picture: null }, text: "", at: 0, reports: {}, reporters: [], likes: [], dislikes: [], gone: true };
 
 const micros = (moment: unknown): number =>
   moment instanceof Timestamp ? moment.seconds * 1_000_000 + Math.floor(moment.nanoseconds / 1000) : 0;
@@ -55,6 +60,9 @@ const messageOf = (kept: DocumentSnapshot): Message => ({
   text: kept.get("text") as string,
   at: kept.get("at") as number,
   reports: (kept.get("reports") ?? {}) as Record<string, number>,
+  // A message written before «أعجبني» says nothing of it.
+  likes: (kept.get("likes") ?? []) as string[],
+  dislikes: (kept.get("dislikes") ?? []) as string[],
   face: kept.get("face") as Message["face"],
   gone: kept.get("gone") === true,
   order: micros(kept.get("written")),
@@ -170,7 +178,7 @@ export async function made(db: Firestore, live: string, message: RuledMessage, f
       tries += 1;
       const batch = db.batch();
       const now = FieldValue.serverTimestamp();
-      batch.create(chatIn(db, live).doc(id), { by, face, text, at, reports: {}, reporters: [], written: now, changed: now, changes: 1 });
+      batch.create(chatIn(db, live).doc(id), { by, face, text, at, reports: {}, reporters: [], likes: [], dislikes: [], written: now, changed: now, changes: 1 });
       batch.set(writersIn(db, live).doc(by), { wrote });
       await batch.commit();
     });
@@ -200,14 +208,14 @@ export async function changed<T>(
     // Undefined: the rules said no, and it stays as it is.
     if (becomes === undefined || now === null) return said;
     if (becomes === null) tx.update(ref, { ...GONE, ...ONE_MORE() });
-    else tx.update(ref, { reports: becomes.reports, reporters: Object.keys(becomes.reports), ...ONE_MORE() });
+    else tx.update(ref, { reports: becomes.reports, reporters: Object.keys(becomes.reports), likes: becomes.likes ?? [], dislikes: becomes.dislikes ?? [], ...ONE_MORE() });
     return said;
   });
 }
 const ONE_MORE = () => ({ changed: FieldValue.serverTimestamp(), changes: FieldValue.increment(1) });
 
 /** A message as the rules read it, and with nothing they do not. */
-export const ruled = ({ message, by, text, at, reports }: Message): RuledMessage => ({ message, by, text, at, reports });
+export const ruled = ({ message, by, text, at, reports, likes, dislikes }: Message): RuledMessage => ({ message, by, text, at, reports, likes, dislikes });
 
 /** A message that was written into a live that ended in that very moment takes itself away. */
 export async function takenBack(db: Firestore, live: string, message: string, by: string): Promise<void> {
@@ -215,18 +223,25 @@ export async function takenBack(db: Firestore, live: string, message: string, by
   await onceMore(() => writersIn(db, live).doc(by).delete());
 }
 
-/** [person]'s account is deleted: their messages lose their words and their writer, and others' lose their reports. */
+/**
+ * [person]'s account is deleted: their messages lose their words and their writer, and others' lose their reports and
+ * that they liked them or did not.
+ */
 export async function forgetWriter(db: Firestore, live: string, person: string): Promise<boolean> {
   const chat = chatIn(db, live);
-  const [theirs, reported] = await Promise.all([
+  const [theirs, ...touched] = await Promise.all([
     onceMore(() => chat.where("by", "==", person).get()),
-    onceMore(() => chat.where("reporters", "array-contains", person).get()),
+    ...["reporters", "likes", "dislikes"].map((list) => onceMore(() => chat.where(list, "array-contains", person).get())),
   ]);
+  // One they reported and liked is one record, changed once.
+  const others = new Map(touched.flatMap((found) => found.docs).map((each) => [each.ref.path, each]));
   const work: [DocumentReference, Record<string, unknown>][] = [
     ...theirs.docs.map((each): [DocumentReference, Record<string, unknown>] => [each.ref, GONE]),
-    ...reported.docs.map((each): [DocumentReference, Record<string, unknown>] => {
-      const reports = Object.fromEntries(Object.entries(messageOf(each).reports).filter(([by]) => by !== person));
-      return [each.ref, { reports, reporters: Object.keys(reports) }];
+    ...[...others.values()].map((each): [DocumentReference, Record<string, unknown>] => {
+      const { reports: all, likes, dislikes } = messageOf(each);
+      const reports = Object.fromEntries(Object.entries(all).filter(([by]) => by !== person));
+      const without = (list: string[]) => list.filter((by) => by !== person);
+      return [each.ref, { reports, reporters: Object.keys(reports), likes: without(likes), dislikes: without(dislikes) }];
     }),
   ];
   // One by one, so that a chat of any length goes; done twice, a message is as gone.

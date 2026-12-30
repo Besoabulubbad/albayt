@@ -26,6 +26,8 @@ An icon is bundled while a screen uses it or `design/v10/ICONS.md` lists it. On 
 
 `ban` joined on the same day, from the same package and in the same way, for «احجب» in a message's menu (design v10 L4e). The same function gave `flag` back byte for byte from that package, which is how the source was checked. With it the bundled set is 60 Lucide icons and the filled `bookmark-check`.
 
+`thumbs-up` and `thumbs-down` joined on 30 December 2026, from the same package (`lucide-static@1.82.0`) and in the same way, for «أعجبني» at a message's end and «لم يعجبني» in its menu (ours; the board draws neither, `docs/design-requests.md`). `thumbs-up` is bundled a second time filled (`ic_thumbs_up_filled.xml`, by the script's `FILLED`, as `bookmark-check` is), for an «أعجبني» that is one's own. Converting the whole set again gave every other file back byte for byte. With them the bundled set is 62 Lucide icons and the two filled ones.
+
 ## The profile pictures
 
 36 pictures a person may choose one of (design v10 A1c, A1d), each in a light and a dark colouring, with their list: `design/v10/brand/avatars/light/*.svg`, `dark/*.svg` and `avatars.json`, in this repository. **Drawn for the app** by its designer and handed over with design v10 on 23 December 2026 (`design/v10/ICONS.md`, "Profile pictures": "Drawn for the app, not from Lucide"); they are the project's own work, under its own licence, and nobody else's terms apply, so `THIRD_PARTY.md` has no line for them. The set is the one without eyes or mouths (the owner, 26 December 2026).

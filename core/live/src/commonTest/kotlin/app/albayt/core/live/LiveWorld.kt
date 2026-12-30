@@ -58,7 +58,7 @@ internal object Others {
     /** A member who wrote the two messages, and whom the requests about a person name. */
     val writer = Asker(PersonId("writer"), Role.Member, DeviceId("writer-phone"))
 
-    /** A member who reported the second message and the writer, and asked a question. */
+    /** A member who reported the second message and the writer, asked a question, and liked the first message. */
     val reporter = Asker(PersonId("reporter"), Role.Member, DeviceId("reporter-phone"))
 
     val plain = MessageId("plain")
@@ -139,6 +139,8 @@ internal class World(private val reciter: Asker) {
             .go(Others.writer, ChatAsk.Write(Others.reported, "سلام عليكم"))
             .go(Others.reporter, ChatAsk.Report(Reported.AMessage(Others.reported)))
             .go(Others.reporter, ChatAsk.Report(Reported.APerson(Others.writer.id)))
+            .go(Others.reporter, ChatAsk.React(Others.plain, Reaction.Like))
+            .go(Others.speaker, ChatAsk.React(Others.plain, Reaction.Dislike))
             .go(Others.reporter, PlaceAsk.AskAbout(FIRST_AYAH, SUBJECT))
             .go(moderator, ChatAsk.StopWriting(Kind.Stopped.id))
             .go(moderator, StageAsk.Remove(Kind.Removed.id))

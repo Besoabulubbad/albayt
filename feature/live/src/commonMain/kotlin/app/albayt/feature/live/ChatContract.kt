@@ -5,6 +5,7 @@ import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.MessageId
 import app.albayt.core.live.Moment
 import app.albayt.core.live.PersonId
+import app.albayt.core.live.Reaction
 import app.albayt.core.live.Reported
 import kotlinx.datetime.TimeZone
 
@@ -74,6 +75,13 @@ sealed interface ChatLine {
         val mine: Boolean = false,
         val reported: Boolean = false,
         val sending: Sending = Sending.Arrived,
+        /** How many said «أعجبني» of it, and what this person said of it themselves. */
+        val likes: Int = 0,
+        val reaction: Reaction? = null,
+        /** How many said «لم يعجبني»: known only to whoever runs the live. */
+        val dislikes: Int? = null,
+        /** This person may say either of it now: it is another's, the chat is on, and the service knows the two. */
+        val mayReact: Boolean = false,
     ) : ChatLine {
         override fun toString() = "Message(${id.value}, by ${by.id.value}, $sending)"
     }
@@ -109,6 +117,12 @@ enum class ChatAct {
 
     /** «احجب»: none of their messages is shown to this person, in this live and later ones. */
     Block,
+
+    /** «لم يعجبني»: it reaches those who run the live, and nobody else sees it. */
+    Dislike,
+
+    /** The same, taken back. */
+    UndoDislike,
 }
 
 /** The open ⋮ of [message], with what this person may do. [removing]: removing them was pressed, and is asked again. */
@@ -122,6 +136,9 @@ sealed interface ChatIntent {
     /** A message that did not arrive is tried once more. */
     data class Again(val id: MessageId) : ChatIntent
     data class OpenMenu(val id: MessageId) : ChatIntent
+
+    /** «أعجبني» of a message was pressed: said, or taken back where it was this person's already. */
+    data class Like(val id: MessageId) : ChatIntent
     data object CloseMenu : ChatIntent
 
     /** Something is done with the message whose menu is open. */
@@ -147,4 +164,7 @@ sealed interface ChatSaid {
 
     /** [act] was done to [writer], and nothing else on the page shows it. */
     data class Done(val act: ChatAct, val writer: Writer) : ChatSaid
+
+    /** «لم يعجبني» arrived: nothing on the page shows it, since nobody but those who run the live is shown it. */
+    data object Disliked : ChatSaid
 }

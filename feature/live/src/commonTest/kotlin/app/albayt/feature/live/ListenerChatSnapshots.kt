@@ -52,7 +52,20 @@ internal val listenerChatSnapshots = listOf(
     },
     // L4e: a message's menu and a person's, and what is said of each act.
     SnapshotCase("live_chatMenu", fullMatrix = true) {
-        Listens(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, listOf(ChatAct.Report, ChatAct.Block)))))
+        Listens(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, forAListener))))
+    },
+    // After «لم يعجبني»: the menu offers to take it back, and the page says once where it went.
+    SnapshotCase("live_chatMenuDisliked") {
+        val acts = listOf(ChatAct.UndoDislike, ChatAct.Report, ChatAct.Block)
+        Listens(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, acts))))
+    },
+    SnapshotCase("live_chatDisliked") {
+        Listens(aBreakWith(theChat()).copy(said = LiveSaid.InChat(ChatSaid.Disliked)))
+    },
+    // A service from before the likes, and one who was stopped from writing: nothing stands at a message's end.
+    SnapshotCase("live_chatNoLikes") {
+        val plain = theChat().lines.map { if (it is ChatLine.Message) it.copy(likes = 0, mayReact = false) else it }
+        Listens(aBreakWith(theChat().copy(lines = plain)))
     },
     SnapshotCase("live_chatMenuOwn") {
         Listens(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage.copy(mine = true), listOf(ChatAct.Delete)))))
@@ -70,11 +83,17 @@ internal val listenerChatSnapshots = listOf(
 /** The chat as a listener reads it: nothing in it is theirs, and nothing is typed. */
 internal fun theChat() = aChat().let { chat ->
     chat.copy(
-        lines = chat.lines.map { if (it is ChatLine.Message) it.copy(mine = false) else it },
+        // Nothing in it is theirs, so each may be liked; and how many did not like one is not a listener's to know.
+        lines = chat.lines.map {
+            if (it is ChatLine.Message) it.copy(mine = false, mayReact = true, dislikes = null) else it
+        },
         draft = "",
         typed = 0,
     )
 }
+
+/** What a listener may do with another's message. */
+internal val forAListener = listOf(ChatAct.Dislike, ChatAct.Report, ChatAct.Block)
 
 private val closedOnWords = ChatIs(draft = "هل نقف هنا؟", typed = 11, writing = Writing.ClosedOnWords)
 

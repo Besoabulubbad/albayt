@@ -10,11 +10,13 @@ import app.albayt.core.designsystem.component.ChatEntry
 import app.albayt.core.designsystem.component.ChatField
 import app.albayt.core.designsystem.component.ChatFieldGone
 import app.albayt.core.designsystem.component.ChatFrame
+import app.albayt.core.designsystem.component.ChatLike
 import app.albayt.core.designsystem.component.ChatList
 import app.albayt.core.designsystem.component.ChatNone
 import app.albayt.core.designsystem.component.PersonRole
 import app.albayt.core.live.MessageId
 import app.albayt.core.live.Moment
+import app.albayt.core.live.Reaction
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.pluralString
@@ -24,9 +26,13 @@ import app.albayt.feature.live.resources.live_chat_closed
 import app.albayt.feature.live.resources.live_chat_closed_on_words
 import app.albayt.feature.live.resources.live_chat_closed_text
 import app.albayt.feature.live.resources.live_chat_count
+import app.albayt.feature.live.resources.live_chat_dislikes
 import app.albayt.feature.live.resources.live_chat_empty
 import app.albayt.feature.live.resources.live_chat_empty_text
 import app.albayt.feature.live.resources.live_chat_end
+import app.albayt.feature.live.resources.live_chat_like
+import app.albayt.feature.live.resources.live_chat_liked
+import app.albayt.feature.live.resources.live_chat_likes_more
 import app.albayt.feature.live.resources.live_chat_menu
 import app.albayt.feature.live.resources.live_chat_new_few
 import app.albayt.feature.live.resources.live_chat_new_many
@@ -100,6 +106,7 @@ private fun Read(chat: ChatIs, format: AppFormatter, onChat: (ChatIntent) -> Uni
         toTheEnd = { came ->
             if (came == 0) stringResource(Res.string.live_chat_end) else newMessages(came, format)
         },
+        onLike = { onChat(ChatIntent.Like(MessageId(it))) },
     )
 }
 
@@ -152,6 +159,10 @@ private fun entriesOf(chat: ChatIs, format: AppFormatter): List<ChatEntry> {
             why?.let { stringResource(Res.string.live_chat_not_sent_why, it) }
         },
         again = stringResource(Res.string.live_retry),
+        like = stringResource(Res.string.live_chat_like),
+        liked = stringResource(Res.string.live_chat_liked),
+        likes = countsOf(format),
+        dislikes = dislikesOf(format),
     )
     val marked = chat.menu?.message?.id
     return remember(chat.lines, marked, words, format, chat.zone) {
@@ -188,8 +199,34 @@ private fun ChatWords.entry(line: ChatLine.Message, time: String, marked: Boolea
         notSent = notSent?.let { whyNotSent[it.why] ?: this.notSent },
         again = again.takeIf { notSent?.mayAgain == true },
         marked = marked,
+        // Nothing stands there where nobody said it and this person may not.
+        like = ChatLike(
+            said = like,
+            count = likes(line.likes).takeIf { line.likes > 0 },
+            mine = line.reaction == Reaction.Like,
+            state = liked.takeIf { line.reaction == Reaction.Like },
+            pressable = line.mayReact,
+        ).takeIf { line.mayReact || line.likes > 0 },
+        note = line.dislikes?.takeIf { it > 0 }?.let(dislikes),
     )
 }
+
+/** How many, as it is written in the little room under the hand: «٣», and past [MOST_COUNTED] «+٩٩٩». */
+@Composable
+private fun countsOf(format: AppFormatter): (Int) -> String {
+    val most = stringResource(Res.string.live_chat_likes_more, format.digits(MOST_COUNTED))
+    return remember(most, format) { { count -> if (count > MOST_COUNTED) most else format.digits(count) } }
+}
+
+/** «لم يعجب ٣». Its words are read once, with a mark where the number goes: a list is not drawn reading strings. */
+@Composable
+private fun dislikesOf(format: AppFormatter): (Int) -> String {
+    val words = stringResource(Res.string.live_chat_dislikes, NUMBER)
+    return remember(words, format) { { count -> words.replace(NUMBER, format.digits(count)) } }
+}
+
+private const val MOST_COUNTED = 999
+private const val NUMBER = "\u0001"
 
 private fun Moment.hour(format: AppFormatter, zone: TimeZone): String =
     Instant.fromEpochMilliseconds(ms).toLocalDateTime(zone).let { format.hour(it.hour, it.minute) }

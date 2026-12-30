@@ -752,7 +752,7 @@ class ReciteViewModel(
             is ChatSaid.NotDone -> say(ReciteSaid.NotDone(said.problem))
             is ChatSaid.Done -> say(ReciteSaid.DoneInChat(said.act, said.writer.name))
             // Whoever runs the live is offered what those who report are not.
-            is ChatSaid.ReportSent -> Unit
+            is ChatSaid.ReportSent, ChatSaid.Disliked -> Unit
         }
     }
 

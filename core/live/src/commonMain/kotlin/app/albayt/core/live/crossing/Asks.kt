@@ -6,6 +6,7 @@ import app.albayt.core.live.MessageId
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.PlaceAsk
 import app.albayt.core.live.PresenceAsk
+import app.albayt.core.live.Reaction
 import app.albayt.core.live.Reported
 import app.albayt.core.live.StageAsk
 import app.albayt.core.live.StateAsk
@@ -69,6 +70,7 @@ fun Ask.asTree(): Tree = when (this) {
     is ChatAsk.Report -> about("Report", about)
     is ChatAsk.TakeBackReport -> about("TakeBackReport", about)
     is ChatAsk.Keep -> about("Keep", about)
+    is ChatAsk.React -> mapOf("ask" to "React", "message" to id.value, "reaction" to reaction?.name)
     is PlaceAsk.MovePlace -> mapOf("ask" to "MovePlace", "ayah" to ayah.asTree())
     is PlaceAsk.ShowAyah -> mapOf("ask" to "ShowAyah", "ayah" to ayah.asTree())
     is PlaceAsk.AskAbout -> mapOf("ask" to "AskAbout", "ayah" to ayah.asTree(), "subject" to subject.value)
@@ -92,6 +94,7 @@ private fun Tree.anotherAsk(name: String): Ask = when (name) {
     "Report" -> ChatAsk.Report(reported())
     "TakeBackReport" -> ChatAsk.TakeBackReport(reported())
     "Keep" -> ChatAsk.Keep(reported())
+    "React" -> ChatAsk.React(message(), maybe("reaction") { oneOf<Reaction>(it) })
     "MovePlace" -> PlaceAsk.MovePlace(ayah("ayah"))
     "ShowAyah" -> PlaceAsk.ShowAyah(ayah("ayah"))
     "AskAbout" -> PlaceAsk.AskAbout(ayah("ayah"), SubjectId(id("subject")))

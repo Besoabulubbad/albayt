@@ -112,6 +112,15 @@
     <string name="live_chat_not_done">تعذّر ذلك ، %1$s</string>
     <string name="live_chat_not_done_so">لم يتم ذلك.</string>
     <string name="live_chat_menu_note">تُحذف كل الرسائل عند نهاية البث.</string>
+    <!-- «أعجبني» and «لم يعجبني» of a message (30 December 2026). Ours: the board draws neither. -->
+    <string name="live_chat_like">أعجبني</string>
+    <string name="live_chat_liked">أعجبك</string>
+    <string name="live_chat_likes_more">+%1$s</string>
+    <string name="live_chat_dislike">لم يعجبني</string>
+    <string name="live_chat_dislike_note">يصل للمشرفين وحدهم ، ولا يراه غيرهم.</string>
+    <string name="live_chat_dislike_undo">تراجع عن «لم يعجبني»</string>
+    <string name="live_chat_disliked">وصل رأيك للمشرفين.</string>
+    <string name="live_chat_dislikes">لم يعجب %1$s</string>
     <!-- Ours: the chat is not built yet, and the page says so -->
 
     <!-- The reciter away, and back (L6b; the answers' point 13) -->
