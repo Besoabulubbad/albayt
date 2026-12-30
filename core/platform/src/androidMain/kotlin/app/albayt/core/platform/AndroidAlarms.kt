@@ -1,0 +1,277 @@
+package app.albayt.core.platform
+
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
+import android.os.Build
+import android.provider.Settings
+import androidx.core.app.NotificationCompat
+import app.albayt.core.common.NotificationLookOwner
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+
+/**
+ * Alarms by Android's alarm clock (ADR 0062). What is to come is kept in a small file of the app's own; the nearest
+ * is set with `setAlarmClock`, which the phone shows as its next alarm and rings in deep sleep. Without the leave
+ * for exact alarms it is set the way reminders are, and may be some minutes late.
+ *
+ * When one rings it is a notification of the alarm kind, on a channel whose sound is the phone's own alarm sound
+ * played as an alarm, again and again until it is answered; its page is asked for over the screen
+ * (`setFullScreenIntent`), which a locked phone shows whole. It has three answers. Unanswered for
+ * [Alarms.RINGS_FOR_MINUTES] it is quiet, and one silent line is left on the reminders' own kind.
+ *
+ * Android forgets alarms when the phone restarts, when its clock or time zone is changed, and when the app is
+ * updated: [AlarmReceiver] is told of each, and sets the alarm again from the file.
+ */
+internal class AndroidAlarms(
+    private val context: Context,
+    private val now: () -> Instant = { Clock.System.now() },
+) : Alarms {
+
+    private val file = AlarmFile(context)
+    private val alarms get() = context.getSystemService(AlarmManager::class.java)
+    private val notifications get() = context.getSystemService(NotificationManager::class.java)
+
+    init {
+        // A process that was ended while an alarm rang comes back to the same alarm, as its notification still says.
+        // One that is older than an alarm rings (a phone restored from a backup) is nobody's any more.
+        if (rings.value == null) {
+            rings.value = file.ringing?.takeIf { now() - it.at <= Alarms.RINGS_FOR_MINUTES.minutes }
+        }
+    }
+
+    override val supported: Boolean = true
+
+    override val ringing: StateFlow<AlarmCall?> get() = rings
+
+    override fun exact(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms?.canScheduleExactAlarms() == true
+
+    @Synchronized
+    override fun replace(words: AlarmWords, calls: List<AlarmCall>) {
+        val moment = now()
+        file.words = words
+        file.keep(calls.filter { it.at > moment })
+        arm()
+    }
+
+    /** Every alarm still to come, nearest first: what the phone's alarm is set by. */
+    @Synchronized
+    fun pending(): List<AlarmCall> = file.items()
+
+    /**
+     * The alarm went off, or the phone forgot it: rings what is due and sets the alarm for what comes next. Of
+     * several that are due together only the last rings; one that is long past (the phone was off) does not.
+     */
+    @Synchronized
+    fun ring() {
+        val moment = now()
+        val (due, later) = file.items().partition { it.at <= moment }
+        file.keep(later)
+        due.maxByOrNull { it.at }?.takeIf { moment - it.at <= STALE }?.let(::sound)
+        // An alarm left ringing when the phone went off is not ringing any more.
+        if (rings.value == null) quietIfLeft(moment)
+        arm()
+    }
+
+    @Synchronized
+    override fun later() {
+        val call = silence() ?: return
+        val again = call.copy(id = call.id.substringBefore(AGAIN) + AGAIN, at = now() + Alarms.SNOOZE_MINUTES.minutes)
+        file.keep(file.items().filterNot { it.id == again.id } + again)
+        arm()
+    }
+
+    @Synchronized
+    override fun stop() {
+        silence()
+    }
+
+    /** The five minutes are over: the alarm is quiet, and leaves one silent line that opens the app. */
+    @Synchronized
+    fun quiet() {
+        val call = silence() ?: return
+        val words = file.words ?: return
+        val manager = notifications?.takeIf { it.areNotificationsEnabled() } ?: return
+        // The kind is made as the reminders make it, since whoever makes it first decides how it sounds; this line
+        // itself is silent on it: the alarm has just rung for five minutes.
+        val importance = AndroidReminders.importance(words.quiet.heard)
+        val channel = NotificationChannel(words.quiet.id, words.quiet.name, importance)
+        channel.description = words.quiet.about
+        manager.createNotificationChannel(channel)
+        val line = builder(words.quiet.id, call)
+            .setAutoCancel(true)
+            .setSilent(true)
+            .setContentIntent(open(words.quiet.id, LEFT_REQUEST))
+            .build()
+        manager.notify(LEFT_ID, line)
+    }
+
+    /** Stops the sound and takes the ringing notification away. Returns the alarm that rang, if one did. */
+    private fun silence(): AlarmCall? {
+        val call = rings.value ?: file.ringing
+        notifications?.cancel(RINGING_ID)
+        alarms?.cancel(broadcast(QUIET))
+        file.ringing = null
+        rings.value = null
+        return call
+    }
+
+    /** A phone that went off while an alarm rang comes back with nothing ringing and nothing to be quiet about. */
+    private fun quietIfLeft(moment: Instant) {
+        val left = file.ringing ?: return
+        if (moment - left.at > STALE) file.ringing = null
+    }
+
+    private fun sound(call: AlarmCall) {
+        val words = file.words ?: return
+        val manager = notifications ?: return
+        if (!manager.areNotificationsEnabled()) return
+        manager.createNotificationChannel(channel(words))
+        val page = Intent(SHOW).setPackage(context.packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+        val show = PendingIntent.getActivity(context, SHOW_REQUEST, page, UPDATE)
+        val notification = builder(CHANNEL, call)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setFullScreenIntent(show, true)
+            .setContentIntent(show)
+            .addAction(0, words.read, open(Alarms.READ_NOW, READ_REQUEST))
+            .addAction(0, words.later, PendingIntent.getBroadcast(context, LATER_REQUEST, intent(LATER), UPDATE))
+            .addAction(0, words.notNow, PendingIntent.getBroadcast(context, STOP_REQUEST, intent(STOP), UPDATE))
+            .build()
+        // The sound goes on until the alarm is answered, as a clock's does.
+        notification.flags = notification.flags or Notification.FLAG_INSISTENT
+        file.ringing = call
+        rings.value = call
+        manager.notify(RINGING_ID, notification)
+        val until = (now() + Alarms.RINGS_FOR_MINUTES.minutes).toEpochMilliseconds()
+        // At its minute where the phone lets the app: the looser kind may come minutes late, and the alarm would go on
+        // ringing all that time (on the emulator, 30 December 2026, it was given a window of nearly four minutes).
+        if (exact()) {
+            alarms?.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, until, broadcast(QUIET))
+        } else {
+            alarms?.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, until, broadcast(QUIET))
+        }
+    }
+
+    private fun builder(channel: String, call: AlarmCall): NotificationCompat.Builder {
+        val look = (context.applicationContext as? NotificationLookOwner)?.notificationLook
+        return NotificationCompat.Builder(context, channel)
+            .setSmallIcon(look?.smallIcon ?: android.R.drawable.ic_lock_idle_alarm)
+            .apply { look?.let { color = it.accent } }
+            .setContentTitle(call.title)
+            .setContentText(call.text)
+            .setSubText(call.time)
+            .setWhen(call.at.toEpochMilliseconds())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(call.text))
+    }
+
+    /** The alarm's own kind: heard as an alarm, on the phone's alarm sound, through a phone that is set to silent. */
+    private fun channel(words: AlarmWords): NotificationChannel {
+        val made = NotificationChannel(CHANNEL, words.name, NotificationManager.IMPORTANCE_HIGH)
+        made.description = words.about
+        val asAlarm = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        made.setSound(Settings.System.DEFAULT_ALARM_ALERT_URI, asAlarm)
+        made.enableVibration(true)
+        made.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        made.setBypassDnd(true)
+        return made
+    }
+
+    /** A press that opens the app, and says what it came from ([ReminderOpened]). */
+    private fun open(from: String, request: Int): PendingIntent? {
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+        launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(AndroidReminders.EXTRA_CHANNEL, from)
+        return PendingIntent.getActivity(context, request, launch, UPDATE)
+    }
+
+    private fun intent(action: String) = Intent(context, AlarmReceiver::class.java).setAction(action)
+
+    private fun broadcast(action: String): PendingIntent {
+        val request = if (action == QUIET) QUIET_REQUEST else RING_REQUEST
+        return PendingIntent.getBroadcast(context, request, intent(action), UPDATE)
+    }
+
+    private fun arm() {
+        val ring = broadcast(RING)
+        val next = pending().firstOrNull()
+        val manager = alarms ?: return
+        when {
+            next == null -> manager.cancel(ring)
+            exact() -> {
+                val show = open(next.id, NEXT_REQUEST)
+                manager.setAlarmClock(AlarmManager.AlarmClockInfo(next.at.toEpochMilliseconds(), show), ring)
+            }
+            else -> manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.at.toEpochMilliseconds(), ring)
+        }
+    }
+
+    internal companion object {
+        /** The alarm's page is whatever activity of the app answers this. */
+        const val SHOW = "app.albayt.alarm.SHOW"
+        const val RING = "app.albayt.alarm.RING"
+        const val LATER = "app.albayt.alarm.LATER"
+        const val STOP = "app.albayt.alarm.STOP"
+        const val QUIET = "app.albayt.alarm.QUIET"
+        const val CHANNEL = "alarm"
+        const val RINGING_ID = 0x0A1A
+        const val LEFT_ID = 0x0A1B
+
+        /** One for the process: the page and the receiver are made apart, and see the same alarm. */
+        private val rings = MutableStateFlow<AlarmCall?>(null)
+
+        private const val UPDATE = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        private const val AGAIN = "+"
+        private const val RING_REQUEST = 10
+        private const val QUIET_REQUEST = 11
+        private const val SHOW_REQUEST = 12
+        private const val READ_REQUEST = 13
+        private const val LATER_REQUEST = 14
+        private const val STOP_REQUEST = 15
+        private const val NEXT_REQUEST = 16
+        private const val LEFT_REQUEST = 17
+
+        /** Later than this after its minute, an alarm does not ring: the phone was off, and the time has gone. */
+        val STALE = 15.minutes
+    }
+}
+
+/**
+ * Hears the alarm and its answers, and hears Android say that it has forgotten it: after a restart, a change of the
+ * clock or the time zone, an update of the app, or a change of the leave for exact alarms.
+ */
+class AlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        val alarms = AndroidAlarms(context.applicationContext)
+        when (intent?.action) {
+            AndroidAlarms.LATER -> alarms.later()
+            AndroidAlarms.STOP -> alarms.stop()
+            AndroidAlarms.QUIET -> alarms.quiet()
+            else -> alarms.ring()
+        }
+    }
+}
+
+/**
+ * The app's own opening, said to come from an alarm's «اقرأ الآن» ([Alarms.READ_NOW]): what the alarm's page starts
+ * once the phone is unlocked. Null where the app has no page to open.
+ */
+fun Context.readNowIntent(): Intent? = packageManager.getLaunchIntentForPackage(packageName)
+    ?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    ?.putExtra(AndroidReminders.EXTRA_CHANNEL, Alarms.READ_NOW)

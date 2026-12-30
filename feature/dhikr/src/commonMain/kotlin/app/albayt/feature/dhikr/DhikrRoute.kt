@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.albayt.core.analytics.ScreenName
+import app.albayt.core.navigation.DailyReadingKey
 import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.LivePlanKey
 import app.albayt.core.navigation.LiveScheduleKey
@@ -27,21 +28,30 @@ import org.koin.core.parameter.parametersOf
 /**
  * The ذِكر page with its ViewModels and navigation; [DhikrScreen] is the stateless part. The radio's card and the
  * live's part are two things over two sources, so each has its own ViewModel: the radio's is the player's, the
- * live's is the schedule's ([ScheduleViewModel]).
+ * live's is the schedule's ([ScheduleViewModel]), and the card of the daily reading has the reading's
+ * ([DailyViewModel]).
  */
 @Composable
 fun DhikrRoute(
     navigator: Navigator,
     viewModel: DhikrViewModel = koinViewModel(),
     lives: ScheduleViewModel = koinViewModel { parametersOf(ScreenName.Dhikr) },
+    reading: DailyViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val live by lives.state.collectAsStateWithLifecycle()
+    val daily by reading.state.collectAsStateWithLifecycle()
+    // Back from the reading's page or from the Mushaf: the card reads the day again.
+    LifecycleResumeEffect(reading) {
+        reading.onIntent(DailyIntent.Shown)
+        onPauseOrDispose { }
+    }
     val notifications = rememberNotificationPermission()
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             DhikrEffect.Back -> navigator.back()
             DhikrEffect.OpenRadio -> navigator.goTo(RadioKey)
+            DhikrEffect.OpenDaily -> navigator.goTo(DailyReadingKey)
         }
     }
     ScheduleEffects(lives, navigator, notifications)
@@ -51,6 +61,7 @@ fun DhikrRoute(
         live = live,
         onLive = lives::onIntent,
         mayNotify = notifications.allowed,
+        daily = daily.day,
     )
 }
 

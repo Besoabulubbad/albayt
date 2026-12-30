@@ -111,20 +111,31 @@ private fun PairCardHead(title: String, icon: AppIcon, onAir: Boolean, still: Bo
 }
 
 /**
- * A card that keeps the place of something not built yet (the board's «تلاوة اليوم» in W2c and E3): its [title] in
- * `meta` with its [icon], and at its foot one word, [note] («قريبًا»). No numbers, no dots. A tap does nothing, so
- * it is not a button; a screen reader hears its two lines as one.
+ * The daily reading's card on the ذِكر page (the board's «تلاوة اليوم» in W2c, with T1's marks): its [title] in
+ * `meta` with its [icon], the hizb in hand in `label` ([hizb], «الحزب ٣»), one [line] in `meta` under it («٣ من
+ * ١٠ صفحات», or «ابدأ» before the beginning), and at its foot the [PageMarks] of the hizb.
+ *
+ * The whole card is one button that opens the reading's page ([onOpen]); a screen reader hears its three lines as
+ * that button's name. While the hizb is not known yet ([pages] of 0) the marks' place stays empty.
  */
 @Composable
-fun SoonCard(title: String, note: String, icon: AppIcon, modifier: Modifier = Modifier) {
-    PairCard(outlined = false, modifier.semantics(mergeDescendants = true) {}) {
+fun DailyCard(
+    title: String,
+    hizb: String,
+    line: String,
+    read: Int,
+    pages: Int,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: AppIcon = AppIcon.DailyReading,
+) {
+    val colors = AppTheme.colors
+    PairCard(outlined = false, modifier.semantics(mergeDescendants = true) {}, onClick = onOpen) {
         PairCardHead(title, icon, onAir = false, still = true)
         Spacer(Modifier.weight(1f))
-        BasicText(
-            note,
-            style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
-            modifier = Modifier.padding(bottom = Space.s4),
-        )
+        BasicText(hizb, style = AppTheme.text.label.copy(color = colors.text))
+        BasicText(line, style = AppTheme.text.meta.copy(color = colors.textMuted))
+        Box(Modifier.fillMaxWidth().padding(top = Space.s10, bottom = Space.s4)) { PageMarks(read, pages) }
     }
 }
 

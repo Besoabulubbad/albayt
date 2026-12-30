@@ -8,9 +8,10 @@ data class Reminder(val id: String, val at: Instant, val title: String, val text
 
 /**
  * The kind of reminder, as the phone's settings list it, so that a person can turn that kind off there: its [name]
- * («القمر») and one line [about] it.
+ * («القمر») and one line [about] it. A kind that is [heard] comes with the phone's own notification sound (a
+ * recitation's time, ADR 0062); any other is a silent line, as the design's reminders are.
  */
-data class ReminderChannel(val id: String, val name: String, val about: String)
+data class ReminderChannel(val id: String, val name: String, val about: String, val heard: Boolean = false)
 
 /**
  * Reminders the app is asked for (design v10 H4c): each is shown at its moment as a quiet notification. They are

@@ -63,6 +63,7 @@ import app.albayt.feature.account.resources.keep_page_open
 import app.albayt.feature.account.resources.keep_page_text
 import app.albayt.feature.account.resources.keep_page_unopened
 import app.albayt.feature.account.resources.keep_phone
+import app.albayt.feature.account.resources.keep_phone_daily
 import app.albayt.feature.account.resources.keep_phone_search
 import app.albayt.feature.account.resources.keep_phone_shelf
 import app.albayt.feature.account.resources.keep_phone_text
@@ -159,6 +160,8 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
                 ListRow(title = stringResource(Res.string.keep_phone_shelf))
                 Divider()
                 ListRow(title = stringResource(Res.string.keep_phone_search))
+                Divider()
+                ListRow(title = stringResource(Res.string.keep_phone_daily))
             }
             // The phone's own backup takes them with it, so the page does not say "only" (owner, 24 December 2026).
             Note(stringResource(Res.string.keep_phone_text))

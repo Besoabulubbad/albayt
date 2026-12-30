@@ -11,6 +11,8 @@ import app.albayt.core.analytics.SettingValue
 import app.albayt.core.common.AppResult
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.CollectionNames
+import app.albayt.core.domain.DailyDay
+import app.albayt.core.domain.DailyReading
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.ListeningSettings
@@ -45,11 +47,13 @@ import app.albayt.core.platform.ScreenReader
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Opens at the key's verse or page, or where the Mushaf reading was left (docs/specs/screens.md §4). Pages load around
@@ -88,6 +92,7 @@ class MushafViewModel(
     private val analytics: Analytics,
     private val radio: Radio,
     private val beside: LiveBeside,
+    private val daily: DailyReading? = null,
 ) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
 
     private val mushafFonts = downloads.fonts
@@ -120,6 +125,8 @@ class MushafViewModel(
         launch { radio.state.collect { onRadio(it) } }
         launch { radio.ayahOnAir.collect(::airMoved) }
         launch { beside.state.collect(::onLive) }
+        // Only the reader the daily reading opened counts pages and has its bar (ADR 0062).
+        dailyMode?.let { reading -> launch(twiceIsSafe = true) { reading.day.collect(::onDaily) } }
         launch {
             combine(settings.margins, settings.theme, settings.hideBars, settings.keepScreenOn, ::ReadingLook)
                 .collect { setState { copy(look = it) } }
@@ -145,6 +152,35 @@ class MushafViewModel(
         is MushafIntent.Reading -> reading(intent)
         is MushafIntent.Listen -> listen(intent)
         is MushafIntent.Collect -> collect(intent)
+        is MushafIntent.Daily -> daily(intent)
+    }
+
+    /** The daily reading, in the reader it opened; null in a reader opened any other way. */
+    private val dailyMode: DailyReading? get() = daily?.takeIf { key.daily }
+
+    private fun daily(intent: MushafIntent.Daily) {
+        when (intent) {
+            MushafIntent.StopDaily -> sendEffect(MushafEffect.Back)
+            MushafIntent.FinishHizb -> write { finishedHizb(dailyMode?.finish()) }
+        }
+    }
+
+    /** The day as the rules give it: the bar says the hizb in hand and the page the person is on. */
+    private fun onDaily(read: AppResult<DailyDay>) {
+        val day = (read as? AppResult.Success)?.value
+        setState {
+            copy(daily = day?.let { DailyOnPage(it.hizb.number, it.read + 1, it.hizb.pages, daily?.finished) })
+        }
+    }
+
+    /** A hizb was finished: the bar says so for a moment, then counts the next. */
+    private fun finishedHizb(hizb: Int?) {
+        hizb ?: return
+        setState { copy(daily = daily?.copy(finished = hizb)) }
+        launch {
+            delay(FINISHED_SHOWS)
+            setState { copy(daily = daily?.copy(finished = null)) }
+        }
     }
 
     private fun listen(intent: MushafIntent.Listen) = when (intent) {
@@ -657,6 +693,8 @@ class MushafViewModel(
             val loaded = (currentState.pages[page] as? ScreenState.Content)?.data ?: return@write
             reader.read(loaded)
         }
+        // In the daily reading's mode a page is counted when it is turned to, forward only (the rules' own).
+        dailyMode?.let { reading -> write { finishedHizb(reading.shown(page)) } }
     }
 
     /** The page on screen and its neighbours, so a swipe never shows an empty page. */
@@ -703,3 +741,6 @@ class MushafViewModel(
 internal fun Duration.wholeMinutesLeft(): Int = ((inWholeSeconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE).toInt()
 
 private const val SECONDS_PER_MINUTE = 60L
+
+/** How long the daily reading's bar says that a hizb was finished before it counts the next. */
+private val FINISHED_SHOWS = 4.seconds

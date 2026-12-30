@@ -144,6 +144,18 @@ class AndroidRemindersTest {
     }
 
     @Test
+    fun a_kind_is_a_silent_line_unless_it_is_one_that_is_heard() {
+        val daily = ReminderChannel("daily", "تلاوة اليوم", "إشعار في وقت كل تلاوة اخترت لها إشعارًا", heard = true)
+        val dawn = Reminder("daily-fajr", crescent.at, "تلاوة الفجر", "الحزب ٣")
+        reminders.replace(moon, listOf(crescent))
+        reminders.replace(daily, listOf(dawn))
+        now = crescent.at
+        reminders.ring()
+        assertEquals(NotificationManager.IMPORTANCE_LOW, manager.getNotificationChannel("moon").importance)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, manager.getNotificationChannel("daily").importance)
+    }
+
+    @Test
     fun a_person_who_turned_notifications_off_is_shown_nothing() {
         shown.setNotificationsEnabled(false)
         reminders.replace(moon, listOf(crescent))

@@ -72,6 +72,8 @@ kotlin {
             // The reader's journey puts the app behind another and brings it back (the version the constraint below
             // holds the test stack to).
             implementation("androidx.test:core:1.7.0")
+            // The daily reading's journey hands the app a notification's tap, as the phone does.
+            implementation(libs.androidx.testMonitor)
             implementation(libs.androidx.work.testing) // background work is held, not run, while a journey walks
             implementation(libs.kotlinx.datetime) // the Moon's journey holds the clock in a city's own time
             // The dock's journey reads every page of the app from the registry its keys are saved with.

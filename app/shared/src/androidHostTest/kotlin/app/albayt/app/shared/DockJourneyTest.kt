@@ -40,6 +40,7 @@ import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.BlockedKey
 import app.albayt.core.navigation.CollectionKey
+import app.albayt.core.navigation.DailyReadingKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
@@ -647,6 +648,8 @@ class DockJourneyTest {
         // ذِكر's pages are the radio's place, not the recitation's. Each holds the radio's dial, so neither has the
         // radio's dock either. The radio's own page opens from the words of its card.
         DhikrKey -> Place(Walk.Dhikr, listOf(Step(DHIKR)), landmark = "تلاوة اليوم", dock = false, dial = true)
+        // «تلاوة اليوم», from its card on ذِكر: it holds no control of the radio or of a live, so each has its dock.
+        DailyReadingKey -> daily()
         RadioKey -> Place(
             Walk.Dhikr,
             listOf(Step(DHIKR), Step(RADIO_CARD, asAScreenReaderDoes = true)),
@@ -726,6 +729,15 @@ class DockJourneyTest {
 
     private fun newLive() =
         Place(Walk.Owner, listOf(Step(DHIKR), Step("بث جديد")), landmark = "ماذا ستقرأ؟", dock = false)
+
+    private fun daily() = Place(
+        Walk.Dhikr,
+        listOf(Step(DHIKR), Step("تلاوة اليوم")),
+        landmark = "أوقات التلاوة",
+        dock = false,
+        radio = true,
+        live = true,
+    )
 
     private fun everyLive() =
         Place(Walk.WayIn, listOf(Step(DHIKR), Step("الكل")), landmark = "مواعيد البث", dock = false)

@@ -9,7 +9,7 @@ The design's rules and the Quran rules (`CLAUDE.md`, and [docs/guides/copy-and-a
 | `MotionTokensOnly` | the same; the rules §5 | a number literal as `durationMillis` / `delayMillis` or `tween(…)`'s first argument | `feature/*`, `core/ui` |
 | `StartEndOnly` | the rules §2 | absolute (left/right) APIs, `.Left` / `.Right` / `.Absolute`, `scaleX = -1f` | `feature/*`, `core/ui` |
 | `NoTextLiterals` | the rules §3 | a literal, template or concatenation as the text of `Text`, `BasicText` or any `*Text` | `feature/*`, `core/ui` |
-| `InsetsOnlyInOwners` | the shell owns the screen's edges, and `KeyboardRoom` the keyboard's (docs/specs/screens/shell.md, "The keyboard") | `WindowInsets` and inset modifiers outside `AppScaffold` and `KeyboardRoom` | `app/*`, `core/*`, `feature/*` |
+| `InsetsOnlyInOwners` | the shell owns the screen's edges, and `KeyboardRoom` the keyboard's (docs/specs/screens/shell.md, "The keyboard") | `WindowInsets` and inset modifiers outside `AppScaffold`, `KeyboardRoom` and `AlarmScreen` (the alarm's page is a window of its own, ADR 0062) | `app/*`, `core/*`, `feature/*` |
 | `NoQuranTextInCode` | the rules §1; `CLAUDE.md`, "Quran text only from the verse data" | a string literal with Arabic diacritics or Quranic marks: verses come only from the verse data | `app/*`, `core/*`, `feature/*` |
 
 Test source sets are exempt. `core:designsystem` is exempt from the token, text-style, motion and direction rules.

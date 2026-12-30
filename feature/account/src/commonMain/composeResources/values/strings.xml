@@ -308,6 +308,8 @@
     <string name="keep_phone_text">تبقى على هاتفك ولا تصل إلينا. إن كان النسخ الاحتياطي في هاتفك يعمل ، حُفظت معه لتجدها في هاتفك الجديد.</string>
     <string name="keep_phone_shelf">ملاحظاتك ومجموعاتك وعلاماتك</string>
     <string name="keep_phone_search">آخر ما بحثت عنه ، ومدينتك</string>
+    <!-- The daily reading (ADR 0062): its times and its place are on the phone alone -->
+    <string name="keep_phone_daily">أوقات تلاوتك ، وأين وقفت فيها</string>
     <!-- The word of a new version (ADR 0049); not on the board, decided 24 December 2026 -->
     <string name="keep_told">ليصلك خبر التحديث</string>
     <string name="keep_told_number">رقم عشوائي لهذا التثبيت</string>

@@ -111,6 +111,7 @@ actual val platformModule: Module = module {
     single<Compass> { IosCompass() }
     // The iPhone app does not remind yet (STATUS.md, "Owed").
     single<Reminders> { NoReminders }
+    single<Alarms> { NoAlarms }
     single<NetworkInfo> { IosNetworkInfo() }
     single<PhoneCalls> { NoPhoneCalls }
     single<KeptApart> { IosKeptApart() }
