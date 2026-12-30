@@ -8,7 +8,7 @@ JS = r'''
 () => {
   const out = [];
   const lab = el => { let t = (el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className) || el.tagName; return String(t).trim().split(/\s+/).slice(0, 3).join('.') || el.tagName.toLowerCase() };
-  const SYS = ['L7', 'U6'];
+  const SYS = ['L7', 'U6', 'T6'];
   const SKIP = '.kb,.sb,.stbar,.notch,svg,.rimg,.g,.dk,.wg,.np,.lsr,.nt,.nmedia,.qs,.scm';      // the keyboard, the status bar, drawings, pictures, desktop and system surfaces
   document.querySelectorAll('figure.fr.duo .duow > .ph').forEach(ph => {
     const fig = ph.closest('figure'); if (fig.closest('#assets') || fig.closest('#real')) return;
@@ -90,7 +90,7 @@ def pins(board, pairs):
 CLSJS = r"""
 () => { const out = new Set();
   document.querySelectorAll('figure.fr.duo .duow > .ph').forEach(ph => { const fig = ph.closest('figure');
-    if (fig.closest('#assets') || fig.closest('#real') || ['L7', 'U6'].includes(fig.dataset.code)) return;
+    if (fig.closest('#assets') || fig.closest('#real') || ['L7', 'U6', 'T6'].includes(fig.dataset.code)) return;
     ph.querySelectorAll('*').forEach(el => { if (el.closest('svg,.kb,.sb')) return; const c = el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className; String(c || '').split(/\s+/).filter(Boolean).forEach(x => out.add(x)) }) });
   return [...out] }
 """
