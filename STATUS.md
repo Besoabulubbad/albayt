@@ -33,7 +33,7 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 **What 0.23.3 brings** (for early versions)
 
 - **The Mushaf's light page is the cream of الفاتحة's page** (the general supervisor, 30 December 2026: "in quran light mode, I need to change the background color similar to الفاتحة yellowish"): every light page now has the paper that is inside the frame of the first two. The dark page is as it was.
-- **Sent without the version's check and without the update's trial,** on the general supervisor's word for this one change ("No need to test just change it and send the update"). The pages' pictures in the repository still show the old paper; they are recorded again in the change that follows.
+- **Sent without the version's check and without the update's trial,** on the general supervisor's word for this one change ("No need to test just change it and send the update"). The pages' pictures were recorded again right after it and looked at: 331 of them changed, in the reader, the reciter's page and the design system, by the paper alone.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 
