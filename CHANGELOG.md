@@ -4,6 +4,15 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.22.1** (28 December 2026, for early versions; 0.22.0 is left free for a version for everyone).
+
+- **The ayah follows the reciter by itself** (the owner, 28 December 2026: "I would like to give it to me on an update ready to use"). A program on the machine that holds the voice server hears the reciter, and every phone in the live moves from ayah to ayah with the recitation. On the reciter's own phone the page goes with it, and turns by itself.
+- **A person's word stands.** An ayah pressed by the reciter or a moderator is on every phone at once, nothing heard before it undoes it, and the following goes on from there. When the program loses the place, the last sure ayah stays and the page says so. In a break nothing moves.
+- **It is on where that program was started** ([ADR 0060](docs/adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md), for the owner's own lives), and the place is moved by hand everywhere else. Nothing of a voice is written down: the program keeps which ayah it took, when, and which ayahs were put by hand.
+- **A live is heard beside the rest of the app** ([live-heard-beside.md](docs/specs/live-heard-beside.md)): from its card on ذِكر with «استمع», or by going back from its page. A line at the foot of the other pages says the ayah and stops it.
+- **Whoever spoke in a break hears the recitation from its first word.** Until now they missed its first two seconds, while their phone came back as a listener's.
+- **A voice server that stops and starts in the middle of a live** gives its people their room back by itself.
+
 **Version 0.21.2** (28 December 2026, for early versions).
 
 - **The live has its sound in early versions** (the owner, 28 December 2026: "send the version online man I want to update other phones and test"; [ADR 0059](docs/adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md), amended). Until now each phone was given it by a cable. It is heard on the Wi-Fi of the house the voice server is in; elsewhere the page says that the sound could not be reached.
