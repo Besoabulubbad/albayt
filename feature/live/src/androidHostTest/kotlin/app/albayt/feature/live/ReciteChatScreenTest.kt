@@ -292,6 +292,15 @@ class ReciteChatScreenTest : ReciteScreenCheck() {
         gone("احذف الرسالة")
         compose.onNode(hasText("أخرِج") and button).performClick()
         assertEquals(listOf<ReciteIntent>(chat(ChatIntent.Do(ChatAct.Remove))), asked)
+        // «ردّ» is his where he has a field, and not in the sheet over the page he recites from.
+        val answered = menu.copy(acts = listOf(ChatAct.Reply, ChatAct.Delete))
+        asked.clear()
+        becomes(room(aChat().copy(menu = answered)))
+        compose.onNode(hasText("ردّ") and button).performClick()
+        assertEquals(listOf<ReciteIntent>(chat(ChatIntent.Do(ChatAct.Reply))), asked)
+        becomes(reciting(aChat().copy(menu = answered), sheet = true))
+        see("احذف الرسالة")
+        gone("ردّ")
         // His own message has one act, and is his to take away.
         becomes(room(aChat().copy(menu = ChatMenu(message.copy(mine = true), listOf(ChatAct.Delete)))))
         see("احذف")

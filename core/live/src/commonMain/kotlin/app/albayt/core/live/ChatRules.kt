@@ -72,7 +72,14 @@ private fun LiveState.write(by: Asker, ask: ChatAsk.Write): Verdict {
         else -> yes(
             copy(
                 chat = chat.copy(
-                    messages = chat.messages + Message(ask.id, by.id, text, asOf),
+                    messages = chat.messages + Message(
+                        id = ask.id,
+                        by = by.id,
+                        text = text,
+                        at = asOf,
+                        replyTo = ask.replyTo,
+                        mentions = ask.mentions.standingIn(text, numbers.mentionsInAMessage),
+                    ),
                     lately = lately + (by.id to mine + asOf),
                 ),
             ),
@@ -82,6 +89,27 @@ private fun LiveState.write(by: Asker, ask: ChatAsk.Write): Verdict {
 }
 
 private val LINE_BREAK = Regex("\r\n|\r|\n")
+
+/**
+ * The mentions that stand in [text]: each on places the words have, «@» first, one after another and none over
+ * another; the first [most] of them. One that does not is let go and the message is written without it: a name that
+ * is only words is no reason to refuse what a person wrote.
+ *
+ * Nothing is asked of who is named, nor of the message that is answered: a phone marks a name and quotes a message
+ * only where it holds them, and what is not held (a person who is not there, a message that is gone) is plain words.
+ */
+internal fun List<Mention>.standingIn(text: String, most: Int): List<Mention> {
+    var from = 0
+    return sortedBy { it.start }.filter { mention ->
+        val stands = mention.length > 1 && mention.start >= from &&
+            mention.start <= text.length - mention.length && text[mention.start] == MENTION_SIGN
+        if (stands) from = mention.start + mention.length
+        stands
+    }.take(most)
+}
+
+/** What a name in a message begins with. */
+const val MENTION_SIGN = '@'
 
 /** The length of a message, as the rules count it: characters as a person counts them, a pair of surrogates as one. */
 fun String.characters(): Int = count { !it.isLowSurrogate() }

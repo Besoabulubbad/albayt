@@ -32,6 +32,8 @@ data class LiveNumbers(
      */
     val messagesAtOnce: Int = MESSAGES_AT_ONCE,
     val messagesWithin: Duration = 15.seconds,
+    /** The most people one message names. Engineering's: a message calls a few people, and is no roll call. */
+    val mentionsInAMessage: Int = MENTIONS_IN_A_MESSAGE,
     /** Different people whose reports hide a message (the answers, point 12). */
     val reportsThatHide: Int = REPORTS_THAT_HIDE,
     /** One nudge in this long, for each moderator (the brief, 7.7). */
@@ -70,6 +72,7 @@ data class LiveNumbers(
         const val MESSAGE_LENGTH = 300
         const val MESSAGE_COUNTER_FROM = 250
         const val MESSAGES_AT_ONCE = 10
+        const val MENTIONS_IN_A_MESSAGE = 5
         const val REPORTS_THAT_HIDE = 3
         const val TITLE_LENGTH = 60
     }

@@ -66,6 +66,8 @@ data class SetPlace(val ayah: Ayah, val by: PersonId?, val at: Moment)
 /**
  * A chat message. [reports] holds who reported it and when; nobody is shown them. [likes] and [dislikes] hold who
  * said «أعجبني» and «لم يعجبني» of it: a person is in one of them at most, and nobody is shown who they are.
+ * [replyTo] is the message it answers, which may be in the chat no more; [mentions] are the people it names, each
+ * where their name stands in [text].
  */
 data class Message(
     val id: MessageId,
@@ -75,7 +77,15 @@ data class Message(
     val reports: Map<PersonId, Moment> = emptyMap(),
     val likes: Set<PersonId> = emptySet(),
     val dislikes: Set<PersonId> = emptySet(),
+    val replyTo: MessageId? = null,
+    val mentions: List<Mention> = emptyList(),
 )
+
+/**
+ * A person named in a message: [length] places of its words from [start], counted as the text's own places are (a
+ * `String`'s, the same on a phone and in the service), the first of them «@».
+ */
+data class Mention(val person: PersonId, val start: Int, val length: Int)
 
 data class Chat(
     val open: Boolean = false,

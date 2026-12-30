@@ -41,7 +41,13 @@ private fun LiveState.forgotten(person: PersonId): Step {
 
 private fun Chat.without(person: PersonId): Chat = copy(
     messages = messages.filterNot { it.by == person }.map {
-        it.copy(reports = it.reports - person, likes = it.likes - person, dislikes = it.dislikes - person)
+        it.copy(
+            reports = it.reports - person,
+            likes = it.likes - person,
+            dislikes = it.dislikes - person,
+            // Their name stays as the words another person wrote; it names nobody any more.
+            mentions = it.mentions.filterNot { mention -> mention.person == person },
+        )
     },
     stopped = stopped - person,
     reportedPeople = (reportedPeople - person).mapValues { it.value - person }.filterValues { it.isNotEmpty() },

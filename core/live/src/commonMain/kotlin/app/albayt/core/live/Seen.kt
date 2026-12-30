@@ -54,6 +54,11 @@ data class LiveView(
      * then does not ask for them.
      */
     val reactions: Boolean = false,
+    /**
+     * The service knows a message that answers another and one that names people ([ChatAsk.Write]'s `replyTo` and
+     * `mentions`). False from one older than the app, which would write such a message without them.
+     */
+    val replies: Boolean = false,
 )
 
 /** A message as a phone is sent it: without who reported it, and without who liked it or did not. */
@@ -73,6 +78,10 @@ data class SeenMessage(
      * shown a count against them.
      */
     val dislikes: Int? = null,
+    /** The message it answers. A phone quotes it where it holds it. */
+    val replyTo: MessageId? = null,
+    /** The people it names, each where the name stands in [text]: they are in the words for everybody to read. */
+    val mentions: List<Mention> = emptyList(),
 )
 
 /** How the viewer is in the live. */
@@ -171,6 +180,7 @@ fun LiveState.seenBy(viewer: Asker, blocked: Set<PersonId> = emptySet()): LiveVi
         ),
         running = if (runsIt) running() else null,
         reactions = true,
+        replies = true,
     )
     return cut.copy(moderators = cut.named.filterTo(LinkedHashSet()) { !isReciter(it) && moderates(it) })
 }
@@ -184,6 +194,8 @@ private fun Message.seenBy(viewer: PersonId, runsIt: Boolean) = SeenMessage(
     likes = likes.size,
     mine = reactionOf(viewer),
     dislikes = dislikes.size.takeIf { runsIt },
+    replyTo = replyTo,
+    mentions = mentions,
 )
 
 private fun LiveState.running() = Running(

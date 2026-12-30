@@ -253,7 +253,7 @@ fun ReciteScreen(
         }
         PersonSheet(state, format, onIntent, still)
         ChatSheet(state, format, onIntent, still)
-        ChatMenuSheet(state.chat.menu, format, { onIntent(ReciteIntent.InChat(it)) }, still)
+        ChatMenuSheet(state.chat.menu, format, { onIntent(ReciteIntent.InChat(it)) }, still, writes = !state.chatSheet)
         EndSheet(state, format, onIntent, still)
         LeaveSheet(state, onIntent, still)
         // Over the sheets: what came of a press in the chat's is said while it is open.

@@ -61,6 +61,8 @@ ICONS = [
     "ban",
     # A message of the chat (30 December 2026): «أعجبني», drawn filled once it is one's own, and «لم يعجبني».
     "thumbs-up", "thumbs-down",
+    # The same day: «ردّ», a message that answers another.
+    "reply",
 ]
 
 

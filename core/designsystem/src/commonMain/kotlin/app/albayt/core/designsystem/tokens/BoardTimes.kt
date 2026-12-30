@@ -20,6 +20,13 @@ internal object BoardTimes {
      * that a plain press is never taken for a hold; the last is twenty-five moves a second, which the eye still
      * follows.
      */
+    /**
+     * How long a message of the chat stays marked after a press on what answers it brought its reader there. Ours
+     * (docs/design-requests.md, "Decided, not asked"): long enough to find it among its neighbours, and gone before
+     * it is taken for one whose menu is open.
+     */
+    val answeredShown: Duration = 1600.milliseconds
+
     val stepHoldWait: Duration = 400.milliseconds
     val stepRepeatFirst: Duration = 160.milliseconds
     val stepRepeatFastest: Duration = 40.milliseconds

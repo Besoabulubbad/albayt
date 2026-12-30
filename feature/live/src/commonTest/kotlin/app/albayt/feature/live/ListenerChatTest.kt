@@ -272,7 +272,7 @@ class ListenerChatTest {
         // Nor is its writer offered «لم يعجبني» of it, or told how many said so.
         asks(ChatAsk.React(mine.id, Reaction.Dislike), by = other)
         inChat(page, ChatIntent.OpenMenu(mine.id))
-        assertEquals(listOf(ChatAct.Delete), page.shown.chat.menu?.acts)
+        assertEquals(listOf(ChatAct.Reply, ChatAct.Delete), page.shown.chat.menu?.acts)
         assertNull(page.message("mine").dislikes)
     }
 
@@ -282,7 +282,7 @@ class ListenerChatTest {
         omarWrites("hello")
         val id = page.message("hello").id
         inChat(page, ChatIntent.Like(id), ChatIntent.OpenMenu(id))
-        assertEquals(listOf(ChatAct.Dislike, ChatAct.Report, ChatAct.Block), page.shown.chat.menu?.acts)
+        assertEquals(listOf(ChatAct.Reply, ChatAct.Dislike, ChatAct.Report, ChatAct.Block), page.shown.chat.menu?.acts)
 
         inChat(page, ChatIntent.Do(ChatAct.Dislike))
         assertEquals<LiveSaid?>(LiveSaid.InChat(ChatSaid.Disliked), page.shown.said)
@@ -293,7 +293,8 @@ class ListenerChatTest {
         assertNull(page.message("hello").dislikes)
 
         inChat(page, ChatIntent.OpenMenu(id))
-        assertEquals(listOf(ChatAct.UndoDislike, ChatAct.Report, ChatAct.Block), page.shown.chat.menu?.acts)
+        val expected = listOf(ChatAct.Reply, ChatAct.UndoDislike, ChatAct.Report, ChatAct.Block)
+        assertEquals(expected, page.shown.chat.menu?.acts)
         inChat(page, ChatIntent.Do(ChatAct.UndoDislike))
         assertEquals(0, sentTo(reciter, "hello").dislikes)
         assertNull(page.message("hello").reaction)

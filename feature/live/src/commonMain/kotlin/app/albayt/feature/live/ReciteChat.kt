@@ -23,6 +23,7 @@ import app.albayt.feature.live.resources.Res
 import app.albayt.feature.live.resources.live_chat_delete
 import app.albayt.feature.live.resources.live_chat_delete_mine
 import app.albayt.feature.live.resources.live_chat_menu_note
+import app.albayt.feature.live.resources.live_chat_reply
 import app.albayt.feature.live.resources.live_chat_stop
 import app.albayt.feature.live.resources.live_chat_stop_note
 import app.albayt.feature.live.resources.live_person_unnamed
@@ -103,7 +104,13 @@ internal fun ChatSheet(
  * gender.
  */
 @Composable
-internal fun ChatMenuSheet(menu: ChatMenu?, format: AppFormatter, onChat: (ChatIntent) -> Unit, still: Boolean) {
+internal fun ChatMenuSheet(
+    menu: ChatMenu?,
+    format: AppFormatter,
+    onChat: (ChatIntent) -> Unit,
+    still: Boolean,
+    writes: Boolean = true,
+) {
     val shown = lastOf(menu)
     val close = { onChat(ChatIntent.CloseMenu) }
     ModalSheet(
@@ -131,7 +138,9 @@ internal fun ChatMenuSheet(menu: ChatMenu?, format: AppFormatter, onChat: (ChatI
             )
         } else {
             MenuList(
-                items = shown.acts.mapNotNull { act -> act.item(shown.message.mine, onChat) },
+                // Where he has no field (while he recites, S3d) there is nothing to answer with.
+                items = shown.acts.filter { writes || it != ChatAct.Reply }
+                    .mapNotNull { act -> act.item(shown.message.mine, onChat) },
                 title = name,
                 note = stringResource(Res.string.live_chat_menu_note),
             )
@@ -143,6 +152,7 @@ internal fun ChatMenuSheet(menu: ChatMenu?, format: AppFormatter, onChat: (ChatI
 private fun ChatAct.item(mine: Boolean, onChat: (ChatIntent) -> Unit): MenuItem? {
     val act = { onChat(ChatIntent.Do(this)) }
     return when (this) {
+        ChatAct.Reply -> MenuItem(AppIcon.Reply, stringResource(Res.string.live_chat_reply), onClick = act)
         ChatAct.Delete -> MenuItem(
             AppIcon.Delete,
             stringResource(if (mine) Res.string.live_chat_delete_mine else Res.string.live_chat_delete),

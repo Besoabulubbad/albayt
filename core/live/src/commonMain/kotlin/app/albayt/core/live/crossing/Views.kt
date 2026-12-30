@@ -49,6 +49,7 @@ fun LiveView.asTree(): Tree = mapOf(
     "running" to running?.asTree(),
     "moderators" to moderators.map { it.value },
     "reactions" to reactions,
+    "replies" to replies,
 )
 
 /** A cut as it arrived, or null when anything of it is not what it must be. */
@@ -79,6 +80,7 @@ fun liveViewFrom(said: Tree): LiveView? = readOrNull {
         // A service older than the app does not say it.
         moderators = said.maybe("moderators") { texts(it).map(::PersonId).toSet() }.orEmpty(),
         reactions = said.maybe("reactions") { yes(it) } ?: false,
+        replies = said.maybe("replies") { yes(it) } ?: false,
     )
 }
 
@@ -102,6 +104,8 @@ private fun SeenMessage.asTree(): Tree = mapOf(
     "likes" to likes,
     "mine" to mine?.name,
     "dislikes" to dislikes,
+    "replyTo" to replyTo?.value,
+    "mentions" to mentions.map { it.asTree() },
 )
 
 /** A message of a live's chat as it arrived apart from the live, or null when it is none. */
@@ -120,6 +124,8 @@ private fun Tree.message() = SeenMessage(
     likes = maybe("likes") { whole(it) } ?: 0,
     mine = maybe("mine") { oneOf<Reaction>(it) },
     dislikes = maybe("dislikes") { whole(it) },
+    replyTo = maybe("replyTo") { MessageId(id(it)) },
+    mentions = mentions(),
 )
 
 private fun Self.asTree(): Tree = mapOf(

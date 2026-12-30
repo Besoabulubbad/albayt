@@ -6,13 +6,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -27,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -37,18 +42,25 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
+import app.albayt.core.designsystem.tokens.BoardTimes
+import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -62,6 +74,8 @@ import org.jetbrains.compose.resources.stringResource
  * - **The keyboard takes from its top,** and never from the newest message.
  * - A press on a message's ⋮ is [onMenu], on what tries a message again [onAgain], and on its «أعجبني» [onLike], each
  *   with the message's key.
+ * - A press on what a message answers ([ChatQuote]) goes to that message, which stays marked for a moment. Its reader
+ *   is then further up, as after a scroll of their own, and the pill at the list's end is the way back.
  *
  * It shows what it is given: who may write and what is hidden are the service's.
  */
@@ -78,6 +92,21 @@ fun ChatList(
     val place = remember(list) { ReadingPlace(list) }
     val scope = rememberCoroutineScope()
     val still = LocalReducedMotion.current
+    val held by rememberUpdatedState(entries)
+    // The message a press on its answer brought the reader to, for as long as it is marked.
+    var shown by remember { mutableStateOf<String?>(null) }
+    val toAnswered: (String) -> Unit = { key ->
+        val at = held.asReversed().indexOfFirst { it.key == key }
+        if (at >= 0) {
+            scope.launch {
+                if (still) list.scrollToItem(at) else list.animateScrollToItem(at)
+                place.rests()
+                shown = key
+                delay(BoardTimes.answeredShown)
+                if (shown == key) shown = null
+            }
+        }
+    }
     // Told before the list is laid out with what came: so it is followed at once, and nothing is seen to jump.
     SideEffect { place.comes(entries) }
     LaunchedEffect(place) { snapshotFlow { list.isScrollInProgress }.collect { if (!it) place.rests() } }
@@ -91,8 +120,13 @@ fun ChatList(
         ) {
             items(entries.asReversed(), key = { it.key }, contentType = { it is ChatEntry.Message }) { entry ->
                 when (entry) {
-                    is ChatEntry.Message ->
-                        ChatMessage(entry, { onMenu(entry.key) }, { onAgain(entry.key) }, { onLike(entry.key) })
+                    is ChatEntry.Message -> ChatMessage(
+                        message = if (shown == entry.key) entry.copy(marked = true) else entry,
+                        onMenu = { onMenu(entry.key) },
+                        onAgain = { onAgain(entry.key) },
+                        onLike = { onLike(entry.key) },
+                        onQuote = toAnswered,
+                    )
                     is ChatEntry.Line -> SystemLine(entry.words)
                 }
             }
@@ -176,63 +210,141 @@ private fun ToTheEnd(words: String, modifier: Modifier, onClick: () -> Unit) {
  *   not told by colour alone. Where nobody said it and this person may not, nothing stands there.
  * - **The words are the person's own,** in the app's font, whatever they hold: nothing in them is drawn as a verse and
  *   no address can be pressed. Words of the other direction run their own way and stand at the same side.
+ * - **What it answers stands over it** ([Quote]; ours, the board draws none), from where its words begin. **A name in
+ *   its words** stands on `accentTint` in the weight of `label`: the accent's ink is black in light, and would not
+ *   be told from the words around it. **Said to this person,** it has a tag after its time.
  * - **One that was not sent** says so under its words, with the way on.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChatMessage(message: ChatEntry.Message, onMenu: () -> Unit, onAgain: () -> Unit, onLike: () -> Unit) {
+private fun ChatMessage(
+    message: ChatEntry.Message,
+    onMenu: () -> Unit,
+    onAgain: () -> Unit,
+    onLike: () -> Unit,
+    onQuote: (String) -> Unit,
+) {
     val colors = AppTheme.colors
     val text = AppTheme.text
     val role = message.role?.let { stringResource(it.word) }
-    val said = listOfNotNull(message.name, role, message.time, message.words, message.note, message.state)
-    Row(
+    // What it answers is heard before it, as a thing of its own that can be pressed.
+    val said =
+        listOfNotNull(message.name, role, message.time, message.call, message.words, message.note, message.state)
+    val name = SpanStyle(
+        color = colors.onAccentTint,
+        background = colors.accentTint,
+        fontWeight = text.label.fontWeight,
+    )
+    Column(
         Modifier
             .fillMaxWidth()
-            .then(if (message.marked) Modifier.background(colors.surface) else Modifier)
-            .padding(start = Space.screenGutter),
+            .then(if (message.marked) Modifier.background(colors.surface) else Modifier),
     ) {
-        Column(Modifier.weight(1f)) {
-            Row(
-                Modifier
-                    .clearAndSetSemantics { contentDescription = said.joinToString(META_SEPARATOR) }
-                    .padding(vertical = Space.s8),
-                horizontalArrangement = Arrangement.spacedBy(Space.s10),
-            ) {
-                PersonCircle(message.name, picture = message.picture, size = PersonCircleSize.Small)
-                Column(Modifier.weight(1f)) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(Space.s6),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        BasicText(message.name, style = text.label.copy(color = colors.text))
-                        if (message.role != null) RoleTag(message.role)
-                        BasicText(message.time, style = text.caption.copy(color = colors.textMuted))
-                        if (message.note != null) {
-                            BasicText(message.note, style = text.caption.copy(color = colors.textMuted))
+        // Over all of it, so that its hand and its ⋮ stay beside its own words.
+        if (message.quote != null) Quote(message.quote, onQuote)
+        Row(Modifier.fillMaxWidth().padding(start = Space.screenGutter)) {
+            Column(Modifier.weight(1f)) {
+                Row(
+                    Modifier
+                        .clearAndSetSemantics { contentDescription = said.joinToString(META_SEPARATOR) }
+                        .padding(vertical = Space.s8),
+                    horizontalArrangement = Arrangement.spacedBy(Space.s10),
+                ) {
+                    PersonCircle(message.name, picture = message.picture, size = PersonCircleSize.Small)
+                    Column(Modifier.weight(1f)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(Space.s6),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            BasicText(message.name, style = text.label.copy(color = colors.text))
+                            if (message.role != null) RoleTag(message.role)
+                            BasicText(message.time, style = text.caption.copy(color = colors.textMuted))
+                            if (message.call != null) Tag(message.call)
+                            if (message.note != null) {
+                                BasicText(message.note, style = text.caption.copy(color = colors.textMuted))
+                            }
                         }
+                        val arrived = !message.onItsWay && message.notSent == null
+                        BasicText(
+                            message.words.with(message.names, name),
+                            style = text.field.copy(color = if (arrived) colors.text else colors.textMuted)
+                                .inItsDirection(message.words),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
-                    val arrived = !message.onItsWay && message.notSent == null
-                    BasicText(
-                        message.words,
-                        style = text.field.copy(color = if (arrived) colors.text else colors.textMuted)
-                            .inItsDirection(message.words),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
+                if (message.notSent != null) NotSent(message.notSent, message.again, onAgain)
             }
-            if (message.notSent != null) NotSent(message.notSent, message.again, onAgain)
+            if (message.like != null) Like(message.name, message.like, onLike)
+            if (message.menu != null) {
+                Box(
+                    Modifier
+                        .size(Size.tapTarget)
+                        .semantics { contentDescription = message.name + META_SEPARATOR + message.menu }
+                        .tappable(CircleShape, Role.Button, onMenu),
+                    Alignment.Center,
+                ) { Icon(AppIcon.Menu, contentDescription = null, tint = colors.textMuted, size = Size.iconSmall) }
+            } else {
+                Box(Modifier.size(Space.screenGutter))
+            }
         }
-        if (message.like != null) Like(message.name, message.like, onLike)
-        if (message.menu != null) {
-            Box(
-                Modifier
-                    .size(Size.tapTarget)
-                    .semantics { contentDescription = message.name + META_SEPARATOR + message.menu }
-                    .tappable(CircleShape, Role.Button, onMenu),
-                Alignment.Center,
-            ) { Icon(AppIcon.Menu, contentDescription = null, tint = colors.textMuted, size = Size.iconSmall) }
-        } else {
-            Box(Modifier.size(Space.screenGutter))
+    }
+}
+
+/** [this] with each of [names] in [style]. A place the words do not have marks nothing. */
+private fun String.with(names: List<IntRange>, style: SpanStyle): AnnotatedString = buildAnnotatedString {
+    append(this@with)
+    names.forEach { if (it.first >= 0 && it.last < length && !it.isEmpty()) addStyle(style, it.first, it.last + 1) }
+}
+
+/**
+ * What a message answers, over it and from where its words begin: a thin line, the name of whoever wrote it in
+ * `captionStrong`, and one line of its words in `caption`. 48 to touch: a press goes to it. One that is here no more
+ * (deleted, hidden, or older than what the live still has) is one muted line, and is not pressed.
+ */
+@Composable
+private fun Quote(quote: ChatQuote, onQuote: (String) -> Unit) {
+    val colors = AppTheme.colors
+    val text = AppTheme.text
+    val press = if (quote.key == null) {
+        Modifier
+    } else {
+        Modifier
+            .heightIn(min = Size.tapTarget)
+            .tappable(RoundedCornerShape(Radius.small), Role.Button, { onQuote(quote.key) })
+    }
+    Row(
+        Modifier
+            .padding(
+                start = Space.screenGutter + Measure.avatarSmall + Space.s10,
+                top = Space.s8,
+                end = Space.screenGutter,
+            )
+            .fillMaxWidth()
+            .then(press)
+            .clearAndSetSemantics { contentDescription = quote.said }
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Space.s8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val line = Modifier.fillMaxHeight().padding(vertical = if (quote.key == null) Space.s2 else Space.s6)
+        Box(line.width(Border.strong).background(colors.line))
+        Column(Modifier.weight(1f)) {
+            if (quote.name != null) {
+                BasicText(
+                    quote.name,
+                    style = text.captionStrong.copy(color = colors.text),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            BasicText(
+                quote.words,
+                style = text.caption.copy(color = colors.textMuted).inItsDirection(quote.words),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

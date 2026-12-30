@@ -59,8 +59,16 @@ sealed interface ChatAsk : Ask {
     data object OpenChat : ChatAsk
     data object CloseChat : ChatAsk
 
-    /** [id] is made by the phone, so that a message that arrives twice is one message. */
-    data class Write(val id: MessageId, val text: String) : ChatAsk
+    /**
+     * [id] is made by the phone, so that a message that arrives twice is one message. [replyTo]: the message it
+     * answers. [mentions]: the people it names, each where the name stands in [text].
+     */
+    data class Write(
+        val id: MessageId,
+        val text: String,
+        val replyTo: MessageId? = null,
+        val mentions: List<Mention> = emptyList(),
+    ) : ChatAsk
     data class DeleteMessage(val id: MessageId) : ChatAsk
 
     /** «أوقف كتابته حتى نهاية البث». */
