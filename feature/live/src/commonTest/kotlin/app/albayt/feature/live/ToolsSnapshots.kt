@@ -5,20 +5,26 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.SoundState
 import app.albayt.core.live.Ayah
+import app.albayt.core.live.MessageId
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
+import app.albayt.core.live.Reported
+import app.albayt.core.model.PageFont
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The page of whoever runs a live they do not recite (design v10 M1, M2, M2b, M5), over the listener's own
- * ([liveSnapshots]): light and dark at 100, 130 and 200 %, and what the board draws also at 320 dp, on a phone on its
- * side and on a tablet.
+ * The page of whoever runs a live they do not recite (design v10 M1, M2, M2b, M3 by hand, M5, M7, M8), over the
+ * listener's own ([liveSnapshots]): light and dark at 100, 130 and 200 %, and what the board draws also at 320 dp, on
+ * a phone on its side and on a tablet.
  */
 internal val toolsSnapshots = listOf(
-    // M1: the two that move the place, the hand with three who ask, «اسأل» and «نكز القارئ».
-    SnapshotCase("tools_reciting", fullMatrix = true, screen = SnapshotScreen.Page) { Running() },
+    // M1: «اذهب إلى آية», the flag with three reports, the two that move the place, the hand with three who ask, «اسأل»
+    // and «نكز القارئ». In every other picture nothing was reported, and there is no flag.
+    SnapshotCase("tools_reciting", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Running(running.copy(reports = theReports))
+    },
     // Nobody asks, and there is no ayah before the first; no place that anybody set; and while the phone returns.
     SnapshotCase("tools_first") { Running(running.copy(requests = emptyList(), goesBack = false), band = 0) },
     SnapshotCase("tools_noPlace") {
@@ -78,6 +84,34 @@ internal val toolsSnapshots = listOf(
             said = LiveSaid.NotDone(LiveSaid.Pressed.OnTheStage, Problem.of(Cause.Service)),
         )
     },
+    // M3, while the place is moved by hand. Nothing is typed yet: the two steps, and where the place is now. An ayah is
+    // named: it stands whole, over the button that takes the live to it. The live is at it already; there is no such
+    // place; and why the live did not get there.
+    SnapshotCase("tools_goTo", fullMatrix = true, screen = SnapshotScreen.Page) { GoingTo(GoToSheet()) },
+    SnapshotCase("tools_goToAyah", fullMatrix = true, screen = SnapshotScreen.Page) { GoingTo(to144) },
+    SnapshotCase("tools_goToHere") {
+        GoingTo(GoToSheet("١٤٣", Named.An(LiveSamples.verses[1], PageFont.Fallback, isThere = true)))
+    },
+    SnapshotCase("tools_goToNone") { GoingTo(GoToSheet("البقرة ٣٠٠", Named.Nothing)) },
+    SnapshotCase("tools_goToFailed") { GoingTo(to144.copy(problem = Problem.of(Cause.Service))) },
+    // M7: two messages, the first of them hidden, and a person; the last of them answered; and removing one of them,
+    // asked once more. In a break the flag has a row of its own, over the hand's.
+    SnapshotCase("tools_reports", fullMatrix = true, screen = SnapshotScreen.Page) {
+        InABreak(running.copy(reports = theReports, reportsSheet = ReportsSheet()))
+    },
+    SnapshotCase("tools_reportsNone") { InABreak(running.copy(reportsSheet = ReportsSheet())) },
+    SnapshotCase("tools_reportsRemove") {
+        InABreak(running.copy(reports = theReports, reportsSheet = ReportsSheet(removing = theReports.first())))
+    },
+    SnapshotCase("tools_breakFlag") { InABreak(running.copy(reports = theReports)) },
+    // M8: the reciter is away. The chat and the end are theirs, over the chat's field, or over the hand with the chat
+    // off; none of it while their own phone finds its way back; and the end, asked once more.
+    SnapshotCase("tools_away", fullMatrix = true, screen = SnapshotScreen.Page) {
+        WithTheChat(awayWith(theChat()), running.copy(away = AwayIs(), reports = theReports))
+    },
+    SnapshotCase("tools_awayNoChat") { Away(running.copy(away = AwayIs())) },
+    SnapshotCase("tools_awayReturning") { Away(running.copy(away = AwayIs()), returning = true) },
+    SnapshotCase("tools_awayEnd") { Away(running.copy(away = AwayIs(ending = true))) },
     // With the chat on: its button joins the hand while he recites (L3i), and in a break the hand is beside its field
     // (L4a). And M6, what whoever runs the live may do with a message, with what is said once it was done.
     SnapshotCase("tools_chatButton", fullMatrix = true, screen = SnapshotScreen.Page) {
@@ -109,10 +143,38 @@ private val running = ToolsAre(
         JoinRequest(PersonId("reem"), "ريم", null, minutes = 0),
     ),
     seats = 9,
+    place = LiveSamples.verses[1],
     goesBack = true,
     goesOn = true,
     nudges = true,
 )
+
+/** What waits in «البلاغات»: a message that three reported, which is hidden; one that one did; and a person. */
+internal val theReports = listOf(
+    ReportIs(
+        Reported.AMessage(MessageId("7")),
+        Writer(PersonId("karim"), "كريم", 4),
+        reports = 3,
+        words = "تابعوا قناتي ، فيها كل جديد.",
+        hidden = true,
+        acts = ReportAct.entries,
+    ),
+    ReportIs(
+        Reported.AMessage(MessageId("9")),
+        Writer(PersonId("rami"), "رامي", null),
+        reports = 1,
+        words = "كلام خارج موضوع الآيات.",
+        acts = ReportAct.entries,
+    ),
+    ReportIs(
+        Reported.APerson(PersonId("nur")),
+        Writer(PersonId("nur"), "نور", 30),
+        reports = 2,
+        acts = listOf(ReportAct.Keep, ReportAct.StopWriting, ReportAct.Remove),
+    ),
+)
+
+private val to144 = GoToSheet("البقرة ١٤٤", Named.An(LiveSamples.verses[2], PageFont.Fallback))
 
 /** One of the stage whose microphone is open. */
 private val speaks = nine[3].copy(micOpen = true)
@@ -135,6 +197,18 @@ private fun Running(
 )
 
 @Composable
+private fun GoingTo(sheet: GoToSheet) = Running(running.copy(goTo = sheet))
+
+@Composable
+private fun Away(tools: ToolsAre, returning: Boolean = false) = Live(
+    onAir(fixed(FixedWhy.LastRecited), Phase.ReciterAway, stage = listOf(reciter, speaks, nine[1], nine[2])),
+    returning = returning,
+    sound = SoundState.On(),
+    standing = listens,
+    tools = tools,
+)
+
+@Composable
 private fun InABreak(
     tools: ToolsAre,
     stage: List<OnStage> = listOf(reciter, speaks, nine[1], nine[2]),
@@ -150,4 +224,5 @@ private fun InABreak(
 )
 
 @Composable
-private fun WithTheChat(state: LiveUiState) = LiveScreen(state.copy(tools = running), onIntent = {}, still = true)
+private fun WithTheChat(state: LiveUiState, tools: ToolsAre = running) =
+    LiveScreen(state.copy(tools = tools), onIntent = {}, still = true)

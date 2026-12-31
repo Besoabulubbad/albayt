@@ -3,6 +3,7 @@ package app.albayt.app.shared
 import android.content.Context
 import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.analytics.ScreenName
+import app.albayt.core.domain.FirstAyahOfAPlace
 import app.albayt.core.domain.PlaceWords
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
@@ -71,6 +72,8 @@ class AppModulesTest {
                 definition<LivePlanViewModel>(LiveId::class, LiveNumbers::class),
                 // A live's own page takes the live it enters.
                 definition<LiveViewModel>(LiveId::class),
+                // And the ayah that somebody names in it is read by the words of a place, which come with the page.
+                definition<FirstAyahOfAPlace>(PlaceWords::class),
                 // And the reciter's page the live it begins, or returns to.
                 definition<ReciteViewModel>(LiveId::class),
             ),

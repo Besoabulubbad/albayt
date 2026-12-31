@@ -3,6 +3,7 @@ package app.albayt.feature.live
 import app.albayt.core.live.LiveView
 import app.albayt.core.live.PersonId
 import app.albayt.core.realtime.Face
+import app.albayt.core.realtime.SeenLive
 import kotlin.time.Duration
 
 /** Who is on the stage, the reciter first and then as they came, each with the face the service sent. */
@@ -12,6 +13,17 @@ internal fun LiveView.onStage(faces: Map<PersonId, Face>): List<OnStage> = stage
         OnStage(seat.person, face?.name, face?.picture, seat.micOpen, isReciter = seat.person == reciter)
     }
     .sortedByDescending { it.isReciter }
+
+/** A person of this live as whoever wrote in it, or was reported in it, is named: with what they are in it. */
+internal fun SeenLive.writer(person: PersonId): Writer {
+    val face = faces[person]
+    val part = when (person) {
+        view.reciter -> LivePart.Reciter
+        in view.moderators -> LivePart.Moderator
+        else -> null
+    }
+    return Writer(person, face?.name, face?.picture, part)
+}
 
 /**
  * Who asks to join the stage, the longest waiting first. How long is by the service's clock up to when this was sent,

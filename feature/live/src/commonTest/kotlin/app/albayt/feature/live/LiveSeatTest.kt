@@ -107,6 +107,7 @@ class LiveSeatTest {
             phone.session,
             verses,
             LivePortions(PagedQuran(), PagedQuran()),
+            TypedPlaces(),
             beside(phone.lives, sound, phone.session, dispatchers),
             sound,
             WhatTakesAMicrophone(calls, network),

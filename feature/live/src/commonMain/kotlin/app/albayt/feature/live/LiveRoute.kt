@@ -13,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import app.albayt.core.domain.PlaceWords
 import app.albayt.core.domain.SoundState
 import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.LiveScheduleKey
@@ -25,6 +26,7 @@ import app.albayt.core.platform.rememberMicrophonePermission
 import app.albayt.core.platform.rememberNotificationPermission
 import app.albayt.core.platform.rememberScreenIsMadeAgain
 import app.albayt.core.ui.CollectEffects
+import app.albayt.core.ui.wordsOfAPlace
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -50,7 +52,7 @@ import org.koin.core.parameter.parametersOf
 fun LiveRoute(
     navigator: Navigator,
     live: String,
-    viewModel: LiveViewModel = koinViewModel(key = live) { parametersOf(live) },
+    viewModel: LiveViewModel = pageOf(live),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val network = rememberLocalNetworkPermission { allowed -> viewModel.onIntent(LiveIntent.NetworkAnswered(allowed)) }
@@ -82,6 +84,13 @@ fun LiveRoute(
     // Collected while the page is on screen and no longer, and read by what draws it: a voice composes nothing here.
     val heard = viewModel.heard.collectAsStateWithLifecycle(VoicesHeard())
     LiveScreen(state = state, onIntent = viewModel::onIntent, heard = heard)
+}
+
+/** The page of [live], given the app's words for a place: a moderator names an ayah by them as the search does. */
+@Composable
+private fun pageOf(live: String): LiveViewModel {
+    val words = wordsOfAPlace(::PlaceWords)
+    return koinViewModel(key = live) { parametersOf(live, words) }
 }
 
 /** The phone's question about notifications, once for a page: when the live is first [heard], if they are off. */

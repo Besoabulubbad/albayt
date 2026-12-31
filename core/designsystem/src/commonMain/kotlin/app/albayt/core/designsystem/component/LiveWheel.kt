@@ -119,6 +119,8 @@ fun LiveTopBar(
  * The fixed ayah of a break (the board's `.vs`; L4a, L6b): a `surface` card of radius `card`, 10 above and below
  * and 14 at its sides. Its head is the ayah's chip ([place]) and one [note] in `meta` («اختارها القارئ», «آخر آية
  * تُليت»); under it the ayah, whole, at `verseSize.breakAyah`. It does not scroll and nothing in it is pressed.
+ *
+ * On a page it keeps 16 from the sides and 8 from what is under it; [inSheet], it takes the sheet's own and adds none.
  */
 @Composable
 fun FixedAyah(
@@ -127,13 +129,19 @@ fun FixedAyah(
     fonts: PageFontFamilies,
     modifier: Modifier = Modifier,
     note: String? = null,
+    inSheet: Boolean = false,
 ) {
     val colors = AppTheme.colors
     val said = listOfNotNull(note, verse.spoken).joinToString(META_SEPARATOR)
+    val around = if (inSheet) {
+        Modifier
+    } else {
+        Modifier.padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8)
+    }
     Column(
         modifier
             .fillMaxWidth()
-            .padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8)
+            .then(around)
             .background(colors.surface, RoundedCornerShape(Radius.card))
             .padding(horizontal = Space.s14, vertical = Space.s10)
             .clearAndSetSemantics { contentDescription = said },

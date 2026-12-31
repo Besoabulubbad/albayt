@@ -1,46 +1,31 @@
 package app.albayt.feature.live
 
-import androidx.lifecycle.ViewModelStore
+import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
-import app.albayt.core.domain.LivePortions
-import app.albayt.core.domain.LiveVerses
-import app.albayt.core.domain.VerseFonts
+import app.albayt.core.domain.LiveVerse
 import app.albayt.core.live.Ask
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
-import app.albayt.core.live.LiveView
 import app.albayt.core.live.Notice
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.PlaceAsk
 import app.albayt.core.live.PlaceHead
-import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Role
 import app.albayt.core.live.StageAsk
 import app.albayt.core.live.StateAsk
-import app.albayt.core.model.PageFont
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.Lives
 import app.albayt.core.realtime.standin.Cast
-import app.albayt.core.realtime.standin.CastMember
-import app.albayt.core.realtime.standin.LiveScript
-import app.albayt.core.realtime.standin.StandInHouse
-import app.albayt.core.realtime.standin.StandInPhone
-import app.albayt.core.testing.FakeNetworkInfo
-import app.albayt.core.testing.FakePhoneCalls
-import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.albayt.feature.live.LiveSaid.Pressed
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.testTimeSource
@@ -63,86 +48,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("TooManyFunctions") // one test for each thing a moderator does or is told
-class OwnToolsTest {
-
-    private val house = StandInHouse()
-    private val phone = house.phone("this-phone")
-    private val reciter = house.phone("his-phone")
-    private val pages = ViewModelStore()
-    private val live get() = house.scriptedLive
-
-    /** What the reciter's phone was told of nudges, in order. */
-    private val toldHim = ArrayList<Notice>()
-
-    private suspend fun TestScope.page(
-        dispatchers: TestDispatcherProvider,
-        who: CastMember? = Cast.moderator,
-        at: Ayah = HERE,
-        lives: Lives = phone.lives,
-    ): LiveViewModel {
-        reciter.signInAs(Cast.reciter)
-        backgroundScope.launch {
-            reciter.lives.told.collect { if (it is Notice.Nudged || it is Notice.NudgeTakenBack) toldHim += it }
-        }
-        if (who != null) phone.signInAs(who)
-        house.script.stepTo(LiveScript.ABOUT_TO_BEGIN)
-        reciter.lives.ask(live, StateAsk.Begin)
-        reciter.lives.ask(live, PlaceAsk.MovePlace(at))
-        val verses = LiveVerses(PagedQuran(), VerseFonts { MutableStateFlow(PageFont.Fallback) }, dispatchers)
-        val sound = FakeLiveSound()
-        val page = LiveViewModel(
-            live,
-            lives,
-            phone.schedule,
-            phone.session,
-            verses,
-            LivePortions(PagedQuran(), PagedQuran()),
-            beside(lives, sound, phone.session, dispatchers),
-            sound,
-            WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo()),
-            FakeNetworkInfo(),
-            ChatMemory(),
-            HouseClock(house),
-            MutableSharedFlow(),
-            testTimeSource,
-        ).also { pages.put("live", it) }
-        runCurrent()
-        does(page, LiveIntent.Shown)
-        return page
-    }
-
-    private fun TestScope.does(page: LiveViewModel, intent: LiveIntent) {
-        page.onIntent(intent)
-        runCurrent()
-    }
-
-    private fun TestScope.does(page: LiveViewModel, intent: ToolIntent) = does(page, LiveIntent.Tool(intent))
-
-    /** Time goes by for the phone and for the service. */
-    private suspend fun TestScope.pass(time: Duration) {
-        house.pass(time)
-        advanceTimeBy(time)
-        runCurrent()
-    }
-
-    private suspend fun TestScope.does(phone: StandInPhone, ask: Ask) {
-        assertIs<Answer.Done<*>>(phone.lives.ask(live, ask), "$ask")
-        runCurrent()
-    }
-
-    /** Another person, inside the live from a phone of their own. */
-    private suspend fun TestScope.comes(who: CastMember): StandInPhone {
-        val phone = house.phone("phone-of-${who.id.value}").also { it.signInAs(who) }
-        does(phone, PresenceAsk.Enter())
-        return phone
-    }
-
-    private val LiveViewModel.tools get() = assertNotNull(state.value.tools, "${state.value.page}")
-    private val LiveViewModel.said get() = state.value.said
-    private val LiveViewModel.on get() = assertIs<LivePage.OnAir>(state.value.page).live
-    private val LiveViewModel.at get() = assertIs<PlaceShown.At>(on.place)
-    private val LiveViewModel.names get() = on.stage.map { it.name }
-    private fun StandInPhone.sees(): LiveView = assertIs<LiveLink.In>(lives.state.value).seen.view
+class OwnToolsTest : ModeratorCheck() {
 
     @Test
     fun only_whoever_runs_the_live_and_does_not_recite_it_has_the_tools() = runAppTest { dispatchers ->
@@ -482,8 +388,10 @@ class OwnToolsTest {
 
         does(reciter, StateAsk.StartBreak)
         assertTrue(page.tools.stage, "the sheet stays as the recitation pauses")
+        aMoment()
         does(page, ToolIntent.Accept(Cast.sara.id))
         assertNotNull(sara.sees().me.seat)
+        aMoment()
         does(page, ToolIntent.Decline(Cast.nour.id))
         assertFalse(nour.sees().me.handUp)
         assertEquals(emptyList(), page.tools.requests)
@@ -491,6 +399,27 @@ class OwnToolsTest {
         assertNull(page.said)
         does(page, ToolIntent.CloseStage)
         assertFalse(page.tools.stage)
+    }
+
+    /** The row goes once it is answered, and the next is under the finger by the second tap of a double one. */
+    @Test
+    fun a_double_tap_answers_one_person_and_never_the_next() = runAppTest { dispatchers ->
+        val page = page(dispatchers)
+        val sara = comes(Cast.sara)
+        does(sara, StageAsk.RaiseHand)
+        pass(1.minutes)
+        val nour = comes(Cast.nour)
+        does(nour, StageAsk.RaiseHand)
+        does(reciter, StateAsk.StartBreak)
+        does(page, ToolIntent.OpenStage)
+        does(page, ToolIntent.Decline(Cast.sara.id))
+        assertEquals(listOf<String?>("نور"), page.tools.requests.map { it.name })
+        advanceTimeBy(200.milliseconds)
+        does(page, ToolIntent.Decline(Cast.nour.id))
+        assertTrue(nour.sees().me.handUp, "nobody declined her")
+        aMoment()
+        does(page, ToolIntent.Decline(Cast.nour.id))
+        assertFalse(nour.sees().me.handUp)
     }
 
     /** The strip, and on a short screen the bar's line: a listener's opens who is there, to look at (L3c). */
@@ -541,6 +470,7 @@ class OwnToolsTest {
             // From the row itself.
             does(page, ToolIntent.Mute(Cast.sara.id))
             assertFalse(assertNotNull(sara.sees().me.seat).micOpen)
+            aMoment()
             does(page, ToolIntent.TakeDown(Cast.sara.id))
             assertNull(sara.sees().me.seat)
 
@@ -553,6 +483,7 @@ class OwnToolsTest {
             assertNotNull(omar.sees().me.seat, "going back from it does nothing")
             does(page, ToolIntent.OpenPerson(Cast.omar.id))
             does(page, ToolIntent.AskRemove)
+            aMoment()
             does(page, ToolIntent.Remove(Cast.omar.id))
             assertTrue(omar.sees().me.removed)
             assertNull(page.tools.about)
@@ -572,6 +503,7 @@ class OwnToolsTest {
         assertTrue(page.tools.stage)
         // Pressed as they went down by themselves: it is so already.
         for (act in listOf(ToolIntent.Mute(Cast.sara.id), ToolIntent.TakeDown(Cast.sara.id))) {
+            aMoment()
             does(page, act)
             assertNull(page.said, "$act")
         }
@@ -589,6 +521,7 @@ class OwnToolsTest {
         assertEquals<LiveSaid?>(LiveSaid.NotDone(Pressed.OnTheStage, problem), page.said)
         assertEquals(AboutPerson(Cast.sara.id), page.tools.about, "it can be pressed again")
         house.failWith(null)
+        aMoment()
         house.slow = 1.seconds
         does(page, ToolIntent.Mute(Cast.sara.id))
         assertTrue(page.tools.busy)
@@ -641,18 +574,19 @@ class OwnToolsTest {
     fun what_the_live_says_by_itself_is_not_said_again_and_the_rest_is() = runAppTest { dispatchers ->
         page(dispatchers)
         val seen = assertIs<LiveLink.In>(phone.lives.state.value).seen
+        val verses = verses(dispatchers)
+        val onHand = assertIs<AppResult.Success<List<LiveVerse>>>(verses.at(0..1)).value
         fun saidOf(why: Refusal, act: ToolIntent): LiveSaid? {
             var heard: LiveSaid? = null
-            val refusing = object : Lives by phone.lives {
-                override suspend fun ask(live: LiveId, ask: Ask): Answer<Unit, Refusal> = Answer.Refused(why)
-            }
             val tools = OwnTools(
                 live,
-                refusing,
+                refusing(why),
+                verses,
+                typed,
                 object : OwnTools.Page {
                     override val reciterAt = 0
                     override val inTheBand = Ayah(2, 142)
-                    override fun verse(place: Int) = Ayah(2, 142 + place).takeIf { place in 0..1 }
+                    override fun verse(place: Int) = onHand.getOrNull(place)
                     override fun launch(work: suspend () -> Unit) = backgroundScope.launch { work() }
                     override fun changed() = Unit
                     override fun say(said: LiveSaid) {
@@ -688,18 +622,5 @@ class OwnToolsTest {
             LiveSaid.NotDone(Pressed.Nudge, unexpected),
             saidOf(Refusal.NotForTheReciter, ToolIntent.Nudge),
         )
-    }
-
-    /** Somebody with a seat, accepted by the reciter himself. */
-    private suspend fun TestScope.onTheStage(who: CastMember): StandInPhone {
-        val phone = comes(who)
-        does(phone, StageAsk.RaiseHand)
-        does(reciter, StageAsk.Accept(who.id))
-        return phone
-    }
-
-    private companion object {
-        val HERE = Ayah(2, 142)
-        val NEXT = Ayah(2, 143)
     }
 }

@@ -74,6 +74,7 @@ export interface Seen {
   number: number;
   view: {
     phase: string;
+    endReason?: string | null;
     listeners: number;
     stage: { person: string; micOpen: boolean }[];
     running?: { hands: { person: string }[]; reportedMessages?: { reports: number }[] } | null;
@@ -96,6 +97,8 @@ export interface Seen {
   subjects: { id: string; name: string }[];
   faces: Record<string, { name?: string | null }>;
   told?: Notice[];
+  /** Of a live that is over nothing is sent but this, and no view. */
+  over?: { reason: string | null; at: number | null };
 }
 
 /** What a person is told inside a live, by the rules' own word for whom it is. */

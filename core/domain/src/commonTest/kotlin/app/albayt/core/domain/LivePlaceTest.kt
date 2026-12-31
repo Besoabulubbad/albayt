@@ -38,6 +38,9 @@ class LivePlaceTest {
     private suspend fun LiveVerses.read(places: IntRange): List<LiveVerse> =
         assertIs<AppResult.Success<List<LiveVerse>>>(at(places)).value
 
+    private suspend fun LiveVerses.ayah(surah: Int, ayah: Int): LiveVerse? =
+        assertIs<AppResult.Success<LiveVerse?>>(verse(AyahKey(surah, ayah))).value
+
     @Test
     fun the_ayahs_at_a_run_of_places_come_in_the_mushafs_order_each_whole() = runAppTest { dispatchers ->
         val verses = verses(dispatchers)
@@ -83,6 +86,19 @@ class LivePlaceTest {
         assertNull(verses.place(0, 1))
     }
 
+    /** What a moderator reads before they take a live to it: that ayah, whole, or that there is none. */
+    @Test
+    fun an_ayah_that_is_named_is_read_whole_at_its_own_place() = runAppTest { dispatchers ->
+        val verses = verses(dispatchers)
+        for ((surah, ayah) in listOf(2 to 1, 2 to 152, 2 to 286, 113 to 5, 114 to 1, 114 to 6)) {
+            val place = checkNotNull(verses.place(surah, ayah))
+            assertEquals(verses.read(place..place).single(), verses.ayah(surah, ayah), "$surah:$ayah")
+            assertEquals(AyahKey(surah, ayah), verses.ayah(surah, ayah)?.key)
+        }
+        assertNull(verses.ayah(2, 287), "البقرة has 286 ayahs")
+        assertNull(verses.ayah(3, 1), "this small Quran has no third surah")
+    }
+
     @Test
     fun a_quran_that_cannot_be_read_is_a_failure_not_an_empty_wheel() = runAppTest { dispatchers ->
         quran.broken = true
@@ -90,6 +106,7 @@ class LivePlaceTest {
         assertIs<AppResult.Failure>(verses.placeOf(2, 152))
         assertIs<AppResult.Failure>(verses.last())
         assertIs<AppResult.Failure>(verses.at(150..153))
+        assertIs<AppResult.Failure>(verses.verse(AyahKey(2, 152)), "and never taken for an ayah that is not there")
     }
 
     @Test

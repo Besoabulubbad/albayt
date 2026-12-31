@@ -371,6 +371,23 @@ fun SheetTitle(title: String, modifier: Modifier = Modifier, value: String? = nu
 }
 
 /**
+ * The head of a sheet that is one list (the board's `t-sub` in M7): [title] in `subhead`, a heading, with the hairline
+ * that also splits the rows under it.
+ */
+@Composable
+fun SheetListHead(title: String, modifier: Modifier = Modifier) = Column(
+    modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(Space.s8),
+) {
+    BasicText(
+        title,
+        style = AppTheme.text.subhead.copy(color = AppTheme.colors.text),
+        modifier = Modifier.semantics { heading() },
+    )
+    Divider()
+}
+
+/**
  * One part of a sheet that has several (the board's M5): its [title] in `label`, a heading, close over what it holds
  * ([content], a card of rows), and under that a [note] in `caption`, where there is something to say of it.
  */

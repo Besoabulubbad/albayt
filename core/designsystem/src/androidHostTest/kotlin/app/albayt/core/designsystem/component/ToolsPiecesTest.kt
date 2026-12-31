@@ -16,11 +16,14 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -39,9 +42,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The pieces of whoever runs a live (design v10 M1, M2, M5), laid out for real and read as a finger and a screen reader
- * meet them: the two steps of the place, a line that takes the fullest form that fits, a person of the stage with what
- * may be done about them, and the dark line beside a phone on its side.
+ * The pieces of whoever runs a live (design v10 M1, M2, M5, M7, M8), laid out for real and read as a finger and a
+ * screen reader meet them: the row of the place with the flag that comes and goes in it, a line that takes the
+ * fullest form that fits, a person of the stage and what was reported of one, each with what may be done about them,
+ * what stands over the foot while the reciter is away, and the dark line beside a phone on its side.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -72,9 +76,9 @@ class ToolsPiecesTest {
         var first by mutableStateOf(false)
         var inWords by mutableStateOf(true)
         show {
-            val back = ToolStep("السابقة", BACK, does("back").takeIf { !first })
-            val on = ToolStep("التالية", ON, does("on"))
-            if (inWords) ToolRow(back, on) else ToolSteps(back, on, inWords = false)
+            val back = ToolAct("السابقة", BACK, does("back").takeIf { !first })
+            val on = ToolAct("التالية", ON, does("on"))
+            if (inWords) ToolRow(goTo(), back, on) else ToolSteps(back, on, inWords = false)
         }
         for (form in listOf(true, false)) {
             inWords = form
@@ -97,6 +101,66 @@ class ToolsPiecesTest {
         }
         // As arrows they are heard by their names alone: there are no words to be seen.
         compose.onAllNodes(hasText("السابقة")).assertCountEquals(0)
+    }
+
+    private fun goTo() = ToolAct("اذهب إلى آية", GO_TO, does("go"))
+
+    /** M1's row at every width and text size: the flag of the reports comes and goes, and no tool moves by it. */
+    @Test
+    fun the_flag_comes_and_goes_in_the_row_and_nothing_moves_under_a_finger() {
+        var waiting by mutableStateOf(0)
+        show {
+            ToolRow(
+                goTo(),
+                back = ToolAct("السابقة", BACK, does("back")),
+                on = ToolAct("التالية", ON, does("on")),
+                reports = ToolAct(if (waiting > 9) "١٢" else "٢", REPORTS, does("reports")).takeIf { waiting > 0 },
+            )
+        }
+        val tools = listOf(GO_TO, BACK, ON)
+        val sizes = listOf(1f, 1.3f, 1.5f, 2f).flatMap { scale -> listOf(320.dp, 390.dp, 700.dp).map { scale to it } }
+        for ((scale, width) in sizes) {
+            textScale = scale
+            room = width
+            waiting = 0
+            compose.waitForIdle()
+            val alone = tools.map { named(it).getBoundsInRoot() }
+            compose.onAllNodes(hasContentDescription(REPORTS)).assertCountEquals(0)
+            for (many in listOf(2, 12)) {
+                waiting = many
+                compose.waitForIdle()
+                assertEquals(alone, tools.map { named(it).getBoundsInRoot() }, "$many at $scale in $width")
+                val flag = named(REPORTS).getBoundsInRoot()
+                for (at in alone + flag) {
+                    val within = at.left >= 0.dp && at.right <= width
+                    assertTrue(within, "$at in $width at $scale")
+                }
+            }
+            pressed.clear()
+            (tools + REPORTS).forEach { named(it).performClick() }
+            assertEquals(listOf("go", "back", "on", "reports"), pressed)
+        }
+        // The board's own size has them in one line.
+        textScale = 1f
+        room = 390.dp
+        compose.waitForIdle()
+        assertEquals(1, (tools + REPORTS).map { named(it).getBoundsInRoot().top }.distinct().size)
+        // What was only measured is not there for a screen reader.
+        compose.onAllNodes(hasText("٩٩")).assertCountEquals(0)
+    }
+
+    @Test
+    fun the_way_to_an_ayah_is_heard_the_same_as_words_and_as_a_glass() {
+        var inWords by mutableStateOf(true)
+        show { ToolGoTo(goTo(), inWords) }
+        for (form in listOf(true, false)) {
+            inWords = form
+            compose.waitForIdle()
+            pressed.clear()
+            named(GO_TO).performClick()
+            assertEquals(listOf("go"), pressed)
+            compose.onAllNodes(hasText("اذهب إلى آية")).assertCountEquals(if (form) 1 else 0)
+        }
     }
 
     @Test
@@ -181,6 +245,111 @@ class ToolsPiecesTest {
     }
 
     @Test
+    fun what_was_reported_of_a_person_is_heard_as_one_and_each_act_with_whose_it_is() {
+        fun act(label: String, what: String) = ToolAct(label, "$label: عمر", does(what))
+        val acts = listOf(
+            act("أبقِها", "keep"),
+            act("احذف", "delete"),
+            act("أوقف الكتابة", "stop"),
+            act("أخرِج", "out"),
+        )
+        show {
+            Column {
+                ReportRow("عمر", "٣ بلاغات ، مخفية", acts, words = "كلمات الرسالة")
+                Divider()
+                ReportRow("نور", "بلاغ عن الشخص", listOf(ToolAct("لا شيء", "لا شيء: نور", onPress = null)))
+            }
+        }
+        for (scale in listOf(1f, 1.3f, 2f)) {
+            for (width in listOf(288.dp, 358.dp)) {
+                textScale = scale
+                room = width
+                compose.waitForIdle()
+                val whole = "عمر ، ٣ بلاغات ، مخفية ، كلمات الرسالة"
+                val about = compose.onNode(hasContentDescription(whole)).getBoundsInRoot()
+                pressed.clear()
+                for (it in acts) {
+                    named(it.said).performClick()
+                    val at = named(it.said).getBoundsInRoot()
+                    assertTrue(at.top >= about.bottom && at.left >= 0.dp && at.right <= width, "${it.said}: $at")
+                }
+                assertEquals(listOf("keep", "delete", "stop", "out"), pressed, "$scale in $width")
+                // A person who was reported without a message has no words of their own to be heard.
+                compose.onNode(hasContentDescription("نور ، بلاغ عن الشخص")).assertExists()
+                named("لا شيء: نور").assertIsNotEnabled()
+            }
+        }
+    }
+
+    @Test
+    fun turning_the_switch_of_a_live_whose_reciter_is_away_moves_nothing() {
+        var open by mutableStateOf(true)
+        show {
+            AwayTools(
+                title = if (open) "المحادثة مفتوحة" else "المحادثة مغلقة الآن",
+                longest = "المحادثة مغلقة الآن",
+                toggle = RowTrailing.Toggle(open, { open = it }, onLabel = "تعمل", offLabel = "متوقفة"),
+                end = ToolAct("أنهِ البث", "أنهِ البث للجميع", does("end")),
+            )
+        }
+        val toggle = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)
+        for (scale in listOf(1f, 1.3f, 2f)) {
+            for (width in listOf(320.dp, 390.dp, 700.dp)) {
+                textScale = scale
+                room = width
+                open = true
+                compose.waitForIdle()
+                fun both() = listOf(compose.onNode(toggle), named("أنهِ البث للجميع")).map { it.getBoundsInRoot() }
+                val before = both()
+                compose.onNode(toggle).performClick()
+                compose.waitForIdle()
+                assertEquals(false, open)
+                assertEquals(before, both(), "$scale in $width")
+                for (at in before) assertTrue(at.left >= 0.dp && at.right <= width, "$at in $width at $scale")
+            }
+        }
+        named("أنهِ البث للجميع").performClick()
+        assertEquals(listOf("end"), pressed)
+    }
+
+    /** While the phone returns to the live its chat is not turned: the switch says so, and a press does nothing. */
+    @Test
+    fun a_switch_that_cannot_be_turned_now_says_how_it_stands_and_takes_no_press() {
+        var inTheLive by mutableStateOf(false)
+        show {
+            AwayTools(
+                title = "المحادثة مفتوحة",
+                longest = "المحادثة مغلقة الآن",
+                toggle = RowTrailing.Toggle(
+                    checked = true,
+                    onCheckedChange = { pressed += "turned to $it" },
+                    onLabel = "تعمل",
+                    offLabel = "متوقفة",
+                    enabled = inTheLive,
+                ),
+                end = ToolAct("أنهِ البث", "أنهِ البث للجميع", does("end").takeIf { inTheLive }),
+            )
+        }
+        val toggle = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+        toggle.assertIsNotEnabled().assert(hasStateDescription("تعمل"))
+        named("أنهِ البث للجميع").assertIsNotEnabled()
+        toggle.performClick()
+        named("أنهِ البث للجميع").performClick()
+        assertEquals(emptyList(), pressed.toList())
+        // One that is off is heard from the whole of its target, and one that is on from its look: the sides are one.
+        fun sides() = listOf(toggle, named("أنهِ البث للجميع")).map { it.getBoundsInRoot() }.map { it.left to it.right }
+        val off = sides()
+
+        inTheLive = true
+        compose.waitForIdle()
+        toggle.assertIsEnabled().assert(hasStateDescription("تعمل"))
+        assertEquals(off, sides(), "neither has moved")
+        toggle.performClick()
+        named("أنهِ البث للجميع").performClick()
+        assertEquals(listOf("turned to false", "end"), pressed.toList())
+    }
+
+    @Test
     fun the_dark_lines_act_goes_under_at_large_text_and_stays_beside_where_there_is_the_width() {
         show { Toast("نُكز القارئ عند الآية ١٤٣.", icon = AppIcon.Nudge, action = "تراجع", onAction = does("back")) }
         fun isUnder(): Boolean {
@@ -204,6 +373,8 @@ class ToolsPiecesTest {
     }
 
     private companion object {
+        const val GO_TO = "انقل الموضع إلى آية تكتبها"
+        const val REPORTS = "بلاغان ينتظران"
         const val BACK = "انقل الموضع إلى الآية السابقة"
         const val ON = "انقل الموضع إلى الآية التالية"
     }

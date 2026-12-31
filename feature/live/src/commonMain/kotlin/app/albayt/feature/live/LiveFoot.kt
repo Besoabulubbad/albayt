@@ -62,6 +62,7 @@ import app.albayt.feature.live.resources.live_mic_later
 import app.albayt.feature.live.resources.live_mic_not_opened
 import app.albayt.feature.live.resources.live_mic_text
 import app.albayt.feature.live.resources.live_mic_title
+import app.albayt.feature.live.resources.live_not_ended
 import app.albayt.feature.live.resources.live_nudge_not_sent
 import app.albayt.feature.live.resources.live_nudge_not_undone
 import app.albayt.feature.live.resources.live_nudge_soon
@@ -284,7 +285,8 @@ private fun notDone(what: Pressed, problem: Problem): String = stringResource(
         Pressed.MovePlace -> Res.string.live_place_not_moved
         Pressed.Nudge -> Res.string.live_nudge_not_sent
         Pressed.TakeBackNudge -> Res.string.live_nudge_not_undone
-        Pressed.OnTheStage -> Res.string.recite_not_done
+        Pressed.OnTheStage, Pressed.AboutAReport -> Res.string.recite_not_done
+        Pressed.EndTheLive -> Res.string.live_not_ended
     },
     problem.words()?.body.orEmpty(),
 )

@@ -176,6 +176,10 @@ private fun LiveUiState.with(chat: ChatIs, phase: Phase, place: PlaceShown, stan
 internal fun aBreakWith(chat: ChatIs, standing: Standing = Standing.Listens(HandIs.Down)) =
     LiveUiState().with(chat, Phase.Break, LiveSamples.wheel(1, fixed = FixedWhy.Chosen), standing)
 
+/** The same while the reciter is away: the ayah he stopped at is fixed, and the chat goes on. */
+internal fun awayWith(chat: ChatIs, standing: Standing = Standing.Listens(HandIs.Down)) =
+    LiveUiState().with(chat, Phase.ReciterAway, LiveSamples.wheel(1, fixed = FixedWhy.LastRecited), standing)
+
 /** The same while he recites, with the chat behind its button. */
 internal fun recitesWith(chat: ChatIs, standing: Standing = Standing.Listens(HandIs.Down)) =
     LiveUiState().with(chat, Phase.Reciting, LiveSamples.wheel(1), standing)

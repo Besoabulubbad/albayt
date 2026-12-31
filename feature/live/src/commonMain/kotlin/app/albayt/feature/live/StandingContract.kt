@@ -154,8 +154,11 @@ sealed class LiveSaid(val lasts: Duration = SEAT_LASTS) {
     enum class Pressed {
         RaiseHand, TakeBackHand, OpenMicrophone, LeaveStage, SendQuestion, TakeBackQuestion,
 
-        /** A moderator's: the place, the nudge, and what they do about somebody on the stage or who asks to join. */
-        MovePlace, Nudge, TakeBackNudge, OnTheStage,
+        /**
+         * A moderator's: the place, the nudge, what they do about somebody on the stage or who asks to join, or about
+         * what was reported, and the end of a live whose reciter is away.
+         */
+        MovePlace, Nudge, TakeBackNudge, OnTheStage, AboutAReport, EndTheLive,
     }
 }
 

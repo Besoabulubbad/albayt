@@ -56,10 +56,25 @@ class ReciteRoomTest : ReciterInABreak() {
         asks(sara, StageAsk.OpenMic)
         assertTrue(page.on.stage.last().micOpen)
 
+        aMoment()
         does(page, ReciteIntent.Decline(Cast.nour.id))
         assertEquals(emptyList(), page.asking())
         assertNull(nour.me().seat)
         assertNull(page.state.value.said, "what was done needs no word")
+    }
+
+    /** The row that was answered goes, and the next person's is under the finger by the second tap. */
+    @Test
+    fun a_double_tap_answers_one_person_and_never_the_next() = runAppTest { dispatchers ->
+        val page = inABreak(dispatchers)
+        for (who in listOf(Cast.sara, Cast.nour)) asks(comes(who), StageAsk.RaiseHand)
+        does(page, ReciteIntent.Accept(Cast.sara.id))
+        does(page, ReciteIntent.Accept(Cast.nour.id))
+        assertEquals(listOf<String?>("أحمد", "سارة"), page.names())
+        assertEquals(listOf<String?>("نور"), page.asking())
+        aMoment()
+        does(page, ReciteIntent.Accept(Cast.nour.id))
+        assertEquals(listOf<String?>("أحمد", "سارة", "نور"), page.names())
     }
 
     @Test
@@ -74,6 +89,7 @@ class ReciteRoomTest : ReciterInABreak() {
         // One that did not arrive is said, with its cause, and the request stands.
         asks(sara, StageAsk.RaiseHand)
         house.failWith(Cause.Offline)
+        aMoment()
         does(page, ReciteIntent.Accept(Cast.sara.id))
         assertIs<ReciteSaid.NotDone>(page.state.value.said)
         house.failWith(null)
@@ -85,7 +101,10 @@ class ReciteRoomTest : ReciterInABreak() {
         val page = inABreak(dispatchers)
         val all = Cast.everyone.filter { it.id != Cast.reciter.id }.take(page.on.seats)
         all.forEach { asks(comes(it), StageAsk.RaiseHand) }
-        all.dropLast(1).forEach { does(page, ReciteIntent.Accept(it.id)) }
+        for (who in all.dropLast(1)) {
+            does(page, ReciteIntent.Accept(who.id))
+            aMoment()
+        }
         assertEquals(page.on.seats, page.on.stage.size)
         assertTrue(page.on.isFull)
         assertEquals(1, page.on.requests.size, "the last request waits for a seat")

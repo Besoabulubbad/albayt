@@ -363,6 +363,36 @@
     <string name="live_take_down">أنزِل</string>
     <string name="live_take_down_said">أنزِل عن المنصة: %1$s</string>
     <string name="live_person_acts">ما يمكن فعله</string>
+    <!-- M3, while the place is moved by hand: the way to an ayah by its name. The field's words are the board's -->
+    <string name="live_goto">اذهب إلى آية</string>
+    <string name="live_goto_field">اذهب إلى: اكتب سورة وآية</string>
+    <string name="live_goto_clear">امسح</string>
+    <!-- Under the ayah that was named; and beside its place, where the live is at it already -->
+    <string name="live_goto_go">انقل الموضع إلى هذه الآية</string>
+    <string name="live_goto_here">الموضع هنا الآن</string>
+    <string name="live_goto_none">لم نجد موضعًا بهذا الاسم.</string>
+    <!-- Under the two steps, while nothing is typed: a surah and an ayah -->
+    <string name="live_goto_now">الموضع الآن: %1$s</string>
+    <!-- M7. «مخفية» is of a message that three reported; «عن الشخص» of somebody who was reported without one -->
+    <string name="live_reports">البلاغات</string>
+    <string name="live_reports_none">لا بلاغات الآن.</string>
+    <string name="live_reports_one">بلاغ واحد</string>
+    <string name="live_reports_two">بلاغان</string>
+    <string name="live_reports_few">%1$s بلاغات</string>
+    <string name="live_reports_many">%1$s بلاغًا</string>
+    <string name="live_reports_other">%1$s بلاغ</string>
+    <string name="live_report_hidden">مخفية</string>
+    <string name="live_report_person">عن الشخص</string>
+    <string name="live_report_keep">أبقِها</string>
+    <string name="live_report_nothing">لا شيء</string>
+    <string name="live_report_delete">احذف</string>
+    <string name="live_report_stop">أوقف الكتابة</string>
+    <string name="live_report_remove">أخرِج</string>
+    <!-- What a screen reader hears of one of these: the act, and after the colon whose it is -->
+    <string name="live_report_act_said">%1$s: %2$s</string>
+    <!-- M8. The question itself is the reciter's own (recite_end_title) -->
+    <string name="live_end_note">ينتهي للجميع ، ولا يعود القارئ إليه.</string>
+    <string name="live_not_ended">تعذّر إنهاء البث ، %1$s</string>
     <!-- S3c: on the reciter's page. The name first, as whoever says it; then what it is -->
     <string name="recite_nudged_word_by">%1$s ، مشرف: نكزة عند هذه الكلمة.</string>
     <string name="recite_nudged_by">%1$s ، مشرف: نكزة عند الآية %2$s.</string>

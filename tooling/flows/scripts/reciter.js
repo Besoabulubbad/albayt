@@ -10,7 +10,8 @@
 //                                       name of who gave it; and «عمر» of none
 //   nudged:<n> <ayah> word              the same, the last at a word of it
 //   takenBack:<n>                       so many of them were taken back again
-//   sees:<what>=<value>                 «عمر» is sent it: place, phase, seat, open, stopped, removed; or `heard`, of his voice
+//   sees:<what>=<value>                 «عمر» is sent it: place, phase, ended, seat, open, stopped, removed; or `heard`, of his
+//                                       voice
 //   refused:<why> <act>                 the rules say no to that act, with that word
 function ask(path) {
   var answer = http.get(RECITER + path)
@@ -31,7 +32,8 @@ var cut = DOES.indexOf(':')
 var kind = cut < 0 ? DOES : DOES.substring(0, cut)
 var about = DOES.substring(cut + 1)
 
-if (kind === 'gone') {
+// «gone:words» asks whether those words are gone from the service; «gone» alone cuts his phone off.
+if (kind === 'gone' && cut >= 0) {
   if (ask('/kept?text=' + encodeURIComponent(about)).kept) throw new Error('the service still holds: ' + about)
 } else if (kind === 'refused') {
   var no = ask('/' + about.substring(about.indexOf(' ') + 1)).refused
