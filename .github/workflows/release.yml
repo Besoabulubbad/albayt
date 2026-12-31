@@ -69,6 +69,8 @@ jobs:
           # The checkout leaves the tag pointing at the commit; fetched again, it carries its own message.
           git fetch --force origin "refs/tags/$VERSION_TAG:refs/tags/$VERSION_TAG"
           notes="$(git tag -l --format='%(contents:subject)' "$VERSION_TAG")"
+          # The same line in English is a line of the message's body, "en: ..."; a version may be without it.
+          english="$(git tag -l --format='%(contents:body)' "$VERSION_TAG" | sed -n 's/^en: //p' | head -1)"
           voice=()
           if git tag -l --format='%(contents:body)' "$VERSION_TAG" | grep -qx 'live: house'; then
             test -n "$HOUSE_VOICE_SERVER" || { echo "::error::The house's voice server is not in the repository's secrets"; exit 1; }
@@ -77,6 +79,7 @@ jobs:
           ./gradlew :app:android:directReleaseFiles :app:android:checkDirectReleaseVoiceRules \
             -Palbayt.version="${VERSION_TAG#v}" \
             -Palbayt.releaseNotes="$notes" \
+            -Palbayt.releaseNotesEnglish="$english" \
             "${voice[@]}"
 
       # The app shows no advertising: the file must ask for nothing on advertising's behalf (ADR 0048).

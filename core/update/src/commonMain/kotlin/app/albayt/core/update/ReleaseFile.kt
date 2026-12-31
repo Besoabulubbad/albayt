@@ -19,8 +19,8 @@ import kotlinx.serialization.json.put
  *   "size": 8412345, "sha256": "…64 hex…", "notes": "…", "lowestAllowed": 1000, "minSdk": 26 }
  * ```
  *
- * `minSdk` may be left out (any Android). A field this version does not know is passed over, so a later version of
- * the file can say more.
+ * `minSdk` may be left out (any Android), and so may `notesEnglish`, the same line for a reader of English. A field
+ * this version does not know is passed over, so a later version of the file can say more.
  *
  * It is also how the app remembers the last version it learned of. A file that does not hold every field, in its
  * right form, is no file: [parse] returns null, and nothing is offered from it.
@@ -37,6 +37,7 @@ object ReleaseFile {
             notes = file.text("notes"),
             lowestAllowed = file.value("lowestAllowed").int,
             minSdk = if ("minSdk" in file) file.value("minSdk").int else 0,
+            notesInEnglish = if (ENGLISH in file) file.text(ENGLISH) else "",
         )
     }.getOrNull()?.takeIf(::wellFormed)
 
@@ -49,6 +50,7 @@ object ReleaseFile {
         put("notes", release.notes)
         put("lowestAllowed", release.lowestAllowed)
         put("minSdk", release.minSdk)
+        if (release.notesInEnglish.isNotEmpty()) put(ENGLISH, release.notesInEnglish)
     }.toString()
 
     /** The app file is fetched over HTTPS only, and its checksum is a whole SHA-256. */
@@ -66,6 +68,9 @@ object ReleaseFile {
 
     private fun JsonObject.text(key: String): String =
         (getValue(key) as JsonPrimitive).also { require(it.isString) { "$key is not text" } }.content
+
+    /** The version's line in English; a file may be without it. */
+    private const val ENGLISH = "notesEnglish"
 
     private val SHA_256 = Regex("[0-9a-f]{64}")
 }

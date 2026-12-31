@@ -243,7 +243,11 @@ private fun ownMicrophone(
 internal fun LiveSaid.words(format: AppFormatter): String = when (this) {
     is LiveSaid.InChat -> what.words(format)
     is LiveSaid.QuestionSent ->
-        stringResource(Res.string.live_ask_sent, format.digits(about.ayah.ayah), format.isolate(subject))
+        stringResource(
+            Res.string.live_ask_sent,
+            format.digits(about.ayah.ayah),
+            format.isolate(format.subject(subject)),
+        )
     LiveSaid.QuestionAskedBefore -> stringResource(Res.string.live_ask_before)
     LiveSaid.QuestionStays -> stringResource(Res.string.live_ask_stays)
     LiveSaid.Returned -> stringResource(Res.string.live_returned)
@@ -366,7 +370,11 @@ internal fun AskAyahSheet(
         OptionTiles(
             options = sheet.subjects.map { subject ->
                 val asked = subject.id in sheet.asked
-                OptionTile(subject.name, if (asked) before else subject.about, enabled = !asked)
+                OptionTile(
+                    format.subject(subject.name),
+                    if (asked) before else subject.about?.let(format::subject),
+                    enabled = !asked,
+                )
             },
             chosen = sheet.subjects.indexOfFirst { it.id == sheet.chosen }.takeIf { it >= 0 },
             onChoose = { onIntent(LiveIntent.ChooseSubject(sheet.subjects[it].id)) },

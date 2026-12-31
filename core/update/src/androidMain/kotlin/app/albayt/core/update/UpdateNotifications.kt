@@ -10,8 +10,10 @@ import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import app.albayt.core.common.NotificationLookOwner
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.AppLanguage
 import app.albayt.core.localization.inAppLanguage
 import app.albayt.core.localization.spokenLanguage
+import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateNotices
@@ -240,6 +242,8 @@ internal class UpdateNotifications(
     /** Before the download says how far it is: Android wants a running service's notification at once. */
     fun starting(): Notification = running().setProgress(WHOLE, 0, true).build()
 
+    private fun brings(release: AppRelease): String = release.notes(english = format.language == AppLanguage.English)
+
     /** «تحديث متوفر للبيت», the version and its size, and «حدّث». A required update takes U4's title. */
     private fun offered(found: UpdateState.Available): Notification {
         val title = if (found.required) R.string.update_required_title else R.string.update_available_title
@@ -248,13 +252,13 @@ internal class UpdateNotifications(
             format.version(found.release.version.name),
             format.megabytes(found.release.size),
         )
-        return resting(title, text, found.release.notes).addAction(action(R.string.update_now, download())).build()
+        return resting(title, text, brings(found.release)).addAction(action(R.string.update_now, download())).build()
     }
 
     /** «تحديث البيت جاهز», what installing does, and «ثبّت». */
     private fun ready(found: UpdateState.Ready): Notification {
         val text = words.getString(R.string.update_ready_text, format.version(found.release.version.name))
-        val notification = resting(R.string.update_ready_title, text, found.release.notes)
+        val notification = resting(R.string.update_ready_title, text, brings(found.release))
         install()?.let { notification.addAction(action(R.string.update_install, it)) }
         return notification.build()
     }

@@ -173,4 +173,4 @@ private fun subjectsLine(subjects: List<SubjectCount>, format: AppFormatter): St
 
 @Composable
 private fun subjectWords(asked: SubjectCount, format: AppFormatter): String =
-    stringResource(Res.string.recite_subject_count, asked.subject.name, format.number(asked.count))
+    stringResource(Res.string.recite_subject_count, format.subject(asked.subject.name), format.number(asked.count))

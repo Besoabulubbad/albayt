@@ -18,7 +18,7 @@ Nobody is offered a version that was not tried first.
 | File | What it is |
 |---|---|
 | `albayt.apk` | The signed app file. Its name never changes, so one link always gives the newest: `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk` |
-| `latest.json` | The small file the app reads: the version, the address of this version's own app file, its size and SHA-256, one line of notes, the lowest version still allowed, and the lowest Android it runs on. A version with the live of one house also says `earlyOnly`, which the app passes over |
+| `latest.json` | The small file the app reads: the version, the address of this version's own app file, its size and SHA-256, one line of notes, the same line in English when the version has it, the lowest version still allowed, and the lowest Android it runs on. A version with the live of one house also says `earlyOnly`, which the app passes over |
 
 The page of the release itself carries the words a person needs to install the first time (`tooling/release/release-page.md`). That page is the link to send: `https://github.com/Besoabulubbad/albayt/releases/latest`.
 
@@ -38,6 +38,7 @@ A version holds one thing a person can try ([the working rhythm](working-rhythm.
 git switch main && git pull
 QPC_WOFF_DIR=<fonts> tooling/check/change.sh --no-format -PpageCheck=true   # the version's check, on the commit that is tagged
 git tag -a v0.1.1 -m "صفحة القمر"      # the message's first line is the version's one line of notes
+#   -m "en: The moon's page"            # the same line for a reader of English, as a second -m
 git push origin v0.1.1                  # starts the workflow
 gh run watch --repo Besoabulubbad/albayt
 ```

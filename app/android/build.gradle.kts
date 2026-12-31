@@ -188,6 +188,7 @@ androidComponents {
                 lowestAllowed.set(providers.gradleProperty("albayt.lowestAllowed"))
                 minSdk.set(libs.versions.android.minSdk.get().toInt())
                 notes.set(providers.gradleProperty("albayt.releaseNotes").orElse(""))
+                notesInEnglish.set(providers.gradleProperty("albayt.releaseNotesEnglish").orElse(""))
                 downloadFrom.set("$releases/download")
                 into.set(layout.buildDirectory.dir("release"))
                 // "No version for everyone carries a plain address" (ADR 0059): the small file of one that does says

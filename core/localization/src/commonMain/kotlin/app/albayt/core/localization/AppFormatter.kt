@@ -70,6 +70,10 @@ class AppFormatter(val language: AppLanguage) {
      */
     fun surah(name: String): String = if (language == AppLanguage.Arabic) name else SurahsInLatin[name] ?: name
 
+    /** A question subject's name, or its line, where it is shown to be chosen or counted; as it is kept in Arabic. */
+    fun subject(words: String): String =
+        if (language == AppLanguage.Arabic) words else SubjectsInEnglish[words] ?: words
+
     /** «البقرة ١٧٢» / "Al-Baqara 172": the short reference (cards, chips). */
     fun reference(surahName: String, ayah: Int): String = "${surah(surahName)} ${digits(ayah)}"
 

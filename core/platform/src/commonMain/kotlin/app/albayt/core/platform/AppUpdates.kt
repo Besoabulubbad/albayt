@@ -11,6 +11,7 @@ data class AppVersion(val code: Int, val name: String)
 /**
  * A published version, as the small file beside the app file describes it (ADR 0041): where the app file is, its
  * [size] in bytes and its [sha256], one line of [notes], and the lowest version that may still run ([lowestAllowed]).
+ * The same line in English is [notesInEnglish], empty when the version came without one.
  * [minSdk] is the lowest Android the version runs on (0: any): a phone below it is never offered the version.
  */
 data class AppRelease(
@@ -21,7 +22,11 @@ data class AppRelease(
     val notes: String,
     val lowestAllowed: Int,
     val minSdk: Int = 0,
-)
+    val notesInEnglish: String = "",
+) {
+    /** The version's line for a reader of English or of Arabic; the Arabic where there is no English. */
+    fun notes(english: Boolean): String = (if (english) notesInEnglish.trim() else "").ifEmpty { notes.trim() }
+}
 
 /** Why an update stopped (design v10 U5). */
 enum class UpdateFailure {
