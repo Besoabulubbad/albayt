@@ -3,6 +3,7 @@
 appId: app.albayt
 ---
 - launchApp
+- runFlow: parts/first-use.yaml
 - assertVisible: "البيت"
 - assertVisible: "ذِكر"
 - tapOn: "قُرآن"

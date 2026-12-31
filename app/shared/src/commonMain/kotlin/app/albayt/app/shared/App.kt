@@ -29,6 +29,7 @@ import org.koin.compose.koinInject
  *   and neither does the page. [onReady] is called once they are known; Android keeps its splash until then.
  * - The look carries the form of Quran text outside the page (ADR 0050); the design system's own drawing of a
  *   surah's name reads it from the theme, so no screen passes it on.
+ * - At the first use on a phone the language is asked before the shell is there ([LanguageChoice.asks]).
  * - «لون الصفحة» sets the page's paper and ink alone. The theme carries them, so the reader's page and the ground the
  *   shell draws behind the phone's bars in the reader are one colour, from one place.
  */
@@ -55,7 +56,9 @@ fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
         Appearance.Light -> ThemeMode.Light
         Appearance.Dark -> ThemeMode.Dark
     }
-    val language by koinInject<LanguageChoice>().language.collectAsState()
+    val choice = koinInject<LanguageChoice>()
+    val language by choice.language.collectAsState()
+    val asks by choice.asks.collectAsState()
     AppTheme(
         mode = mode,
         language = language,
@@ -64,7 +67,11 @@ fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
         textForm = chosen.textForm,
         reducedMotion = koinInject<MotionSettings>().reduceMotion,
     ) {
-        AppScaffold(modifier, chosen.appearance)
+        if (asks) {
+            FirstQuestion(chosen.appearance, choice::choose, modifier)
+        } else {
+            AppScaffold(modifier, chosen.appearance)
+        }
     }
 }
 

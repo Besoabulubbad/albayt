@@ -9,6 +9,7 @@ import app.albayt.core.domain.DailyReadingStore
 import app.albayt.core.domain.DeviceRadioChoices
 import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.domain.MoonReminderSettings
+import app.albayt.core.localization.LanguageChoice
 import app.albayt.core.navigation.BlockedKey
 import app.albayt.core.navigation.DailyTimesKey
 import app.albayt.core.navigation.HouseAccountsKey
@@ -72,11 +73,13 @@ class SettingsViewModel(
     house: House,
     private val requests: RecitingRequests,
     notices: Notices,
+    private val language: LanguageChoice,
     own: OwnAccount = NoService.account,
     daily: DailyReadingStore? = null,
 ) : ScreenViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(
     SettingsUiState(
         update = UpdateRow(updates.running, updates.supported),
+        language = language.language.value,
         signedIn = session.state.value is SessionState.SignedIn,
         house = wayOf(house.state.value),
         requests = requestsOf(house.state.value, requests.state.value),
@@ -112,6 +115,7 @@ class SettingsViewModel(
                 read
             }.collect { setState(it) }
         }
+        launch { language.language.collect { chosen -> setState { copy(language = chosen) } } }
         launch { own.state.collect { state -> setState { copy(blocked = blockedOf(state)) } } }
         // The row «تلاوة اليوم» names the recitations that are on.
         daily?.let { store ->
@@ -163,6 +167,7 @@ class SettingsViewModel(
             SettingsIntent.Back -> sendEffect(SettingsEffect.Back)
             SettingsIntent.OpenHouse -> openHouse()
             SettingsIntent.OpenRequests -> openRequests()
+            is SettingsIntent.ChooseLanguage -> language.choose(intent.language)
             SettingsIntent.OpenAppearance -> sendEffect(SettingsEffect.Open(SettingsAppearanceKey))
             SettingsIntent.OpenTextForm -> sendEffect(SettingsEffect.Open(SettingsTextFormKey))
             SettingsIntent.OpenMoon -> sendEffect(SettingsEffect.Open(SettingsMoonKey))

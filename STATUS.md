@@ -27,19 +27,19 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.28.1, on 31 December 2026 |
-| Being prepared | The app's own pages in English ([the study](docs/research/english.md)); the Quran is not touched. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
+| Published to early versions | 0.29.1, on 31 December 2026 |
+| Being prepared | What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, a question's subjects, and the words the phone's launcher shows. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.28.1 brings** (for early versions)
+**What 0.29.1 brings** (for early versions)
 
-The app outside its own window: three widgets for the home screen, and four shortcuts on its icon ([the page](docs/specs/screens/outside.md)).
+The app's own pages in English, beside the Arabic, which stays the main language ([the study](docs/research/english.md), [ADR 0014](docs/adr/0014-language-ready.md)).
 
-- **قُرآن's widget:** the search, the index, the parts and المرجعيات, one press away. Made taller, it keeps the last three searches, or الكهف, يس and الملك before any.
-- **The radio's widget** plays and stops in its place, with the app closed too. Made wider, it names the surah on air and the one after it, with no connection needed to know them.
-- **The moon's widget:** tonight's moon as it stands in the sky, its night, and when it rises and sets over the chosen city.
-- **A long press on the app's icon:** «ابحث في القرآن», «الفهرس», «إذاعة القرآن» which begins the sound, and «تلاوة اليوم».
-- **They follow the phone,** light or dark, and its size of text as far as their room allows. They are drawn again when what they say changes, and wake no phone for it.
-- **Tried on an emulator** (Android 17). **Not tried on a real phone,** another maker's home screen, or with a screen reader's voice.
+- **A phone the app is newly put on is asked first:** «بأي لغة تكون الصفحات؟», «العربية» or "English". One press opens the app in it.
+- **Whoever has the app stays in Arabic,** and may change in الإعدادات, in its first row, «اللغة». Every page changes at once, and the notifications, the widgets and the alarm's page with it.
+- **The Quran is not touched:** its text, the printed page and what is printed on it, and the search are in Arabic in both. No translation of the meanings is offered.
+- **The surahs and the cities** are named in Latin letters on the English pages.
+- **An email reads as it is typed** in the fields of the Arabic pages too.
+- **Not yet in English:** the subjects of a question, the line that says what a version brings, and what the phone's own launcher shows. **Not yet done:** the reading of the English by somebody whose English is good, which this version is for.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 
@@ -149,7 +149,7 @@ What the design leaves open is decided by engineering and written in [design-req
 
 ## What is true of the app today
 
-- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.28.1 for early versions. It updates itself. The iPhone app is built and not handed out.
+- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.29.1 for early versions. It updates itself. The iPhone app is built and not handed out.
 - **With no account:** the Mushaf, the search, listening, downloads, the shelf, the radio and the moon. **With one,** in early versions while Google's sign-in is on trial: a name and a picture, the lives' schedule and its reminders, asking to become a reciter; and «إدارة البيت» for those who run it.
 - **Only the early versions have a live in them,** since 0.21.2. It is heard between phones in one house, by a voice server on a machine in it (ADR 0059). No version for everyone has one.
 - **What is sent:** anonymous counts of what is used, on until the person turns them off, and never for a person who holds a role ([the tracking plan](docs/analytics/tracking-plan.md)).

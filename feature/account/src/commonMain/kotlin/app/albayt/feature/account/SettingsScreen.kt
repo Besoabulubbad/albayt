@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.albayt.core.common.Cause
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.component.ChoiceRow
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.RowList
@@ -26,6 +27,7 @@ import app.albayt.core.domain.DailyRules
 import app.albayt.core.domain.DailyTime
 import app.albayt.core.domain.Look
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.AppLanguage
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.localization.within
 import app.albayt.core.model.MonthCount
@@ -58,6 +60,9 @@ import app.albayt.feature.account.resources.settings_daily
 import app.albayt.feature.account.resources.settings_form
 import app.albayt.feature.account.resources.settings_keep_about
 import app.albayt.feature.account.resources.settings_keep_about_account
+import app.albayt.feature.account.resources.settings_language
+import app.albayt.feature.account.resources.settings_language_arabic
+import app.albayt.feature.account.resources.settings_language_english
 import app.albayt.feature.account.resources.settings_line_daily_dawn
 import app.albayt.feature.account.resources.settings_line_daily_evening
 import app.albayt.feature.account.resources.settings_line_daily_morning
@@ -125,6 +130,7 @@ import org.jetbrains.compose.resources.stringResource
  * الإعدادات (design v10 A3, as the owner asked for it on 26 December 2026: "settings looks crowded … move each page
  * settings in it screen. Or organise them for easier use"). A short list that fits one screen at ordinary text size:
  *
+ * - **«اللغة»** first, by itself, with its two choices in the row: it changes every page at once.
  * - **A row for each place's settings,** drawn as the rows of حسابي and «عن البيت» are (A1, A8): an icon, the name,
  *   one line that says the present choice in words, and the chevron. Each opens a page of its own, where the controls
  *   have room and keep their explanations ([AppearanceSettingsScreen], [TextFormSettingsScreen],
@@ -157,7 +163,8 @@ fun SettingsScreen(
         val look = state.look ?: return@Column
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
             HouseRow(state.house, state.requests, onIntent)
-            RowList(Modifier.padding(top = Space.s4)) {
+            RowList(Modifier.padding(top = Space.s4)) { LanguageRow(state.language, onIntent) }
+            RowList(Modifier.padding(top = Space.s8)) {
                 PlaceRow(Res.string.settings_appearance, appearanceLine(look), AppIcon.ThemeLight) {
                     onIntent(SettingsIntent.OpenAppearance)
                 }
@@ -210,6 +217,25 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+/** «اللغة»: each language by its own name, whichever the page is in, so that it is found from the other one. */
+@Composable
+private fun LanguageRow(language: AppLanguage, onIntent: (SettingsIntent) -> Unit) {
+    val offered = AppLanguage.offered
+    ChoiceRow(
+        title = stringResource(Res.string.settings_language),
+        options = offered.map {
+            stringResource(
+                when (it) {
+                    AppLanguage.Arabic -> Res.string.settings_language_arabic
+                    AppLanguage.English -> Res.string.settings_language_english
+                },
+            )
+        },
+        selected = offered.indexOf(language),
+        onSelect = { onIntent(SettingsIntent.ChooseLanguage(offered[it])) },
+    )
 }
 
 /** «المحجوبون» under «ما نحفظه عنك» (A3), for a signed-in person: «لا أحد», or how many. */

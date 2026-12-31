@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -684,7 +685,9 @@ private fun PrintedSurahBand(
 }
 
 /** The band as read out: «سورة المائدة ، ١٢٠ آية ، …». */
-internal fun PrintedLine.Band.spoken() = "$name ، $details"
+@Composable
+@ReadOnlyComposable
+internal fun PrintedLine.Band.spoken() = heardTogether(listOf(name, details))
 
 /**
  * The surah's name in a space [height] tall: in calligraphy ([names]), its size [share] of the height, or as text until

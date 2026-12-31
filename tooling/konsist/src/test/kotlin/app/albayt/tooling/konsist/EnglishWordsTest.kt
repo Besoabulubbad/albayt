@@ -63,8 +63,18 @@ class EnglishWordsTest {
         /** What the search's field knows a page, a juz, a hizb and a surah by: the search stays in Arabic. */
         const val TYPED = "place_words_"
 
-        /** What is printed on the Mushaf's paper. */
+        /** What is printed on the Mushaf's paper, and what is in both languages at once: the languages' own names. */
         val StaysArabic = setOf(
+            "language_app",
+            "language_app_in_english",
+            "language_title",
+            "language_title_in_english",
+            "language_arabic",
+            "language_english",
+            "language_note",
+            "language_note_in_english",
+            "settings_language_arabic",
+            "settings_language_english",
             "mushaf_surah",
             "mushaf_juz",
             "mushaf_hizb",

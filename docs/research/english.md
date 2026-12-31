@@ -70,7 +70,8 @@ The public pages are in both languages already ([`site/`](../../site/README.md))
 3. The names, and the texts outside the resource files:
    - **Done:** the surahs' names, and the cities, regions and countries, in Latin letters.
    - **Left:** the subjects of a question (the service keeps them; it is sent out on the owner's word), and a version's line in English beside its Arabic one.
-4. **Left:** the reading by somebody whose English is good; the pictures; the words the phone's launcher shows (the app's name, its shortcuts, the names of its widgets), which Android takes in the phone's language and not in the app's, so they stay in Arabic until it is settled how they follow the choice. Then the choice is offered: asked at the first use, and kept in the settings. Until then `AppLanguage.offered` lists Arabic alone, and no phone shows half a language.
+4. **Left:** the reading by somebody whose English is good; the pictures; the words the phone's launcher shows (the app's name, its shortcuts, the names of its widgets), which Android takes in the phone's language and not in the app's, so they stay in Arabic until it is settled how they follow the choice. The reading is done in an early version, before any version for everyone.
+5. **Done (31 December 2026).** The choice: asked at the first use, and kept in the settings («اللغة»).
 
 On 31 December every page and state that has a kept picture (858) was drawn once in English and its words read. What it found was mended: places named in Arabic, capitals in the middle of a line, a note's full stop at the wrong end, and the Arabic comma in what a screen reader says. Those drawings were a look, not a check: they are not kept, and they are not the reading of step 4.
 

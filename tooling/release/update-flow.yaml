@@ -12,6 +12,7 @@ appId: app.albayt
     stopApp: false
     permissions:
       all: unset
+- runFlow: ../flows/parts/first-use.yaml
 - tapOn: "حسابي"
 - tapOn: "الإعدادات"
 - runFlow:

@@ -150,6 +150,7 @@ albayt:
       - 'AppScaffold.kt'
       - 'KeyboardRoom.kt'
       - 'AlarmScreen.kt' # the alarm's page is a window of its own, over a locked phone (ADR 0062)
+      - 'FirstQuestion.kt' # the language is asked before the shell is there (ADR 0014)
   NoQuranTextInCode:
     active: true
     includes: ['**/core/**', '**/feature/**', '**/app/**']

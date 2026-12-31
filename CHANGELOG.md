@@ -4,6 +4,17 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.28.1** (31 December 2026, for early versions).
+
+The app outside its own window: three widgets for the home screen, and four shortcuts on its icon ([the page](docs/specs/screens/outside.md)).
+
+- **قُرآن's widget:** the search, the index, the parts and المرجعيات, one press away. Made taller, it keeps the last three searches, or الكهف, يس and الملك before any.
+- **The radio's widget** plays and stops in its place, with the app closed too. Made wider, it names the surah on air and the one after it, with no connection needed to know them.
+- **The moon's widget:** tonight's moon as it stands in the sky, its night, and when it rises and sets over the chosen city.
+- **A long press on the app's icon:** «ابحث في القرآن», «الفهرس», «إذاعة القرآن» which begins the sound, and «تلاوة اليوم».
+- **They follow the phone,** light or dark, and its size of text as far as their room allows. They are drawn again when what they say changes, and wake no phone for it.
+- **Tried on an emulator** (Android 17). **Not tried on a real phone,** another maker's home screen, or with a screen reader's voice.
+
 **Version 0.27.0** (31 December 2026, for everyone).
 
 Everyone was on 0.19.1 until 31 December 2026. By the general supervisor's word of that day 0.27.0 brings them the work since, the live's sound and the sign-in excepted. It is the code of 0.26.0; 0.27.1 is the same with the live of one house, for early versions ([release.md](docs/guides/release.md#a-version-with-the-live-of-one-house)).

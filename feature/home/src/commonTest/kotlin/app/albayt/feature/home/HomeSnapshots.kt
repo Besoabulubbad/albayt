@@ -17,6 +17,8 @@ import app.albayt.core.testing.SnapshotScreen
  * drawn on a phone on its side, where قُرآن stands beside ذِكر (Z1), and on a tablet, in the column (Z6).
  */
 internal val homeSnapshots = listOf(
+    // The question at the first use, before the main page.
+    SnapshotCase("language_question", fullMatrix = true, screen = SnapshotScreen.Page) { LanguageQuestion({}) },
     SnapshotCase("home", fullMatrix = true, screen = SnapshotScreen.Page) { HomeScreen(HomeUiState(moon), {}) },
     SnapshotCase("home_withPlace") {
         HomeScreen(HomeUiState(moon.copy(lunarNight = 25, lunarMonth = HijriMonth.Rajab)), {})

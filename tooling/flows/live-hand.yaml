@@ -27,6 +27,7 @@ env:
     permissions:
       all: allow
       microphone: unset
+- runFlow: parts/first-use.yaml
 - runFlow:
     when:
       visible: "حسنًا"

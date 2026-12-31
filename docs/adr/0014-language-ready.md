@@ -35,9 +35,9 @@ The first APK is Arabic only (design DECISIONS #7). The owner said the app will 
 
 **Amended (28 December 2026, by the owner): what English means here.** The app is to be offered in English. Only its own pages are translated: the Quran is not touched, neither its text nor the printed page and what is printed on it, and no translation of its meanings is offered. What is ready, what still holds to Arabic, how much there is and the order of the work are in [english.md](../research/english.md). When it is done is not decided; it is proposed after the live and before the stores.
 
-**Amended (31 December 2026): the words are in the app, and are not offered yet.** The owner asked for the English pages to be begun. How they are held:
+**Amended (31 December 2026): the words are in the app, and English is offered beside Arabic.** The owner asked for the English pages to be begun. How they are held:
 
-- **Arabic is the app's main language, and a person is asked at the first use which they prefer** (the owner, 31 December 2026). The phone's own language is not followed. Whoever had the app before the question stays in Arabic, and chooses in the settings.
+- **Arabic is the app's main language, and a person is asked at the first use which they prefer** (the owner, 31 December 2026). The phone's own language is not followed. The question is the app's first page, in both languages, before anything else of the app is there ([shell.md](../specs/screens/shell.md)). Whoever had the app before the question stays in Arabic, and chooses in the settings («اللغة»).
 - **The language is one choice of the app's** (`LanguageChoice`): the words, the direction, the digits and the notices all follow it, and it is Arabic until a person chooses otherwise. A phone set to English shows the app in Arabic, right to left, until then. Nobody's app changes its language by an update.
 - **A surah's name and a place's name are asked of the formatter where they are shown** (`surah`, `place`), never where they are read: the data stays one. The surahs' Latin letters are Tanzil's, the places' are GeoNames'.
 - **What is printed on the page keeps its Arabic**: the lines over and under it, the bands, the numbers.

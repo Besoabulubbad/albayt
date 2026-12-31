@@ -28,6 +28,7 @@ tags:
       all: allow
       microphone: deny
       android.permission.ACCESS_LOCAL_NETWORK: deny
+- runFlow: parts/first-use.yaml
 - runFlow:
     when:
       visible: "حسنًا"

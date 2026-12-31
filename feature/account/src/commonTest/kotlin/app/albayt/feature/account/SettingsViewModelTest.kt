@@ -16,6 +16,8 @@ import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.domain.MoonReminderKind
 import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.live.Role
+import app.albayt.core.localization.AppLanguage
+import app.albayt.core.localization.LanguageChoice
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.TextForm
@@ -89,6 +91,24 @@ class SettingsViewModelTest {
         override fun replace(channel: ReminderChannel, reminders: List<Reminder>) = Unit
     }
 
+    private val language = object : LanguageChoice {
+        override val language = MutableStateFlow(AppLanguage.Arabic)
+        override val asks = MutableStateFlow(false)
+        override fun choose(language: AppLanguage) {
+            this.language.value = language
+        }
+    }
+
+    @Test
+    fun the_language_is_chosen_on_the_page_and_the_page_says_the_one_that_is() = runAppTest {
+        val settings = viewModel()
+        assertEquals(AppLanguage.Arabic, settings.state.value.language)
+        settings.onIntent(SettingsIntent.ChooseLanguage(AppLanguage.English))
+        testScheduler.runCurrent()
+        assertEquals(AppLanguage.English, language.language.value)
+        assertEquals(AppLanguage.English, settings.state.value.language)
+    }
+
     /** Over a build with no service, as every published build is, unless the test gives a [session] or a [house]. */
     private fun viewModel(
         updates: AppUpdates = this.updates,
@@ -110,6 +130,7 @@ class SettingsViewModelTest {
         house,
         requests,
         notices,
+        language,
         daily = DailyReadingStore(preferences),
     )
 

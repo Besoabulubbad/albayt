@@ -1179,6 +1179,14 @@ Also decided while building, where the package is silent:
   - **The doors' list icon** is not turned round, as the board draws it.
   - Designer: please draw the radio's medium widget, and قُرآن's on tall cells, if this is not what you would have.
 
+- **The question of the language at the first use, and «اللغة» in الإعدادات** (31 December 2026; [the page](specs/screens/shell.md)). That the app asks, and that Arabic is its main language, is the owner's decision. The look is engineering's, since no frame has it:
+  - **The page** is the head of «عن البيت» (the mark, the name) over the question, two buttons and a note, in the middle of the screen. Every line is in both languages, the Arabic over the English, at one size: neither is a translation in small print.
+  - **«العربية» is the page's yellow button** and "English" the outlined one: Arabic is the main language, and one page has one main action.
+  - **«اللغة»** is a row with its two choices in it, over the places' rows, and not a page of its own: there are two answers, and a person who does not read the page's language must find it.
+  - **The app's name in Latin letters is Albayt.**
+  - **The pages of management are in English too.** Half a page in Arabic would look like a fault.
+  - Designer: please draw the question's page, if this is not what you would have.
+
 ### Still owed to the designer by engineering
 
 - The five screens of round 1's point 2 (Q6, Q8, Q9, L3a, L4a) from the app itself, as each is built.
