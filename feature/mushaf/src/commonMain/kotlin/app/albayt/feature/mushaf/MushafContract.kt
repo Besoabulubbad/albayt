@@ -108,7 +108,14 @@ data class MushafUiState(
      * the arrival verse is not lit: a still ayah beside a sound that moves reads as the ayah being heard.
      */
     val lit: AyahKey?
-        get() = playback.current ?: if (radio != null) onAirAyah else highlight
+        get() = heard ?: highlight.takeIf { radio == null }
+
+    /**
+     * The lit ayah when it is one that is heard: the one being recited or the one on air. A screen reader is told
+     * «تُتلى الآن» of it, and not of a verse a jump landed on.
+     */
+    val heard: AyahKey?
+        get() = playback.current ?: onAirAyah.takeIf { radio != null }
 
     val sheetOpen: Boolean
         get() = settingsOpen || askMobileData || moreOpen && note != null || collecting != null

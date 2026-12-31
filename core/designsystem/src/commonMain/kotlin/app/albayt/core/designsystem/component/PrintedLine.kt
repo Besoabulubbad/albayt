@@ -112,9 +112,14 @@ data class PrintedWord(val drawn: String, val spoken: String?, val ayah: Printed
 
 /**
  * An ayah of a printed page for a screen reader: one stop, however many lines it crosses. Its [name] is said first
- * («البقرة ، الآية ٢٥٥»), then its words in order. [key] tells it from the page's other ayahs.
+ * («البقرة ، الآية ٢٥٥», or «تُتلى الآن ، البقرة ، الآية ٢٥٥» while it is recited), then its words in order. [key]
+ * tells it from the page's other ayahs.
+ *
+ * [opens] is said between the name and the words, for a sign the print writes before the ayah («بداية ربع حزب»);
+ * [closes] after the words, for a sign it writes at the ayah's end («موضع سجدة»). The signs themselves are drawn
+ * and not read.
  */
-data class PrintedAyah(val key: AyahKey, val name: String)
+data class PrintedAyah(val key: AyahKey, val name: String, val opens: String? = null, val closes: String? = null)
 
 /**
  * A printed Mushaf page (design v8 C2), right to left whatever the interface language (ADR 0014): the lines fill the

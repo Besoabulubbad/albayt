@@ -25,6 +25,8 @@ import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
+import app.albayt.core.model.PlayScope
+import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.QuranWord
 import app.albayt.core.model.ReaderPage
 import org.junit.Before
@@ -84,8 +86,13 @@ class ScreenReaderTest {
     /** All 604 pages, not a sample (docs/testing/README.md, rule 3): what the tests around it check, page by page. */
     @Test
     fun the_whole_mushaf_is_read_out_ayah_by_ayah_with_no_code_and_no_word_twice() {
+        var quarters = 0
+        var prostrations = 0
         val wrong = (1..MushafPage.COUNT).mapNotNull { number ->
             val page = show(number)
+            val said = stops().mapNotNull { it.description() }
+            quarters += said.count { "، بداية ربع حزب، " in it }
+            prostrations += said.count { it.endsWith("، موضع سجدة") }
             val words = words(page).flatMap { listOf(it.text, it.glyph) }.filter { it.isNotEmpty() }.toSet()
             val held = every().flatMap { it.strings() }
             listOfNotNull(
@@ -96,6 +103,35 @@ class ScreenReaderTest {
             ).takeIf { it.isNotEmpty() }?.let { "page $number: $it" }
         }
         assertEquals(emptyList(), wrong)
+        // Each is said where the print draws its sign, and nowhere else.
+        assertEquals(199, quarters, "ayahs said to begin a quarter of a hizb")
+        assertEquals(15, prostrations, "ayahs said to be the place of a prostration")
+        assertTrue(every().flatMap { it.strings() }.none { PASSED_OVER.containsMatchIn(it) }, "no sign is read out")
+    }
+
+    /** The design's answers, round 4, point 7: said when the reader comes to the ayah, never by itself. */
+    @Test
+    fun the_recited_ayah_says_so_before_its_name_and_a_verse_a_jump_landed_on_does_not() {
+        val page = show(604)
+        val keys = ayahs(page)
+        fun said() = stops().mapNotNull { it.description() }
+        assertTrue(said().none { it.startsWith(RECITED_NOW) }, "nothing is recited at first")
+
+        state = state?.copy(playback = PlaybackState(PlayScope.FromHere(keys[1]), keys[1], playing = true))
+        compose.waitForIdle()
+        assertEquals(listOf("$RECITED_NOW ، ${spoken(keys[1])}"), said().filter { it.startsWith(RECITED_NOW) })
+        // The recitation moves: the words move with it, and nothing announces itself over the recitation.
+        state = state?.copy(playback = PlaybackState(PlayScope.FromHere(keys[1]), keys[2], playing = true))
+        compose.waitForIdle()
+        assertEquals(listOf("$RECITED_NOW ، ${spoken(keys[2])}"), said().filter { it.startsWith(RECITED_NOW) })
+        assertTrue(stops().none { SemanticsProperties.LiveRegion in it.config }, "no stop speaks by itself")
+
+        // With no sound, the verse a jump landed on is lit, and it is not said to be recited.
+        state = state?.copy(playback = PlaybackState(), highlight = keys[3])
+        compose.waitForIdle()
+        assertEquals(keys[3], state?.lit)
+        assertTrue(said().none { it.startsWith(RECITED_NOW) }, "a lit verse that is not heard")
+        assertTrue(spoken(keys[3]) in said())
     }
 
     @Test
@@ -222,12 +258,25 @@ class ScreenReaderTest {
         }
     }
 
-    /** «البقرة ، الآية ٢٥٥» and then the ayah's words in order, without its end mark, whose number the name says. */
-    private fun spoken(key: AyahKey): String =
-        "${surah(key.surah)} ، الآية ${format.digits(key.ayah)}، ${letters(mushaf.ayah(key))}"
+    /**
+     * «البقرة ، الآية ٢٥٥» and then the ayah's words in order, without its end mark, whose number the name says.
+     * Between the two, «بداية ربع حزب» where the print opens the ayah with a quarter's sign; after the words, «موضع
+     * سجدة» where it closes the ayah with a prostration's (the design's answers, round 4, point 7).
+     */
+    private fun spoken(key: AyahKey): String {
+        val ayah = mushaf.ayah(key)
+        val words = ayah.words.filterNot { it.isAyahEnd }
+        return listOfNotNull(
+            "${surah(key.surah)} ، الآية ${format.digits(key.ayah)}",
+            "بداية ربع حزب".takeIf { words.first().text.startsWith(QUARTER_SIGN) },
+            letters(ayah),
+            "موضع سجدة".takeIf { words.last().text.endsWith(SAJDA_SIGN) },
+        ).joinToString("، ")
+    }
 
+    /** The words' own letters, less what guides a reciter's voice and the eye: the pause marks and the two signs. */
     private fun letters(ayah: Ayah): String =
-        ayah.words.filterNot { it.isAyahEnd }.joinToString(" ") { it.text }
+        ayah.words.filterNot { it.isAyahEnd }.joinToString(" ") { it.text.replace(PASSED_OVER, "") }
 
     /** «سورة المائدة ، ١٢٠ آية ، ترتيبها في المصحف ٥»: its start is enough to know the band. */
     private fun band(surah: Int): String =
@@ -260,6 +309,13 @@ class ScreenReaderTest {
          * A page font reaches its words through codes of the Arabic presentation forms (U+FB51 on, ADR 0013), the
          * surah-name font through private-use ones (U+E000 on). The Quran's own letters are in neither block.
          */
+        const val RECITED_NOW = "تُتلى الآن"
+        const val QUARTER_SIGN = "\u06DE"
+        const val SAJDA_SIGN = "\u06E9"
+
+        /** A pause mark, one of the two signs, or the small seen that no letter follows. */
+        val PASSED_OVER = Regex("[\u06D6-\u06DB\u06DE\u06E9]|\u06DC(?!.*\\p{L})")
+
         fun Char.isFontCode(): Boolean = this in '\uE000'..'\uF8FF' || this in '\uFB50'..'\uFDFF'
     }
 }
