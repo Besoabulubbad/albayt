@@ -56,6 +56,7 @@ kotlin {
         }
         androidMain.dependencies {
             api(libs.androidx.work.runtime) // WorkManagerSetup returns WorkManager's Configuration
+            api(libs.androidx.activity) // showRingingAlarm is asked of the alarm's own window, a ComponentActivity
             implementation(libs.androidx.activity.compose) // the window whose bars follow the app's look
             implementation(libs.androidx.core) // WindowCompat
             implementation(libs.kotlinx.coroutines.core)
