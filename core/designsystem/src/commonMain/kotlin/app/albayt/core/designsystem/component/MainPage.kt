@@ -29,10 +29,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -415,6 +417,11 @@ data class DockLabels(val play: String, val pause: String, val close: String, va
  *
  * While the sound is being fetched ([loading]) a ring turns around the play button ([PlayButton]); with
  * [reducedMotion] it is still.
+ *
+ * A sound that failed says why in the second line, in [line]'s place, for as long as the dock stays ([problem]; the
+ * design's answers of 30 December 2026, "A failure in the dock and in the player bar"). The sentence is whole, on as
+ * many lines as it needs, and is said by itself to a screen reader when it comes. The button is then play, which
+ * tries again, and no colour changes.
  */
 @Composable
 fun Dock(
@@ -428,6 +435,7 @@ fun Dock(
     line: String? = null,
     loading: Boolean = false,
     reducedMotion: Boolean = false,
+    problem: String? = null,
 ) {
     val colors = AppTheme.colors
     DockFrame(modifier) {
@@ -451,7 +459,13 @@ fun Dock(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (line != null) {
+            if (problem != null) {
+                BasicText(
+                    problem,
+                    style = AppTheme.text.meta.copy(color = colors.textMuted),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            } else if (line != null) {
                 BasicText(
                     line,
                     style = AppTheme.text.meta.copy(color = colors.textMuted),

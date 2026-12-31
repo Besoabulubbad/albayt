@@ -19,6 +19,7 @@ import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.PlayScope
 import app.albayt.core.model.RevelationPlace
+import app.albayt.core.model.SoundFailure
 import app.albayt.core.model.Surah
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.quran.QuranReader
@@ -102,14 +103,18 @@ class MushafViewModelTest {
     }
 
     @Test
-    fun a_recitation_that_is_not_available_says_so() = runAppTest {
+    fun a_recitation_that_cannot_be_fetched_keeps_its_bar_which_says_why() = runAppTest {
         val model = model(MushafKey(page = 40), Reading(), listening = listening(failing = true))
         testScheduler.advanceUntilIdle()
         model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
         model.onIntent(MushafIntent.PlaySelection)
         runCurrent()
-        assertEquals(Notice.ListeningUnavailable, model.state.value.notice)
-        assertEquals(false, model.state.value.playback.active)
+        val playback = model.state.value.playback
+        assertEquals(SoundFailure.NoConnection, playback.failure, "the source said that there is no connection")
+        assertEquals(true, playback.active, "the player bar stays, and says it")
+        assertEquals(false, playback.playing, "its button is play")
+        assertEquals(false, playback.loading)
+        assertNull(model.state.value.notice, "no line comes and goes over the page")
     }
 
     /** What the reader would have counted. */

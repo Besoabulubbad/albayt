@@ -35,6 +35,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.NotePlace
 import app.albayt.core.model.RadioState
+import app.albayt.core.model.SoundFailure
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
@@ -153,7 +154,7 @@ import app.albayt.core.model.Sound as OnAir
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // the frame of the Mushaf's first page is drawn into a picture
-@Suppress("TooManyFunctions") // one walk for each place and each sound
+@Suppress("TooManyFunctions", "LargeClass") // one walk for each place and each sound
 class DockJourneyTest {
 
     @get:Rule
@@ -523,6 +524,33 @@ class DockJourneyTest {
         see(OF_ALL)
         assertFalse(shows(CLOSE), "the reader's player bar went with the recitation")
         assertEquals(1, sent.events.count { it.startsWith("audio_stop") })
+    }
+
+    /** docs/specs/screens/listening.md, "A sound that fails": the dock stays, says why, and its play tries again. */
+    @Test
+    fun a_recitation_whose_sound_fails_keeps_its_dock_which_says_why_and_play_goes_on_from_that_ayah() {
+        startARecitation()
+        val ayah = listening.state.value.current
+        // The connection is lost, and the phone's player gives up on the file: why stands in the line's place.
+        sound.lost = true
+        see(LOST)
+        assertFalse(shows(DOCK_LINE))
+        see(PLAY)
+        assertEquals(SoundFailure.ConnectionLost to ayah, listening.state.value.let { it.failure to it.current })
+        assertEquals(listOf("audio_stop{minutes_bucket=0-1, reason=error}"), sent.events.filter { "audio_stop" in it })
+        // A press on the words opens the Mushaf there, and its player bar says the same.
+        tap(AYAH)
+        see(OF_ALL)
+        see(LOST)
+        assertTrue(shows(CLOSE) && !shows(DOCK_LINE), "the reader's player bar stays too")
+        // Back on the main page the connection is there again, and play goes on from that ayah.
+        home()
+        sound.lost = false
+        tapSaid(PLAY)
+        compose.until(WAIT) { listening.state.value.playing && sound.playing }
+        gone(LOST)
+        see(DOCK_LINE)
+        assertEquals(null to ayah, listening.state.value.let { it.failure to it.current })
     }
 
     @Test
@@ -1012,6 +1040,8 @@ class DockJourneyTest {
         @Volatile var playing = false
 
         @Volatile var stops = 0
+
+        @Volatile var lost = false
         private var ms = 0L
 
         override suspend fun load(url: String, title: String) = Unit
@@ -1026,8 +1056,10 @@ class DockJourneyTest {
         }
         override suspend fun setSpeed(speed: Float) = Unit
         override suspend fun position(): EnginePosition {
-            if (playing) ms++
-            return EnginePosition(ms, playing, sounding = playing, ended = false)
+            if (playing && !lost) ms++
+            // While the connection is [lost] the engine has given up on its file, and says why.
+            val why = SoundFailure.ConnectionLost.takeIf { lost }
+            return EnginePosition(ms, playing, sounding = playing && !lost, ended = false, failed = lost, why = why)
         }
         override suspend fun stop() {
             playing = false
@@ -1111,6 +1143,9 @@ class DockJourneyTest {
 
         /** The dock's second line, and what its controls and the reader's close say to a screen reader. */
         const val DOCK_LINE = "علي جابر ، تلاوة"
+
+        /** Why a recitation stopped when its connection was lost, in the dock and in the reader's player bar. */
+        const val LOST = "انقطع الاتصال ، فتوقفت التلاوة."
         const val SEARCH = "ابحث ، أو اكتب سورة وآية"
 
         /** A phone's keyboard, in dp. */

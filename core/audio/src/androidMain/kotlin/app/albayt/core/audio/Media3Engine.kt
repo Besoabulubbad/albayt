@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -14,6 +15,7 @@ import app.albayt.core.audio.download.AndroidRecitationStorage
 import app.albayt.core.audio.download.RecitationDownloadScheduler
 import app.albayt.core.audio.download.RecitationStorage
 import app.albayt.core.audio.download.RecitationWorkerFactory
+import app.albayt.core.model.SoundFailure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -37,7 +39,7 @@ import kotlin.coroutines.resumeWithException
  * | fetching, to play | true | buffering | false | playing, waiting |
  * | paused, by the person or by Media3 | false | any | false | not playing |
  * | silenced for a time (a call) | true | ready | false | playing, not sounding |
- * | gave up on the file | true | idle, with `playerError` | false | playing, failed |
+ * | gave up on the file | true | idle, with `playerError` | false | playing, failed, and why ([whyOf]) |
  *
  * - `isPlaying` is true only when the state is ready, the wish is to play and playback is not suppressed. A call, or
  *   another app that takes the sound for a time, suppresses it and leaves `playWhenReady` true: Media3 plays on by
@@ -125,7 +127,35 @@ internal fun Player.enginePosition() = EnginePosition(
     waiting = playWhenReady && playbackState == Player.STATE_BUFFERING,
     // An error leaves Media3 idle, with the error to be read until a file is prepared again.
     failed = playerError != null,
+    why = playerError?.let(::whyOf),
 )
+
+/**
+ * Why Media3 gave up, from its own code for it (`PlaybackException.errorCode`, 1.11), in the app's words. Null for a
+ * code that says nothing the person could be told: the player then says that it does not know.
+ *
+ * - A connection that could not be made, or that timed out: the connection. Whether it was ever there is the
+ *   player's to know, not Media3's.
+ * - A host that answered with an error: the service. Its answer's number does not cross from the playback service to
+ *   the app, so it is not given.
+ * - A file that is not there, that cannot be read as sound, or that the phone cannot decode: the file.
+ */
+internal fun whyOf(error: PlaybackException): SoundFailure? = when (error.errorCode) {
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+    -> SoundFailure.ConnectionLost
+    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> SoundFailure.Service()
+    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+    PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE,
+    PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+    PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+    PlaybackException.ERROR_CODE_DECODING_FAILED,
+    PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+    PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+    -> SoundFailure.File
+    else -> null
+}
 
 /**
  * Stops and holds nothing any more. Media3's `stop` alone keeps the file it had, and a headset's button, or any

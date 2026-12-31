@@ -16,7 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -54,6 +56,9 @@ data class PlayerBarLabels(
 /**
  * What the player bar shows. [title] is what is playing («البقرة ١٥٢») and [reciter] who recites it; [speed] is the
  * formatted speed («١×»). [loading] while the sound is being fetched: from the tap until the first sound.
+ *
+ * [problem] is why the sound failed, as a sentence. It stands in the reciter's place, under the title, for as long
+ * as the bar stays (the design's answers of 30 December 2026, "A failure in the dock and in the player bar").
  */
 data class PlayerBarState(
     val title: String,
@@ -62,6 +67,7 @@ data class PlayerBarState(
     val repeat: RepeatMode,
     val speed: String,
     val loading: Boolean = false,
+    val problem: String? = null,
 )
 
 /** What the player bar's five controls do, and its close, which stops the recitation and closes the bar. */
@@ -96,6 +102,9 @@ data class PlayerBarActions(
  *   still.
  * - A tap on the bar between its controls is the bar's: it does not reach the page under it, where a tap on the
  *   paper hides or shows the reader's top bar ([BarGround]).
+ * - A sound that failed says why under the title, in the reciter's place ([PlayerBarState.problem]): the sentence
+ *   whole, on as many lines as it needs, said by itself to a screen reader when it comes. Play then tries again.
+ *   Around a page fitted to its height the caption keeps the room close's target gives it ([BarWords]).
  */
 @Composable
 fun PlayerBar(
@@ -124,7 +133,7 @@ fun PlayerBar(
             ) {
                 Column(Modifier.weight(1f).padding(horizontal = Space.s12)) {
                     Title(state.title)
-                    Reciter(state.reciter)
+                    if (state.problem != null) Problem(state.problem) else Reciter(state.reciter)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
                     controls()
@@ -135,12 +144,20 @@ fun PlayerBar(
             Column(Modifier.padding(start = Space.s4, end = Space.s4, bottom = Space.s2)) {
                 // The caption's line is as tall as close's target, and the caption has what close leaves of it.
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Row(
-                        Modifier.weight(1f).padding(start = Space.s12, end = Space.s8),
-                        horizontalArrangement = Arrangement.spacedBy(Space.s8),
-                    ) {
-                        Title(state.title, Modifier.alignByBaseline().weight(1f, fill = false))
-                        Reciter(state.reciter, Modifier.alignByBaseline())
+                    if (state.problem != null) {
+                        Failed(
+                            state.title,
+                            state.problem,
+                            Modifier.weight(1f).padding(start = Space.s12, end = Space.s8),
+                        )
+                    } else {
+                        Row(
+                            Modifier.weight(1f).padding(start = Space.s12, end = Space.s8),
+                            horizontalArrangement = Arrangement.spacedBy(Space.s8),
+                        ) {
+                            Title(state.title, Modifier.alignByBaseline().weight(1f, fill = false))
+                            Reciter(state.reciter, Modifier.alignByBaseline())
+                        }
                     }
                     ClosePlayer(labels.close, actions.onClose)
                 }
@@ -170,6 +187,35 @@ private fun Reciter(reciter: String, modifier: Modifier = Modifier) {
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )
+}
+
+/** Why the sound failed, in the reciter's style: whole, and said by itself to a screen reader when it comes. */
+@Composable
+private fun Problem(problem: String) {
+    BasicText(
+        problem,
+        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+/**
+ * The caption of a sound that failed, where the caption has a line of its own: the title, and under it why. The two
+ * stand in the room close's target gives the line, which they keep at a larger text around a fitted page.
+ */
+@Composable
+private fun Failed(title: String, problem: String, modifier: Modifier = Modifier) {
+    BarWords(
+        words = listOf(AppTheme.text.label, AppTheme.text.caption),
+        modifier = modifier,
+        above = Space.s4,
+        below = Space.s6,
+    ) {
+        Column {
+            Title(title)
+            Problem(problem)
+        }
+    }
 }
 
 /** The five controls of the recitation, in the board's order: play or pause is the middle one. */

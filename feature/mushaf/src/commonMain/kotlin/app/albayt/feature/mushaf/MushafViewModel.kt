@@ -209,17 +209,13 @@ class MushafViewModel(
 
     /**
      * The recitation moved: the mini player shows it and its ayah is lit, and the reader turns with it by the
-     * following rule ([turnWith]). A recitation that could not be fetched says listening is not available yet, and
-     * the player is cleared.
+     * following rule ([turnWith]). A recitation whose sound failed stays where it stopped: the player bar says why
+     * for as long as it stays, and its play goes on from that ayah (docs/specs/screens/listening.md, "A sound that
+     * fails").
      */
     private fun played(playback: PlaybackState) {
         val before = currentState.playback
         setState { copy(playback = playback) }
-        if (playback.failed && !before.failed) {
-            setState { copy(notice = Notice.ListeningUnavailable) }
-            listening.stop()
-            return
-        }
         val current = playback.current ?: return
         if (current == before.current) return
         launch {

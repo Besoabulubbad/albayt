@@ -31,6 +31,7 @@ import app.albayt.core.model.PageFont
 import app.albayt.core.model.QuranWord
 import app.albayt.core.model.RecitationDownloads
 import app.albayt.core.model.RevelationPlace
+import app.albayt.core.model.SoundFailure
 import app.albayt.core.model.Surah
 import app.albayt.core.model.SurahNameFont
 import app.albayt.core.model.SurahRecitation
@@ -205,11 +206,12 @@ internal class Recitations(private val failing: Boolean = false) : RecitationSou
     }
 }
 
-/** An engine that stays where it is put. While it is [broken] it says it gave up on its file. */
+/** An engine that stays where it is put. While it is [broken] it says it gave up on its file, and [why]. */
 internal class Engine : AudioEngine {
     var ms = 0L
     var playing = false
     var broken = false
+    var why: SoundFailure? = null
     override suspend fun load(url: String, title: String) = Unit
     override suspend fun play() {
         playing = true
@@ -222,7 +224,7 @@ internal class Engine : AudioEngine {
     }
     override suspend fun setSpeed(speed: Float) = Unit
     override suspend fun position() =
-        EnginePosition(ms, playing, sounding = playing && !broken, ended = false, failed = broken)
+        EnginePosition(ms, playing, sounding = playing && !broken, ended = false, failed = broken, why = why)
     override suspend fun stop() {
         playing = false
     }

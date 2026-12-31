@@ -8,6 +8,9 @@ data class AyahTiming(val key: AyahKey, val fromMs: Long, val toMs: Long, val wo
 
 /** One surah's recitation: one file for the whole surah, and where each ayah is in it (ADR 0007). */
 data class SurahRecitation(val surah: Int, val audioUrl: String, val ayahs: List<AyahTiming>) {
+    /** Whether its sound is a file kept on the phone, and not one fetched as it plays. */
+    val onPhone: Boolean get() = audioUrl.startsWith("file://")
+
     init {
         require(ayahs.isNotEmpty()) { "A recitation of surah $surah needs its ayahs' timings" }
     }
@@ -64,8 +67,38 @@ enum class SleepTimer(val minutes: Int) { Off(0), Fifteen(15), Thirty(30), Sixty
 enum class RecitationEnd { Finished, SleepTimer }
 
 /**
- * The recitation as it plays: what it covers, the ayah being recited, and the controls' state. [failed] when the
- * recitation could not be fetched or played (no connection, or listening not available yet).
+ * Why a recitation could not go on, as far as the phone can tell (docs/specs/errors.md, part 2). What the code
+ * cannot tell apart is [Unknown], never a guess.
+ */
+sealed interface SoundFailure {
+    /** No connection when the surah's sound was asked for. */
+    data object NoConnection : SoundFailure
+
+    /** The connection was lost while the sound was on its way: the recitation had begun and stopped. */
+    data object ConnectionLost : SoundFailure
+
+    /**
+     * The service that says where a surah's sound is, or the host the sound comes from, refused or answered with an
+     * error. [code] is how it answered, when it answered.
+     */
+    data class Service(val code: Int? = null) : SoundFailure
+
+    /**
+     * The sound's file cannot be played. Once the player says it, it is the file kept on the phone: of a file fetched
+     * as it plays nothing can be told the person that would mend it, and that is [Unknown].
+     */
+    data object File : SoundFailure
+
+    /** The surah's sound is no longer where it was. */
+    data object Gone : SoundFailure
+
+    /** Anything else. */
+    data object Unknown : SoundFailure
+}
+
+/**
+ * The recitation as it plays: what it covers, the ayah being recited, and the controls' state. [failure] says why
+ * the recitation could not be fetched or played, and [failed] that it could not.
  *
  * [playing] is the wish to play, from the tap on. [loading] says that no sound comes yet: from the tap until the
  * first sound, and again whenever the sound stops to fetch more (owner, 2026-12-23).
@@ -81,9 +114,12 @@ data class PlaybackState(
     val loading: Boolean = false,
     val speed: Float = 1f,
     val repeat: RecitationRepeat = RecitationRepeat.Off,
-    val failed: Boolean = false,
+    val failure: SoundFailure? = null,
     val ended: RecitationEnd? = null,
 ) {
+    /** The recitation is over because its sound could not be had. It stays where it stopped, to be played on. */
+    val failed: Boolean get() = failure != null
+
     /** Whether a recitation is under way (playing or paused), so the mini player shows. */
     val active: Boolean get() = scope != null
 }

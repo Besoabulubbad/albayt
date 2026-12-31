@@ -195,7 +195,7 @@ Built 24 December 2026, as the board draws them. Selecting is as before: a tap s
 - **A bookmark is apart from the collections.** «علامة» puts the ayah in «العلامات» and nowhere else; taking it off leaves the ayah in every collection it is in. A collection's check does not make an ayah «محفوظة». Ayahs saved by earlier versions are bookmarks.
 - **The line of confirmation is at the foot of the page,** 14 from its sides and 12 over what stands under the page (the page bar, or the player bar while a recitation is under way). It was at the top.
   - «حُفظت في العلامات.» carries «أضف إلى مجموعة» and stays five seconds. From large text the action goes under the words.
-  - Every other line stays four seconds and has nothing to press: «أُزيلت من العلامات.», «نُسخت الآية», «نُسخت الآيات», and the lines about listening and downloads.
+  - Every other line stays four seconds and has nothing to press: «أُزيلت من العلامات.», «نُسخت الآية», «نُسخت الآيات», and the lines about the radio, a live and downloads. A recitation that fails has no such line since 31 December 2026: its player bar stays and says why ([listening.md](listening.md), "A sound that fails").
   - It is on the page, so a sheet covers it: it waits for the sheet to close, and its time starts then.
   - The saved line is about the selected ayahs: it goes when the selection changes or is cleared, so its action never has nothing to act on.
   - The ayah bar keeps clear of it: where the bar would stand at the page's foot (a selection that fills the page), it stands over the line.

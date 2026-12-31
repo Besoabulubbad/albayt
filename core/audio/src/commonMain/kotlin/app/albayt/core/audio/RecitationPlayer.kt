@@ -2,6 +2,7 @@ package app.albayt.core.audio
 
 import app.albayt.core.audio.download.RecitationStore
 import app.albayt.core.common.AppClock
+import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.common.SystemAppClock
@@ -11,6 +12,7 @@ import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.RecitationEnd
 import app.albayt.core.model.RecitationRepeat
 import app.albayt.core.model.Sound
+import app.albayt.core.model.SoundFailure
 import app.albayt.core.model.SurahRecitation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -60,7 +62,9 @@ internal class DeviceFirstRecitationSource(
  * - [ended] when the file has run out.
  * - [waiting] when the wish is to play and no sound comes because the engine is still fetching what it needs.
  * - [failed] when the engine gave up on the file: it could not be fetched, or could not be played. Nothing sounds
- *   until a file is loaded again.
+ *   until a file is loaded again. [why] is the platform's own word for the cause, where it gives one: a connection
+ *   that failed ([SoundFailure.ConnectionLost], whether it was ever there or not, which the engine cannot know), a
+ *   host that answered with an error, a file that cannot be played. Null where it says nothing the app can use.
  *
  * | | [playing] | [sounding] | [waiting] | [failed] |
  * |---|---|---|---|---|
@@ -77,6 +81,7 @@ data class EnginePosition(
     val ended: Boolean,
     val waiting: Boolean = false,
     val failed: Boolean = false,
+    val why: SoundFailure? = null,
 )
 
 /**
@@ -111,7 +116,9 @@ interface AudioEngine {
  *
  * **A sound that fails.** It fails when its surah cannot be had from the source, and when the engine gives up on the
  * file, at its opening or in the middle of it ([EnginePosition.failed]). Either way the recitation is over, once,
- * with [PlaybackState.failed]; the wish to play ends with it, and nothing is tried again until the person asks.
+ * with [PlaybackState.failure], which says why as far as it is known: the source's own answer, or the engine's
+ * ([EnginePosition.why]). The wish to play ends with it, and nothing is tried again until the person asks: play
+ * then goes on from the ayah where the sound stopped, with the file fetched anew.
  *
  * **A sound the phone silences.** A call, or another app's sound, can silence the engine while the wish to play
  * stands. The recitation is then still under way and nothing here ends or pauses it: what happens to the sound is
@@ -285,7 +292,7 @@ class RecitationPlayer(
         }
         // The wish to play holds from the tap; that no sound comes yet is said until the engine has it.
         playback.update {
-            it.copy(scope = play, current = play.start, playing = true, loading = true, failed = false, ended = null)
+            it.copy(scope = play, current = play.start, playing = true, loading = true, failure = null, ended = null)
         }
         job = scope.launch {
             if (silence) {
@@ -294,7 +301,8 @@ class RecitationPlayer(
                 engine.stop()
             }
             val surah = load(play.start.surah) ?: return@launch
-            val timing = surah.timing(play.start) ?: return@launch fail()
+            // The surah's record does not hold the ayah asked for: nothing says why.
+            val timing = surah.timing(play.start) ?: return@launch fail(SoundFailure.Unknown)
             limit = if (play is PlayScope.FromHere) limitAt(play.start, surah) else null
             limitChanged = false
             engine.setSpeed(playback.value.speed)
@@ -332,7 +340,12 @@ class RecitationPlayer(
         val next = after(at) ?: at
         return when (play) {
             is PlayScope.Ayah -> play
-            is PlayScope.Range -> if (now.ended == RecitationEnd.SleepTimer) PlayScope.Range(next, play.end) else play
+            is PlayScope.Range -> when {
+                now.ended == RecitationEnd.SleepTimer -> PlayScope.Range(next, play.end)
+                // What failed goes on from the ayah where the sound stopped, not from the selection's start.
+                now.failed -> PlayScope.Range(at, play.end)
+                else -> play
+            }
             is PlayScope.FromHere -> PlayScope.FromHere(if (now.ended == null) at else next)
         }
     }
@@ -365,7 +378,7 @@ class RecitationPlayer(
                 loaded = it
             }
             is AppResult.Failure -> {
-                fail()
+                fail(whyOf(result.error))
                 null
             }
         }
@@ -386,9 +399,21 @@ class RecitationPlayer(
         }
     }
 
-    private fun fail() {
+    private fun fail(why: SoundFailure) {
         endRun(RecitationStop.Error)
-        playback.update { it.copy(loading = false, playing = false, failed = true) }
+        playback.update { it.copy(loading = false, playing = false, failure = why) }
+    }
+
+    /**
+     * Why the source could not give a surah. No connection is told from a service that answered; a surah that is not
+     * there from both; the rest is not known. An answer that did not pass its check is among the rest: the file's
+     * sentence tells the person to delete what is kept on the phone, and here nothing says that anything is.
+     */
+    private fun whyOf(error: AppError): SoundFailure = when (error) {
+        AppError.Offline -> SoundFailure.NoConnection
+        is AppError.Remote -> SoundFailure.Service(error.code)
+        is AppError.NotFound -> SoundFailure.Gone
+        is AppError.Validation, AppError.PermissionDenied, is AppError.Unexpected -> SoundFailure.Unknown
     }
 
     /**
@@ -402,7 +427,7 @@ class RecitationPlayer(
         if (run == null && !playback.value.playing && !playback.value.loading) return
         job?.cancel()
         loaded = null
-        fail()
+        fail(SoundFailure.Unknown)
         if (sound.free(Sound.Recitation)) scope.launch { engine.stop() }
     }
 
@@ -411,10 +436,20 @@ class RecitationPlayer(
      * be had. The engine's wish to play ends with it, so nothing sounds by itself later, and its file is no longer
      * taken as loaded: the next play the person asks for fetches it anew. Nothing is tried again from here.
      */
-    private suspend fun broke() {
+    private suspend fun broke(at: EnginePosition) {
+        val onPhone = loaded?.onPhone == true
+        val sounded = run?.sounded == true
         loaded = null
         engine.pause()
-        fail()
+        fail(
+            when (val why = at.why ?: SoundFailure.Unknown) {
+                // A connection that fails before any of the recitation was heard was not there; after, it was lost.
+                SoundFailure.ConnectionLost -> if (sounded) why else SoundFailure.NoConnection
+                // Only of a file kept on the phone can the person be told what mends it.
+                SoundFailure.File -> if (onPhone) why else SoundFailure.Unknown
+                else -> why
+            },
+        )
     }
 
     /** Follows the engine: the ayah being recited, the end of the scope, repeats, and the next surah. */
@@ -425,7 +460,7 @@ class RecitationPlayer(
             delay(wait)
             wait = tickMs
             val at = engine.position()
-            if (at.failed) return broke()
+            if (at.failed) return broke(at)
             // Only what the engine says is heard: not the wish to play, which outlasts a call's silence.
             heard(sounding = at.sounding)
             if (limitChanged) relimit(play, surah)
@@ -603,6 +638,9 @@ class RecitationPlayer(
     private class Run(var looked: Instant) {
         var listened: Duration = Duration.ZERO
         var sounding = false
+
+        /** Whether any of it was heard, whatever the clock made of how long. */
+        var sounded = false
     }
 
     private fun heard(sounding: Boolean) {
@@ -611,6 +649,7 @@ class RecitationPlayer(
         if (run.sounding) run.listened += now - run.looked
         run.looked = now
         run.sounding = sounding
+        if (sounding) run.sounded = true
     }
 
     /** The recitation under way is over: the timer goes with it, and the counts are told once. */
