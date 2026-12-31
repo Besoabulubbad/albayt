@@ -19,7 +19,7 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | المرجعيات and «دراسة» ([map](docs/specs/stage-3-map.md)) | 3 of 11, 1 under way | The list of the collections, and all of «دراسة»: words and roots, a root's places, «المتشابهة», notes inside it, «الدراسة مباشرة», its lock |
 | ذِكر and the radio ([map](docs/specs/stage-4-map.md)) | 11 of 14 | More stations, the iPhone's player, and the proof of two phones side by side |
 | The live, accounts and roles ([map](docs/specs/stage-5-map.md)) | 12 of 18, 2 under way | The rest of an account, the iPhone's side, what the tracking still owes, the proof |
-| Outside the app: widgets, shortcuts, notifications | not started | All of it |
+| Outside the app: widgets, shortcuts, notifications | 1 of 3, 1 under way | The widgets and the shortcuts are on Android ([the page](docs/specs/screens/outside.md)). Left: the last notifications, and all of it on the iPhone |
 | The stores and real hosting | begun | Google Play's closed test, then the list under "Waiting on"; the server; the iPhone's store |
 
 ## Now
@@ -27,18 +27,19 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.27.1, on 31 December 2026 |
-| Being prepared | What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
+| Published to early versions | 0.28.1, on 31 December 2026 |
+| Being prepared | The app's own pages in English ([the study](docs/research/english.md)); the Quran is not touched. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.27.0 brings** (for everyone)
+**What 0.28.1 brings** (for early versions)
 
-Everyone was on 0.19.1 until 31 December 2026. By the general supervisor's word of that day 0.27.0 brings them the work since, the live's sound and the sign-in excepted. It is the code of 0.26.0; 0.27.1 is the same with the live of one house, for early versions ([release.md](docs/guides/release.md#a-version-with-the-live-of-one-house)).
+The app outside its own window: three widgets for the home screen, and four shortcuts on its icon ([the page](docs/specs/screens/outside.md)).
 
-- **«تلاوة اليوم»** ([its page](docs/specs/screens/daily-reading.md)): three recitations a day by the hizb, at times that follow the sun, with a notification or an alarm for each; it goes on from where the person stopped, and may begin from any of the sixty hizbs.
-- **The Mushaf's light page is the cream of سورة الفاتحة's.** The page keeps its size around large text, stands in its place from the first moment after a search, and has its printed shape on a phone that folds.
-- **A recitation whose sound fails stays at its ayah and says why.** An update goes on downloading when the app is left, says its true cause when it stops, and its notifications have a switch.
-- **A screen reader** passes over the pause marks and says where a quarter begins and where a prostration is.
-- **Not tried on a real phone:** the alarm's sound, which the emulator does not give, and a phone maker's own rules for what runs in the background.
+- **قُرآن's widget:** the search, the index, the parts and المرجعيات, one press away. Made taller, it keeps the last three searches, or الكهف, يس and الملك before any.
+- **The radio's widget** plays and stops in its place, with the app closed too. Made wider, it names the surah on air and the one after it, with no connection needed to know them.
+- **The moon's widget:** tonight's moon as it stands in the sky, its night, and when it rises and sets over the chosen city.
+- **A long press on the app's icon:** «ابحث في القرآن», «الفهرس», «إذاعة القرآن» which begins the sound, and «تلاوة اليوم».
+- **They follow the phone,** light or dark, and its size of text as far as their room allows. They are drawn again when what they say changes, and wake no phone for it.
+- **Tried on an emulator** (Android 17). **Not tried on a real phone,** another maker's home screen, or with a screen reader's voice.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 
@@ -89,7 +90,7 @@ In order, as it was set on 27 December 2026. A step is done when what stands at 
 
 ### 3. Outside the app, and the stores
 
-Widgets, shortcuts and the last notifications (stage 6); more radio stations; Google Play for everyone, after its test; GitHub's checks on every pull request; the release checklist of [the plan](docs/plan.md). *Waits for* the list below.
+The last notifications (stage 6; the widgets and the shortcuts are built on Android); more radio stations; Google Play for everyone, after its test; GitHub's checks on every pull request; the release checklist of [the plan](docs/plan.md). *Waits for* the list below.
 
 ### 4. قُرآن and «دراسة», whole
 
@@ -148,7 +149,7 @@ What the design leaves open is decided by engineering and written in [design-req
 
 ## What is true of the app today
 
-- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.27.1 for early versions. It updates itself. The iPhone app is built and not handed out.
+- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.28.1 for early versions. It updates itself. The iPhone app is built and not handed out.
 - **With no account:** the Mushaf, the search, listening, downloads, the shelf, the radio and the moon. **With one,** in early versions while Google's sign-in is on trial: a name and a picture, the lives' schedule and its reminders, asking to become a reciter; and «إدارة البيت» for those who run it.
 - **Only the early versions have a live in them,** since 0.21.2. It is heard between phones in one house, by a voice server on a machine in it (ADR 0059). No version for everyone has one.
 - **What is sent:** anonymous counts of what is used, on until the person turns them off, and never for a person who holds a role ([the tracking plan](docs/analytics/tracking-plan.md)).

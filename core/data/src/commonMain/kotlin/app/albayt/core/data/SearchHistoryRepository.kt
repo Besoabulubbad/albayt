@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.time.Instant
 
 /**
  * Recent searches, shown before typing (DESIGN «Advanced search»). Kept on the device only; search terms are never
@@ -36,11 +37,19 @@ interface SearchHistoryRepository {
     }
 }
 
+/** A search that is kept, and the moment it was last searched for. */
+data class KeptSearch(val query: SearchQuery, val at: Instant)
+
+/** The kept searches with their moments, newest first: the widget of قُرآن says the day of each (G2). */
+fun interface KeptSearches {
+    fun kept(): Flow<List<KeptSearch>>
+}
+
 internal class LocalSearchHistoryRepository(
     private val database: UserDatabase,
     private val clock: AppClock,
     private val dispatchers: DispatcherProvider,
-) : SearchHistoryRepository {
+) : SearchHistoryRepository, KeptSearches {
 
     private val queries get() = database.searchHistoryQueries
     private val json = Json { ignoreUnknownKeys = true }
@@ -48,6 +57,14 @@ internal class LocalSearchHistoryRepository(
     override fun recent(): Flow<List<SearchQuery>> =
         queries.recentSearches(SearchHistoryRepository.KEPT.toLong()).asFlow().mapToList(dispatchers.io)
             .map { rows -> rows.mapNotNull(::decode) }
+
+    override fun kept(): Flow<List<KeptSearch>> =
+        queries.recentSearchesWithTime(SearchHistoryRepository.KEPT.toLong()).asFlow().mapToList(dispatchers.io)
+            .map { rows ->
+                rows.mapNotNull { row ->
+                    decode(row.query)?.let { KeptSearch(it, Instant.fromEpochMilliseconds(row.searched_at)) }
+                }
+            }
 
     /** A stored query, or null if it no longer reads (an older format): it is skipped, never a crash. */
     private fun decode(row: String): SearchQuery? =

@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.work.Configuration
 import app.albayt.app.shared.WorkManagerSetup
 import app.albayt.app.shared.initKoin
+import app.albayt.app.shared.outside.HomeWidgets
+import app.albayt.app.shared.outside.homeWidgetsModule
 import app.albayt.core.audio.SurahNames
 import app.albayt.core.audio.download.RecitationDownloader
 import app.albayt.core.audio.download.RecitationDownloaderOwner
@@ -33,9 +35,10 @@ class AlbaytApplication :
         keepWordsOutOfCrashReports(this)
         // A developer's build may bind the stand-in for the service after everything else; a published build
         // has nothing to add there (DeveloperBuild).
-        val extra = Flavor.modules(this) + DeveloperBuild.modules(this)
+        val extra = homeWidgetsModule + Flavor.modules(this) + DeveloperBuild.modules(this)
         val koin = initKoin(extra) { androidContext(this@AlbaytApplication) }.koin
         Flavor.started(this, koin)
+        HomeWidgets.started(this, homeWidgetParts)
     }
 
     override val workManagerConfiguration: Configuration

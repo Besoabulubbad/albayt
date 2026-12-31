@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">البيت</string>
+    <!-- The shortcuts of the app's icon (G4) -->
+    <string name="shortcut_search">ابحث في القرآن</string>
+    <string name="shortcut_index">الفهرس</string>
+    <string name="shortcut_radio">إذاعة القرآن</string>
+    <string name="shortcut_daily">تلاوة اليوم</string>
+    <!-- The widgets, as the phone's list of widgets names them (G1, G2) -->
+    <string name="widget_quran">قُرآن</string>
+    <string name="widget_quran_about">ابحث في القرآن ، وافتح الفهرس والأجزاء والمرجعيات.</string>
+    <string name="widget_radio">إذاعة القرآن</string>
+    <string name="widget_radio_about">شغّل الإذاعة وأوقفها من مكانها.</string>
+    <string name="widget_moon">القمر</string>
+    <string name="widget_moon_about">قمر الليلة ، ومتى يشرق ويغرب.</string>
 </resources>

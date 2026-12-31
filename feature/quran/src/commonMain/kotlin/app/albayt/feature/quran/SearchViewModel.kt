@@ -522,6 +522,8 @@ class SearchViewModel(
     private fun SearchDoor.code(): SearchFrom = when (this) {
         SearchDoor.Index -> SearchFrom.Index
         SearchDoor.Reader -> SearchFrom.Reader
+        SearchDoor.Widget -> SearchFrom.Widget
+        SearchDoor.Shortcut -> SearchFrom.Shortcut
     }
 
     companion object {

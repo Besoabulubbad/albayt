@@ -4,6 +4,16 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.27.0** (31 December 2026, for everyone).
+
+Everyone was on 0.19.1 until 31 December 2026. By the general supervisor's word of that day 0.27.0 brings them the work since, the live's sound and the sign-in excepted. It is the code of 0.26.0; 0.27.1 is the same with the live of one house, for early versions ([release.md](docs/guides/release.md#a-version-with-the-live-of-one-house)).
+
+- **«تلاوة اليوم»** ([its page](docs/specs/screens/daily-reading.md)): three recitations a day by the hizb, at times that follow the sun, with a notification or an alarm for each; it goes on from where the person stopped, and may begin from any of the sixty hizbs.
+- **The Mushaf's light page is the cream of سورة الفاتحة's.** The page keeps its size around large text, stands in its place from the first moment after a search, and has its printed shape on a phone that folds.
+- **A recitation whose sound fails stays at its ayah and says why.** An update goes on downloading when the app is left, says its true cause when it stops, and its notifications have a switch.
+- **A screen reader** passes over the pause marks and says where a quarter begins and where a prostration is.
+- **Not tried on a real phone:** the alarm's sound, which the emulator does not give, and a phone maker's own rules for what runs in the background.
+
 **Version 0.26.0** (31 December 2026, for early versions).
 
 The live has its moderators, and «تلاوة اليوم» begins from any hizb.

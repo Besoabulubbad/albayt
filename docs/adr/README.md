@@ -81,6 +81,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0062](0062-the-daily-reading-three-times-a-day-with-an-alarm.md) | «تلاوة اليوم»: three recitations a day by hizbs, at the sun's times, with a notification or an alarm like the clock's; the place kept on the phone alone | accepted | 2026-12-30 |
 | [0063](0063-design-v10-rounds-4-and-5.md) | Design v10's rounds 4 and 5 are adopted whole: the chat's reply, the live's page and «تلاوة اليوم» as drawn; the eight choices left to the owner are built to the designer's pick | accepted | 2026-12-31 |
 | [0064](0064-the-alarm-rings-before-the-first-unlock.md) | The alarm of «تلاوة اليوم» rings before the phone's first unlock after a restart: its receiver and page in a process of their own, its small file where the phone reads before the unlock | accepted | 2026-12-31 |
+| [0065](0065-widgets-in-the-apps-own-letters.md) | The widgets are plain Android views with our words drawn as pictures in the app's own font; drawn again on events, and by one alarm that wakes no phone; no Glance | accepted | 2026-12-31 |
 
 ## How these were decided
 

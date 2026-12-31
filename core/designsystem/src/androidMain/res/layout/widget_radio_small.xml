@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- إذاعة القرآن, small (design v10 G1): the dial plays or stops in place, the rest opens the radio. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    style="@style/WidgetRoot"
+    android:background="@drawable/widget_ground"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/widget_head"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            style="@style/WidgetIcon"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="6dp"
+            android:src="@drawable/widget_mark" />
+
+        <ImageView
+            android:id="@+id/widget_title"
+            style="@style/WidgetWord" />
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1">
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/widget_on_air"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:src="@drawable/widget_dot" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/widget_dial"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="2dp"
+        android:layout_weight="1"
+        android:clickable="true"
+        android:scaleType="fitCenter" />
+
+    <ImageView
+        android:id="@+id/widget_station"
+        style="@style/WidgetWord"
+        android:layout_gravity="center_horizontal" />
+</LinearLayout>

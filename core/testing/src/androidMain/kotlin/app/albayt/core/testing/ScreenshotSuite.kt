@@ -1,5 +1,6 @@
 package app.albayt.core.testing
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -88,7 +89,7 @@ abstract class ScreenshotSuite(private val case: SnapshotCase, private val varia
          *   its room until it is.
          */
         @OptIn(ExperimentalRoborazziApi::class)
-        private fun tolerantOptions() = RoborazziOptions(
+        internal fun tolerantOptions() = RoborazziOptions(
             compareOptions = RoborazziOptions.CompareOptions(changeThreshold = changeThreshold()),
         )
 
@@ -112,3 +113,10 @@ abstract class ScreenshotSuite(private val case: SnapshotCase, private val varia
         }
     }
 }
+
+/**
+ * Compares [picture], drawn by the test itself (a widget, which no screen of the app holds), with the one kept as
+ * [name], as closely as a screen's is.
+ */
+fun comparePicture(picture: Bitmap, name: String) =
+    picture.captureRoboImage(filePath = "$name.png", roborazziOptions = ScreenshotSuite.tolerantOptions())

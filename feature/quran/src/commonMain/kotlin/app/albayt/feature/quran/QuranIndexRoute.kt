@@ -8,16 +8,18 @@ import app.albayt.core.platform.MotionSettings
 import app.albayt.core.ui.CollectEffects
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * قُرآن's index with its ViewModel and navigation; [QuranIndexScreen] is the stateless part. [shelf] is the list of
- * «المرجعيات», the third tab, which the app's shell hands in ([IndexShelf]).
+ * «المرجعيات», the third tab, which the app's shell hands in ([IndexShelf]). [opensAt] is the tab it opens at.
  */
 @Composable
 fun QuranIndexRoute(
     navigator: Navigator,
     shelf: @Composable () -> IndexShelf,
-    viewModel: QuranIndexViewModel = koinViewModel(),
+    opensAt: IndexTab = IndexTab.Surahs,
+    viewModel: QuranIndexViewModel = koinViewModel { parametersOf(opensAt) },
 ) {
     val motion = koinInject<MotionSettings>()
     val state by viewModel.state.collectAsStateWithLifecycle()

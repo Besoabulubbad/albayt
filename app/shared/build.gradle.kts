@@ -64,6 +64,7 @@ kotlin {
         named("androidHostTest").dependencies {
             implementation(project(":core:testing")) // RecordingSink: what the app would have sent
             implementation(libs.koin.test)
+            implementation(libs.kotlinx.coroutines.test) // two windows that wait for one ask
             implementation(libs.ktor.client.core) // the wiring test names the HTTP client's own types
             // The journeys: the real screens over the real Quran, used as a reader uses them.
             runtimeOnly(libs.compose.uiTestManifest) // the activity they run in

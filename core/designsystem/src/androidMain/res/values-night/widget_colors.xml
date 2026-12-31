@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dark theme's colours for the widgets: see values/widget_colors.xml. -->
+<resources>
+    <color name="widget_ground">#0B0B0C</color>
+    <color name="widget_surface">#1A1A1C</color>
+    <color name="widget_line">#6B6B6D</color>
+    <color name="widget_line_soft">#2A2A2C</color>
+    <color name="widget_text">#F2F2F0</color>
+    <color name="widget_text_muted">#A0A09C</color>
+    <color name="widget_accent">#FFD43B</color>
+</resources>

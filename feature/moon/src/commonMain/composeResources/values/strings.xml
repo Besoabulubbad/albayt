@@ -341,4 +341,7 @@
     <string name="moon_cities_search">ابحث عن مدينة</string>
     <string name="moon_cities_clear">امسح</string>
     <string name="moon_cities_none">لم نجد مدينة بهذا الاسم</string>
+    <!-- The widgets of the home screen (G1, G2; DESIGN-ANSWERS §28) -->
+    <string name="moon_outside_title">القمر</string>
+    <string name="moon_outside_choose_city">اختر مدينتك في البيت</string>
 </resources>

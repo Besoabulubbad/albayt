@@ -19,11 +19,15 @@ kotlin {
             implementation(libs.navigationevent.compose) // Back closes an open sheet first
             implementation(libs.kotlinx.coroutines.core) // PrintedPage reports the selection from a LaunchedEffect
         }
+        androidMain.dependencies {
+            implementation(libs.androidx.annotation) // IdRes: a place in a widget's layout
+        }
         // The reader's interaction tests (docs/testing/quran.md): real taps through Compose's test rule.
         named("androidHostTest").dependencies {
             implementation(libs.compose.uiTestJunit4)
             implementation(libs.compose.uiTest)
             implementation(libs.robolectric.annotations)
+            implementation(libs.robolectric.shadowsFramework) // the home screen a widget's pictures are drawn on
         }
     }
 }

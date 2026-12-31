@@ -38,6 +38,7 @@ import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.PictureKey
 import app.albayt.core.navigation.QuranHubKey
+import app.albayt.core.navigation.QuranHubTabKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.ReciteKey
@@ -91,7 +92,7 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     HomeKey -> true
     // قُرآن: the index (the shelf is its third tab), the search, «التنزيلات», a collection's own page, and the page
     // a note is written on.
-    QuranHubKey -> true
+    QuranHubKey, is QuranHubTabKey -> true
     is MushafSearchKey -> true
     DownloadsKey -> true
     is CollectionKey -> true
@@ -171,7 +172,7 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     // The reciter's own page of his live: whatever played is stopped as he begins it, and its foot is the live's.
     is ReciteKey -> false
     // قُرآن's pages are the recitation's place, not the radio's.
-    QuranHubKey -> false
+    QuranHubKey, is QuranHubTabKey -> false
     is MushafSearchKey -> false
     DownloadsKey -> false
     is CollectionKey -> false
@@ -239,7 +240,7 @@ private fun livesDockShowsOn(key: AppNavKey): Boolean = when (key) {
     is LiveKey -> false
     is ReciteKey -> false
     // قُرآن's pages are the recitation's place.
-    QuranHubKey -> false
+    QuranHubKey, is QuranHubTabKey -> false
     is MushafSearchKey -> false
     DownloadsKey -> false
     is CollectionKey -> false

@@ -21,7 +21,7 @@ class NavigationTest {
         HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey,
         HousePartsKey, HouseChosenKey("study"), HouseSubjectsKey, HouseAirKey,
         RecitingRequestKey, HouseRequestsKey, HouseRequestKey("sara"),
-        QuranHubKey,
+        QuranHubKey, QuranHubTabKey(IndexDoor.Juz), QuranHubTabKey(IndexDoor.Shelf),
         MushafKey(), MushafKey(page = 44), MushafKey(verseKey = "16:90"),
         MushafSearchKey(), MushafSearchKey("صبر"), MushafSearchKey(from = SearchDoor.Index),
         MushafSearchKey("صبر", SearchDoor.Reader), DownloadsKey,
