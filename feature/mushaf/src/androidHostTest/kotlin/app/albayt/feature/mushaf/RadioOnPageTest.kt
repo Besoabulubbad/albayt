@@ -165,7 +165,10 @@ class RadioOnPageTest {
         show(fontScale = 2f)
         val words = bounds(WORDS)
         val stop = bounds(STOP)
-        assertTrue(stop.height >= TARGET && stop.width >= TARGET, "stop is a whole target: $stop")
+        // In whole pixels: at a place that is no whole dp, a float says a target of 48 is a hair less.
+        val drawn = compose.onNode(STOP).fetchSemanticsNode().size
+        val target = with(compose.density) { TARGET.roundToPx() }
+        assertTrue(drawn.height >= target && drawn.width >= target, "stop is a whole target: $stop")
         assertTrue(words.height >= TARGET, "so are the words: $words")
         assertTrue(stop.left >= 0.dp && words.right <= NARROW_SCREEN, "nothing is off the screen: $words, $stop")
         assertTrue(words.left >= stop.right, "the words end before stop: $words, $stop")

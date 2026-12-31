@@ -316,13 +316,27 @@ fun RadioHead(
  */
 @Composable
 fun SystemLine(text: String, modifier: Modifier = Modifier) {
-    BasicText(
-        text,
-        style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s2, bottom = Space.s6),
-    )
+    val style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center)
+    if (!LocalBarsHold.current) {
+        // What the caller says of the line (that it is said by itself, that it is a heading) is said of its words.
+        BasicText(
+            text,
+            style = style,
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s2, bottom = Space.s6),
+        )
+        return
+    }
+    // Around a fitted page the line keeps its height, and its words take of the room over and under them.
+    BarWords(
+        words = listOf(AppTheme.text.meta),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter),
+        above = Space.s2,
+        below = Space.s6,
+    ) {
+        BasicText(text, style = style, modifier = modifier.fillMaxWidth())
+    }
 }
 
 /**

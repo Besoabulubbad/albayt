@@ -85,30 +85,35 @@ fun OnAirDock(
 ) {
     val colors = AppTheme.colors
     DockFrame(modifier) {
-        Column(
-            Modifier
+        BarWords(
+            words = listOf(AppTheme.text.label, AppTheme.text.meta),
+            modifier = Modifier
                 .weight(1f)
                 .tappable(RoundedCornerShape(Radius.inner), Role.Button, onOpen)
                 // The words begin 16 from the dock's edge, where the round button of the other dock begins.
-                .padding(start = Space.s12, end = Space.s6, top = Space.s8, bottom = Space.s8),
+                .padding(start = Space.s12, end = Space.s6),
+            above = Space.s8,
+            below = Space.s8,
         ) {
-            BasicText(
-                title,
-                style = AppTheme.text.label.copy(color = colors.text),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Space.s6),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (onAir && !loading) OnAirDot(still = reducedMotion)
+            Column {
                 BasicText(
-                    line,
-                    style = AppTheme.text.meta.copy(color = colors.textMuted),
+                    title,
+                    style = AppTheme.text.label.copy(color = colors.text),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Space.s6),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onAir && !loading) OnAirDot(still = reducedMotion)
+                    BasicText(
+                        line,
+                        style = AppTheme.text.meta.copy(color = colors.textMuted),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         // The two bars, always: the button stops, also while the sound is on its way.

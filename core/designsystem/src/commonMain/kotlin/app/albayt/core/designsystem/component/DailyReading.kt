@@ -237,9 +237,10 @@ fun ReadingDock(title: String, line: String, action: String, onAction: () -> Uni
                 BasicText(line, style = AppTheme.text.meta.copy(color = colors.textMuted))
             }
         }
-        val sides = Modifier.padding(start = Space.s14, end = Space.s14, top = Space.s8, bottom = Space.s12)
+        val sides = Modifier.padding(horizontal = Space.s14)
+        val room = Modifier.padding(top = Space.s8, bottom = Space.s12)
         if (under) {
-            Column(sides.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s6)) {
+            Column(sides.then(room).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s6)) {
                 words(Modifier.fillMaxWidth())
                 Button(action, onAction, Modifier.fillMaxWidth(), kind = ButtonKind.Secondary)
             }
@@ -249,8 +250,15 @@ fun ReadingDock(title: String, line: String, action: String, onAction: () -> Uni
                 horizontalArrangement = Arrangement.spacedBy(Space.s10),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                words(Modifier.weight(1f))
-                Button(action, onAction, kind = ButtonKind.Secondary)
+                // Around a fitted page the foot is as tall as its button makes it, and larger words take of the
+                // room over and under them ([BarWords]).
+                BarWords(
+                    words = listOf(AppTheme.text.label, AppTheme.text.meta),
+                    modifier = Modifier.weight(1f),
+                    above = Space.s8,
+                    below = Space.s12,
+                ) { words(Modifier) }
+                Button(action, onAction, room, kind = ButtonKind.Secondary)
             }
         }
     }

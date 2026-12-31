@@ -46,6 +46,8 @@ import app.albayt.core.designsystem.component.AyahBar
 import app.albayt.core.designsystem.component.AyahBarAction
 import app.albayt.core.designsystem.component.AyahBarPopup
 import app.albayt.core.designsystem.component.BarGround
+import app.albayt.core.designsystem.component.BarWords
+import app.albayt.core.designsystem.component.BarsOfAFittedPage
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.EmptyState
@@ -255,16 +257,19 @@ private fun Reader(
         ) {
             Column(Modifier.fillMaxSize()) {
                 if (!wide) Spacer(Modifier.height(ReaderTopBarHeight))
-                state.daily?.let { OnPaper { DailyEndLine(it, format) } }
+                // Upright, the page is fitted to its height, and the bars around it give way to it at large text.
+                state.daily?.let { BarsOfAFittedPage(fitted = !wide) { OnPaper { DailyEndLine(it, format) } } }
                 if (opening != null) {
                     Box(Modifier.weight(1f)) {
                         val number = @Composable { MushafPageNumber(state.current ?: opening, format, margin) }
                         val scrolled = if (wide) ScrolledPage(top = ReaderTopBarHeight, foot = number) else null
                         Pages(state, opening, format, onIntent, PageShape(margin, scrolled))
                     }
-                    FootSlot(state, format, onIntent, reducedMotion)
-                    if (!wide) MushafPageNumber(state.current ?: opening, format, margin)
-                    FontsLine(state, format)
+                    BarsOfAFittedPage(fitted = !wide) {
+                        FootSlot(state, format, onIntent, reducedMotion)
+                        if (!wide) MushafPageNumber(state.current ?: opening, format, margin)
+                        FontsLine(state, format)
+                    }
                 } else if (state.failed) {
                     Failed(state.current ?: 1, onIntent)
                 }
@@ -272,7 +277,9 @@ private fun Reader(
             // The bar's controls are on the paper, so their focus ring takes the page's side.
             HidingBar(state.barShown, Modifier.onFocusChanged { barFocused = it.hasFocus }, reducedMotion) {
                 // In the daily reading's mode the bar is the reading's own (T2).
-                OnPaper { state.daily?.let { DailyTopBar(it, format, onIntent) } ?: TopBar(onIntent) }
+                BarsOfAFittedPage(fitted = !wide) {
+                    OnPaper { state.daily?.let { DailyTopBar(it, format, onIntent) } ?: TopBar(onIntent) }
+                }
             }
         }
     }
@@ -457,7 +464,9 @@ private fun Page(
     onSelectionBounds: (Rect?) -> Unit,
 ) {
     val loaded = (state.pages[number] as? ScreenState.Content)?.data.takeUnless { waits }
-    val head = @Composable { MushafPageHead(loaded, format, shape.margin) }
+    val head = @Composable {
+        BarsOfAFittedPage(fitted = shape.scrolled == null) { MushafPageHead(loaded, format, shape.margin) }
+    }
     val scrolled = shape.scrolled?.headed(head)
     Column(Modifier.fillMaxSize()) {
         // The board's page keeps this much of its paper above its line.
@@ -509,16 +518,18 @@ private fun FontsLine(state: MushafUiState, format: AppFormatter) {
     val progress = state.fontsProgress ?: return
     val current = state.current ?: return
     if (!progress.running || state.fonts[current] is PageFont.Exact) return
-    BasicText(
-        stringResource(
-            Res.string.reader_fonts_progress,
-            format.digits(progress.present),
-            format.digits(progress.total),
-        ),
-        // On the paper, like the page bar over it: the page's quiet colour.
-        style = AppTheme.text.caption.copy(color = AppTheme.page.muted, textAlign = TextAlign.Center),
-        modifier = Modifier.fillMaxWidth().padding(bottom = Space.s4),
-    )
+    BarWords(listOf(AppTheme.text.caption), Modifier.fillMaxWidth(), below = Space.s4) {
+        BasicText(
+            stringResource(
+                Res.string.reader_fonts_progress,
+                format.digits(progress.present),
+                format.digits(progress.total),
+            ),
+            // On the paper, like the page bar over it: the page's quiet colour.
+            style = AppTheme.text.caption.copy(color = AppTheme.page.muted, textAlign = TextAlign.Center),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 /** The one-time question on mobile data (ADR 0013): the size, then «نزّل الآن» or «على Wi-Fi فقط». */
