@@ -4,6 +4,15 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.26.0** (31 December 2026, for early versions).
+
+The live has its moderators, and «تلاوة اليوم» begins from any hizb.
+
+- **Whoever runs a live and does not recite has the tools for it on the listener's page** ([the moderator's tools](docs/specs/screens/live.md)). The ayah everyone sees goes on, back, or to an ayah that is named and seen first («اذهب إلى آية»). The reciter is nudged at the ayah or at one word, and nobody else knows: his phone vibrates, the word has a wavy line on his page, and one line says who nudged. Requests to join are answered, a person is muted, taken down or removed, a message is deleted, and a flag shows what was reported, with what may be done about each.
+- **While the reciter is cut off** a moderator opens and closes the chat, and may end the live for everyone.
+- **Tried on an emulator** (Android 17) over the service run on the Mac, with a reciter and up to four listeners as programs: three scripted drives, one from the reciter's side. **Not tried on a real phone,** the vibration above all.
+- **«ابدأ من حزب آخر» opens the Mushaf's sixty hizbs under its thirty juz,** at the one in hand, and asks once before the place moves ([«تلاوة اليوم»](docs/specs/screens/daily-reading.md)). A finished hizb's «أتممت الحزب» goes once another is taken.
+
 **Version 0.25.6** (31 December 2026, for early versions).
 
 One thing, which the trial of «تلاوة اليوم» left owed.
