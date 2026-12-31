@@ -61,6 +61,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 
 /**
  * A live as its reciter holds it (design v10 S2, S3, S3b, S4, S7; docs/specs/screens/live.md, "The reciter's page"):
@@ -103,6 +104,8 @@ class ReciteViewModel(
     private val clock: AppClock,
     /** A beat each second, for the clock of the live, unless a test holds it. */
     beats: Flow<Unit> = everySecond(),
+    /** What a double tap is told by. */
+    time: TimeSource = TimeSource.Monotonic,
 ) : ScreenViewModel<ReciteUiState, ReciteIntent, ReciteEffect>(ReciteUiState()) {
 
     /** How loud his own voice is as it is sent, from 0 to 1, for his microphone to fill with: drawn, never kept. */
@@ -127,6 +130,7 @@ class ReciteViewModel(
     private var numbers = LiveNumbers()
     private var entering: Job? = null
     private var asking: Job? = null
+    private val once = OnePress(time)
     private var saying: Job? = null
     private val isInFront = MutableStateFlow(true)
     private var failures = 0
@@ -235,9 +239,8 @@ class ReciteViewModel(
             ReciteIntent.CloseChat -> setState { copy(chatSheet = false) }
             is ReciteIntent.InChat -> chat.does(intent.does)
             is ReciteIntent.Answer -> answer(intent.ayah)
-            // Somebody who took their hand back, or was answered by another, has no request left: nothing is said.
-            is ReciteIntent.Accept -> ask(StageAsk.Accept(intent.person), soAlready = Refusal.NoSuchRequest)
-            is ReciteIntent.Decline -> ask(StageAsk.Decline(intent.person), soAlready = Refusal.NoSuchRequest)
+            is ReciteIntent.Accept -> answers(StageAsk.Accept(intent.person))
+            is ReciteIntent.Decline -> answers(StageAsk.Decline(intent.person))
             is ReciteIntent.OpenPerson -> open(intent.person)
             ReciteIntent.ClosePerson -> setState { copy(about = null) }
             ReciteIntent.Mute -> about { StageAsk.Mute(it) }
@@ -825,6 +828,14 @@ class ReciteViewModel(
     private fun about(act: (PersonId) -> Ask) {
         val person = currentState.about?.person ?: return
         ask(act(person), soAlready = Refusal.NoSuchPerson) { setState { copy(about = null) } }
+    }
+
+    /**
+     * Somebody who asks to join is answered, once for a double tap ([OnePress]). One who took their hand back, or was
+     * answered by another, has no request left: nothing is said.
+     */
+    private fun answers(ask: StageAsk) {
+        if (once.isAnother()) ask(ask, soAlready = Refusal.NoSuchRequest)
     }
 
     /**

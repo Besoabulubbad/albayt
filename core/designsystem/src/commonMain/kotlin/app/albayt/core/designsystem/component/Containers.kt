@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -51,6 +52,7 @@ import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
+import app.albayt.core.designsystem.tokens.Shares
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
@@ -159,13 +161,15 @@ sealed interface RowTrailing {
 
     /**
      * A [Switch]; the row's title is its label. A row that also opens something (`onClick`: T4's rows, which open a
-     * recitation's sheet) keeps the switch as a target of its own at its end, and the rest of the row opens.
+     * recitation's sheet) keeps the switch as a target of its own at its end, and the rest of the row opens. One that
+     * cannot be turned now ([enabled] is false) stands faded, as it was left, and says that it is off.
      */
     data class Toggle(
         val checked: Boolean,
         val onCheckedChange: (Boolean) -> Unit,
         val onLabel: String,
         val offLabel: String,
+        val enabled: Boolean = true,
     ) : RowTrailing
 
     /**
@@ -191,7 +195,7 @@ sealed interface RowTrailing {
 @Composable
 internal fun Modifier.toggles(toggle: RowTrailing.Toggle, shape: Shape): Modifier = this
     .semantics { stateDescription = if (toggle.checked) toggle.onLabel else toggle.offLabel }
-    .tappable(shape, Role.Switch, { toggle.onCheckedChange(!toggle.checked) }, ringInside = true)
+    .tappable(shape, Role.Switch, { toggle.onCheckedChange(!toggle.checked) }, toggle.enabled, ringInside = true)
 
 /** What a press on the whole row does: turns its switch or its bell, or opens what it leads to, or nothing. */
 @Composable
@@ -318,14 +322,15 @@ internal fun RowEnd(trailing: RowTrailing, apart: Boolean = false, title: String
 /** A switch at a row's end: the row's own, or [apart], a target of its own that says the row's [title]. */
 @Composable
 private fun ToggleEnd(toggle: RowTrailing.Toggle, apart: Boolean, title: String?) {
+    val faded = if (toggle.enabled) Modifier else Modifier.alpha(Shares.faded)
     if (apart) {
         TouchTarget(
-            Modifier
+            faded
                 .toggles(toggle, CircleShape)
                 .semantics { if (title != null) contentDescription = title },
         ) { SwitchTrack(toggle.checked) }
     } else {
-        TouchTarget { SwitchTrack(toggle.checked) }
+        TouchTarget(faded) { SwitchTrack(toggle.checked) }
     }
 }
 

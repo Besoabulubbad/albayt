@@ -51,7 +51,8 @@ fun Chip(
 
 /**
  * A chip whose body is [height] tall: 32, or 36 as a row's one action (U8). [said] is what a screen reader hears of it
- * where its words alone do not say enough («اقبل», of one request among several).
+ * where its words alone do not say enough («اقبل», of one request among several). [tight], it has 8 at its sides, where
+ * several stand in one line (the board's `.mbar .chip`); [danger], its outline and words are the danger's (`.dgr`).
  */
 @Composable
 internal fun Chip(
@@ -64,6 +65,8 @@ internal fun Chip(
     trailing: AppIcon? = null,
     action: Boolean = false,
     said: String? = null,
+    tight: Boolean = false,
+    danger: Boolean = false,
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.pill)
@@ -71,8 +74,17 @@ internal fun Chip(
         if (selected) colors.text else Color.Transparent,
         movement(Durations.fast),
     )
-    val content = if (selected) colors.bg else colors.text
-    val border = Modifier.border(Border.hairline, if (selected) colors.text else colors.line, shape)
+    val content = when {
+        danger -> colors.danger
+        selected -> colors.bg
+        else -> colors.text
+    }
+    val outline = when {
+        danger -> colors.danger
+        selected -> colors.text
+        else -> colors.line
+    }
+    val border = Modifier.border(Border.hairline, outline, shape)
     val state = if (action) Modifier else Modifier.semantics { this.selected = selected }
     TouchTarget(modifier.then(state)) {
         Row(
@@ -82,7 +94,7 @@ internal fun Chip(
                 .background(fill, shape)
                 .then(border)
                 .tappable(shape, if (action) Role.Button else Role.Tab, onClick, ink = content)
-                .padding(horizontal = Space.s12),
+                .padding(horizontal = if (tight) Measure.chipPaddingTight else Measure.chipPadding),
             horizontalArrangement = Arrangement.spacedBy(Space.s4),
             verticalAlignment = Alignment.CenterVertically,
         ) {

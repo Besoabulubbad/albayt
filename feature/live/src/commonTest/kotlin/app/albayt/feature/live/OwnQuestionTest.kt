@@ -80,6 +80,7 @@ class OwnQuestionTest {
             phone.session,
             verses,
             LivePortions(PagedQuran(), PagedQuran()),
+            TypedPlaces(),
             beside(phone.lives, sound, phone.session, dispatchers),
             sound,
             WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo()),

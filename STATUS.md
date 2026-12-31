@@ -18,7 +18,7 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | The Mushaf, search and listening ([map](docs/specs/stage-2-map.md)) | 12 of 15 | The advanced search's own page; what the search offers when nothing is found; choosing the ayah for «استمع حتى» |
 | المرجعيات and «دراسة» ([map](docs/specs/stage-3-map.md)) | 3 of 11, 1 under way | The list of the collections, and all of «دراسة»: words and roots, a root's places, «المتشابهة», notes inside it, «الدراسة مباشرة», its lock |
 | ذِكر and the radio ([map](docs/specs/stage-4-map.md)) | 11 of 14 | More stations, the iPhone's player, and the proof of two phones side by side |
-| The live, accounts and roles ([map](docs/specs/stage-5-map.md)) | 11 of 18, 3 under way | The moderators, the rest of an account, the iPhone's side, what the tracking still owes, the proof |
+| The live, accounts and roles ([map](docs/specs/stage-5-map.md)) | 12 of 18, 2 under way | The rest of an account, the iPhone's side, what the tracking still owes, the proof |
 | Outside the app: widgets, shortcuts, notifications | not started | All of it |
 | The stores and real hosting | begun | Google Play's closed test, then the list under "Waiting on"; the server; the iPhone's store |
 
@@ -27,16 +27,17 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.19.1, on 27 December 2026 |
-| Published to early versions | 0.25.6, on 31 December 2026 |
-| Being prepared | What the designer's answers still ask: «نتيجة البحث» for a screen reader. Then the live's moderators. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
+| Published to early versions | 0.26.0, on 31 December 2026 |
+| Being prepared | What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.25.6 brings** (for early versions)
+**What 0.26.0 brings** (for early versions)
 
-One thing, which the trial of «تلاوة اليوم» left owed.
+The live has its moderators, and «تلاوة اليوم» begins from any hizb.
 
-- **The alarm rings on a phone that restarted and was not unlocked yet** ([«تلاوة اليوم»](docs/specs/screens/daily-reading.md), "The alarm («منبّه»)"; [ADR 0064](docs/adr/0064-the-alarm-rings-before-the-first-unlock.md)). A phone that restarted in the night and stayed locked did not ring at dawn: Android starts nothing of an app before the first unlock unless the app says it may, and nothing of the app's files can be read then. The alarm now lives apart from the rest of the app: its receiver and its page run in a small process of their own, in which nothing else of the app is started, and what it needs is kept where the phone reads before the unlock (the alarms to come with the words they show, the words of the answers, and the size of text of its page; nothing more). «اقرأ الآن» asks for the unlock as before, and the app opens after it. A person's alarms are kept across the update.
-- **Tried on the emulator** (Android 17): an alarm set in 0.25.5, updated, a PIN set, a restart left locked. The alarm was set again with only the alarm's process running, lit its page over the lock at its minute, and each of its three answers did what it says; with the text at 150% the page was at that size.
-- **Not tried on a real phone yet,** and not heard: the emulator is silent. A phone maker's own rules for what runs after a restart are not Android's. A fault in the alarm's small process is not in the crash reports.
+- **Whoever runs a live and does not recite has the tools for it on the listener's page** ([the moderator's tools](docs/specs/screens/live.md)). The ayah everyone sees goes on, back, or to an ayah that is named and seen first («اذهب إلى آية»). The reciter is nudged at the ayah or at one word, and nobody else knows: his phone vibrates, the word has a wavy line on his page, and one line says who nudged. Requests to join are answered, a person is muted, taken down or removed, a message is deleted, and a flag shows what was reported, with what may be done about each.
+- **While the reciter is cut off** a moderator opens and closes the chat, and may end the live for everyone.
+- **Tried on an emulator** (Android 17) over the service run on the Mac, with a reciter and up to four listeners as programs: three scripted drives, one from the reciter's side. **Not tried on a real phone,** the vibration above all.
+- **«ابدأ من حزب آخر» opens the Mushaf's sixty hizbs under its thirty juz,** at the one in hand, and asks once before the place moves ([«تلاوة اليوم»](docs/specs/screens/daily-reading.md)). A finished hizb's «أتممت الحزب» goes once another is taken.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 
@@ -72,9 +73,9 @@ In order, as it was set on 27 December 2026. A step is done when what stands at 
 | 1.2 | The voice that is seen, as pieces every later page uses | Done, in early versions |
 | 1.3 | Raise a hand and speak in the break, one of nine with the reciter; accepted or declined; everyone silenced the moment the recitation goes on, and heard again at the next pause | Done, in early versions; used on two phones |
 | 1.4 | Questions about an ayah, which the reciter sees by ayah, with no name | Done, in early versions |
-| 1.5 | The chat, which the reciter opens and closes, with «بلّغ» and «احجب», and «المحجوبون» in الإعدادات; an answer to a message, a person named, «أعجبني» and «لم يعجبني» | Done, in early versions; the last four wait for the service to be deployed |
+| 1.5 | The chat, which the reciter opens and closes, with «بلّغ» and «احجب», and «المحجوبون» in الإعدادات; an answer to a message, a person named, «أعجبني» and «لم يعجبني» | Done, in early versions |
 | 1.6 | **Coming and going:** a network lost and back, the app closed and opened, a page left and returned to, on both sides; a live that begins shows on an open page at once | Built, and walked on an emulator ([what was tried](docs/testing/live.md#coming-and-going)); two real phones are next |
-| 1.7 | The moderators: who joins, who is muted or taken down, the messages and the reports, a nudge to the reciter, the ayah moved by hand | Being built |
+| 1.7 | The moderators: who joins, who is muted or taken down, the messages and the reports, a nudge to the reciter, the ayah moved by hand | Done, in early versions; tried on an emulator alone, two real phones are next |
 | 1.8 | **The recitation followed by itself.** The program beside the voice server hears the reciter and moves the ayah on every phone. Over a whole recitation of the Quran and hours of six other reciters it never jumped to an ayah that was not being recited, and was never wrong for longer than 2.8 seconds ([its result](docs/research/verse-tracking.md)). With a teacher who recites quickly, in a speaking voice, and stops to explain, it showed no wrong ayah, and only 27 of the 67 in the longer passages: there it stands still often, and a press moves it on | In early versions, for the owner's own lives. *Next:* the quick, spoken recitation, by what those lives show. For everyone it *waits for* two answers of ADR 0060, and for our own reciters: ten to fifteen minutes from one of them first |
 | 1.9 | Listening from ذِكر without entering, a live that goes on while the rest of the app is used; its control outside the app; a call, a headset pulled, on real phones | The first two done, in early versions. The rest after 1.7 |
 
@@ -146,7 +147,7 @@ What the design leaves open is decided by engineering and written in [design-req
 
 ## What is true of the app today
 
-- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.19.1 for everyone, 0.25.6 for early versions. It updates itself. The iPhone app is built and not handed out.
+- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.19.1 for everyone, 0.26.0 for early versions. It updates itself. The iPhone app is built and not handed out.
 - **With no account:** the Mushaf, the search, listening, downloads, the shelf, the radio and the moon. **With one,** in early versions while Google's sign-in is on trial: a name and a picture, the lives' schedule and its reminders, asking to become a reciter; and «إدارة البيت» for those who run it.
 - **Only the early versions have a live in them,** since 0.21.2. It is heard between phones in one house, by a voice server on a machine in it (ADR 0059). No version for everyone has one.
 - **What is sent:** anonymous counts of what is used, on until the person turns them off, and never for a person who holds a role ([the tracking plan](docs/analytics/tracking-plan.md)).

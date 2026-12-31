@@ -4,6 +4,14 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.25.6** (31 December 2026, for early versions).
+
+One thing, which the trial of «تلاوة اليوم» left owed.
+
+- **The alarm rings on a phone that restarted and was not unlocked yet** ([«تلاوة اليوم»](docs/specs/screens/daily-reading.md), "The alarm («منبّه»)"; [ADR 0064](docs/adr/0064-the-alarm-rings-before-the-first-unlock.md)). A phone that restarted in the night and stayed locked did not ring at dawn: Android starts nothing of an app before the first unlock unless the app says it may, and nothing of the app's files can be read then. The alarm now lives apart from the rest of the app: its receiver and its page run in a small process of their own, in which nothing else of the app is started, and what it needs is kept where the phone reads before the unlock (the alarms to come with the words they show, the words of the answers, and the size of text of its page; nothing more). «اقرأ الآن» asks for the unlock as before, and the app opens after it. A person's alarms are kept across the update.
+- **Tried on the emulator** (Android 17): an alarm set in 0.25.5, updated, a PIN set, a restart left locked. The alarm was set again with only the alarm's process running, lit its page over the lock at its minute, and each of its three answers did what it says; with the text at 150% the page was at that size.
+- **Not tried on a real phone yet,** and not heard: the emulator is silent. A phone maker's own rules for what runs after a restart are not Android's. A fault in the alarm's small process is not in the crash reports.
+
 **Version 0.25.5** (31 December 2026, for early versions).
 
 Three faults mended. Each was found by trying the app as it is used, or by a check that failed once and was not let pass.

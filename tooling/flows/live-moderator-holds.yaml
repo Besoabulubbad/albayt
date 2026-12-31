@@ -1,0 +1,193 @@
+# A moderator goes to an ayah by its name, answers what was reported, and holds the live while its reciter is away (design
+# v10 M3 by hand, M7, M8): the app's side of a drive with three sides (docs/testing/live.md, layer 5). They take the live
+# to an ayah by its number, and to the next from the same sheet; a message that three reported is hidden from everyone,
+# and shown again by «أبقِها»; another is deleted; his phone is cut off, and they close the chat, and lose both when he is
+# back; and when he is cut off again they end the live.
+#
+# IT NEEDS THE OTHER SIDES ON THIS MAC, WITH FOUR WHO LISTEN (one writes, and three report it), AND A DEVELOPER'S BUILD
+# OVER THE REAL FUNCTIONS (docs/specs/realtime.md, "The real functions in a developer's build"):
+#   LISTENERS=4 VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/reciter.ts"
+#   ./gradlew :app:android:installDirectDebug -Palbayt.emulators=layla -Palbayt.voiceServer=ws://10.0.2.2:17880
+# and is run by its name, with the emulator named (ANDROID_SERIAL=emulator-5556). It is tagged `developer`, and `run.sh`
+# with no name leaves such flows out. What the others do and are sent is in scripts/reciter.js.
+#
+# AN AYAH IS TYPED BY ITS NUMBER ALONE, for the tool that types here has no Arabic letters: by the name of its surah, and
+# every other way, it is `AyahByNameOverTheQuranTest`'s, over the whole Quran. NO NAME OF A DAY, and no hour.
+appId: app.albayt
+tags:
+  - developer
+env:
+  RECITER: http://127.0.0.1:17891
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# A made-up person signs in, chooses a name the first time, and enters. The role is given while they listen.
+- extendedWaitUntil:
+    visible: "دخول"
+    timeout: 120000
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Google"
+- extendedWaitUntil:
+    visible: "اختر اسمًا يراه الناس|حسابي"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "اختر اسمًا يراه الناس"
+    commands:
+      - tapOn: "تابع"
+      - extendedWaitUntil:
+          visible: "حسابي"
+          timeout: 30000
+- back
+- tapOn: "ذِكر"
+- extendedWaitUntil:
+    visible: "ادخل البث"
+    timeout: 60000
+- tapOn: "ادخل البث"
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 30000
+- assertNotVisible: "اذهب إلى آية"
+- runScript: { file: scripts/reciter.js, env: { DOES: "role?is=Moderator" } }
+- extendedWaitUntil:
+    visible: "اذهب إلى آية"
+    timeout: 15000
+
+# M3: the ayah stands under the field before anything moves, and one press takes everyone to it.
+- tapOn: "اذهب إلى آية"
+- extendedWaitUntil:
+    visible: "الموضع الآن: البقرة ١٤٢"
+    timeout: 5000
+- takeScreenshot: shots/live-goto
+- inputText: "153"
+- extendedWaitUntil:
+    visible: "انقل الموضع إلى هذه الآية"
+    timeout: 5000
+- takeScreenshot: shots/live-goto-ayah
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:place=142" } }
+- tapOn: "انقل الموضع إلى هذه الآية"
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:place=153" } }
+- extendedWaitUntil:
+    notVisible: "انقل الموضع إلى هذه الآية"
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "البقرة ١٥٣"
+    timeout: 5000
+- takeScreenshot: shots/live-goto-there
+
+# A number that surah has no ayah for names nothing; and with the field empty the next ayah is one press away.
+- tapOn: "اذهب إلى آية"
+- inputText: "287"
+- extendedWaitUntil:
+    visible: "لم نجد موضعًا بهذا الاسم."
+    timeout: 5000
+- assertNotVisible: "انقل الموضع إلى هذه الآية"
+- tapOn: "امسح"
+- extendedWaitUntil:
+    visible: "الموضع الآن: البقرة ١٥٣"
+    timeout: 5000
+- tapOn: "انقل الموضع إلى الآية التالية"
+- extendedWaitUntil:
+    visible: "الموضع الآن: البقرة ١٥٤"
+    timeout: 5000
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:place=154" } }
+# The phone's own way back puts the keyboard away, and then the sheet.
+- repeat:
+    times: 3
+    while:
+      visible: "الموضع الآن: .*"
+    commands:
+      - pressKey: Back
+- assertNotVisible: "الموضع الآن: .*"
+- assertVisible: "مباشر ، تلاوة"
+
+# M7, in his break: the flag comes with the first report; the third hides the message, and «أبقِها» shows it again.
+- runScript: { file: scripts/reciter.js, env: { DOES: break } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "chat?open=1" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "write?text=كلام يُبقى" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "reads:كلام يُبقى" } }
+- assertNotVisible: "البلاغات.*"
+- runScript: { file: scripts/reciter.js, env: { DOES: "report?by=3" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "not:كلام يُبقى" } }
+- extendedWaitUntil:
+    visible: "البلاغات ، ١"
+    timeout: 15000
+- takeScreenshot: shots/live-flag
+- tapOn: "البلاغات ، ١"
+- extendedWaitUntil:
+    visible: "عمر ، ٣ بلاغات ، مخفية ، كلام يُبقى"
+    timeout: 5000
+- takeScreenshot: shots/live-reports
+- tapOn: "أبقِها: .*عمر.*"
+- extendedWaitUntil:
+    visible: "لا بلاغات الآن."
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: "reads:كلام يُبقى" } }
+# Another comes while the list is open, and is deleted for everyone.
+- runScript: { file: scripts/reciter.js, env: { DOES: "write?text=كلام يُحذف" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "report?by=1" } }
+- extendedWaitUntil:
+    visible: "عمر ، بلاغ واحد ، كلام يُحذف"
+    timeout: 15000
+- tapOn: "احذف: .*عمر.*"
+- extendedWaitUntil:
+    visible: "لا بلاغات الآن."
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: "not:كلام يُحذف" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "reads:كلام يُبقى" } }
+- pressKey: Back
+- extendedWaitUntil:
+    notVisible: "البلاغات.*"
+    timeout: 5000
+
+# M8: his phone is cut off, and the chat and the end are the moderator's until he is back.
+- assertNotVisible: "أنهِ البث"
+- runScript: { file: scripts/reciter.js, env: { DOES: gone } }
+- extendedWaitUntil:
+    visible: "انقطع اتصال القارئ ، ننتظر عودته"
+    timeout: 60000
+- assertVisible: "أنهِ البث"
+- takeScreenshot: shots/live-away
+- tapOn: "المحادثة مفتوحة للجميع"
+- runScript: { file: scripts/reciter.js, env: { DOES: closed } }
+- extendedWaitUntil:
+    visible: "المحادثة مغلقة"
+    timeout: 5000
+- takeScreenshot: shots/live-away-closed
+- runScript: { file: scripts/reciter.js, env: { DOES: back } }
+- extendedWaitUntil:
+    notVisible: "أنهِ البث"
+    timeout: 15000
+- assertNotVisible: "انقطع اتصال القارئ ، ننتظر عودته"
+
+# Cut off again, and the live is ended for everyone. It is asked once more, and «تراجع» ends nothing.
+- runScript: { file: scripts/reciter.js, env: { DOES: gone } }
+- extendedWaitUntil:
+    visible: "أنهِ البث"
+    timeout: 60000
+- tapOn: "أنهِ البث"
+- extendedWaitUntil:
+    visible: "ينتهي للجميع ، ولا يعود القارئ إليه."
+    timeout: 5000
+- takeScreenshot: shots/live-end-asked
+- tapOn: "تراجع"
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:phase=ReciterAway" } }
+- tapOn: "أنهِ البث"
+- extendedWaitUntil:
+    visible: "ينتهي للجميع ، ولا يعود القارئ إليه."
+    timeout: 5000
+# The lower of the two is the sheet's own; the other is the page's, under it.
+- tapOn: "أنهِ البث"
+- extendedWaitUntil:
+    visible: "انتهى البث"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:ended=ByAModerator" } }
+- takeScreenshot: shots/live-ended-by-a-moderator

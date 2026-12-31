@@ -1,47 +1,23 @@
 package app.albayt.feature.live
 
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import app.albayt.core.common.Cause
-import app.albayt.core.common.Problem
-import app.albayt.core.designsystem.AppTheme
-import app.albayt.core.designsystem.component.DrawnVerse
-import app.albayt.core.designsystem.component.LocalVerseProbe
-import app.albayt.core.designsystem.component.VerseProbe
-import app.albayt.core.domain.SoundState
-import app.albayt.core.live.Ayah
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.feature.live.LiveSaid.Pressed
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -58,90 +34,7 @@ import kotlin.time.Duration.Companion.seconds
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ToolsScreenTest {
-
-    @get:Rule
-    val compose = createComposeRule()
-
-    private var shown by mutableStateOf(LiveUiState())
-    private var textScale by mutableStateOf(1f)
-    private val asked = mutableListOf<LiveIntent>()
-    private val drawn = mutableListOf<DrawnVerse>()
-    private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
-
-    private fun show(
-        tools: ToolsAre? = TOOLS,
-        place: PlaceShown = LiveSamples.wheel(1),
-        phase: Phase = Phase.Reciting,
-        stage: List<OnStage> = STAGE,
-        standing: Standing = Standing.Listens(HandIs.Down),
-        said: LiveSaid? = null,
-        returning: Boolean = false,
-    ) = opens(
-        LiveUiState(
-            title = "تلاوة المساء",
-            page = LivePage.OnAir(
-                OnAirLive(phase, 1420, stage, seats = 9, chatOpen = false, place = place),
-                returning,
-            ),
-            signedIn = true,
-            sound = SoundState.On(),
-            standing = standing,
-            asks = true,
-            tools = tools,
-            said = said,
-        ),
-    )
-
-    private fun opens(state: LiveUiState) {
-        val first = shown == LiveUiState()
-        shown = state
-        if (first) {
-            compose.setContent {
-                val density = LocalDensity.current
-                // The text size is set before the page is opened, and each size opens it anew.
-                key(textScale) {
-                    CompositionLocalProvider(
-                        LocalDensity provides Density(density.density, textScale),
-                        LocalVerseProbe provides VerseProbe { drawn += it },
-                    ) { AppTheme { LiveScreen(shown, { asked += it }, still = true) } }
-                }
-            }
-        }
-        compose.waitForIdle()
-    }
-
-    private fun named(words: String) = compose.onNode((hasText(words) or hasContentDescription(words)) and button)
-
-    private fun press(it: SemanticsNodeInteraction): LiveIntent {
-        asked.clear()
-        it.performClick()
-        compose.waitForIdle()
-        return asked.single()
-    }
-
-    private fun does(words: String): ToolIntent = (press(named(words)) as LiveIntent.Tool).does
-
-    private fun gone(words: String) = compose
-        .onAllNodes(hasText(words, substring = true) or hasContentDescription(words, substring = true))
-        .assertCountEquals(0)
-
-    /** The ayah in the band as it was last drawn whole: the verses are laid out on a thread of their own. */
-    private fun ofBand(): DrawnVerse {
-        fun isIt(it: DrawnVerse) = it.words.size == LiveSamples.ayah143.words.size
-        compose.waitUntil(WAIT) {
-            compose.waitForIdle()
-            drawn.any(::isIt)
-        }
-        return drawn.last(::isIt)
-    }
-
-    private fun tap(at: Offset): List<LiveIntent> {
-        asked.clear()
-        compose.onRoot().performTouchInput { click(at) }
-        compose.waitForIdle()
-        return asked.toList()
-    }
+class ToolsScreenTest : ToolsScreenCheck() {
 
     // M1.
 
@@ -477,47 +370,5 @@ class ToolsScreenTest {
             show(TOOLS.copy(marked = MarkedWord(HERE, 4)))
             assertEquals(nudge, named("انكز عند هذه الكلمة").getBoundsInRoot(), "$scale")
         }
-    }
-
-    /** The band's own first line stands whole between the bar and the foot. */
-    private fun aWholeLineIsSeen() {
-        val line = ofBand().words.first().box
-        val room = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
-            .fetchSemanticsNode().boundsInRoot
-        assertTrue(line.top >= room.top - 1f && line.bottom <= room.bottom + 1f, "a line at $line, in $room")
-    }
-
-    private companion object {
-        const val WAIT = 20_000L
-        val HERE = Ayah(2, 143)
-        val HUDA = PersonId("huda")
-        val ZAYD = PersonId("zayd")
-        val SARA = PersonId("sara")
-        val SERVICE = Problem.of(Cause.Service)
-        const val BACK = "انقل الموضع إلى الآية السابقة"
-        const val ON = "انقل الموضع إلى الآية التالية"
-        const val STAGE_NAME = "طلبات الانضمام والمنصة"
-
-        /** One of an xxhdpi screen's, in dp. */
-        const val PIXEL = 0.34f
-        const val ASK = "اسأل عن الآية ١٤٣"
-
-        /** The fourth word of the ayah as it is written, isolated from the line around it. */
-        val MARKED = "الكلمة المعلّمة: \u2068${LiveSamples.ayah143.words[3].text}\u2069"
-
-        fun mark(word: Int) = LiveIntent.Tool(ToolIntent.Mark(MarkedWord(HERE, word)))
-
-        val TOOLS = ToolsAre(
-            requests = listOf(JoinRequest(HUDA, "هدى", null, 4), JoinRequest(ZAYD, "زيد", 9, 0)),
-            seats = 9,
-            goesBack = true,
-            goesOn = true,
-            nudges = true,
-        )
-        val STAGE = listOf(
-            OnStage(PersonId("ahmad"), "أحمد", 12, micOpen = true, isReciter = true),
-            OnStage(SARA, "سارة", 25, micOpen = true, isReciter = false),
-            OnStage(PersonId("omar"), "عمر", null, micOpen = false, isReciter = false),
-        )
     }
 }

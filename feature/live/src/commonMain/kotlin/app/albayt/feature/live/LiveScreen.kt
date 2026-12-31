@@ -79,7 +79,6 @@ import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.domain.LiveVerse
 import app.albayt.core.domain.SoundState
 import app.albayt.core.domain.SoundStop
-import app.albayt.core.live.Ayah
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
@@ -263,7 +262,7 @@ internal fun LiveScreen(
     }
 }
 
-/** M5, and over it what may be done about one person of the stage: for whoever runs the live. */
+/** M5, and over it what may be done about one person of the stage; M3, M7 and M8: for whoever runs the live. */
 @Composable
 private fun RunningSheets(
     state: LiveUiState,
@@ -296,6 +295,9 @@ private fun RunningSheets(
         format = format,
         still = still,
     )
+    GoToAyahSheet(state, format, onIntent, still)
+    ReportedSheet(state, format, onIntent, still)
+    EndForHimSheet(state, onIntent, still)
 }
 
 /** The reciter while he recites, and in a break whoever speaks: as the strip has it. */
@@ -454,7 +456,6 @@ private fun ColumnScope.OnAir(
     val live = page.live
     val reciting = live.phase == Phase.Reciting
     val chats = !reciting && state.hasChat
-    val chatsBehind = reciting && state.hasChat
     Box(Modifier.weight(1f).fillMaxWidth()) {
         if (chats) {
             BreakWithChat(page, state, format, room, onIntent, voices)
@@ -473,18 +474,27 @@ private fun ColumnScope.OnAir(
     if (waits || inTheField && state.standing !is Standing.Seated) return
     val enabled = page.takesPresses
     val ask = askOf(state, live, room.short, format)
-    val chat: (@Composable () -> Unit)? = if (chatsBehind) {
-        { ChatRound(state.chat, format, enabled) { onIntent(LiveIntent.OpenChat) } }
-    } else {
-        null
-    }
+    val chat = chatBehind(state, format, enabled, onIntent).takeIf { reciting }
     val tools = state.tools
     if (tools == null) {
         LiveFoot(state.standing, ask, enabled, voices.ofMe(live), onIntent, chat)
     } else {
+        if (!reciting && !inTheField) BreakTools(state, enabled, format, onIntent)
         val tooled = ToolsRoom(reciting, room.short, enabled, hasTheHand = !inTheField)
         ToolsFoot(tools, state.standing, ask, tooled, voices.ofMe(live), format, onIntent, chat)
     }
+}
+
+/** The way to the chat while he recites, where the live has one. */
+private fun chatBehind(
+    state: LiveUiState,
+    format: AppFormatter,
+    enabled: Boolean,
+    onIntent: (LiveIntent) -> Unit,
+): (@Composable () -> Unit)? = if (state.hasChat) {
+    { ChatRound(state.chat, format, enabled) { onIntent(LiveIntent.OpenChat) } }
+} else {
+    null
 }
 
 /**
@@ -501,6 +511,8 @@ private fun BreakWithChat(
     onIntent: (LiveIntent) -> Unit,
     voices: Voices,
 ) {
+    // They stand with the hand, and wait like the page's foot until the keyboard has gone.
+    val hasTheTools = state.tools != null && hasHandInTheField(state) && !room.written
     Column(Modifier.fillMaxSize()) {
         if (room.written && !room.tight) WhileWriting(page, state, format, voices, onIntent)
         ChatOfTheLive(
@@ -509,6 +521,7 @@ private fun BreakWithChat(
             onChat = { onIntent(LiveIntent.InChat(it)) },
             modifier = Modifier.weight(1f).fillMaxWidth(),
             over = if (room.written) null else ({ OverTheChat(page, state, format, room.short, onIntent, voices) }),
+            above = if (hasTheTools) ({ BreakTools(state, page.takesPresses, format, onIntent) }) else null,
             start = if (hasHandInTheField(state)) {
                 { HandInTheField(state, enabled = page.takesPresses, format, onIntent) }
             } else {
@@ -632,7 +645,8 @@ private fun Middle(
                 // A break whose chat is on is another page ([BreakWithChat]).
                 LiveWords(
                     stringResource(Res.string.live_chat_closed),
-                    text = stringResource(Res.string.live_chat_closed_text),
+                    // Whoever holds the live while he is away opens it from here (M8).
+                    text = stringResource(Res.string.live_chat_closed_text).takeIf { state.tools?.away == null },
                 )
             }
         },
@@ -766,7 +780,7 @@ private fun OnAirLive.voiceOf(person: OnStage, heard: Boolean, voices: Voices): 
 }
 
 /** A verse as the design system draws it: its words, its page and that page's font, and what is said of it. */
-private fun LiveVerse.drawn(pageFonts: Map<Int, PageFont>, format: AppFormatter): WheelVerse =
+internal fun LiveVerse.drawn(pageFonts: Map<Int, PageFont>, format: AppFormatter): WheelVerse =
     WheelVerse(ayah.words, ayah.page, pageFonts[ayah.page] ?: PageFont.Fallback, verseSaid(this, format))
 
 /**
@@ -857,7 +871,7 @@ private fun wordOf(
     onIntent: (LiveIntent) -> Unit,
 ): WheelWord? {
     val tools = state.tools ?: return null
-    val ayah = Ayah(band.key.surah, band.key.ayah)
+    val ayah = band.address
     val nudged = (state.said as? LiveSaid.Nudged)?.takeIf { it.ayah == ayah }?.word
     val marked = tools.marked?.takeIf { it.ayah == ayah }?.word ?: nudged
     val word = band.ayah.words.firstOrNull { it.position == marked && !it.isAyahEnd }?.text

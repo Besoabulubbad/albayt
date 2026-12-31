@@ -4,6 +4,7 @@ import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.data.ReadingRepository
+import app.albayt.core.domain.AyahByName
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafFonts
@@ -25,9 +26,11 @@ import app.albayt.core.model.SurahNameFont
 import app.albayt.core.quran.ContentReader
 import app.albayt.core.quran.QuranReader
 import app.albayt.core.realtime.standin.StandInHouse
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.TimeZone
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /** A phone whose clock keeps the stand-in service's time. */
@@ -51,7 +54,11 @@ internal class PagedQuran : QuranReader, ContentReader {
     }
 
     override suspend fun ayah(key: AyahKey): AppResult<Ayah> =
-        AppResult.Success(Ayah(key, key.ayah, words(key), "كلمة من الآية"))
+        if (broken) {
+            AppResult.Failure(AppError.Unexpected())
+        } else {
+            AppResult.Success(Ayah(key, key.ayah, words(key), "كلمة من الآية"))
+        }
 
     override suspend fun surahs(): AppResult<List<Surah>> = AppResult.Success(
         listOf(
@@ -81,6 +88,25 @@ internal class PagedQuran : QuranReader, ContentReader {
     private companion object {
         const val BAQARA = 286
         const val LAST_WORD = 3
+    }
+}
+
+/**
+ * A place as these tests type one: «153» is an ayah of the surah that is recited, «1:3» that ayah, and anything else
+ * names nothing. How the app reads what a person types is `core:domain`'s, and tested there.
+ */
+internal class TypedPlaces : AyahByName {
+    var broken = false
+
+    /** How long it takes to read one. */
+    var slow = Duration.ZERO
+
+    override suspend fun invoke(text: String, inSurah: Int?): AppResult<AyahKey?> {
+        delay(slow)
+        if (broken) return AppResult.Failure(AppError.Unexpected())
+        val numbers = text.split(':').map { it.toIntOrNull() ?: return AppResult.Success(null) }
+        val surah = if (numbers.size > 1) numbers.first() else inSurah
+        return AppResult.Success(surah?.let { AyahKey(it, numbers.last()) })
     }
 }
 

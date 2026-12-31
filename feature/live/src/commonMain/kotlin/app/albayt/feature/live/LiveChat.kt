@@ -230,7 +230,7 @@ internal class LiveChat(
             val mine = if (it.id in pressed) pressed[it.id] else it.mine
             ChatLine.Message(
                 id = it.id,
-                by = writer(it.by, now),
+                by = now.writer(it.by),
                 text = it.text,
                 at = it.at,
                 mine = it.by == me,
@@ -248,7 +248,7 @@ internal class LiveChat(
         val own = typed.unsent.map {
             ChatLine.Message(
                 id = it.id,
-                by = writer(me, now),
+                by = now.writer(me),
                 text = it.text,
                 at = it.at,
                 mine = true,
@@ -286,20 +286,10 @@ internal class LiveChat(
     private fun ChatLine.Message.withItsActs(): ChatLine.Message =
         if (sending == Sending.OnItsWay) this else copy(acts = acts(this))
 
-    private fun writer(person: PersonId, now: SeenLive): Writer {
-        val face = now.faces[person]
-        val part = when (person) {
-            now.view.reciter -> LivePart.Reciter
-            in now.view.moderators -> LivePart.Moderator
-            else -> null
-        }
-        return Writer(person, face?.name, face?.picture, part)
-    }
-
     /** The message [id] as one that is answered: with nothing of it where this phone does not show it. */
     private fun quoted(id: MessageId, now: SeenLive): Quoted {
         val answered = now.view.messages.firstOrNull { it.id == id && it.by !in hidden }
-        return Quoted(id, answered?.let { writer(it.by, now) }, answered?.text)
+        return Quoted(id, answered?.let { now.writer(it.by) }, answered?.text)
     }
 
     private fun message(id: MessageId): ChatLine.Message? =
@@ -398,7 +388,7 @@ internal class LiveChat(
         val known = now.view.messages.asReversed().map { it.by } + now.view.reciter + now.view.stage.map { it.person }
         return known.asSequence().distinct()
             .filter { it != now.view.me.person && it !in hidden }
-            .map { writer(it, now) }
+            .map { now.writer(it) }
             .filter { it.name?.startsWith(letters, ignoreCase = true) == true }
             .take(NAMES_OFFERED)
             .toList()
@@ -637,8 +627,9 @@ internal class LiveChat(
                     page.say(ChatSaid.NotDone(Problem.of(answer.cause)))
                 }
                 is Answer.Refused -> when (answer.why) {
-                    // It is so already: the press arrived twice, or somebody else did it first.
-                    Refusal.AlreadySo, Refusal.NoSuchMessage, Refusal.NothingThere -> Unit
+                    // It is so already: the press arrived twice, or somebody else did it first. Or the reciter came
+                    // back, and the switch is his again.
+                    Refusal.AlreadySo, Refusal.NoSuchMessage, Refusal.NothingThere, Refusal.ReciterIsHere -> Unit
                     Refusal.NeedsAccount -> {
                         undone()
                         page.signIn()

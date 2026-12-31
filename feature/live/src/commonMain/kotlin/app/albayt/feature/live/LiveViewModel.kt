@@ -6,6 +6,7 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.FailedTry
 import app.albayt.core.common.Problem
 import app.albayt.core.common.tryAgain
+import app.albayt.core.domain.AyahByName
 import app.albayt.core.domain.LiveBeside
 import app.albayt.core.domain.LivePortions
 import app.albayt.core.domain.LiveSound
@@ -78,7 +79,8 @@ import kotlin.time.TimeSource
  *
  * Nothing is counted here yet: the live's events wait for the tracking plan to say when each is sent.
  */
-// The live it is, the three areas of the seam it shows, the verses, the live after the page, the sound, and the phone.
+// The live it is, the three areas of the seam it shows, the verses and the ayah somebody names, the live after the
+// page, the sound, and the phone.
 @Suppress("LongParameterList", "TooManyFunctions") // one small step for each thing the seam can say
 class LiveViewModel(
     private val live: LiveId,
@@ -87,6 +89,7 @@ class LiveViewModel(
     session: Session,
     private val verses: LiveVerses,
     private val portions: LivePortions,
+    ayahs: AyahByName,
     beside: LiveBeside,
     private val sound: LiveSound,
     taken: WhatTakesAMicrophone,
@@ -197,9 +200,11 @@ class LiveViewModel(
     private val tools: OwnTools = OwnTools(
         live,
         lives,
+        verses,
+        ayahs,
         object : OwnTools.Page {
             override val reciterAt: Int? get() = reciter
-            override fun verse(place: Int): Ayah? = ahead[place]?.key?.let { Ayah(it.surah, it.ayah) }
+            override fun verse(place: Int): LiveVerse? = ahead[place]
             override fun launch(work: suspend () -> Unit): Job = this@LiveViewModel.launch(work = work)
             override fun changed() = toolsAre()
             override fun say(said: LiveSaid) = this@LiveViewModel.say(said)
@@ -662,8 +667,7 @@ class LiveViewModel(
 
     /** Why the one ayah of a break is that ayah, where this phone can tell. */
     private fun whyFixed(shown: LiveVerse): FixedWhy? = lastRecited?.let {
-        val isLast = it.surah == shown.key.surah && it.ayah == shown.key.ayah
-        if (isLast) FixedWhy.LastRecited else FixedWhy.Chosen
+        if (it == shown.address) FixedWhy.LastRecited else FixedWhy.Chosen
     }
 
     private fun redraw() {
@@ -810,7 +814,7 @@ class LiveViewModel(
     /** The wheel stays on the ayah it is about for as long as the sheet is open. */
     private fun ask() {
         val at = (currentState.page as? LivePage.OnAir)?.live?.place as? PlaceShown.At ?: return
-        question.open(AskedAbout(Ayah(at.band.key.surah, at.band.key.ayah), at.band.surahName))
+        question.open(AskedAbout(at.band.address, at.band.surahName))
         if (question.sheet == null) return
         returning?.cancel()
         held = at.band.place

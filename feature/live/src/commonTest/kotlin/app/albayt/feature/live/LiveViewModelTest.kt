@@ -110,8 +110,8 @@ class LiveViewModelTest {
         val clock = HouseClock(house)
         val portions = LivePortions(quran, PagedQuran())
         return LiveViewModel(
-            of, lives, on.schedule, on.session, verses, portions, beside, hears, taken, network, ChatMemory(), clock,
-            beats,
+            of, lives, on.schedule, on.session, verses, portions, TypedPlaces(), beside, hears, taken, network,
+            ChatMemory(), clock, beats,
         ).also {
             pages.put("live-${opened++}", it)
             runCurrent()
