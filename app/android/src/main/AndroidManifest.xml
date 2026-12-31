@@ -66,6 +66,9 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- The page of an alarm that rings (ADR 0062): asked for by the ringing notification, over a locked screen.
@@ -85,6 +88,51 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- The widgets of the home screen (design v10 G1, G2; ADR 0065). Not exported: the system and the app's own
+             presses reach them all the same. -->
+        <receiver
+            android:name=".QuranWidget"
+            android:exported="false"
+            android:label="@string/widget_quran">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quran" />
+        </receiver>
+        <receiver
+            android:name=".RadioWidget"
+            android:exported="false"
+            android:label="@string/widget_radio">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_radio" />
+        </receiver>
+        <receiver
+            android:name=".MoonWidget"
+            android:exported="false"
+            android:label="@string/widget_moon">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_moon" />
+        </receiver>
 
         <!-- WorkManager starts on demand with the app's worker factory (AlbaytApplication), not automatically. -->
         <provider

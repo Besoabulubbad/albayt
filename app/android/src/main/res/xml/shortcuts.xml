@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shortcuts of the app's icon (design v10 G4; docs/specs/screens/outside.md). The app's id is written out: Android
+     reads this file without the build's placeholders. MainActivity reads the action. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutId="search"
+        android:shortcutLongLabel="@string/shortcut_search"
+        android:shortcutShortLabel="@string/shortcut_search">
+        <intent
+            android:action="app.albayt.open.SEARCH"
+            android:targetClass="app.albayt.MainActivity"
+            android:targetPackage="app.albayt" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_index"
+        android:shortcutId="index"
+        android:shortcutLongLabel="@string/shortcut_index"
+        android:shortcutShortLabel="@string/shortcut_index">
+        <intent
+            android:action="app.albayt.open.INDEX"
+            android:targetClass="app.albayt.MainActivity"
+            android:targetPackage="app.albayt" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_radio"
+        android:shortcutId="radio"
+        android:shortcutLongLabel="@string/shortcut_radio"
+        android:shortcutShortLabel="@string/shortcut_radio">
+        <intent
+            android:action="app.albayt.open.RADIO"
+            android:targetClass="app.albayt.MainActivity"
+            android:targetPackage="app.albayt" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/ic_shortcut_daily"
+        android:shortcutId="daily"
+        android:shortcutLongLabel="@string/shortcut_daily"
+        android:shortcutShortLabel="@string/shortcut_daily">
+        <intent
+            android:action="app.albayt.open.DAILY"
+            android:targetClass="app.albayt.MainActivity"
+            android:targetPackage="app.albayt" />
+    </shortcut>
+</shortcuts>

@@ -10,6 +10,10 @@ CREATE TABLE search_history (
 recentSearches:
 SELECT query FROM search_history ORDER BY searched_at DESC LIMIT ?;
 
+-- The same with the moment of each, for the widget of the phone's home screen (G2).
+recentSearchesWithTime:
+SELECT query, searched_at FROM search_history ORDER BY searched_at DESC LIMIT ?;
+
 recordSearch:
 INSERT OR REPLACE INTO search_history (query, searched_at) VALUES (?, ?);
 

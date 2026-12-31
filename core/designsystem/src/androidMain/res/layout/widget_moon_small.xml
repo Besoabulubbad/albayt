@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- القمر, small (design v10 G1). Always dark. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    style="@style/WidgetRoot"
+    android:background="@drawable/widget_moon_ground"
+    android:orientation="vertical">
+
+    <ImageView
+        android:id="@+id/widget_title"
+        style="@style/WidgetWord.Moon" />
+
+    <ImageView
+        android:id="@+id/widget_moon"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="2dp"
+        android:layout_weight="1"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter" />
+
+    <ImageView
+        android:id="@+id/widget_night"
+        style="@style/WidgetWord.Moon"
+        android:layout_gravity="center_horizontal" />
+
+    <ImageView
+        android:id="@+id/widget_line"
+        style="@style/WidgetWord.MoonMuted"
+        android:layout_gravity="center_horizontal" />
+</LinearLayout>

@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- قُرآن, medium, on a phone whose two cells are taller than the board's 154: the round doors of the large one, in the
+     middle of the room left. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    style="@style/WidgetRoot"
+    android:background="@drawable/widget_ground"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/widget_head"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_ring">
+
+            <ImageView
+                style="@style/WidgetIcon"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_icon_book" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/widget_title"
+            style="@style/WidgetWord" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_search"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/widget_field"
+        android:clickable="true"
+        android:gravity="center_vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:orientation="horizontal">
+
+        <ImageView
+            style="@style/WidgetIcon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginEnd="8dp"
+            android:src="@drawable/widget_icon_search"
+            android:tint="@color/widget_text_muted" />
+
+        <ImageView
+            android:id="@+id/widget_search_word"
+            style="@style/WidgetWord.Muted"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/widget_index"
+                android:layout_width="70dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:clickable="true"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginBottom="6dp"
+                    android:background="@drawable/widget_ring">
+
+                    <ImageView
+                        style="@style/WidgetIcon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/widget_icon_list" />
+                </FrameLayout>
+
+                <ImageView
+                    android:id="@+id/widget_index_word"
+                    style="@style/WidgetWord"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/widget_juz"
+                android:layout_width="70dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:clickable="true"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginBottom="6dp"
+                    android:background="@drawable/widget_ring">
+
+                    <ImageView
+                        style="@style/WidgetIcon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/widget_icon_book" />
+                </FrameLayout>
+
+                <ImageView
+                    android:id="@+id/widget_juz_word"
+                    style="@style/WidgetWord"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/widget_shelf"
+                android:layout_width="70dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:clickable="true"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginBottom="6dp"
+                    android:background="@drawable/widget_ring">
+
+                    <ImageView
+                        style="@style/WidgetIcon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/widget_icon_bookmark" />
+                </FrameLayout>
+
+                <ImageView
+                    android:id="@+id/widget_shelf_word"
+                    style="@style/WidgetWord"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>

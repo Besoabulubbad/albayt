@@ -8,6 +8,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import app.albayt.app.shared.App
 import app.albayt.app.shared.AppEntry
+import app.albayt.app.shared.OutsidePlace
+import app.albayt.app.shared.outside.WidgetDoorIntent
 import app.albayt.core.audio.download.EXTRA_OPEN
 import app.albayt.core.audio.download.OPEN_DOWNLOADS
 
@@ -34,10 +36,25 @@ class MainActivity : ComponentActivity() {
         open(intent)
     }
 
-    /** A notification's tap says which page it is about. */
+    /** A notification's tap says which page it is about; a shortcut's action, or a widget's, names its place. */
     private fun open(intent: Intent) {
+        // A window that was closed and is opened again from the recent apps is handed its first intent once more.
+        // Nobody pressed anything then: the radio's shortcut would begin its sound by itself.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        Shortcuts[intent.action]?.let(AppEntry::openShortcut)
+        WidgetDoorIntent.read(intent)?.let(AppEntry::openWidget)
         if (intent.getStringExtra(EXTRA_OPEN) == OPEN_DOWNLOADS) AppEntry.openDownloads()
         // What only one of the two apps can be opened by: a notice of the account, in the app that has accounts.
         Flavor.opened(intent)
+    }
+
+    private companion object {
+        /** The actions of the shortcuts, as the file that declares them writes them. */
+        val Shortcuts: Map<String?, OutsidePlace> = mapOf(
+            "app.albayt.open.SEARCH" to OutsidePlace.Search,
+            "app.albayt.open.INDEX" to OutsidePlace.Index,
+            "app.albayt.open.RADIO" to OutsidePlace.Radio,
+            "app.albayt.open.DAILY" to OutsidePlace.Daily,
+        )
     }
 }

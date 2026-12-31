@@ -205,7 +205,6 @@ dependencies {
     implementation(project(":core:firebase")) // keeps words out of crash reports, from the first moment
     implementation(project(":core:platform")) // the opening an alarm's «اقرأ الآن» starts (ADR 0062)
     "debugImplementation"(project(":core:realtime")) // a developer's build can bind the stand-in for the service
-    "debugImplementation"(libs.kotlinx.coroutines.core) // the developer's door asks for its pass off the main thread
     "directImplementation"(project(":core:update")) // only the handed-out app updates itself (ADR 0010)
     // The word that a version was published (ADR 0049): only the app that updates itself listens for it.
     "directImplementation"(platform(libs.firebase.bom))
@@ -220,7 +219,7 @@ dependencies {
     // holds the library. The store's build is checked for it (`check…StoreRules`), and every `direct` build for
     // what it holds against its setting (`check…VoiceRules`).
     if (carriesVoice) "directImplementation"(project(":core:voice"))
-    "directImplementation"(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.core) // a widget's work ends before its broadcast does
     implementation(libs.androidx.activity) // enableEdgeToEdge
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen) // the lit door before the first frame (design v10 I3)

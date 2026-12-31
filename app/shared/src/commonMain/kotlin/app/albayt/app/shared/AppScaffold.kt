@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavEntry
@@ -74,6 +75,7 @@ import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.domain.Radio
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.navigation.HomeKey
@@ -294,23 +296,27 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
 }
 
 /**
- * A page asked for from outside opens, and is counted as reached through the door its ask names ([AppEntry]): today
- * a notification's tap. The moon's reminders are worked out again each time the app opens; a press on one opens the
- * Moon page.
+ * A page asked for from outside opens, and is counted as reached through the door its ask names ([AppEntry]): a
+ * notification's tap, a shortcut or a widget. The moon's reminders are worked out again each time the app opens; a
+ * press on one opens the Moon page.
  */
 @Composable
 private fun OpenFromNotifications(navigator: StackNavigator, stack: List<NavKey>, views: ScreenViews) {
     val asked by AppEntry.ask.collectAsState()
     val house = koinInject<House>()
-    LaunchedEffect(asked) {
-        asked?.let { ask ->
+    val analytics = koinInject<Analytics>()
+    val radio = koinInject<Radio>()
+    val window = LocalLifecycleOwner.current
+    LaunchedEffect(asked, window) {
+        asked?.answeredIn(window) { ask ->
+            ask.count?.let(analytics::log)
             views.through(ask.door) {
                 // A page an owner reaches another way is opened over the owner's own pages.
                 navigator.resetTo(ask.ownersPath?.takeIf { house.state.value.browses } ?: ask.path)
                 stack.toList()
             }
+            ask.plays?.let(radio::play)
         }
-        AppEntry.reached()
     }
     MoonReminderKeeper()
     DailyCallKeeper()

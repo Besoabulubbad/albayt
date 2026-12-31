@@ -58,6 +58,7 @@ import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
 import app.albayt.core.navigation.HouseSubjectsKey
+import app.albayt.core.navigation.IndexDoor
 import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.LivePlanKey
 import app.albayt.core.navigation.LiveScheduleKey
@@ -74,6 +75,7 @@ import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.PictureKey
 import app.albayt.core.navigation.QuranHubKey
+import app.albayt.core.navigation.QuranHubTabKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.ReciteKey
@@ -669,7 +671,8 @@ class DockJourneyTest {
     @Suppress("CyclomaticComplexMethod") // one line for each page: the list is the point
     private fun place(key: AppNavKey): Place = when (key) {
         HomeKey -> quran(MAIN_PAGE, dock = true).copy(radio = true, live = true)
-        QuranHubKey -> quran(FIRST_SURAH, dock = true, QURAN)
+        // A widget's doors open the index at a tab; inside the app it is the same page, reached the same way.
+        QuranHubKey, is QuranHubTabKey -> quran(FIRST_SURAH, dock = true, QURAN)
         is MushafSearchKey -> quran("بحث متقدم", dock = true, QURAN, SEARCH)
         DownloadsKey -> quran("صفحات المصحف", dock = true, QURAN, "خيارات أخرى", "التنزيلات")
         // A collection opened from the shelf, which is the index's third tab.
@@ -1200,6 +1203,7 @@ class DockJourneyTest {
                         val made = when {
                             only != null -> only.get(null)
                             type == CollectionKey::class.java -> CollectionKey(id = "")
+                            type == QuranHubTabKey::class.java -> QuranHubTabKey(IndexDoor.Juz)
                             type == NoteKey::class.java -> NoteKey(surah = 1, fromAyah = 2, toAyah = 2)
                             // A person's page cannot be without its person: the walk reaches it through a row.
                             type == HousePersonKey::class.java -> HousePersonKey(number = "")

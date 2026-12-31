@@ -310,6 +310,7 @@ class KeptDataTest : PlatformTest() {
 
         // The recent searches, newest first, each part of each as it was asked.
         assertEquals(SEARCHES.reversed().map { it.second }, searches.recent().first(), told)
+        assertEquals(searches.recent().first(), keptSearches.kept().first().map { it.query }, told)
 
         // Every small value, under its key, word for word; and the two that this module reads itself.
         PREFERENCES.forEach { (key, value) -> assertEquals(value, preferences.get(key), "$told: $key") }
@@ -474,6 +475,7 @@ class KeptDataTest : PlatformTest() {
         val collections: CollectionsRepository = koin.get()
         val reading: ReadingRepository = koin.get()
         val searches: SearchHistoryRepository = koin.get()
+        val keptSearches: KeptSearches = koin.get()
         val preferences: PreferencesRepository = koin.get()
         val notes: NotesRepository = koin.get()
         val monthCount: MonthCountStore = koin.get()

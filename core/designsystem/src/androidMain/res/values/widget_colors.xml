@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The theme's colours for the widgets (design v10 G1, G2). They follow the phone's dark mode, which the home screen
+     resolves by itself. WidgetPicturesTest holds each to the palette. The moon's are the same in both: it is always dark. -->
+<resources>
+    <color name="widget_ground">#FFFFFF</color>
+    <color name="widget_surface">#F2F2F0</color>
+    <color name="widget_line">#8A8A88</color>
+    <color name="widget_line_soft">#E2E2DF</color>
+    <color name="widget_text">#0B0B0C</color>
+    <color name="widget_text_muted">#5F5F5C</color>
+    <color name="widget_accent">#F2B705</color>
+    <color name="widget_moon_ground">#0B0B0C</color>
+    <color name="widget_moon_text">#F2F2F0</color>
+    <color name="widget_moon_text_muted">#A0A09C</color>
+</resources>

@@ -112,7 +112,7 @@ The heart of this version, built in this order so that each step works before th
 
 ### 6. Outside the app
 
-- Widgets for قُرآن, the radio and the moon; the lock screen; shortcuts.
+- Widgets for قُرآن, the radio and the moon, and the icon's shortcuts: built on Android on 31 December 2026 ([the page](specs/screens/outside.md), [ADR 0065](adr/0065-widgets-in-the-apps-own-letters.md)). The iPhone's, and its lock screen, come with the iPhone's turn.
 - Notifications: a live started, the reminder asked for, the reciter showing an ayah the person asked about, and the moon's three reminders (H4c). Each channel by its drawn name.
    - *Exit:* each widget and shortcut opens the right place; each notification has its own channel and can be turned off.
 

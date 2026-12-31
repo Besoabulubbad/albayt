@@ -117,12 +117,20 @@ class QuranIndexViewModelTest {
     private val fonts = Fonts()
     private val sent = RecordingSink()
 
-    private fun model() = QuranIndexViewModel(
+    private fun model(opensAt: IndexTab = IndexTab.Surahs) = QuranIndexViewModel(
         GetQuranIndex(quran, content),
         SearchQuranText(search, quran, history, TestDispatcherProvider()),
         fonts,
         Analytics(sent),
+        opensAt,
     )
+
+    @Test
+    fun a_door_from_outside_opens_it_at_its_own_tab_which_is_not_counted_as_a_choice() = runAppTest {
+        IndexTab.entries.forEach { tab -> assertEquals(tab, model(tab).state.value.tab) }
+        testScheduler.advanceUntilIdle()
+        assertTrue(sent.events.none { "index_tab" in it }, "nobody chose a tab: ${sent.events}")
+    }
 
     @Test
     fun it_opens_on_the_surahs_with_a_band_where_each_juz_starts_and_gets_the_search_ready() = runAppTest {

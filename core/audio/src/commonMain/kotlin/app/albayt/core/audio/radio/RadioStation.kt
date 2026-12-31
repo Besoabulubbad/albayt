@@ -1,6 +1,7 @@
 package app.albayt.core.audio.radio
 
 import app.albayt.core.common.AppResult
+import app.albayt.core.model.RadioOnAir
 
 /**
  * One surah in a station's table: the part of the surah's file that is on air. It begins [startMs] into the file and
@@ -30,6 +31,11 @@ data class RadioStation(val id: String, val table: List<StationSurah>, val loopB
 
     internal val schedule = RadioSchedule(table.map { it.lengthMs })
 
+    /** What is on air at [momentMs], in milliseconds since 1970, whether or not anyone listens. */
+    fun onAirAt(momentMs: Long): StationMoment = schedule.at(loopBeganMs, momentMs).let { place ->
+        StationMoment(RadioOnAir(place.surah, place.nextSurah), place.changeAtMs)
+    }
+
     init {
         table.forEachIndexed { index, surah ->
             require(surah.startMs >= 0) {
@@ -38,6 +44,9 @@ data class RadioStation(val id: String, val table: List<StationSurah>, val loopB
         }
     }
 }
+
+/** The surah a station is on and the one after it ([onAir]), until [changesAtMs]. */
+data class StationMoment(val onAir: RadioOnAir, val changesAtMs: Long)
 
 /**
  * Where a station's table and the start of its loop come from: in the app, from the app itself ([OnAirStations],

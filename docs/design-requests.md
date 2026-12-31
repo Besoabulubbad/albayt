@@ -1165,6 +1165,20 @@ Also decided while building, where the package is silent:
     - **Its icon** is `radio`, the radio's own in the set (its card's, and «المحطة»'s).
     - **For the designer:** whether the row should lead to the sheet over the radio's page, as built, or whether the radio's settings want a page of their own like the other three.
 
+- **The widgets and the icon's shortcuts (G1, G2, G4),** where the board is silent or a phone is not the board's (31 December 2026; [the page](specs/screens/outside.md), [ADR 0065](adr/0065-widgets-in-the-apps-own-letters.md)):
+  - **«تلاوة اليوم» among the shortcuts** is kept as G4 draws it: its page exists since version 0.24, though its widget is for a later round.
+  - **The radio's shortcut begins the sound** and opens the radio's page. The board does not say which; the shortcut was asked for as "play the radio".
+  - **A phone whose cells are taller than the board's.** Four by two is 154 tall on the board and about 200 on a Pixel, which left the bottom third of قُرآن's widget empty. From 184 the three doors are the large widget's round buttons, in the middle of the room left. The dial, the small moon and the large widget's rows take the room there is.
+  - **The radio's medium widget** has no drawing on the board, only its words. It is laid out as the moon's medium one: the round thing at the start, the lines after it.
+  - **The accent dot by the radio's title** is there only while the sound is heard, as «على الهواء» is in the app.
+  - **No connection, and a sound that could not be had,** are said in the line of the station (small) or of what is on air (medium). The dial stays as it is, since a press tries again.
+  - **Without a city the moon says its phase alone.** Which night of the month it is needs a place.
+  - **A search's day** is «اليوم», «أمس» or the weekday, up to six days. From a week on the weekday would name another day, and the row says nothing.
+  - **A press on the title or the ground of قُرآن's widget** opens the index. Each door answers in all the room under it, not in its button alone.
+  - **Text grows to 1.3 of its size** and no further, in a room that does not grow.
+  - **The doors' list icon** is not turned round, as the board draws it.
+  - Designer: please draw the radio's medium widget, and قُرآن's on tall cells, if this is not what you would have.
+
 ### Still owed to the designer by engineering
 
 - The five screens of round 1's point 2 (Q6, Q8, Q9, L3a, L4a) from the app itself, as each is built.

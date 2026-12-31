@@ -326,9 +326,6 @@ class SearchQuranText(
         queries.mapNotNull { query -> query.read().takeIf { it.isNotBlank() } }.distinct()
     }
 
-    /** A kept search as the list of recent ones shows it: its words. */
-    private fun SearchQuery.read(): String = terms.joinToString(" ") { it.text }
-
     suspend fun remember(text: String) = history.record(SearchQuery(listOf(SearchTerm(text))))
 
     /** Forgets one recent search: every kept search that reads as [text], so it does not come back from under it. */
@@ -349,3 +346,6 @@ class SearchQuranText(
         is Reference.Surah -> TypedPlace.Chapter(number)
     }
 }
+
+/** A kept search as the list of recent ones shows it: its words. */
+internal fun SearchQuery.read(): String = terms.joinToString(" ") { it.text }

@@ -75,4 +75,26 @@
     <string name="shell_soon_title">قريبًا</string>
     <string name="shell_soon_body">هذه الصفحة قيد البناء، وتصل في تحديث قريب.</string>
     <string name="shell_soon_action">رجوع</string>
+    <!-- The widgets of the home screen (design v10 G1, G2; DESIGN-ANSWERS §28). The radio's lines are its page's own -->
+    <string name="outside_quran">قُرآن</string>
+    <string name="outside_search">ابحث في القرآن</string>
+    <string name="outside_index">الفهرس</string>
+    <string name="outside_juz">الأجزاء</string>
+    <string name="outside_shelf">المرجعيات</string>
+    <string name="outside_searched">آخر ما بحثت عنه</string>
+    <string name="outside_today">اليوم</string>
+    <string name="outside_yesterday">أمس</string>
+    <string name="outside_saturday">السبت</string>
+    <string name="outside_sunday">الأحد</string>
+    <string name="outside_monday">الاثنين</string>
+    <string name="outside_tuesday">الثلاثاء</string>
+    <string name="outside_wednesday">الأربعاء</string>
+    <string name="outside_thursday">الخميس</string>
+    <string name="outside_friday">الجمعة</string>
+    <string name="outside_radio">إذاعة القرآن</string>
+    <string name="outside_radio_now">الآن: سورة %1$s</string>
+    <string name="outside_radio_next">بعدها: سورة %1$s</string>
+    <string name="outside_radio_play">شغّل الإذاعة</string>
+    <string name="outside_radio_needs_connection">الإذاعة تحتاج اتصالًا</string>
+    <string name="outside_radio_failed">تعذّر تشغيل الإذاعة</string>
 </resources>

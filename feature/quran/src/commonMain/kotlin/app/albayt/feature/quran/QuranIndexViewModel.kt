@@ -23,7 +23,8 @@ class QuranIndexViewModel(
     private val search: SearchQuranText,
     fonts: MushafFonts,
     private val analytics: Analytics,
-) : ScreenViewModel<QuranIndexUiState, QuranIndexIntent, QuranIndexEffect>(QuranIndexUiState()) {
+    opensAt: IndexTab = IndexTab.Surahs,
+) : ScreenViewModel<QuranIndexUiState, QuranIndexIntent, QuranIndexEffect>(QuranIndexUiState(tab = opensAt)) {
 
     private var deadEndCounted = false
 

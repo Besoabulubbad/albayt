@@ -18,6 +18,9 @@ val domainModule: Module = module {
     factoryOf(::GetAyahStudy)
     factoryOf(::GetMoonToday)
     factoryOf(::GetMoonTonight)
+    factoryOf(::GetMoonChange)
+    factoryOf(::GetOnAirNow)
+    factoryOf(::LastSearches)
     factoryOf(::CityChoice)
     singleOf(::DailyReadingStore)
     singleOf(::DailyHizbs) // keeps the spans it read

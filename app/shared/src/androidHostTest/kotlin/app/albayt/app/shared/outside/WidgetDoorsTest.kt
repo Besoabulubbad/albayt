@@ -1,0 +1,80 @@
+package app.albayt.app.shared.outside
+
+import android.content.Intent
+import app.albayt.app.shared.AppEntry
+import app.albayt.app.shared.WidgetDoor
+import app.albayt.core.analytics.Entry
+import app.albayt.core.navigation.DhikrKey
+import app.albayt.core.navigation.IndexDoor
+import app.albayt.core.navigation.MoonKey
+import app.albayt.core.navigation.MushafKey
+import app.albayt.core.navigation.MushafSearchKey
+import app.albayt.core.navigation.QuranHubKey
+import app.albayt.core.navigation.QuranHubTabKey
+import app.albayt.core.navigation.RadioKey
+import app.albayt.core.navigation.SearchDoor
+import org.junit.After
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** Each door of a widget opens its own place (the plan, stage 6: "each widget and shortcut opens the right place"). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class WidgetDoorsTest {
+
+    private val doors = listOf(
+        WidgetDoor.Search(),
+        WidgetDoor.Search("الصبر والصلاة"),
+        WidgetDoor.Index,
+        WidgetDoor.Juz,
+        WidgetDoor.Shelf,
+        WidgetDoor.Surah(18),
+        WidgetDoor.Radio,
+        WidgetDoor.Moon,
+    )
+
+    @After
+    fun none() = AppEntry.reached()
+
+    @Test
+    fun the_window_is_told_the_door_that_was_pressed() =
+        doors.forEach { assertEquals(it, WidgetDoorIntent.read(WidgetDoorIntent.write(Intent(), it))) }
+
+    @Test
+    fun what_is_no_door_opens_nothing() {
+        assertNull(WidgetDoorIntent.read(Intent(Intent.ACTION_MAIN)))
+        assertNull(WidgetDoorIntent.read(Intent("app.albayt.widget.door.OTHER")))
+        assertNull(WidgetDoorIntent.read(Intent("app.albayt.widget.door.SURAH").putExtra("surah", 115)))
+    }
+
+    @Test
+    fun each_opens_its_place_and_says_nothing_of_what_was_searched_for_or_read() {
+        val opened = doors.map { door ->
+            AppEntry.openWidget(door)
+            checkNotNull(AppEntry.ask.value)
+        }
+        assertEquals(setOf(Entry.Widget), opened.map { it.door }.toSet())
+        assertEquals(
+            listOf(
+                listOf(QuranHubKey, MushafSearchKey(from = SearchDoor.Widget)),
+                listOf(QuranHubKey, MushafSearchKey("الصبر والصلاة", SearchDoor.Widget)),
+                listOf(QuranHubKey),
+                listOf(QuranHubTabKey(IndexDoor.Juz)),
+                listOf(QuranHubTabKey(IndexDoor.Shelf)),
+                listOf(QuranHubKey, MushafKey(verseKey = "18:1")),
+                listOf(DhikrKey, RadioKey),
+                listOf(MoonKey),
+            ),
+            opened.map { it.path },
+        )
+        assertEquals(
+            listOf("search", "search", "index", "juz", "shelf", "surah").map { "widget_open{widget=quran, link=$it}" } +
+                listOf(null, "widget_open{widget=moon, link=moon}"),
+            opened.map { it.count?.toString() },
+        )
+    }
+}

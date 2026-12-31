@@ -160,6 +160,16 @@ sealed interface MoonPageKey : AppNavKey
 @Serializable data object QuranHubKey : AppNavKey
 
 /**
+ * قُرآن's index opened at one of its other tabs, asked for from outside the app: the doors «الأجزاء» and «المرجعيات» of
+ * the widget (G1). It is the same page, and a person moves between its tabs as always.
+ */
+@Serializable data class QuranHubTabKey(val tab: IndexDoor) : AppNavKey
+
+/** The tabs of the index that have a door of their own outside the app. */
+@Serializable
+enum class IndexDoor { Juz, Shelf }
+
+/**
  * The Mushaf at [page], or at [verseKey], lit on arrival. With [daily] it is opened in the daily reading's mode
  * (ADR 0062): the reader, whole, which also counts the pages turned and shows the reading's bar.
  */
@@ -174,9 +184,9 @@ data class MushafKey(val page: Int? = null, val verseKey: String? = null, val da
 @Serializable
 data class MushafSearchKey(val query: String? = null, val from: SearchDoor? = null) : AppNavKey
 
-/** The doors the search is opened through: the pages that have a control for it. */
+/** The doors the search is opened through: the pages that have a control for it, a widget and a shortcut. */
 @Serializable
-enum class SearchDoor { Index, Reader }
+enum class SearchDoor { Index, Reader, Widget, Shortcut }
 
 /** «التنزيلات» (Q10): the recitation and the Mushaf's pages on the device. */
 @Serializable data object DownloadsKey : AppNavKey

@@ -5,9 +5,11 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.albayt.core.domain.PlaceWords
 import app.albayt.core.navigation.DownloadsKey
+import app.albayt.core.navigation.IndexDoor
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.QuranHubKey
+import app.albayt.core.navigation.QuranHubTabKey
 import app.albayt.core.navigation.SearchDoor
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -20,13 +22,19 @@ import org.koin.dsl.module
  */
 fun EntryProviderScope<NavKey>.quranHubEntries(navigator: Navigator, shelf: @Composable () -> IndexShelf) {
     entry<QuranHubKey> { QuranIndexRoute(navigator, shelf) }
+    entry<QuranHubTabKey> { key -> QuranIndexRoute(navigator, shelf, key.tab.tab()) }
     entry<MushafSearchKey> { key -> SearchRoute(key.query, navigator, key.from) }
     entry<DownloadsKey> { DownloadsRoute(navigator) }
 }
 
+private fun IndexDoor.tab(): IndexTab = when (this) {
+    IndexDoor.Juz -> IndexTab.Juz
+    IndexDoor.Shelf -> IndexTab.Shelf
+}
+
 /** Koin module: the index, search and downloads ViewModels. */
 val quranHubModule: Module = module {
-    viewModelOf(::QuranIndexViewModel)
+    viewModel { (tab: IndexTab) -> QuranIndexViewModel(get(), get(), get(), get(), tab) }
     viewModelOf(::DownloadsViewModel)
     viewModel { (query: String?, from: SearchDoor?, words: PlaceWords) ->
         SearchViewModel(query, from, words, get(), get(), get(), get())

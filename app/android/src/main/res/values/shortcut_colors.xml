@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon's shortcuts (design v10 G4). The brand's own colours are the design's file, brand_colors.xml. -->
+<resources>
+    <color name="shortcut_ground">#F2F2F0</color>
+    <color name="shortcut_glyph">#0B0B0C</color>
+</resources>

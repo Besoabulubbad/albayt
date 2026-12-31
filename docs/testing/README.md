@@ -182,6 +182,19 @@ Editing a table in a `.sq` file alone fails the build (`verifyCommonMainUserData
 - A kill in the very middle of a migration's commit. Android runs a migration inside one transaction; `KeptDataTest` kills it before the commit, with the journal on the disk. A kill between the commit's own writes is SQLite's to mend from its journal, and is not made here: it needs a phone, or a file system that can be stopped between two writes.
 - A file SQLite reports as damaged. The platform's answer is to delete it and start empty, and the app has not changed that (the stage-3 map, open point 35).
 
+## Outside the app
+
+The widgets and the icon's shortcuts ([their page](../specs/screens/outside.md), [ADR 0065](../adr/0065-widgets-in-the-apps-own-letters.md)). The stage's gate is that each opens the right place.
+
+| What | Where | How |
+|---|---|---|
+| Each form's look: light, dark, the largest text, the least room; read from the right; colours held to the palettes; every part's words and every door's press | `WidgetPicturesTest` (`:core:designsystem`) | the views as a home screen lays them out, exact to the pixel |
+| What each widget says, that it says it anew when that changes, the one moment each waits for, a widget nobody placed, a press on a dial left behind | `HomeWidgetsTest` (`:app:shared`) | the app's own graph, Quran and sky; Robolectric's home screen and alarms |
+| Each door and each shortcut: its place, the pages behind it, its count without a word of what was read | `WidgetDoorsTest`, `AskedFromOutsideTest` | the shell's own entry |
+| The day of a search | `LastSearchesTest` (`:core:domain`) | a clock across midnight |
+
+**By hand on the emulator, for a change to them:** every door from the home screen; the dial with the app closed (`adb shell am kill app.albayt`), and with no network; dark mode; `font_scale` 1.8; each widget resized; a city chosen; the clock moved a day on (`adb shell cmd alarm set-time`).
+
 ## The daily reading
 
 «تلاوة اليوم» (ADR 0062; [its page](../specs/screens/daily-reading.md)) keeps a person's place in the Quran and wakes them for it, so its rules and its alarm are tested as the critical parts are.
