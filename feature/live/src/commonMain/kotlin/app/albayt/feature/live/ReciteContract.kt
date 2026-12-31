@@ -375,12 +375,15 @@ sealed interface ReciteIntent : UiIntent {
 sealed interface ReciteEffect : UiEffect {
     data object Back : ReciteEffect
 
+    /** A moment that is felt in the hand, once. */
+    sealed interface Felt : ReciteEffect
+
     /** He has begun to be heard: felt once in the hand, besides being said. */
-    data object HeardNow : ReciteEffect
+    data object HeardNow : Felt
 
     /** Nobody hears him, and it will not mend by itself: felt once, since he may not be looking. */
-    data object Unheard : ReciteEffect
+    data object Unheard : Felt
 
     /** A moderator nudged him: "the phone vibrates once" (S3c). */
-    data object Nudged : ReciteEffect
+    data object Nudged : Felt
 }

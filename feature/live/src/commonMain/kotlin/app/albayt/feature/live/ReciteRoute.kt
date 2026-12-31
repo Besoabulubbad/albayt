@@ -34,7 +34,8 @@ import org.koin.core.parameter.parametersOf
  * - **The microphone's leave and the network's are asked for by a press,** each with its reason on the screen, in the
  *   check and before the live begins. A "no" is remembered while the page stands, and the same press then opens the
  *   phone's settings.
- * - **Two moments are felt** in the hand, one short time each: that he is heard, and that nobody hears him.
+ * - **Three moments are felt** in the hand, one short time each: that he is heard, that nobody hears him, and that a
+ *   moderator nudged him.
  * - **The screen stays lit while he is on air** and this page is in front: he reads from it.
  */
 @Composable
@@ -48,9 +49,7 @@ fun ReciteRoute(
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             ReciteEffect.Back -> navigator.back()
-            ReciteEffect.HeardNow -> haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-            ReciteEffect.Unheard -> haptics.performHapticFeedback(HapticFeedbackType.Reject)
-            ReciteEffect.Nudged -> haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            is ReciteEffect.Felt -> haptics.performHapticFeedback(effect.feel)
         }
     }
     // Measured only while the page is on screen, and read only where it is drawn.
@@ -103,6 +102,14 @@ fun ReciteRoute(
         voices = remember(speaking) { RoomVoices(speaking) { heard.value.levels[it] ?: 0f } },
     )
 }
+
+/** How each moment that is felt in the hand feels. */
+private val ReciteEffect.Felt.feel: HapticFeedbackType
+    get() = when (this) {
+        ReciteEffect.HeardNow -> HapticFeedbackType.Confirm
+        ReciteEffect.Unheard -> HapticFeedbackType.Reject
+        ReciteEffect.Nudged -> HapticFeedbackType.LongPress
+    }
 
 private fun leave(allowed: Boolean, refused: Boolean): PhoneLeave = when {
     allowed -> PhoneLeave.Allowed

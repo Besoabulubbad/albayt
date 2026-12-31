@@ -444,12 +444,14 @@ class VerseWheelTest {
         marked = ayah(START).size - 1
         compose.waitForIdle()
         assertEquals(listOf(NEXT, PREVIOUS, NO_WORD), offered().map { it.label })
-        // An ayah beside the recited one has none of this.
+        // The ayah it is moved to has words of its own to mark, and no mark yet.
+        marked = null
+        compose.waitForIdle()
         does(NEXT)
         stands(START + 1)
         val beside = compose.onNodeWithContentDescription(said(START + 1)).fetchSemanticsNode().config
         assertEquals(
-            listOf(NEXT, PREVIOUS),
+            listOf(NEXT, PREVIOUS, NEXT_WORD),
             beside.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label },
         )
         assertEquals(null, beside.getOrNull(SemanticsProperties.StateDescription))

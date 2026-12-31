@@ -233,7 +233,11 @@ fun VerseWheel(
             if (still || rememberStands(wheel, book)) {
                 val press = onHeld?.let { rememberChoosing(wheel, words, stands) }
                 WheelBeside(wheel, book.sizes, here?.let { ReciterMark(it, loudness) }, press)
-                WheelBand(wheel, press, word?.let { BandWord(browsed ?: reciter, it) }) { theirs && wheel.at != reciter }
+                WheelBand(
+                    wheel,
+                    press,
+                    word?.let { BandWord(browsed ?: reciter, it) },
+                ) { theirs && wheel.at != reciter }
                 BandGoesOn(wheel)
             }
         }

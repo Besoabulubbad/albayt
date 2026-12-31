@@ -255,7 +255,7 @@ internal fun LiveScreen(
                 )
             }
         }
-        Sheets(state, format, short, onIntent, voices, still)
+        Sheets(state, format, room.short, onIntent, voices, still)
         // As on the reciter's page: over the sheets, or what did not come through would be said behind them.
         if (state.tools?.hasSheet == true) {
             SaidLine(state, format, onIntent, Modifier.align(Alignment.TopCenter).padding(top = Space.s6))
@@ -469,7 +469,8 @@ private fun ColumnScope.OnAir(
     // While they write the keyboard has a third of the screen, and the foot waits. With the chat on the hand is beside
     // its field (L4a), and a person on the stage has a row of their own under it.
     val inTheField = chats && hasHandInTheField(state)
-    if (chats && room.written || inTheField && state.standing !is Standing.Seated) return
+    val waits = chats && room.written
+    if (waits || inTheField && state.standing !is Standing.Seated) return
     val enabled = page.takesPresses
     val ask = askOf(state, live, room.short, format)
     val chat: (@Composable () -> Unit)? = if (chatsBehind) {
