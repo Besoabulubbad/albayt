@@ -54,7 +54,25 @@ interface UpdateMemory {
 }
 
 /** How a download ended. */
-enum class Fetched { Whole, NoConnection, NoSpace }
+enum class Fetched {
+    /** Every byte of the file is here, not yet checked. */
+    Whole,
+
+    /** The place could not be reached, or the connection ended before the file did. What came is kept. */
+    NoConnection,
+
+    /** The phone has no room for the file, before it starts or while it is written. */
+    NoSpace,
+
+    /** The place answered, and not with the file: a refusal or an error of its own. What came before is kept. */
+    Service,
+
+    /** More bytes came than were published: this is not the file. What came is deleted. */
+    NotTheFile,
+
+    /** What came could not be written, on a phone that has room: nothing the app foresaw. */
+    NotWritten,
+}
 
 /** The app file on this phone. */
 interface AppFile {
@@ -76,13 +94,19 @@ interface AppFile {
 
 /** How a hand-over to the installer ended when it did not replace the app. */
 enum class InstallEnd {
-    /** The person said no, or Android stopped it for its own reasons: the checked file stays ready. */
+    /** The person said no, or Android gave up without saying more: the checked file stays ready. */
     Declined,
 
     /** The phone has no room for it. */
     NoSpace,
 
-    /** Android would not take the file. It is fetched anew. */
+    /** The phone's own rules, or a service that guards it, blocked the install. The checked file stays. */
+    Blocked,
+
+    /**
+     * Android will not put this file in the app's place: it conflicts with what is installed, or does not fit the
+     * phone. The file passed its checks, so it is the published one, and fetching it again would bring the same.
+     */
     Refused,
 }
 

@@ -386,7 +386,7 @@ class UpdateDownloadServiceTest {
     }
 
     @Test
-    fun a_download_that_cannot_reach_the_file_is_said_and_the_next_press_fetches_it() = runAppTest { dispatchers ->
+    fun a_download_whose_place_is_unwell_says_so_and_the_next_press_fetches_it() = runAppTest { dispatchers ->
         FileUpdateMemory(folder, dispatchers).remember(published)
         var reachable = false
         val engine = MockEngine {
@@ -398,7 +398,8 @@ class UpdateDownloadServiceTest {
         press()
         updates.state.first { it is UpdateState.Failed }
         testScheduler.runCurrent()
-        assertEquals("لا اتصال الآن.", only().text())
+        // The place answered: the phone's connection is not at fault, and is not said to be.
+        assertEquals("الخدمة لا تستجيب الآن ، حاول بعد قليل.", only().text())
 
         reachable = true
         press()

@@ -35,6 +35,18 @@ enum class UpdateFailure {
     BadFile,
 
     /**
+     * «الخدمة لا تستجيب الآن ، حاول بعد قليل.»: the place the file is fetched from answered, and its answer was a
+     * refusal or an error. The phone's connection is not at fault, so it is not said to be.
+     */
+    Service,
+
+    /**
+     * «لم يسمح هاتفك بتثبيت التحديث.»: Android said the install was blocked: the phone's own rules, or a service
+     * that guards it. The checked file stays, and the way on is «ثبّت» again, never a new download.
+     */
+    Blocked,
+
+    /**
      * «حدث خلل لم نتوقعه.»: the update's own work threw what nothing caught, and the net under it took it
      * (docs/specs/errors.md, version 1). Never said for a cause one of the others names.
      */

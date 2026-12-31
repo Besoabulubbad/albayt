@@ -28,7 +28,10 @@
     <string name="update_no_connection">لا اتصال الآن.</string>
     <string name="update_no_space">لا مساحة كافية على هاتفك.</string>
     <string name="update_bad_file">الملف لم يجتز الفحص ، سننزّله من جديد.</string>
-    <!-- The shared line of a failure the app did not expect (core:ui, problem_unexpected), for the notification -->
+    <!-- The shared lines of a failure (core:ui: problem_service, problem_permission_install, problem_unexpected),
+         for the notification -->
+    <string name="update_service">الخدمة لا تستجيب الآن ، حاول بعد قليل.</string>
+    <string name="update_blocked">لم يسمح هاتفك بتثبيت التحديث.</string>
     <string name="update_unexpected">حدث خلل لم نتوقعه.</string>
     <string name="update_retry">أعد المحاولة</string>
 </resources>

@@ -32,6 +32,7 @@ import app.albayt.core.model.SleepTimer
 import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
+import app.albayt.core.ui.NamedLine
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.lines
 import app.albayt.core.ui.pluralString
@@ -469,15 +470,19 @@ private fun FoundRow(
                     UpdateFailure.NoConnection -> Res.string.update_no_connection
                     UpdateFailure.NoSpace -> Res.string.update_no_space
                     UpdateFailure.BadFile -> Res.string.update_bad_file
-                    // From the shared words of a failure; the three above join them with the update's own version.
+                    // From the shared words of a failure; the three above are the design's own (U5).
+                    UpdateFailure.Service -> Cause.Service.lines().line
+                    UpdateFailure.Blocked -> NamedLine.InstallRefused.lines.line
                     UpdateFailure.Unexpected -> Cause.Unexpected.lines().line
                 },
             ),
             icon = AppIcon.Warning,
-            trailing = RowTrailing.Button(
-                stringResource(Res.string.update_retry),
-                { onIntent(SettingsIntent.Download) },
-            ),
+            // An install the phone blocked has its file: the way on is to install, never to fetch again.
+            trailing = if (found.failure == UpdateFailure.Blocked) {
+                RowTrailing.Button(stringResource(Res.string.update_install), { onIntent(SettingsIntent.Install) })
+            } else {
+                RowTrailing.Button(stringResource(Res.string.update_retry), { onIntent(SettingsIntent.Download) })
+            },
         )
     }
 }

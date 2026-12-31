@@ -104,7 +104,7 @@ class AndroidInstallerTest {
     fun each_way_an_install_ends_is_told_apart() = runAppTest { dispatchers ->
         val ends = listOf(
             PackageInstaller.STATUS_FAILURE_ABORTED to InstallEnd.Declined,
-            PackageInstaller.STATUS_FAILURE_BLOCKED to InstallEnd.Declined,
+            PackageInstaller.STATUS_FAILURE_BLOCKED to InstallEnd.Blocked,
             PackageInstaller.STATUS_FAILURE to InstallEnd.Declined,
             PackageInstaller.STATUS_FAILURE_STORAGE to InstallEnd.NoSpace,
             PackageInstaller.STATUS_FAILURE_INVALID to InstallEnd.Refused,

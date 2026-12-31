@@ -486,23 +486,6 @@ class SelfUpdatesTest {
         assertEquals(fetchedBefore, phone.fetched, "the checked file was still here")
     }
 
-    @Test
-    fun a_file_android_will_not_take_is_deleted_and_fetched_anew() = runAppTest {
-        val updates = ready(next)
-        updates.install()
-        testScheduler.runCurrent()
-        installer.end(InstallEnd.Refused)
-        testScheduler.runCurrent()
-        assertEquals(UpdateState.Failed(next, required = false, UpdateFailure.BadFile), updates.state.value)
-        assertEquals(null, phone.here, "the refused file is gone")
-
-        val fetchedBefore = phone.fetched
-        updates.download()
-        testScheduler.runCurrent()
-        assertEquals(fetchedBefore + 1, phone.fetched)
-        assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
-    }
-
     // «ثبّت» on the notification (U6)
 
     @Test

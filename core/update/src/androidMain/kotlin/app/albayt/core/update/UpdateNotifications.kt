@@ -257,17 +257,26 @@ internal class UpdateNotifications(
         return notification.build()
     }
 
-    /** «تعذّر تحديث البيت», why (one of U5's three, or what the app did not expect), and «أعد المحاولة». */
+    /**
+     * «تعذّر تحديث البيت», why (one of U5's three, or one of the shared causes), and «أعد المحاولة». An install the
+     * phone blocked has its file: its button is «ثبّت», which opens the app as it does on the ready update.
+     */
     private fun stopped(found: UpdateState.Failed): Notification {
         val reason = when (found.failure) {
             UpdateFailure.NoConnection -> R.string.update_no_connection
             UpdateFailure.NoSpace -> R.string.update_no_space
             UpdateFailure.BadFile -> R.string.update_bad_file
+            UpdateFailure.Service -> R.string.update_service
+            UpdateFailure.Blocked -> R.string.update_blocked
             UpdateFailure.Unexpected -> R.string.update_unexpected
         }
-        return resting(R.string.update_failed_title, context.getString(reason))
-            .addAction(action(R.string.update_retry, download()))
-            .build()
+        val notification = resting(R.string.update_failed_title, context.getString(reason))
+        if (found.failure == UpdateFailure.Blocked) {
+            install()?.let { notification.addAction(action(R.string.update_install, it)) }
+        } else {
+            notification.addAction(action(R.string.update_retry, download()))
+        }
+        return notification.build()
     }
 
     /** «يُنزَّل تحديث البيت»: Android is asked not to let it be swiped away while the file comes. */
