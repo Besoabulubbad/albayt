@@ -40,10 +40,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -265,6 +267,52 @@ fun SheetPart(title: String, modifier: Modifier = Modifier, value: String? = nul
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         if (value != null) BasicText(value, style = AppTheme.text.meta.copy(color = colors.textMuted))
+    }
+}
+
+/**
+ * The label over a control of a sheet (R3's «مؤقت النوم» over its segments), in `label`, a heading to a screen
+ * reader, with the short [note] that goes with it in `meta`, muted (the time left).
+ *
+ * The note stands at the end of the label's line. Where the two no longer share a line, 8 apart, it moves under the
+ * label, at the line's start, and neither is cut (the design's answers of 30 December 2026, "The radio's sheet with
+ * one switch").
+ */
+@Composable
+fun SheetLabel(label: String, modifier: Modifier = Modifier, note: String? = null) {
+    val colors = AppTheme.colors
+    Layout(
+        content = {
+            BasicText(
+                label,
+                style = AppTheme.text.label.copy(color = colors.text),
+                modifier = Modifier.semantics { heading() },
+            )
+            if (note != null) BasicText(note, style = AppTheme.text.meta.copy(color = colors.textMuted))
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val gap = Space.s8.roundToPx()
+        val wanted = measurables.sumOf { it.maxIntrinsicWidth(Constraints.Infinity) } + gap * (measurables.size - 1)
+        val shared = wanted <= constraints.maxWidth
+        val placed = measurables.map { it.measure(loose) }
+        val under = Space.s2.roundToPx()
+        val height = if (shared) placed.maxOf { it.height } else placed.sumOf { it.height } + under
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else wanted
+        layout(width, height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
+            val first = placed.first()
+            val second = placed.getOrNull(1)
+            if (shared) {
+                // In the middle of the line's height, rounded as a row rounds it.
+                val middle = Alignment.CenterVertically
+                first.placeRelative(0, middle.align(first.height, height))
+                second?.placeRelative(width - second.width, middle.align(second.height, height))
+            } else {
+                first.placeRelative(0, 0)
+                second?.placeRelative(0, first.height + under)
+            }
+        }
     }
 }
 

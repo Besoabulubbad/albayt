@@ -1,10 +1,8 @@
 package app.albayt.feature.dhikr
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,7 +11,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
@@ -28,6 +25,7 @@ import app.albayt.core.designsystem.component.RadioHead
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SegmentedControl
+import app.albayt.core.designsystem.component.SheetLabel
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
@@ -224,8 +222,8 @@ private fun Rows(state: RadioUiState, format: AppFormatter, onIntent: (RadioInte
  *
  * - **«مؤقت النوم»** is chosen here and nowhere else. A press on a segment chooses it and the sheet stays; a press
  *   on the one that holds starts the time of a timer that counts over. While a timer counts, the time left stands
- *   at the end of the label's line, in the words the page's own row says it with ([left]); «١٥ د» is heard as
- *   «١٥ دقيقة».
+ *   at the end of the label's line, and under the label where the two no longer share a line ([SheetLabel]), in
+ *   the words the page's own row says it with ([left]); «١٥ د» is heard as «١٥ دقيقة».
  * - **«شغّلها عند فتح ذِكر»,** with «تكمل آخر محطة», is a switch whose whole row is pressed.
  * - **Not drawn,** because each would do nothing today (docs/specs/screens/dhikr.md, "The radio's settings (R3)"):
  *   «أوقفها عند بدء البث», «توفير البيانات» and «أظهرها على شاشة القفل».
@@ -245,23 +243,11 @@ private fun RadioSettings(
             style = AppTheme.text.title.copy(color = AppTheme.colors.text),
             modifier = Modifier.padding(bottom = Space.s10).semantics { heading() },
         )
-        Row(
-            Modifier.fillMaxWidth().padding(start = Space.s2, end = Space.s2, bottom = Space.s6),
-            horizontalArrangement = Arrangement.spacedBy(Space.s8),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicText(
-                stringResource(Res.string.radio_sleep),
-                style = AppTheme.text.label.copy(color = AppTheme.colors.text),
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            if (left != null) {
-                BasicText(
-                    pluralString(SleepLeft, left, format.digits(left)),
-                    style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
-                )
-            }
-        }
+        SheetLabel(
+            stringResource(Res.string.radio_sleep),
+            Modifier.padding(start = Space.s2, end = Space.s2, bottom = Space.s6),
+            note = left?.let { pluralString(SleepLeft, it, format.digits(it)) },
+        )
         val timers = SleepTimer.entries
         SegmentedControl(
             options = timers.map { it.words(format) },

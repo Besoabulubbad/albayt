@@ -35,6 +35,7 @@ import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -46,6 +47,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
@@ -449,6 +451,100 @@ class ScheduleViewModelTest {
             page.onIntent(ScheduleIntent.Remind(live, on = false, mayNotify = true))
             runCurrent()
         }
+    }
+
+    /** The design's answers of 30 December 2026, "How long a line with a button stays". */
+    @Test
+    fun a_line_with_nothing_to_press_goes_by_itself_after_six_seconds_counted_from_the_last_one() = runAppTest {
+        val page = page()
+        val gone = ScheduleIntent.Remind(LiveId("never-there"), on = true, mayNotify = true)
+        page.onIntent(gone)
+        runCurrent()
+        assertEquals(ScheduleSaid.LiveGone, page.state.value.said)
+        advanceTimeBy(4.seconds)
+        runCurrent()
+        assertEquals(ScheduleSaid.LiveGone, page.state.value.said, "still there after a confirmation's time")
+
+        // Said again: its time begins again, and the first one's end does not take the second away.
+        page.onIntent(gone)
+        runCurrent()
+        advanceTimeBy(4.seconds)
+        runCurrent()
+        assertEquals(ScheduleSaid.LiveGone, page.state.value.said, "ten seconds after the first, four after the second")
+        advanceTimeBy(2.seconds)
+        runCurrent()
+        assertNull(page.state.value.said, "six seconds after the second")
+    }
+
+    @Test
+    fun a_line_that_offers_to_try_again_waits_for_the_person_and_goes_when_the_page_is_left() = runAppTest {
+        val page = page()
+        phone.dropConnection()
+        runCurrent()
+        page.onIntent(ScheduleIntent.Remind(house.scriptedLive, on = true, mayNotify = true))
+        runCurrent()
+        val notKept = ScheduleSaid.NotKept(Problem.of(Cause.Offline))
+        assertEquals(notKept, page.state.value.said)
+        advanceTimeBy(10.minutes)
+        runCurrent()
+        assertEquals(notKept, page.state.value.said, "it has no time of its own")
+
+        // The page is left for another: the line does not wait there.
+        page.onIntent(ScheduleIntent.SaidRead)
+        assertNull(page.state.value.said)
+        advanceTimeBy(10.minutes)
+        runCurrent()
+        assertNull(page.state.value.said)
+    }
+
+    @Test
+    fun a_line_that_offers_to_try_again_goes_when_the_live_is_no_longer_to_come() = runAppTest {
+        val page = page()
+        val live = house.scriptedLive
+        house.failWith(Cause.Service)
+        runCurrent()
+        page.onIntent(ScheduleIntent.Remind(live, on = true, mayNotify = true))
+        runCurrent()
+        assertEquals(ScheduleSaid.NotKept(Problem.of(Cause.Service)), page.state.value.said)
+
+        // The service answers again, and the live begins: there is nothing left to be reminded of.
+        house.failWith(null)
+        house.script.stepTo(LiveScript.BEGINS)
+        beats.emit(Unit)
+        runCurrent()
+        assertTrue(page.known.onAir.any { it.id == live }, "the live is on air")
+        assertNull(page.state.value.said, "the line that offered to try again is gone")
+        // And its button asks nothing more.
+        page.onIntent(ScheduleIntent.RetryRemind)
+        runCurrent()
+        assertNull(page.state.value.said)
+    }
+
+    @Test
+    fun a_line_that_offers_to_try_again_stays_while_the_schedule_says_the_reminder_is_still_not_kept() = runAppTest {
+        val page = page()
+        val live = house.scriptedLive
+        house.failWith(Cause.Service)
+        runCurrent()
+        page.onIntent(ScheduleIntent.Remind(live, on = true, mayNotify = true))
+        runCurrent()
+        val notKept = ScheduleSaid.NotKept(Problem.of(Cause.Service))
+
+        // The service answers again, and the schedule is read anew: the reminder is still off, so the line stays.
+        house.failWith(null)
+        beats.emit(Unit)
+        runCurrent()
+        assertFalse(page.known.coming.first { it.id == live }.reminded)
+        assertEquals(notKept, page.state.value.said)
+
+        // Another phone of the same person keeps it: the schedule says so, and nothing is left to try again.
+        val other = house.phone("another-phone")
+        other.signInAs(Cast.sara)
+        other.schedule.remind(live, true)
+        beats.emit(Unit)
+        runCurrent()
+        assertTrue(page.known.coming.first { it.id == live }.reminded, "the reminder is as it was asked")
+        assertNull(page.state.value.said)
     }
 
     @Test

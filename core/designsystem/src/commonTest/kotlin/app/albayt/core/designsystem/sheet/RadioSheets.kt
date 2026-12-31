@@ -1,10 +1,12 @@
 package app.albayt.core.designsystem.sheet
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -29,12 +31,14 @@ import app.albayt.core.designsystem.component.RadioHead
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SegmentedControl
+import app.albayt.core.designsystem.component.SheetLabel
 import app.albayt.core.designsystem.component.StationCard
 import app.albayt.core.designsystem.component.SystemLine
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.testing.SnapshotCase
 
@@ -57,6 +61,7 @@ internal val radioSnapshots = listOf(
     SnapshotCase("stationOptions", fullMatrix = true) { StationOptionsSheet() },
     // R3's sheet needs nothing new; it is drawn here to see its four segments at 320 dp and at 200 %.
     SnapshotCase("radioSettings", fullMatrix = true) { RadioSettingsSheet() },
+    SnapshotCase("sheetLabel", fullMatrix = true) { SheetLabelSheet() },
     SnapshotCase("onAirDock", fullMatrix = true) { OnAirDockSheet() },
     // The same frame for a live (W2e): the square in the place of the two bars.
     SnapshotCase("liveDock", fullMatrix = true) { LiveDockSheet() },
@@ -234,14 +239,28 @@ private fun StationOptionsSheet() = Column(
     )
 }
 
+/**
+ * A sheet's label with its note (the design's answers of 30 December 2026): alone; with the time left at the end of
+ * its line; and in a narrow place, where the two no longer share a line and the note is under the label.
+ */
+@Composable
+private fun SheetLabelSheet() = Column(
+    Modifier.padding(Space.sheetPadding),
+    verticalArrangement = Arrangement.spacedBy(Space.s16),
+) {
+    SheetLabel("مؤقت النوم")
+    SheetLabel("مؤقت النوم", note = "بقيت ١٢ دقيقة")
+    SheetLabel("مؤقت النوم", note = "حتى نهاية الآية")
+    Box(Modifier.width(Size.tapTarget * NARROW_TARGETS)) { SheetLabel("مؤقت النوم", note = "حتى نهاية الآية") }
+}
+
+/** The narrow place's width, in touch targets: under what the label and its longest note need side by side. */
+private const val NARROW_TARGETS = 3
+
 /** R3's sheet, from pieces that exist: the sleep timer's four segments, and four rows that are switches. */
 @Composable
 private fun RadioSettingsSheet() = Column(Modifier.padding(Space.sheetPadding)) {
-    BasicText(
-        "مؤقت النوم",
-        style = AppTheme.text.label.copy(color = AppTheme.colors.text),
-        modifier = Modifier.padding(start = Space.s2, end = Space.s2, bottom = Space.s6),
-    )
+    SheetLabel("مؤقت النوم", Modifier.padding(start = Space.s2, end = Space.s2, bottom = Space.s6))
     SegmentedControl(listOf("مطفأ", "١٥ د", "٣٠ د", "ساعة"), selected = 0, onSelect = {})
     RowList(Modifier.padding(top = Space.s12), inSheet = true) {
         SwitchRow("أوقفها عند بدء البث", "إذا دخلت البث المباشر", on = true)
