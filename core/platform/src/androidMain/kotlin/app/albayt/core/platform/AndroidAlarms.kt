@@ -1,6 +1,8 @@
 package app.albayt.core.platform
 
+import android.app.ActivityManager
 import android.app.AlarmManager
+import android.app.Application
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,8 +10,10 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.os.Build
+import android.os.Process
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import app.albayt.core.common.NotificationLookOwner
@@ -33,9 +37,18 @@ import kotlin.time.Instant
  *
  * Android forgets alarms when the phone restarts, when its clock or time zone is changed, and when the app is
  * updated: [AlarmReceiver] is told of each, and sets the alarm again from the file.
+ *
+ * **Two processes (ADR 0064).** An alarm rings before the phone's first unlock after a restart too, when nothing
+ * else of the app can run. So the receiver and the alarm's page live in a process of their own, which holds the
+ * alarm and nothing else; it is the one that rings, and the one that knows what rings. The app's own process sets
+ * the alarms and is [afar]: it has no ringing alarm of its own to show, and an answer given there («ليس الآن»,
+ * «بعد عشر دقائق») is handed to the alarm's process, so the page that shows the alarm closes. Every change to the
+ * file is made under the file's lock, which holds across both.
  */
 internal class AndroidAlarms(
     private val context: Context,
+    /** Made in the app's own process, which is not the one that rings. */
+    private val afar: Boolean = false,
     private val now: () -> Instant = { Clock.System.now() },
 ) : Alarms {
 
@@ -46,20 +59,26 @@ internal class AndroidAlarms(
     init {
         // A process that was ended while an alarm rang comes back to the same alarm, as its notification still says.
         // One that is older than an alarm rings (a phone restored from a backup) is nobody's any more.
-        if (rings.value == null) {
+        if (!afar && rings.value == null) {
             rings.value = file.ringing?.takeIf { now() - it.at <= Alarms.RINGS_FOR_MINUTES.minutes }
         }
     }
 
     override val supported: Boolean = true
 
-    override val ringing: StateFlow<AlarmCall?> get() = rings
+    override val ringing: StateFlow<AlarmCall?> get() = if (afar) none else rings
+
+    /** The size of text the alarm's page is drawn at, as the app last said it. */
+    val textScale: Float get() = file.textScale
+
+    override fun pageTextScale(scale: Float) {
+        if (file.textScale != scale) file.textScale = scale
+    }
 
     override fun exact(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms?.canScheduleExactAlarms() == true
 
-    @Synchronized
-    override fun replace(words: AlarmWords, calls: List<AlarmCall>) {
+    override fun replace(words: AlarmWords, calls: List<AlarmCall>) = file.locked {
         val moment = now()
         file.words = words
         // The kind is made as soon as its words are known, so the phone's settings list it, with its sound to
@@ -80,15 +99,13 @@ internal class AndroidAlarms(
     }
 
     /** Every alarm still to come, nearest first: what the phone's alarm is set by. */
-    @Synchronized
     fun pending(): List<AlarmCall> = file.items()
 
     /**
      * The alarm went off, or the phone forgot it: rings what is due and sets the alarm for what comes next. Of
      * several that are due together only the last rings; one that is long past (the phone was off) does not.
      */
-    @Synchronized
-    fun ring() {
+    fun ring() = file.locked {
         val moment = now()
         val (due, later) = file.items().partition { it.at <= moment }
         file.keep(later)
@@ -98,25 +115,36 @@ internal class AndroidAlarms(
         arm()
     }
 
-    @Synchronized
     override fun later() {
-        val call = silence() ?: return
-        val again = call.copy(id = call.id.substringBefore(AGAIN) + AGAIN, at = now() + Alarms.SNOOZE_MINUTES.minutes)
-        file.keep(file.items().filterNot { it.id == again.id } + again)
-        arm()
+        if (afar) return handOver(LATER)
+        file.locked {
+            val call = silence() ?: return@locked
+            val again =
+                call.copy(id = call.id.substringBefore(AGAIN) + AGAIN, at = now() + Alarms.SNOOZE_MINUTES.minutes)
+            file.keep(file.items().filterNot { it.id == again.id } + again)
+            arm()
+        }
     }
 
-    @Synchronized
     override fun stop() {
-        silence()
+        if (afar) return handOver(STOP)
+        file.locked { silence() }
+    }
+
+    /**
+     * An answer given in the app's own process is the alarm's process's to carry out: it holds what rings, and its
+     * page closes when nothing does. The sound stops here at once, since the notification is the whole app's.
+     */
+    private fun handOver(answer: String) {
+        notifications?.cancel(RINGING_ID)
+        context.sendBroadcast(intent(answer))
     }
 
     /** The five minutes are over: the alarm is quiet, and leaves one silent line that opens the app. */
-    @Synchronized
-    fun quiet() {
-        val call = silence() ?: return
-        val words = file.words ?: return
-        val manager = notifications?.takeIf { it.areNotificationsEnabled() } ?: return
+    fun quiet() = file.locked {
+        val call = silence() ?: return@locked
+        val words = file.words ?: return@locked
+        val manager = notifications?.takeIf { it.areNotificationsEnabled() } ?: return@locked
         // The kind is made as the reminders make it, since whoever makes it first decides how it sounds; this line
         // itself is silent on it: the alarm has just rung for five minutes.
         val importance = AndroidReminders.importance(words.quiet.heard)
@@ -213,7 +241,7 @@ internal class AndroidAlarms(
 
     /** A press that opens the app, and says what it came from ([ReminderOpened]). */
     private fun open(from: String, request: Int): PendingIntent? {
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+        val launch = context.appOpening() ?: return null
         launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(AndroidReminders.EXTRA_CHANNEL, from)
         return PendingIntent.getActivity(context, request, launch, UPDATE)
     }
@@ -253,6 +281,9 @@ internal class AndroidAlarms(
         /** One for the process: the page and the receiver are made apart, and see the same alarm. */
         private val rings = MutableStateFlow<AlarmCall?>(null)
 
+        /** What the app's own process has of a ringing alarm: it is the other process that rings. */
+        private val none = MutableStateFlow<AlarmCall?>(null)
+
         private const val UPDATE = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         private const val AGAIN = "+"
         private const val RING_REQUEST = 10
@@ -289,6 +320,53 @@ class AlarmReceiver : BroadcastReceiver() {
  * The app's own opening, said to come from an alarm's «اقرأ الآن» ([Alarms.READ_NOW]): what the alarm's page starts
  * once the phone is unlocked. Null where the app has no page to open.
  */
-fun Context.readNowIntent(): Intent? = packageManager.getLaunchIntentForPackage(packageName)
+fun Context.readNowIntent(): Intent? = appOpening()
     ?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
     ?.putExtra(AndroidReminders.EXTRA_CHANNEL, Alarms.READ_NOW)
+
+/**
+ * The app's own opening. Before the phone's first unlock after a restart Android does not name it when asked in the
+ * usual way, since the app's pages cannot run yet; it is then asked for among what runs after the unlock too. A
+ * press made for it on a locked phone waits for the unlock, as every such press does.
+ */
+/** The name of the process that holds the alarm and nothing else of the app, after the app's own id. */
+internal const val ALARM_PROCESS = ":alarm"
+
+/**
+ * Whether this is the alarm's own process (ADR 0064), where nothing else of the app is started. The manifests name
+ * it for the alarm's receiver and for its window.
+ */
+fun Context.inAlarmProcess(): Boolean = processName().endsWith(ALARM_PROCESS)
+
+private fun Context.processName(): String {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) return Application.getProcessName()
+    // Android 8 says it only through the list of the app's own running processes.
+    val mine = Process.myPid()
+    val running = getSystemService(ActivityManager::class.java)?.runningAppProcesses.orEmpty()
+    return running.firstOrNull { it.pid == mine }?.processName.orEmpty()
+}
+
+internal fun Context.appOpening(): Intent? {
+    packageManager.getLaunchIntentForPackage(packageName)?.let { return it }
+    val ask = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
+    val either = PackageManager.MATCH_DIRECT_BOOT_AWARE or PackageManager.MATCH_DIRECT_BOOT_UNAWARE
+    val page = packageManager.queryIntentActivities(ask, either).firstOrNull()?.activityInfo ?: return null
+    return ask.setClassName(page.packageName, page.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+}
+
+/**
+ * What the window of an alarm that rings needs, made without the rest of the app (ADR 0064): the window may be
+ * shown before the phone's first unlock, in the alarm's own process, where nothing else of the app is started.
+ */
+class RingingAlarm(context: Context) {
+    private val own = AndroidAlarms(context.applicationContext ?: context)
+
+    /** The alarm that rings, and its answers. */
+    val alarms: Alarms get() = own
+
+    /** The person's size of text, as the app last said it. */
+    val textScale: Float get() = own.textScale
+
+    /** Whether the phone is set to show no motion. */
+    val reduceMotion: Boolean = AndroidMotionSettings(context.applicationContext ?: context).reduceMotion
+}

@@ -4,6 +4,7 @@
 - **Date:** 2026-12-30
 - **Deciders:** Mohammad Abu Lubad (owner), Claude
 - **Tags:** product, dhikr, reader, android, privacy, notifications
+- **Amended by:** [0064](0064-the-alarm-rings-before-the-first-unlock.md) (the alarm rings before the phone's first unlock after a restart: where its file is kept, and which process rings)
 - **Amends:** [0036](0036-design-v10-final.md) (design v10 said of T1 to T4 "do not build this yet" and "do not store reading progress, do not schedule its reminders"; the owner's word ends that for the daily reading). The older "two hizbs a day" of 6 December 2026 (design-requests, history) is kept as a recommendation.
 
 ## Context and problem statement

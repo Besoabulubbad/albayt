@@ -131,7 +131,14 @@ One line on the kind «تلاوة اليوم», with the phone's own notificatio
   - From 150% the two lower answers stand one over the other. To a screen reader the page is one sentence, «تلاوة اليوم ، الفجر ، ٦:٠٨ ص ، الحزب ٣ ، البقرة ، من الصفحة ٢٢», then the buttons.
 - **The notification** of a ringing alarm has the same answers in the same order, for a phone that is in use, and cannot be swiped away while it rings.
 - **Unanswered for five minutes,** it is quiet by itself and leaves one silent line, which opens as the quiet one does. The five minutes are exact where the phone lets the app set alarms at their minute.
-- **After a restart of the phone, a change of its clock or an update of the app,** what was set is set again. After a restart that is when the phone is unlocked for the first time: Android starts nothing of an app before that. So a phone that restarted in the night and was left locked does not ring at dawn, where the phone's own clock would. Owed: the alarm kept where the phone can read it before its first unlock ([STATUS.md](../../../STATUS.md), "Owed").
+- **After a restart of the phone, a change of its clock or an update of the app,** what was set is set again.
+- **A phone that restarted and was not unlocked yet rings too,** as the phone's own clock does ([ADR 0064](../../adr/0064-the-alarm-rings-before-the-first-unlock.md)). Android starts nothing of an app before the first unlock unless the app says it may, and nothing of the app's files can be read then. So the alarm lives apart from the rest of the app:
+  - its receiver and its page run in a process of their own, in which nothing else of the app is started;
+  - what it needs is kept where the phone reads before the unlock, and nothing more: the alarms to come with the words they show, the words of the answers, the alarm that rings, and the size of text of its page;
+  - the page is at the size of text the app last told the alarm (the phone's own size until the app has run once after the update that brought this);
+  - **«اقرأ الآن»** asks for the unlock, as always, and the app opens after it;
+  - what a version before kept is brought to the new place the first time the phone is unlocked after the update, and the update itself sets the alarms again.
+- **A notification («إشعار») waits for the unlock,** as every app's does.
 - **«اقرأ الآن» on a locked phone** asks for the phone's unlock; the alarm's page stays behind the question until it is answered, and the app then opens in the Mushaf at the place, whether the app was open, in the background or ended.
 - **An alarm set by a version before this one** rings with that version's words (its title and one line) on the new page.
 

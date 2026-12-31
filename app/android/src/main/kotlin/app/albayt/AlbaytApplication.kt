@@ -10,13 +10,15 @@ import app.albayt.core.audio.download.RecitationDownloaderOwner
 import app.albayt.core.common.NotificationLook
 import app.albayt.core.common.NotificationLookOwner
 import app.albayt.core.firebase.keepWordsOutOfCrashReports
+import app.albayt.core.platform.inAlarmProcess
 import org.koin.android.ext.koin.androidContext
 
 /**
- * Starts Koin once per process, with the application `Context` the platform adapters need, and gives WorkManager
- * the app's worker factory (WorkManager starts on demand; its automatic start-up is removed in the manifest), the
- * recitation's transfer service its downloader, and every notification the brand's look. Before anything else it
- * keeps words out of crash reports (tracking plan, rule 12).
+ * Starts Koin once, in the app's own process, with the application `Context` the platform adapters need, and gives
+ * WorkManager the app's worker factory (WorkManager starts on demand; its automatic start-up is removed in the
+ * manifest), the recitation's transfer service its downloader, and every notification the brand's look. Before
+ * anything else it keeps words out of crash reports (tracking plan, rule 12). The alarm's own process starts none of
+ * it (ADR 0064).
  */
 class AlbaytApplication :
     Application(),
@@ -25,6 +27,9 @@ class AlbaytApplication :
     NotificationLookOwner {
     override fun onCreate() {
         super.onCreate()
+        // The alarm's own process holds the alarm and nothing else (ADR 0064). It may run before the phone's first
+        // unlock after a restart, when the app's files cannot be read: nothing of the app is started in it.
+        if (inAlarmProcess()) return
         keepWordsOutOfCrashReports(this)
         // A developer's build may bind the stand-in for the service after everything else; a published build
         // has nothing to add there (DeveloperBuild).

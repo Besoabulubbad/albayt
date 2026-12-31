@@ -102,7 +102,8 @@ actual val platformModule: Module = module {
     single<LocationProvider> { AndroidLocationProvider(get()) }
     single<Compass> { AndroidCompass(get()) }
     single<Reminders> { AndroidReminders(get()) }
-    single<Alarms> { AndroidAlarms(get()) }
+    // The app's own process sets the alarms; the alarm's own process rings them (ADR 0064).
+    single<Alarms> { AndroidAlarms(get(), afar = true) }
     single<NetworkInfo> { AndroidNetworkInfo(get()) }
     single<PhoneCalls> { AndroidPhoneCalls(get()) }
     single<KeptApart> { AndroidKeptApart(get()) }
