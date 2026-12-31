@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The English of ../values/mushaf.xml, whose comments say where each stands (docs/guides/english-words.md). -->
+<resources>
+    <string name="mushaf_order">Number %1$s in the Mushaf</string>
+    <string name="mushaf_ayahs_zero">No ayahs</string>
+    <string name="mushaf_ayahs_one">One ayah</string>
+    <string name="mushaf_ayahs_two">Two ayahs</string>
+    <string name="mushaf_ayahs_few">%1$s ayahs</string>
+    <string name="mushaf_ayahs_many">%1$s ayahs</string>
+    <string name="mushaf_ayahs_other">%1$s ayahs</string>
+    <string name="mushaf_ayah_said">%1$s, ayah %2$s</string>
+    <string name="mushaf_recited_now">Being recited now</string>
+    <string name="mushaf_quarter_starts">A quarter of a hizb begins</string>
+    <string name="mushaf_sajda_place">A place of prostration</string>
+</resources>

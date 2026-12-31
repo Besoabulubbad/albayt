@@ -1,6 +1,7 @@
 package app.albayt
 
 import android.app.KeyguardManager
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -26,6 +27,11 @@ import app.albayt.core.platform.readNowIntent
 class AlarmActivity : ComponentActivity() {
     /** «اقرأ الآن» was pressed and the phone's unlock is awaited. */
     private var unlocking = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        inAppLanguage(newBase)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()

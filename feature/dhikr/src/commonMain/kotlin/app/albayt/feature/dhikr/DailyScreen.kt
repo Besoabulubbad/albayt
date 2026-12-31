@@ -41,6 +41,8 @@ import app.albayt.core.domain.DailySitting
 import app.albayt.core.domain.HizbSpan
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.localization.place
+import app.albayt.core.model.City
 import app.albayt.feature.dhikr.resources.Res
 import app.albayt.feature.dhikr.resources.daily_begin
 import app.albayt.feature.dhikr.resources.daily_call_said
@@ -205,7 +207,7 @@ private fun ColumnScope.FirstOpening(
  */
 @Composable
 internal fun CityRow(
-    city: String?,
+    city: City?,
     day: DailyDay,
     format: AppFormatter,
     line: String,
@@ -214,7 +216,7 @@ internal fun CityRow(
     val fixed = listOf(DailyKind.Dawn, DailyKind.Morning, DailyKind.Evening).map {
         format.clockAt(DailyRules.fixed(it))
     }
-    val chosen = city?.takeIf { day.hasCity }
+    val chosen = city?.takeIf { day.hasCity }?.run { format.place(name, latinName) }
     ListRow(
         title = chosen ?: stringResource(Res.string.daily_city_choose),
         subtitle = if (chosen != null) {

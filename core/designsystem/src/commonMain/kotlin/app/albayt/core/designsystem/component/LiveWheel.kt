@@ -132,7 +132,7 @@ fun FixedAyah(
     inSheet: Boolean = false,
 ) {
     val colors = AppTheme.colors
-    val said = listOfNotNull(note, verse.spoken).joinToString(META_SEPARATOR)
+    val said = heardTogether(listOfNotNull(note, verse.spoken))
     val around = if (inSheet) {
         Modifier
     } else {

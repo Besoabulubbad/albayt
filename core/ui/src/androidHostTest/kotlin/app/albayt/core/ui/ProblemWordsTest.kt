@@ -2,9 +2,12 @@ package app.albayt.core.ui
 
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.localization.AppLanguage
+import app.albayt.core.localization.speak
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,6 +27,10 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ProblemWordsTest {
+
+    /** The language the app is in, as it says it before its first word. */
+    @Before
+    fun theAppInArabic() = speak(AppLanguage.Arabic)
 
     private fun text(resource: StringResource): String = runBlocking { getString(resource) }
 

@@ -42,6 +42,7 @@ import app.albayt.core.domain.SearchPlace
 import app.albayt.core.domain.WayOn
 import app.albayt.core.domain.WordsRule
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.within
 import app.albayt.feature.quran.resources.Res
 import app.albayt.feature.quran.resources.advanced_exact
 import app.albayt.feature.quran.resources.advanced_exact_details
@@ -214,7 +215,7 @@ internal fun ShowResults(
     val label = when {
         state.query.isBlank() -> stringResource(Res.string.advanced_type_first)
         state.hits.isEmpty() -> stringResource(Res.string.advanced_show_none)
-        else -> stringResource(Res.string.advanced_show, ayahCount(state.hits.size, format))
+        else -> stringResource(Res.string.advanced_show, format.within(ayahCount(state.hits.size, format)))
     }
     Column(Modifier.fillMaxWidth().background(AppTheme.colors.bg)) {
         Divider()
@@ -393,7 +394,7 @@ private fun placeLabel(place: SearchPlace, state: SearchUiState, format: AppForm
     SearchPlace.WholeQuran -> stringResource(Res.string.advanced_place_all)
     is SearchPlace.Chapter -> stringResource(
         Res.string.advanced_surah_named,
-        state.surahs.firstOrNull { it.number == place.number }?.name.orEmpty(),
+        format.surah(state.surahs.firstOrNull { it.number == place.number }?.name.orEmpty()),
     )
     is SearchPlace.Juz -> stringResource(Res.string.quran_juz, format.digits(place.number))
     is SearchPlace.Hizb -> stringResource(Res.string.quran_hizb, format.digits(place.number))

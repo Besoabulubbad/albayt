@@ -430,7 +430,7 @@ internal fun RecitationDock(navigator: Navigator, stack: List<NavKey>, views: Sc
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
     Dock(
-        title = stringResource(Res.string.shell_dock_ayah, name, format.digits(current.ayah)),
+        title = stringResource(Res.string.shell_dock_ayah, format.surah(name), format.digits(current.ayah)),
         line = stringResource(Res.string.shell_dock_recitation),
         problem = playback.failure?.said(),
         playing = playback.playing,

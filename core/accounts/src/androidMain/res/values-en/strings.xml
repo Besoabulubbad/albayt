@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The English of ../values/strings.xml, whose comments say where each stands (docs/guides/english-words.md). -->
+<resources>
+    <string name="account_channel">News of your account</string>
+    <string name="account_channel_about">The answer to your request to recite, a new message in it, a role given to you in Albayt, and a live you asked to be reminded of.</string>
+    <string name="account_role_title">You now have %1$s in Albayt</string>
+    <string name="account_role_text">Press to open your account.</string>
+    <string name="account_role_reciter">the reciter’s role</string>
+    <string name="account_role_moderator">the moderator’s role</string>
+    <string name="account_role_senior">the senior moderator’s role</string>
+    <string name="account_role_owner">the general supervisor’s role</string>
+    <string name="account_accepted_title">Your request to recite was accepted</string>
+    <string name="account_accepted_text">You now have the reciter’s role in Albayt. Press to open your request.</string>
+    <string name="account_declined_title">Your request to recite was declined</string>
+    <string name="account_declined_text">Press to read the answer on your request’s page.</string>
+    <string name="account_message_title">A new message in your request to recite</string>
+    <string name="account_message_text">From Albayt. Press to read it.</string>
+    <string name="account_new_request_title">A new request to recite</string>
+    <string name="account_new_request_text">Waiting for an answer. Press to open the requests to recite.</string>
+    <string name="account_their_message_title">A new message in a request to recite</string>
+    <string name="account_their_message_text">Press to open the requests to recite.</string>
+    <string name="live_soon_title">A live you asked to be reminded of</string>
+    <string name="live_soon_text">Its time is near. Press to open Dhikr.</string>
+    <string name="live_began_title">The live has begun</string>
+    <string name="live_began_text">It has just begun. Press to open Dhikr.</string>
+    <string name="live_reciter">Reciter: %1$s</string>
+    <string name="live_parts">%1$s, %2$s</string>
+</resources>

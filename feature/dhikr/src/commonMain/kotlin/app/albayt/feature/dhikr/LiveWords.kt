@@ -71,7 +71,7 @@ internal fun reciterLine(name: String?, format: AppFormatter): String? =
 internal fun announcedLine(announced: Announced, format: AppFormatter): String? = when (announced) {
     is Announced.Hizb -> stringResource(Res.string.live_hizb, format.digits(announced.number))
     is Announced.Juz -> stringResource(Res.string.live_juz, format.digits(announced.number))
-    is Announced.Surah -> announced.name?.let { stringResource(Res.string.live_surah, it) }
+    is Announced.Surah -> announced.name?.let { stringResource(Res.string.live_surah, format.surah(it)) }
     is Announced.Range -> {
         val from = announced.fromSurah
         val to = announced.toSurah

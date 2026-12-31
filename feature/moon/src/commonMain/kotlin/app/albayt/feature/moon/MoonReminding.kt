@@ -11,8 +11,8 @@ import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.domain.MoonRemindersAsked
 import app.albayt.core.domain.PlanMoonReminders
 import app.albayt.core.localization.AppFormatter
-import app.albayt.core.localization.AppLanguage
 import app.albayt.core.localization.pluralCategory
+import app.albayt.core.localization.spokenLanguage
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.NotableMoment
 import app.albayt.core.model.SolarEclipseKind
@@ -102,7 +102,7 @@ class MoonReminderSync(
 
 /** What each reminder says, by the designer's words (design v10, "What the reminders send"). */
 internal class MoonReminderWords {
-    private val format = AppFormatter(AppLanguage.Arabic)
+    private val format get() = AppFormatter(spokenLanguage())
 
     /** The kind, as the phone's settings list it: «القمر». */
     suspend fun channel(): ReminderChannel = ReminderChannel(
@@ -174,7 +174,7 @@ internal class MoonReminderWords {
                         SolarEclipseKind.Total -> Res.string.moon_eclipse_total
                     },
                 )
-                val seen = getString(Res.string.moon_eclipse_from_city, kind, plan.city.name)
+                val seen = getString(Res.string.moon_eclipse_from_city, kind, plan.city.namedWithin(format))
                 val begins = format.time(eclipse.begins, plan.zone)
                 Res.string.moon_remind_solar_title to getString(Res.string.moon_remind_eclipse_text, seen, begins, peak)
             }
@@ -195,7 +195,7 @@ internal class MoonReminderWords {
         val hours = whole / MINUTES_IN_HOUR
         val rest = whole % MINUTES_IN_HOUR
         return when {
-            hours == 0 -> getString(ByMinutes.of(pluralCategory(AppLanguage.Arabic, whole)), format.digits(whole))
+            hours == 0 -> getString(ByMinutes.of(pluralCategory(format.language, whole)), format.digits(whole))
             rest == 0 -> getString(
                 Res.string.moon_by_span,
                 getString(Res.string.moon_span_hours, format.digits(hours)),

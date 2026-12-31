@@ -10,7 +10,8 @@ import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import app.albayt.core.common.NotificationLookOwner
 import app.albayt.core.localization.AppFormatter
-import app.albayt.core.localization.AppLanguage
+import app.albayt.core.localization.inAppLanguage
+import app.albayt.core.localization.spokenLanguage
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateNotices
@@ -45,7 +46,8 @@ internal class UpdateNotifications(
 ) {
 
     private val manager = context.getSystemService(NotificationManager::class.java)
-    private val format = AppFormatter(AppLanguage.Arabic)
+    private val format get() = AppFormatter(spokenLanguage())
+    private val words get() = context.inAppLanguage()
 
     private val front = MutableStateFlow(false)
 
@@ -92,10 +94,10 @@ internal class UpdateNotifications(
         // Low importance: it shows in the shade and makes no sound.
         val made = NotificationChannel(
             CHANNEL,
-            context.getString(R.string.update_channel),
+            words.getString(R.string.update_channel),
             NotificationManager.IMPORTANCE_LOW,
         )
-        made.description = context.getString(R.string.update_channel_about)
+        made.description = words.getString(R.string.update_channel_about)
         manager.createNotificationChannel(made)
         CHANNEL
     }
@@ -106,10 +108,10 @@ internal class UpdateNotifications(
         // quiet as the other.
         val made = NotificationChannel(
             DONE_CHANNEL,
-            context.getString(R.string.update_done_channel),
+            words.getString(R.string.update_done_channel),
             NotificationManager.IMPORTANCE_HIGH,
         )
-        made.description = context.getString(R.string.update_done_channel_about)
+        made.description = words.getString(R.string.update_done_channel_about)
         made.setSound(null, null)
         made.enableVibration(false)
         manager.createNotificationChannel(made)
@@ -188,7 +190,7 @@ internal class UpdateNotifications(
     }
 
     private fun doneNotice(done: Done): Notification {
-        val text = context.getString(R.string.update_done_text, format.version(done.version.name))
+        val text = words.getString(R.string.update_done_text, format.version(done.version.name))
         return resting(R.string.update_done_title, text, channel = if (done.over) doneChannel else channel)
             .addExtras(Bundle().apply { putBoolean(EXTRA_DONE, true) })
             // In the place of anything said before, it still comes up: Android would otherwise take it for a change.
@@ -241,7 +243,7 @@ internal class UpdateNotifications(
     /** «تحديث متوفر للبيت», the version and its size, and «حدّث». A required update takes U4's title. */
     private fun offered(found: UpdateState.Available): Notification {
         val title = if (found.required) R.string.update_required_title else R.string.update_available_title
-        val text = context.getString(
+        val text = words.getString(
             R.string.update_version,
             format.version(found.release.version.name),
             format.megabytes(found.release.size),
@@ -251,7 +253,7 @@ internal class UpdateNotifications(
 
     /** «تحديث البيت جاهز», what installing does, and «ثبّت». */
     private fun ready(found: UpdateState.Ready): Notification {
-        val text = context.getString(R.string.update_ready_text, format.version(found.release.version.name))
+        val text = words.getString(R.string.update_ready_text, format.version(found.release.version.name))
         val notification = resting(R.string.update_ready_title, text, found.release.notes)
         install()?.let { notification.addAction(action(R.string.update_install, it)) }
         return notification.build()
@@ -270,7 +272,7 @@ internal class UpdateNotifications(
             UpdateFailure.Blocked -> R.string.update_blocked
             UpdateFailure.Unexpected -> R.string.update_unexpected
         }
-        val notification = resting(R.string.update_failed_title, context.getString(reason))
+        val notification = resting(R.string.update_failed_title, words.getString(reason))
         if (found.failure == UpdateFailure.Blocked) {
             install()?.let { notification.addAction(action(R.string.update_install, it)) }
         } else {
@@ -305,13 +307,13 @@ internal class UpdateNotifications(
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(look?.smallIcon ?: android.R.drawable.stat_sys_download_done)
             .apply { look?.let { color = it.accent } }
-            .setContentTitle(context.getString(title))
+            .setContentTitle(words.getString(title))
             .setOnlyAlertOnce(true)
             .setContentIntent(open())
     }
 
     private fun action(label: Int, intent: PendingIntent) =
-        NotificationCompat.Action(0, context.getString(label), intent)
+        NotificationCompat.Action(0, words.getString(label), intent)
 
     /** A tap on the notification itself opens the app. */
     private fun open(): PendingIntent? = launch()?.let { PendingIntent.getActivity(context, OPEN, it, UPDATE) }

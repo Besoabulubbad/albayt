@@ -30,6 +30,7 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.live.HouseRefusal
 import app.albayt.core.live.PartStep
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.opening
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.pluralString
 import app.albayt.core.ui.words
@@ -365,9 +366,10 @@ private fun RecordEntry.sentence(format: AppFormatter): String {
     val gained = to.named()?.let { stringResource(it) }.orEmpty()
     val lost = from.named()?.let { stringResource(it) }.orEmpty()
     return when (kind) {
-        RecordKind.Given -> stringResource(Res.string.record_given, gained, whom)
-        RecordKind.GivenInstead -> stringResource(Res.string.record_given_instead, gained, lost, whom)
-        RecordKind.Taken -> stringResource(Res.string.record_taken, lost, whom)
+        RecordKind.Given -> format.opening(stringResource(Res.string.record_given, gained, whom))
+        RecordKind.GivenInstead ->
+            format.opening(stringResource(Res.string.record_given_instead, gained, lost, whom))
+        RecordKind.Taken -> format.opening(stringResource(Res.string.record_taken, lost, whom))
         RecordKind.OwnershipGiven -> stringResource(Res.string.record_ownership_given, whom)
         RecordKind.OwnershipTaken -> stringResource(Res.string.record_ownership_taken, whom)
         RecordKind.TopOwnerNamed -> stringResource(Res.string.record_top_owner, whom)

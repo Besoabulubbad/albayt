@@ -56,11 +56,12 @@ fun ChatReplying(
     horizontalArrangement = Arrangement.spacedBy(Space.s4),
     verticalAlignment = Alignment.CenterVertically,
 ) {
+    val heard = heardTogether(listOf(title, words))
     AnsweredBox(
         Answered(words, name, title, picture),
         Modifier.weight(1f),
         inside = Modifier.clearAndSetSemantics {
-            contentDescription = title + META_SEPARATOR + words
+            contentDescription = heard
             liveRegion = LiveRegionMode.Polite
         },
     )

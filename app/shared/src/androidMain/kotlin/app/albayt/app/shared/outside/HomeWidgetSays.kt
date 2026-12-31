@@ -46,6 +46,8 @@ import app.albayt.core.domain.LastSearch
 import app.albayt.core.domain.LastSearches
 import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.domain.Radio
+import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.LanguageChoice
 import app.albayt.core.model.RadioState
 import app.albayt.feature.moon.moonOutside
 import kotlinx.coroutines.flow.Flow
@@ -64,13 +66,20 @@ internal class HomeWidgetSays(
     private val radio: Radio,
     private val onAir: GetOnAirNow,
     private val moon: MoonOnTheHomeScreen,
+    private val spoken: LanguageChoice,
 ) {
+    private val format get() = AppFormatter(spoken.language.value)
+
     /** Tells each time what [widget] says may have changed, and once at first. */
-    fun changes(widget: HomeWidget): Flow<Any?> = when (widget) {
-        HomeWidget.Quran -> searches(ROWS)
-        HomeWidget.Radio -> radio.state
-        HomeWidget.Moon -> moon.changes
-    }
+    fun changes(widget: HomeWidget): Flow<Any?> = combine(
+        when (widget) {
+            HomeWidget.Quran -> searches(ROWS)
+            HomeWidget.Radio -> radio.state
+            HomeWidget.Moon -> moon.changes
+        },
+        spoken.language,
+        ::Pair,
+    )
 
     suspend fun draw(context: Context, widget: HomeWidget, presses: HomeWidgetPresses): DrawnWidget = when (widget) {
         HomeWidget.Quran -> quran(context, presses)
@@ -84,7 +93,9 @@ internal class HomeWidgetSays(
             QuranWidgetRow(search.text, search.day(), presses.open(WidgetDoor.Search(search.text)))
         }.ifEmpty {
             FirstSurahs.mapNotNull { surah ->
-                radio.surahName(surah)?.let { QuranWidgetRow(it, null, presses.open(WidgetDoor.Surah(surah))) }
+                radio.surahName(
+                    surah,
+                )?.let { QuranWidgetRow(format.surah(it), null, presses.open(WidgetDoor.Surah(surah))) }
             }
         }
         val says = QuranWidgetSays(
@@ -111,8 +122,8 @@ internal class HomeWidgetSays(
         val says = RadioWidgetSays(
             title = getString(Res.string.outside_radio),
             station = getString(Res.string.shell_dock_radio_station),
-            now = now?.let { getString(Res.string.outside_radio_now, it.surah) },
-            next = now?.let { getString(Res.string.outside_radio_next, it.next) },
+            now = now?.let { getString(Res.string.outside_radio_now, format.surah(it.surah)) },
+            next = now?.let { getString(Res.string.outside_radio_next, format.surah(it.next)) },
             dial = getString(if (state.active) Res.string.shell_dock_radio_stop else Res.string.outside_radio_play),
             onAir = getString(Res.string.shell_dock_radio_on_air),
             state = when (state) {

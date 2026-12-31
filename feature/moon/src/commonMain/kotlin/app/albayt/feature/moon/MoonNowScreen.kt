@@ -79,7 +79,7 @@ fun MoonNowScreen(state: MoonNowUiState, onIntent: (MoonNowIntent) -> Unit, modi
             TopBar(
                 title = stringResource(Res.string.moon_where_title),
                 subtitle = if (sky != null && state.asOf != null) {
-                    format.parts(format.time(state.asOf, sky.zone), sky.city.name)
+                    format.parts(format.time(state.asOf, sky.zone), sky.city.namedWithin(format))
                 } else {
                     null
                 },

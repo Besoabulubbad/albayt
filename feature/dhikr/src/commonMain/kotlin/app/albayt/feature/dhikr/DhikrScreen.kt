@@ -27,6 +27,7 @@ import app.albayt.core.domain.DailyDay
 import app.albayt.core.domain.DailyUpcoming
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.localization.written
 import app.albayt.core.ui.NetworkLeaveSheet
 import app.albayt.feature.dhikr.resources.Res
 import app.albayt.feature.dhikr.resources.daily_begin
@@ -127,7 +128,11 @@ private fun DhikrPage(
             back = TopBarBack(stringResource(Res.string.dhikr_back)) { onIntent(DhikrIntent.Back) },
         )
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
-            if (state.announcement != null) SystemLine(state.announcement)
+            if (state.announcement != null) {
+                SystemLine(
+                    AppFormatter(LocalAppLanguage.current).written(state.announcement),
+                )
+            }
             CardPair(
                 first = {
                     DailyCardOf(daily, nextDaily) { onIntent(DhikrIntent.OpenDaily) }
@@ -136,7 +141,7 @@ private fun DhikrPage(
                     StationCard(
                         title = stringResource(Res.string.dhikr_radio),
                         station = stringResource(Res.string.dhikr_station),
-                        line = cardLine(state.radio),
+                        line = cardLine(state.radio, AppFormatter(LocalAppLanguage.current)),
                         state = state.radio.cardDial(),
                         labels = dialLabels(),
                         onDial = { onIntent(DhikrIntent.PlayRadio) },
@@ -152,10 +157,10 @@ private fun DhikrPage(
 
 /** The card's one line under the station's name. */
 @Composable
-private fun cardLine(radio: RadioAir): String = when (radio) {
+private fun cardLine(radio: RadioAir, format: AppFormatter): String = when (radio) {
     RadioAir.Stopped -> stringResource(Res.string.dhikr_radio_press)
     RadioAir.Loading -> stringResource(Res.string.dhikr_radio_loading)
-    is RadioAir.Playing -> radio.surah?.let { stringResource(Res.string.dhikr_radio_now, it) }
+    is RadioAir.Playing -> radio.surah?.let { stringResource(Res.string.dhikr_radio_now, format.surah(it)) }
         ?: stringResource(Res.string.dhikr_radio_on_air)
     RadioAir.NoConnection -> stringResource(Res.string.dhikr_radio_needs_connection)
     RadioAir.Failed -> stringResource(Res.string.dhikr_radio_failed)

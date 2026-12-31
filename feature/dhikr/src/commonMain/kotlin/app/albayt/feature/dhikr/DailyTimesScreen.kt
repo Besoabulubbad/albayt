@@ -160,7 +160,11 @@ private fun Times(
                 format.digits(day.hizb.number),
                 format.digits(DailyRules.HIZBS),
             ),
-            subtitle = stringResource(Res.string.daily_place_at, day.hizb.surahName, format.digits(day.page)),
+            subtitle = stringResource(
+                Res.string.daily_place_at,
+                format.surah(day.hizb.surahName),
+                format.digits(day.page),
+            ),
             icon = AppIcon.Quran,
         )
         ListRow(

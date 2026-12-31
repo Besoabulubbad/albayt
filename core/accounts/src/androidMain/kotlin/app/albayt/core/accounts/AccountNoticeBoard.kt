@@ -9,6 +9,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import app.albayt.core.common.NotificationLookOwner
 import app.albayt.core.live.Role
+import app.albayt.core.localization.inAppLanguage
 
 /**
  * The account's notifications on Android (ADR 0054; docs/specs/screens/account.md, "What a phone is told"), on a
@@ -22,6 +23,7 @@ import app.albayt.core.live.Role
 internal class AccountNoticeBoard(private val context: Context) : NoticeBoard {
 
     private val manager = context.getSystemService(NotificationManager::class.java)
+    private val words get() = context.inAppLanguage()
 
     /**
      * The channel, made the first time it is asked about: for a person who is signed in, so that the phone's
@@ -31,10 +33,10 @@ internal class AccountNoticeBoard(private val context: Context) : NoticeBoard {
     private val channel: String by lazy {
         val made = NotificationChannel(
             CHANNEL,
-            context.getString(R.string.account_channel),
+            words.getString(R.string.account_channel),
             NotificationManager.IMPORTANCE_DEFAULT,
         )
-        made.description = context.getString(R.string.account_channel_about)
+        made.description = words.getString(R.string.account_channel_about)
         manager.createNotificationChannel(made)
         CHANNEL
     }
@@ -64,8 +66,8 @@ internal class AccountNoticeBoard(private val context: Context) : NoticeBoard {
     }
 
     private fun wordsOf(notice: Notice): Pair<String, String> = when (notice) {
-        is Notice.RoleGiven -> context.getString(R.string.account_role_title, context.getString(nameOf(notice.role))) to
-            context.getString(R.string.account_role_text)
+        is Notice.RoleGiven -> words.getString(R.string.account_role_title, words.getString(nameOf(notice.role))) to
+            words.getString(R.string.account_role_text)
         Notice.Accepted -> words(R.string.account_accepted_title, R.string.account_accepted_text)
         Notice.Declined -> words(R.string.account_declined_title, R.string.account_declined_text)
         Notice.Message -> words(R.string.account_message_title, R.string.account_message_text)
@@ -85,13 +87,13 @@ internal class AccountNoticeBoard(private val context: Context) : NoticeBoard {
      * recites, as «القارئ: » and the name they chose, then what is so. A reciter with no name is not named.
      */
     private fun ofALive(title: String?, reciter: String?, plain: Int, text: Int): Pair<String, String> {
-        val said = context.getString(text)
-        val named = reciter?.takeIf { it.isNotBlank() }?.let { context.getString(R.string.live_reciter, it) }
-        return (title?.takeIf { it.isNotBlank() } ?: context.getString(plain)) to
-            (named?.let { context.getString(R.string.live_parts, it, said) } ?: said)
+        val said = words.getString(text)
+        val named = reciter?.takeIf { it.isNotBlank() }?.let { words.getString(R.string.live_reciter, it) }
+        return (title?.takeIf { it.isNotBlank() } ?: words.getString(plain)) to
+            (named?.let { words.getString(R.string.live_parts, it, said) } ?: said)
     }
 
-    private fun words(title: Int, text: Int) = context.getString(title) to context.getString(text)
+    private fun words(title: Int, text: Int) = words.getString(title) to words.getString(text)
 
     /** The role as «دور القارئ»: what the person was given, never what they became, which would follow their gender. */
     private fun nameOf(role: Role): Int = when (role) {

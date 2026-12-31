@@ -27,6 +27,7 @@ import app.albayt.core.domain.DailyTime
 import app.albayt.core.domain.Look
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.localization.within
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.platform.AfterInstall
@@ -283,7 +284,7 @@ private fun appearanceLine(look: Look): String {
  */
 @Composable
 private fun moonLine(count: MonthCount, reminders: Boolean?): String {
-    val month = stringResource(Res.string.settings_line_month, stringResource(count.words()))
+    val month = stringResource(Res.string.settings_line_month, formatter().within(stringResource(count.words())))
     return when (reminders) {
         null -> month
         true -> formatter().parts(month, stringResource(Res.string.settings_line_reminders_on))

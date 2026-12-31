@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The English of ../values/strings.xml, whose comments say where each stands (docs/guides/english-words.md). -->
+<resources>
+    <string name="recitation_reciter">Ali Jaber</string>
+    <string name="recitation_download_channel">Recitation download</string>
+    <string name="recitation_download_title">Recitation download</string>
+    <string name="recitation_download_surah">Downloading Surah %1$s</string>
+    <string name="recitation_download_queue">%1$s, waiting %2$s</string>
+    <string name="recitation_download_stop">Stop the download</string>
+    <string name="recitation_download_done">The download is done</string>
+    <string name="recitation_download_done_details">The recitation is on your device, listen without a connection</string>
+    <string name="recitation_download_partly">The download is not complete</string>
+    <string name="recitation_download_partly_details">Some surahs were not downloaded, try again from “Downloads”</string>
+    <string name="recitation_download_paused">The download stopped</string>
+    <string name="recitation_download_waiting">It goes on by itself when the connection is back</string>
+    <string name="recitation_download_no_space">Your device does not have enough space</string>
+</resources>

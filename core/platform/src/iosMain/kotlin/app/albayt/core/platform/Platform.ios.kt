@@ -1,6 +1,8 @@
 package app.albayt.core.platform
 
 import app.albayt.core.common.KeptApart
+import app.albayt.core.localization.KeptLanguage
+import app.albayt.core.localization.LanguageChoice
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -103,6 +105,7 @@ internal class IosKeptApart : KeptApart {
 }
 
 actual val platformModule: Module = module {
+    single<LanguageChoice> { KeptLanguage() }
     single<ShareSheet> { IosShareSheet() }
     single<MotionSettings> { IosMotionSettings() }
     single<ScreenReader> { IosScreenReader() }

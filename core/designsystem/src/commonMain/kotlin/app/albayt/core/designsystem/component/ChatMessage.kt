@@ -171,6 +171,7 @@ private fun Said(message: ChatEntry.Message, presses: MessagePresses, modifier: 
     val role = message.role?.let { stringResource(it.word) }
     val said =
         listOfNotNull(message.name, role, message.time, message.call, message.words, message.note, message.state)
+    val heard = heardTogether(said)
     val name = SpanStyle(
         color = colors.onAccentTint,
         background = colors.accentTint,
@@ -185,7 +186,7 @@ private fun Said(message: ChatEntry.Message, presses: MessagePresses, modifier: 
                 FlowRow(
                     // The whole message is heard here; what it answers is heard after it, and can be pressed.
                     Modifier.clearAndSetSemantics {
-                        contentDescription = said.joinToString(META_SEPARATOR)
+                        contentDescription = heard
                         if (message.menu != null) {
                             onLongClick(message.menu) {
                                 presses.menu()
@@ -263,10 +264,11 @@ private fun AtItsEnd(
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (message.like != null) Like(message.name, message.like, beside, presses.like)
         if (message.menu != null) {
+            val menuHeard = heardTogether(listOf(message.name, message.menu))
             Box(
                 Modifier
                     .size(Size.tapTarget)
-                    .semantics { contentDescription = message.name + META_SEPARATOR + message.menu }
+                    .semantics { contentDescription = menuHeard }
                     .tappable(CircleShape, Role.Button, presses.menu),
                 Alignment.Center,
             ) { Icon(AppIcon.Menu, contentDescription = null, tint = AppTheme.colors.textMuted, size = Size.iconSmall) }
@@ -283,10 +285,11 @@ private fun AtItsEnd(
 private fun Like(name: String, like: ChatLike, beside: Boolean, onLike: () -> Unit) {
     val ink = if (like.mine) AppTheme.colors.accentInk else AppTheme.colors.textMuted
     val count = if (like.mine) AppTheme.text.captionStrong else AppTheme.text.caption
+    val likeHeard = heardTogether(listOf(name, like.said))
     val modifier = Modifier
         .sizeIn(minWidth = Size.tapTarget, minHeight = Size.tapTarget)
         .semantics(mergeDescendants = true) {
-            contentDescription = name + META_SEPARATOR + like.said
+            contentDescription = likeHeard
             if (like.state != null) stateDescription = like.state
         }
         .then(if (like.pressable) Modifier.tappable(CircleShape, Role.Button, onLike) else Modifier)

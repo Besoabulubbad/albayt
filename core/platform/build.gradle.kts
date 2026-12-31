@@ -10,6 +10,7 @@ kotlin {
             // platformModule is a Koin Module; LocationProvider returns AppResult.
             api(libs.koin.core)
             api(project(":core:common"))
+            implementation(project(":core:localization")) // the choice of the app's language, kept by each platform
             api(libs.kotlinx.coroutines.core) // AppUpdates.state is a StateFlow
         }
         androidMain.dependencies {

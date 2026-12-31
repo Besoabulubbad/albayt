@@ -79,6 +79,8 @@ import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.designsystem.tokens.VerseSizes
+import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.QuranWord
 import kotlinx.coroutines.flow.first
@@ -588,6 +590,7 @@ private fun Beside(side: Side, wheel: VerseWheelState, showsFar: Boolean, here: 
     val mark = here.takeIf { hisAyah }
     // It is there to be heard and pressed where a wheel at rest draws an ayah.
     val seen = there && side.atRest && (side != Side.Far || showsFar)
+    val format = AppFormatter(LocalAppLanguage.current)
     val does = if (press != null && seen) {
         val shape = RoundedCornerShape(Radius.inner)
         val choose = { press.choose(wheel.place + side.away) }
@@ -604,7 +607,7 @@ private fun Beside(side: Side, wheel: VerseWheelState, showsFar: Boolean, here: 
         modifier = does
             .clearAndSetSemantics {
                 val said = listOfNotNull(mark?.words, wheel.spoken(side.away))
-                if (seen) contentDescription = said.joinToString(META_SEPARATOR)
+                if (seen) contentDescription = format.heard(said)
             }
             .padding(horizontal = Space.s8, vertical = Space.s4),
     ) { measurables, limits ->

@@ -40,7 +40,7 @@ class DailyViewModel(private val reading: DailyReading) :
 
     init {
         watch()
-        launch(twiceIsSafe = true) { reading.chosenCity.collect { city -> setState { copy(city = city?.name) } } }
+        launch(twiceIsSafe = true) { reading.chosenCity.collect { city -> setState { copy(city = city) } } }
     }
 
     private fun watch() {

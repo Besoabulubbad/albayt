@@ -25,6 +25,7 @@ import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.localization.written
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.platform.MotionSettings
@@ -230,7 +231,7 @@ private fun LazyListScope.notes(shown: ShelfShown, format: AppFormatter, onInten
         RowListPart(first = index == 0, last = index == last) {
             ListRow(
                 title = placeTitle(row.place, row.surahName, format),
-                subtitle = row.firstLine,
+                subtitle = format.written(row.firstLine),
                 icon = AppIcon.Note,
                 trailing = RowTrailing.Chevron,
                 note = keptDay(row.day, format),
@@ -247,7 +248,7 @@ private fun bookmarkTitle(row: ShelfBookmark, format: AppFormatter): String = if
     format.reference(row.surahName, row.first.ayah)
 } else {
     val from = format.digits(row.first.ayah)
-    stringResource(Res.string.shelf_ayah_run, row.surahName, from, format.digits(row.last.ayah))
+    stringResource(Res.string.shelf_ayah_run, format.surah(row.surahName), from, format.digits(row.last.ayah))
 }
 
 @Composable

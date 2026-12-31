@@ -6,6 +6,8 @@ import app.albayt.core.domain.GetQuranIndex
 import app.albayt.core.domain.JuzListEntry
 import app.albayt.core.domain.QuranIndex
 import app.albayt.core.domain.SurahListEntry
+import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.AppLanguage
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -49,6 +51,15 @@ class QuranIndexDataTest {
     private fun JuzListEntry.line() = when (this) {
         is JuzListEntry.Band -> "الجزء ${juz.number} ، ${juz.firstPage}"
         is JuzListEntry.Quarter -> "${quarter.surahName} ، الآية ${quarter.ayah} ، ${quarter.firstPage}"
+    }
+
+    /** The Latin letters are kept by the names the app has: none is left in Arabic, and none is another's. */
+    @Test
+    fun every_surah_has_its_name_in_latin_letters() {
+        val names = index().surahList.filterIsInstance<SurahListEntry.Chapter>().map { it.surah.name }
+        val english = names.map(AppFormatter(AppLanguage.English)::surah)
+        assertEquals(114, english.toSet().size)
+        assertEquals(emptyList(), english.filter { name -> name.any { it in '\u0600'..'\u06FF' } })
     }
 
     @Test

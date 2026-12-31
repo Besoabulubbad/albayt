@@ -321,7 +321,7 @@ private fun Caption(text: String) =
 private fun portionWords(state: LivePlanUiState, format: AppFormatter): String = when (state.kind) {
     PortionKind.Hizb -> stringResource(Res.string.live_hizb, format.digits(state.number))
     PortionKind.Juz -> stringResource(Res.string.live_juz, format.digits(state.number))
-    PortionKind.Surah -> state.surah?.let { stringResource(Res.string.live_surah, it) }
+    PortionKind.Surah -> state.surah?.let { stringResource(Res.string.live_surah, format.surah(it)) }
         ?: stringResource(Res.string.plan_surah_number, format.digits(state.number))
 }
 

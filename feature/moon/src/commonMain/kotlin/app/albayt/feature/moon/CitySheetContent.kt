@@ -26,6 +26,8 @@ import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.localization.place
+import app.albayt.core.localization.placeWithin
 import app.albayt.core.model.City
 import app.albayt.feature.moon.resources.Res
 import app.albayt.feature.moon.resources.moon_cities_clear
@@ -122,7 +124,7 @@ private fun CityList(cities: List<City>, scrolls: Boolean, onChoose: (City) -> U
         cities.forEachIndexed { index, city ->
             if (index > 0) Divider()
             ListRow(
-                title = city.name,
+                title = city.named(format),
                 subtitle = where(city, format, withRegion = city.name in shared),
                 onClick = { onChoose(city) },
             )
@@ -132,6 +134,12 @@ private fun CityList(cities: List<City>, scrolls: Boolean, onChoose: (City) -> U
 
 /** A city's country, and before it its region when another city in the list has the same name. */
 private fun where(city: City, format: AppFormatter, withRegion: Boolean): String {
-    val region = city.region?.takeIf { withRegion && it != city.name }
-    return if (region != null) format.parts(region, city.country.name) else city.country.name
+    val country = city.country
+    val region = city.region?.takeIf {
+        withRegion && it != city.name
+    } ?: return format.place(country.name, country.latinName)
+    return format.parts(
+        format.place(region, city.latinRegion ?: region),
+        format.placeWithin(country.name, country.latinName),
+    )
 }

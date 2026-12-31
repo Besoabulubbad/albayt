@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The English of ../values/strings.xml, whose comments say where each stands (docs/guides/english-words.md). -->
+<resources>
+    <string name="update_channel">Albayt’s updates</string>
+    <string name="update_channel_about">When a new version of Albayt is available.</string>
+    <string name="update_available_title">An update of Albayt is available</string>
+    <string name="update_required_title">Update Albayt to go on</string>
+    <string name="update_version">Version %1$s, %2$s MB</string>
+    <string name="update_now">Update</string>
+    <string name="update_downloading_title">Downloading Albayt’s update</string>
+    <string name="update_ready_title">Albayt’s update is ready</string>
+    <string name="update_ready_text">Version %1$s. Albayt closes while it installs.</string>
+    <string name="update_done_title">Albayt’s update is done</string>
+    <string name="update_done_text">Version %1$s, press to open Albayt.</string>
+    <string name="update_done_channel">Albayt’s update done</string>
+    <string name="update_done_channel_about">Appears over the screen, with no sound, when the update is done, to open Albayt from it.</string>
+    <string name="update_install">Install</string>
+    <string name="update_failed_title">Albayt’s update did not work</string>
+    <string name="update_no_connection">No connection now.</string>
+    <string name="update_no_space">Your phone does not have enough space.</string>
+    <string name="update_bad_file">The file did not pass its check. We will download it again.</string>
+    <string name="update_service">The service is not answering now. Try again shortly.</string>
+    <string name="update_blocked">Your phone did not allow the update to be installed.</string>
+    <string name="update_unexpected">Something went wrong that we did not expect.</string>
+    <string name="update_retry">Try again</string>
+</resources>

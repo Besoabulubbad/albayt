@@ -84,6 +84,7 @@ import app.albayt.core.ui.PageFonts
 import app.albayt.core.ui.PageLights
 import app.albayt.core.ui.PageTouch
 import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.mushafTurnsAgainstTheWords
 import app.albayt.core.ui.said
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_back
@@ -225,7 +226,7 @@ private fun FootSlot(
     val live = state.live
     when {
         state.playback.active -> OnPaper { Player(state, format, onIntent, reducedMotion) }
-        radio != null -> OnPaper { RadioDock(radio, onIntent, reducedMotion) }
+        radio != null -> OnPaper { RadioDock(radio, format, onIntent, reducedMotion) }
         live != null -> OnPaper { LiveDock(live, format, onIntent, reducedMotion) }
         state.daily != null -> OnPaper { DailyDock(state.daily, format, onIntent) }
     }
@@ -262,13 +263,13 @@ private fun Reader(
                 state.daily?.let { BarsOfAFittedPage(fitted = !wide) { OnPaper { DailyEndLine(it, format) } } }
                 if (opening != null) {
                     Box(Modifier.weight(1f)) {
-                        val number = @Composable { MushafPageNumber(state.current ?: opening, format, margin) }
+                        val number = @Composable { MushafPageNumber(state.current ?: opening, margin) }
                         val scrolled = if (wide) ScrolledPage(top = ReaderTopBarHeight, foot = number) else null
                         Pages(state, opening, format, onIntent, PageShape(margin, scrolled))
                     }
                     BarsOfAFittedPage(fitted = !wide) {
                         FootSlot(state, format, onIntent, reducedMotion)
-                        if (!wide) MushafPageNumber(state.current ?: opening, format, margin)
+                        if (!wide) MushafPageNumber(state.current ?: opening, margin)
                         FontsLine(state, format)
                     }
                 } else if (state.failed) {
@@ -370,6 +371,7 @@ private fun Pages(
         state = pager,
         modifier = Modifier.fillMaxSize().onGloballyPositioned { area = it.boundsInRoot() }
             .enteredAt { focus.of(pager.currentPage + 1) },
+        reverseLayout = mushafTurnsAgainstTheWords(),
         beyondViewportPageCount = 1,
     ) { index ->
         val number = index + 1
@@ -466,7 +468,7 @@ private fun Page(
 ) {
     val loaded = (state.pages[number] as? ScreenState.Content)?.data.takeUnless { waits }
     val head = @Composable {
-        BarsOfAFittedPage(fitted = shape.scrolled == null) { MushafPageHead(loaded, format, shape.margin) }
+        BarsOfAFittedPage(fitted = shape.scrolled == null) { MushafPageHead(loaded, shape.margin) }
     }
     val scrolled = shape.scrolled?.headed(head)
     Column(Modifier.fillMaxSize()) {
@@ -581,7 +583,7 @@ private fun Player(
     val playback = state.playback
     val current = playback.current
     val title = if (current != null && state.playingSurah != null) {
-        stringResource(Res.string.reader_player_title, state.playingSurah, format.digits(current.ayah))
+        stringResource(Res.string.reader_player_title, format.surah(state.playingSurah), format.digits(current.ayah))
     } else {
         ""
     }

@@ -192,7 +192,7 @@ internal fun dailyState(
     loading = false,
     day = day,
     upcoming = day.upcoming(at),
-    city = "عمّان".takeIf { day.hasCity },
+    city = AMMAN.takeIf { day.hasCity },
     time = time,
     startFrom = startFrom,
     finished = finished,

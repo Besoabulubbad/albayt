@@ -2,7 +2,7 @@ package app.albayt.feature.moon
 
 import app.albayt.core.domain.MoonTonight
 import app.albayt.core.localization.AppFormatter
-import app.albayt.core.localization.AppLanguage
+import app.albayt.core.localization.spokenLanguage
 import app.albayt.feature.moon.resources.Res
 import app.albayt.feature.moon.resources.moon_lit
 import app.albayt.feature.moon.resources.moon_night
@@ -38,7 +38,7 @@ data class MoonOutside(
 
 /** Says [moon] in the words above. */
 suspend fun moonOutside(moon: MoonTonight): MoonOutside {
-    val format = AppFormatter(AppLanguage.Arabic)
+    val format = AppFormatter(spokenLanguage())
     val sky = moon.sky
     val number = sky?.night?.number?.let(format::digits)
     val phase = getString(phaseName(moon.phase))

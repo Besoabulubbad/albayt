@@ -84,20 +84,22 @@ class BundledCities(private val read: suspend (String) -> ByteArray) : CityDirec
 
     private suspend fun load(): List<Entry> {
         val countries = rows("files/countries.tsv").associate { f -> f[0] to Country(f[0], f[1], f[2]) }
-        val regions = rows("files/regions.tsv").associate { f -> f[0] to f[1] }
+        val regions = rows("files/regions.tsv").associateBy { it[0] }
         val zones = rows("files/zones.tsv").map { it[0] }
         return rows("files/cities.tsv").map { f ->
             val arabic = f[ARABIC].takeIf { it.isNotEmpty() }
             val country = countries[f[COUNTRY]] ?: Country(f[COUNTRY], f[COUNTRY], f[COUNTRY])
+            val region = regions["${f[COUNTRY]}.${f[REGION]}"]
             val city = City(
                 id = f[ID].toLong(),
                 name = arabic ?: f[NAME],
                 latinName = f[NAME],
                 hasArabicName = arabic != null,
                 country = country,
-                region = regions["${f[COUNTRY]}.${f[REGION]}"],
+                region = region?.get(1),
                 place = Place(f[LATITUDE].toDouble(), f[LONGITUDE].toDouble()),
                 timeZone = zones[f[TIME_ZONE].toInt()],
+                latinRegion = region?.get(2),
             )
             val ascii = f[ASCII].ifEmpty { f[NAME] }
             val keys = listOfNotNull(arabic, f[NAME], ascii).map(CityText::searchForm)

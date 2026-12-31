@@ -35,11 +35,12 @@ fun ColumnScope.ChatMenuList(
     first: MenuItem? = null,
     note: String? = null,
 ) {
+    val heard = heardTogether(listOf(name, words))
     AnsweredBox(
         Answered(words, name, picture = picture, mark = false, head = true),
         Modifier.fillMaxWidth(),
         inside = Modifier.clearAndSetSemantics {
-            contentDescription = name + META_SEPARATOR + words
+            contentDescription = heard
             heading()
         },
     )

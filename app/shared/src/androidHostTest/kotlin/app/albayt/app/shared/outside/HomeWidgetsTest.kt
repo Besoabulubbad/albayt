@@ -17,6 +17,8 @@ import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetOnAirNow
 import app.albayt.core.domain.Radio
 import app.albayt.core.domain.SearchQuranText
+import app.albayt.core.localization.AppLanguage
+import app.albayt.core.localization.speak
 import app.albayt.core.model.RadioState
 import app.albayt.core.testing.RecordingSink
 import kotlinx.coroutines.runBlocking
@@ -71,6 +73,7 @@ class HomeWidgetsTest {
 
     @Before
     fun aPhone() {
+        speak(AppLanguage.Arabic) // as the app does before its first word
         context.applicationInfo.flags = context.applicationInfo.flags or ApplicationInfo.FLAG_SUPPORTS_RTL
         startKoin {
             modules(

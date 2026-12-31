@@ -12,7 +12,8 @@ import app.albayt.core.audio.R
 import app.albayt.core.audio.SurahNames
 import app.albayt.core.audio.notificationLook
 import app.albayt.core.localization.AppFormatter
-import app.albayt.core.localization.AppLanguage
+import app.albayt.core.localization.inAppLanguage
+import app.albayt.core.localization.spokenLanguage
 import app.albayt.core.model.RecitationDownloads
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -29,12 +30,13 @@ internal class DownloadNotifications(private val context: Context, private val n
 
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val look = context.notificationLook()
-    private val format = AppFormatter(AppLanguage.Arabic)
+    private val format get() = AppFormatter(spokenLanguage())
+    private val words get() = context.inAppLanguage()
 
     init {
         val channel = NotificationChannel(
             CHANNEL,
-            context.getString(R.string.recitation_download_channel),
+            words.getString(R.string.recitation_download_channel),
             NotificationManager.IMPORTANCE_LOW,
         )
         manager.createNotificationChannel(channel)
@@ -75,10 +77,13 @@ internal class DownloadNotifications(private val context: Context, private val n
     fun waiting() = end(R.string.recitation_download_paused, R.string.recitation_download_waiting)
 
     private suspend fun progress(surah: Int, now: Progress): Notification {
-        val title = context.getString(R.string.recitation_download_surah, names.of(surah) ?: format.digits(surah))
+        val title = words.getString(
+            R.string.recitation_download_surah,
+            names.of(surah)?.let(format::surah) ?: format.digits(surah),
+        )
         val percent = format.percent(now.percent)
         val text = if (now.waiting > 0) {
-            context.getString(R.string.recitation_download_queue, percent, format.digits(now.waiting))
+            words.getString(R.string.recitation_download_queue, percent, format.digits(now.waiting))
         } else {
             percent
         }
@@ -93,14 +98,14 @@ internal class DownloadNotifications(private val context: Context, private val n
 
     private fun end(@StringRes title: Int, @StringRes text: Int) = manager.notify(
         ENDED,
-        builder(title).setContentText(context.getString(text)).setAutoCancel(true).build(),
+        builder(title).setContentText(words.getString(text)).setAutoCancel(true).build(),
     )
 
     /** The app's mark and accent (design v10 N1); the system's download icon where the app gives none. */
     private fun builder(@StringRes title: Int) = NotificationCompat.Builder(context, CHANNEL)
         .setSmallIcon(look?.smallIcon ?: android.R.drawable.stat_sys_download)
         .apply { look?.let { color = it.accent } }
-        .setContentTitle(context.getString(title))
+        .setContentTitle(words.getString(title))
         .setOnlyAlertOnce(true)
         .setContentIntent(openDownloads())
 
@@ -112,7 +117,7 @@ internal class DownloadNotifications(private val context: Context, private val n
 
     private fun stopAction(): NotificationCompat.Action {
         val stop = PendingIntent.getBroadcast(context, 0, Intent(context, StopDownloadsReceiver::class.java), UPDATE)
-        return NotificationCompat.Action(0, context.getString(R.string.recitation_download_stop), stop)
+        return NotificationCompat.Action(0, words.getString(R.string.recitation_download_stop), stop)
     }
 
     /** [surah] being fetched, [percent] of it here, and how many are [waiting] after it. */

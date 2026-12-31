@@ -2,6 +2,9 @@ package app.albayt.feature.moon
 
 import androidx.compose.runtime.Composable
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.place
+import app.albayt.core.localization.placeWithin
+import app.albayt.core.model.City
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.pluralString
 import app.albayt.feature.moon.resources.Res
@@ -246,3 +249,9 @@ private const val PER_MILLE = 1000
 private const val HUNDRED_KM = 100L
 private const val MINUTES_IN_HOUR = 60
 private val HALF_YEAR = 183.days
+
+/** The city's name in the letters of the language, for a title. */
+internal fun City.named(format: AppFormatter): String = format.place(name, latinName)
+
+/** The same inside a line. */
+internal fun City.namedWithin(format: AppFormatter): String = format.placeWithin(name, latinName)

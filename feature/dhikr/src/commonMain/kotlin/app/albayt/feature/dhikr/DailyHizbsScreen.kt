@@ -101,7 +101,11 @@ private fun LazyListScope.hizbs(hizbs: List<HizbSpan>, format: AppFormatter, onI
                 part = 0,
                 hizb = format.digits(hizb.number),
                 partSpoken = hizb.name(format),
-                title = stringResource(Res.string.daily_begins_at, hizb.surahName, format.digits(hizb.from.ayah)),
+                title = stringResource(
+                    Res.string.daily_begins_at,
+                    format.surah(hizb.surahName),
+                    format.digits(hizb.from.ayah),
+                ),
                 page = format.digits(hizb.firstPage),
                 pageSpoken = stringResource(Res.string.daily_page, format.digits(hizb.firstPage)),
                 onClick = { onIntent(DailyIntent.Hizb.Ask(hizb.number)) },
@@ -139,7 +143,7 @@ private fun Question(
                 title = stringResource(Res.string.daily_start_ask, format.digits(hizb.number)),
                 text = stringResource(
                     Res.string.daily_start_ask_line,
-                    hizb.surahName,
+                    format.surah(hizb.surahName),
                     format.digits(hizb.firstPage),
                     format.digits(now.hizb.number),
                     format.digits(now.page),

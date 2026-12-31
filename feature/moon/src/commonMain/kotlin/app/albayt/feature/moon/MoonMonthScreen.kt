@@ -138,7 +138,7 @@ private fun Nights(month: MoonMonth, selected: Int, format: AppFormatter, onInte
                     MonthCount.Crescent -> Res.string.moon_month_count
                     MonthCount.FullMoon -> Res.string.moon_month_count_full
                 },
-                month.city.name,
+                month.city.namedWithin(format),
             ),
             style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
             modifier = Modifier.padding(start = Space.s20, end = Space.s20, top = Space.s6),

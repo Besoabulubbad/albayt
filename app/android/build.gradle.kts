@@ -220,6 +220,8 @@ dependencies {
     // what it holds against its setting (`check…VoiceRules`).
     if (carriesVoice) "directImplementation"(project(":core:voice"))
     implementation(libs.kotlinx.coroutines.core) // a widget's work ends before its broadcast does
+    implementation(project(":core:localization")) // the app's language, before anything of it begins
+    implementation(libs.androidx.lifecycle.runtimeCompose) // a window is made anew in another language
     implementation(libs.androidx.activity) // enableEdgeToEdge
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen) // the lit door before the first frame (design v10 I3)
