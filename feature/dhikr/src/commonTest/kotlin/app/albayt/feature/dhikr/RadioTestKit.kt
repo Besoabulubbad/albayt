@@ -40,7 +40,12 @@ import kotlin.time.Instant
  * The station has three surahs of an hour, and is five seconds into the first when a test begins. Every surah's
  * file has ayahs of ten seconds; the surahs are named «الفاتحة», «البقرة» and «آل عمران».
  */
-internal class OnAir(scope: TestScope, hours: Int = 1) {
+internal class OnAir(
+    scope: TestScope,
+    hours: Int = 1,
+    /** How a surah is named: at once, unless a test holds the reading. */
+    names: SurahNames = SurahNames { NAMES.getOrNull(it - 1) },
+) {
     val sent = RecordingSink()
     val analytics = Analytics(sent, AnalyticsConsent.Unknown)
     val engine = SilentEngine(scope.testScheduler)
@@ -74,7 +79,7 @@ internal class OnAir(scope: TestScope, hours: Int = 1) {
         steady = scope.testScheduler.timeSource,
     )
 
-    val radio = Radio(player, SurahNames { NAMES.getOrNull(it - 1) }, counts, choices)
+    val radio = Radio(player, names, counts, choices)
 
     /** What was counted for the radio, in order. */
     val counted: List<String> get() = sent.events.filter { it.startsWith("radio_") }
