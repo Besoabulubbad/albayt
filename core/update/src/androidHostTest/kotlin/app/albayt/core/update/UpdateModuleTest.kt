@@ -12,7 +12,9 @@ import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.EarlyVersions
 import app.albayt.core.platform.NoAppUpdates
+import app.albayt.core.platform.UpdateNotices
 import app.albayt.core.testing.TestDispatcherProvider
+import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +43,7 @@ class UpdateModuleTest {
         single<DispatcherProvider> { TestDispatcherProvider() }
         single<AppClock> { SystemAppClock() }
         single { EarlyVersions { false } }
+        single { UpdateNotices { flowOf(true) } }
         single<AppUpdates> { NoAppUpdates(AppVersion(1, "0.0.1")) }
     }
 

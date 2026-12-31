@@ -5,6 +5,9 @@ import android.app.Notification
 import android.app.NotificationManager
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,7 +31,10 @@ class DoneNoticeTest {
     private val context: Application = RuntimeEnvironment.getApplication()
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val shown = shadowOf(manager)
-    private val notifications = UpdateNotifications(context)
+
+    /** «تحديثات البيت» in الإعدادات, as the person left it. */
+    private val wanted = MutableStateFlow(true)
+    private val notifications = UpdateNotifications(context) { wanted }
     private val offered = UpdateState.Available(testRelease(), required = false)
 
     @Before
@@ -79,6 +85,35 @@ class DoneNoticeTest {
         val found = show(offered)
         assertEquals("تحديث متوفر للبيت", found.title())
         assertEquals("updates", found.channelId)
+    }
+
+    @Test
+    fun a_person_who_turned_the_switch_off_in_the_app_is_not_told_that_an_update_is_done() = runBlocking {
+        wanted.value = false
+        notifications.heed()
+        assertFalse(notifications.tellsDone(), "so the app does not promise a notice before it closes")
+        // The new version, in the moment Android starts it, knows the choice before it can ask anything: it was
+        // written down when it was made.
+        val started = UpdateNotifications(context) { emptyFlow() }
+        assertFalse(started.tellsDone())
+        started.done(AppVersion(1001, "0.1.1"), over = true)
+        assertTrue(shown.allNotifications.isEmpty())
+        notifications.done(AppVersion(1001, "0.1.1"), over = true)
+        notifications.done(AppVersion(1001, "0.1.1"), over = false)
+        assertTrue(shown.allNotifications.isEmpty())
+        // A version nobody asked about is not told of either.
+        notifications.offer(offered)
+        assertTrue(shown.allNotifications.isEmpty())
+
+        // A download the person started is theirs: where it stands is shown all the same.
+        assertEquals("تحديث متوفر للبيت", show(offered).title())
+
+        // Turned on again, the app tells as before.
+        wanted.value = true
+        notifications.heed()
+        assertTrue(notifications.tellsDone())
+        notifications.done(AppVersion(1001, "0.1.1"), over = true)
+        assertEquals("اكتمل تحديث البيت", shown.allNotifications.single().title())
     }
 
     @Test

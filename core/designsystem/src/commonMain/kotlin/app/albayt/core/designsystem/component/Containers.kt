@@ -445,6 +445,10 @@ fun SectionHeader(
 /**
  * An empty state: an invitation, not an apology. An icon in a `surface` circle, the title in `subhead`, one line in
  * `meta`, and one outlined button.
+ *
+ * A failed page may have a second way on: the outlined button is the one that mends, and [back] stands under it, 8
+ * away, as a button of words (`label`, `accentInk`, 48 to touch): «أعد المحاولة» over «اخرج» (the answers, round 5,
+ * "A failed page with a second button").
  */
 @Composable
 fun EmptyState(
@@ -454,6 +458,8 @@ fun EmptyState(
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
     icon: AppIcon? = null,
+    back: String? = null,
+    onBack: () -> Unit = {},
 ) {
     Column(
         modifier = modifier.fillMaxWidth().padding(Space.screenGutter),
@@ -480,6 +486,7 @@ fun EmptyState(
         }
         // An empty state with nothing to do (no results) has no button: never a dead control.
         if (action != null) Button(action, onAction, kind = ButtonKind.Secondary)
+        if (back != null) Button(back, onBack, kind = ButtonKind.Text)
     }
 }
 

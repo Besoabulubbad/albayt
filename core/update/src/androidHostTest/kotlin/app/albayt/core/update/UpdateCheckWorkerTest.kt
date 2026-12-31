@@ -35,7 +35,9 @@ class UpdateCheckWorkerTest {
     private val release =
         AppRelease(AppVersion(1001, "0.1.1"), "https://example.org/a.apk", 8_812_345, "c".repeat(64), "", 0)
 
-    private val notifications = UpdateNotifications(context)
+    /** «تحديثات البيت» in الإعدادات, as the person left it. */
+    private val wanted = MutableStateFlow(true)
+    private val notifications = UpdateNotifications(context) { wanted }
 
     /** The words the check was asked with, in order. */
     private val words = mutableListOf<Told?>()
@@ -122,6 +124,20 @@ class UpdateCheckWorkerTest {
         assertEquals("تحديثات البيت", channel.name.toString())
         assertEquals("حين يتوفر إصدار جديد من البيت.", channel.description)
         assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+    }
+
+    @Test
+    fun a_person_who_turned_the_notices_off_is_told_of_no_version_the_check_found() {
+        wanted.value = false
+        val result = check(CheckOutcome.Found, UpdateState.Available(release, required = false))
+        // The check itself is done as ever: the app's own line says it when the app is opened.
+        assertEquals(ListenableWorker.Result.success(), result)
+        assertTrue(shown.allNotifications.isEmpty())
+
+        // Turned on again, the next check tells.
+        wanted.value = true
+        check(CheckOutcome.Found, UpdateState.Available(release, required = false))
+        assertEquals("تحديث متوفر للبيت", shown.allNotifications.single().extras.getString("android.title"))
     }
 
     @Test

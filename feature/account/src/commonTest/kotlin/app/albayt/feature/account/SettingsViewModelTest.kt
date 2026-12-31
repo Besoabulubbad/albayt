@@ -543,6 +543,46 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun being_told_of_updates_is_kept_as_chosen_and_asks_first_where_the_phone_does_not_allow_it() = runAppTest {
+        val viewModel = viewModel()
+        testScheduler.runCurrent()
+        assertNull(viewModel.state.value.updateNotices, "nobody chose yet: the switch follows the phone")
+
+        // Off is kept at once, whatever the phone says.
+        viewModel.onIntent(SettingsIntent.ChooseUpdateNotices(on = false, phoneAllows = true))
+        testScheduler.runCurrent()
+        assertEquals(false, viewModel.state.value.updateNotices)
+
+        viewModel.effects.test {
+            // On, while the phone does not let the app notify: the sheet asks first, and nothing is kept yet.
+            viewModel.onIntent(SettingsIntent.ChooseUpdateNotices(on = true, phoneAllows = false))
+            assertEquals(SettingsEffect.AskNotifyLeave, awaitItem())
+            testScheduler.runCurrent()
+            assertEquals(false, viewModel.state.value.updateNotices)
+
+            // «اسمح» keeps it; the phone's question is the shell's to open.
+            viewModel.onIntent(SettingsIntent.AllowUpdateNotices)
+            testScheduler.runCurrent()
+            assertEquals(true, viewModel.state.value.updateNotices)
+
+            // Where the phone still refuses, the row's button leads to its settings.
+            viewModel.onIntent(SettingsIntent.OpenNotifySettings)
+            assertEquals(SettingsEffect.OpenNotifySettings, awaitItem())
+        }
+
+        // On, where the phone allows it, asks nothing.
+        viewModel.onIntent(SettingsIntent.ChooseUpdateNotices(on = false, phoneAllows = true))
+        viewModel.onIntent(SettingsIntent.ChooseUpdateNotices(on = true, phoneAllows = true))
+        testScheduler.runCurrent()
+        assertEquals(true, viewModel.state.value.updateNotices)
+        // Another start of the app finds what was chosen, and nothing of it is counted.
+        val again = viewModel()
+        testScheduler.runCurrent()
+        assertEquals(true, again.state.value.updateNotices)
+        assertTrue(sent.events.isEmpty(), sent.events.toString())
+    }
+
+    @Test
     fun fetching_and_installing_are_the_shells_to_do_and_back_leaves() = runAppTest {
         val viewModel = viewModel()
         viewModel.effects.test {

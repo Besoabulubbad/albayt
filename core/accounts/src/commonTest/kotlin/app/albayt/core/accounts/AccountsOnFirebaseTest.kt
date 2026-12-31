@@ -182,7 +182,8 @@ class AccountsOnFirebaseTest {
         val phone = phone().apply { sheet.answer = SheetAnswer.NoneHere }
         val accounts = phone.start()
         assertEquals(SessionRefusal.NotOffered, accounts.session.signIn(google).refusalOrNull())
-        assertEquals(SessionState.SignedOut(emptySet()), accounts.session.state.value)
+        // The session says why, so that the sheet «الدخول» can (the answers, round 5).
+        assertEquals(SessionState.SignedOut(emptySet(), noneHere = true), accounts.session.state.value)
         assertEquals(SessionRefusal.NotOffered, accounts.session.signIn(google).refusalOrNull())
         assertEquals(1, phone.sheet.asked, "the sheet is not tried again in this run of the app")
         // It is this run's knowledge: the phone's Google services may be mended by the next start.

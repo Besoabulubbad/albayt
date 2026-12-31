@@ -56,6 +56,9 @@ data class UpdateRow(
  *   are changed on «أوقات التلاوة», which the row opens.
  * - [earlyVersions] is whether the person takes every tried version before it becomes the newest for everyone
  *   (ADR 0043).
+ * - [updateNotices] is what the person chose on «تحديثات البيت» (the answers, round 4, point 6): to be told of a new
+ *   version and of an update that is done, or not; null until they choose, and the switch then follows the phone's
+ *   own leave. Whether the phone lets the app notify is not the page's to keep: the screen is handed it.
  * - [signedIn] is whether a person is signed in on this phone: the row «ما نحفظه عنك» then says the board's line,
  *   which names what an account keeps.
  * - [blocked] is how many people the signed-in person blocked, on the row «المحجوبون» (A3); null, and no row, for
@@ -67,6 +70,7 @@ data class SettingsUiState(
     val look: Look? = null,
     val update: UpdateRow,
     val earlyVersions: Boolean = false,
+    val updateNotices: Boolean? = null,
     val moonReminders: Boolean? = null,
     val monthCount: MonthCount = MonthCount.Crescent,
     val textForm: TextForm = TextForm.Printed,
@@ -152,6 +156,18 @@ sealed interface SettingsIntent : UiIntent {
     /** The switch «النسخ المبكرة». */
     data class ChooseEarlyVersions(val on: Boolean) : SettingsIntent
 
+    /**
+     * The switch «تحديثات البيت». [phoneAllows] is whether the phone lets the app notify as it is pressed: turned on
+     * without that leave, the choice waits for the sheet that asks before the phone does.
+     */
+    data class ChooseUpdateNotices(val on: Boolean, val phoneAllows: Boolean) : SettingsIntent
+
+    /** «اسمح» on that sheet: the choice is kept, and the phone's own question follows. */
+    data object AllowUpdateNotices : SettingsIntent
+
+    /** «افتح الإعدادات», where the phone refuses what the person turned on. */
+    data object OpenNotifySettings : SettingsIntent
+
     /** «حدّث» and «أعد المحاولة». */
     data object Download : SettingsIntent
 
@@ -167,6 +183,12 @@ sealed interface SettingsEffect : UiEffect {
 
     /** The app's shell fetches the update: the first time, it also asks for leave to notify. */
     data object Download : SettingsEffect
+
+    /** The sheet that asks before the phone asks for the leave to notify (X1, with the update's words). */
+    data object AskNotifyLeave : SettingsEffect
+
+    /** The phone's own question about notifications, or its settings where it asks no more. */
+    data object OpenNotifySettings : SettingsEffect
 
     /** Open the page a row leads to. */
     data class Open(val key: AppNavKey) : SettingsEffect

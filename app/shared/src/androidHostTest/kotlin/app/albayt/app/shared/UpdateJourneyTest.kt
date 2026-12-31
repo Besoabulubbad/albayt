@@ -29,8 +29,10 @@ import app.albayt.core.platform.EarlyVersions
 import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.UpdateFailure
+import app.albayt.core.platform.UpdateNotices
 import app.albayt.core.platform.UpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -289,6 +291,62 @@ class UpdateJourneyTest {
         until { updater.downloads == 1 }
         see("نخبرك بتحديثات البيت")
         tap("ليس الآن")
+        gone("نخبرك بتحديثات البيت")
+    }
+
+    // «تحديثات البيت», the switch in الإعدادات (the answers, round 4, point 6)
+
+    @Test
+    fun the_switch_in_the_settings_asks_first_and_says_so_where_the_phone_refuses() {
+        notificationsAllowed(false)
+        open(UpdateState.UpToDate)
+        tap("حسابي")
+        tap("الإعدادات")
+        see("إشعار حين يتوفر إصدار جديد ، وحين يكتمل تحديثه.")
+        val row = hasText("تحديثات البيت")
+        // The phone does not let the app notify, and nobody asked it to: off, with nothing said.
+        compose.onNode(row and hasStateDescription("مغلق")).assertExists()
+        gone("الإشعارات متوقفة في إعدادات الهاتف.")
+
+        // Turned on without the leave: the sheet asks before the phone does, and «ليس الآن» leaves it off.
+        tap("تحديثات البيت")
+        see("نخبرك بتحديثات البيت")
+        tap("ليس الآن")
+        gone("نخبرك بتحديثات البيت")
+        compose.onNode(row and hasStateDescription("مغلق")).assertExists()
+
+        // «اسمح» keeps the choice and opens the phone's own question.
+        tap("تحديثات البيت")
+        tap("اسمح")
+        gone("نخبرك بتحديثات البيت")
+        until { shadowOf(compose.activity).lastRequestedPermission != null }
+        val asked = shadowOf(compose.activity).lastRequestedPermission.requestedPermissions.toList()
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), asked)
+        // The phone has not said yes: the row says that it refuses, with the way to its settings.
+        see("الإشعارات متوقفة في إعدادات الهاتف.")
+        see("افتح الإعدادات")
+    }
+
+    @Test
+    fun turned_off_in_the_settings_the_app_tells_of_no_update_by_itself() {
+        notificationsAllowed(true)
+        open(UpdateState.UpToDate)
+        // What the update's notifications read before they say anything by themselves.
+        val notices = GlobalContext.get().get<UpdateNotices>()
+        assertEquals(true, runBlocking { notices.wanted().first() }, "told until the person turns it off")
+        tap("حسابي")
+        tap("الإعدادات")
+        val row = hasText("تحديثات البيت")
+        compose.onNode(row and hasStateDescription("مفعّل")).assertExists()
+
+        tap("تحديثات البيت")
+        until { !runBlocking { notices.wanted().first() } }
+        until { compose.onAllNodes(row and hasStateDescription("مغلق")).fetchSemanticsNodes().size == 1 }
+        gone("نخبرك بتحديثات البيت")
+
+        // On again, where the phone allows it, asks nothing.
+        tap("تحديثات البيت")
+        until { runBlocking { notices.wanted().first() } }
         gone("نخبرك بتحديثات البيت")
     }
 

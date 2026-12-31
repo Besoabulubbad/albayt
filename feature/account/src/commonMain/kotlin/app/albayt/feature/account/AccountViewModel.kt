@@ -122,8 +122,13 @@ class AccountViewModel(
                 val ways = waysOf(state)
                 copy(
                     who = AccountWho.Visitor(ways, state.onTrial),
-                    // A sheet that offers a way this build does not have is not shown.
-                    signIn = signIn?.takeIf { ways.isNotEmpty() }?.copy(ways = ways),
+                    // A sheet that offers a way this build does not have is not shown. One whose way this phone
+                    // turned out not to have stays, to say so.
+                    signIn = when {
+                        ways.isNotEmpty() -> signIn?.copy(ways = ways)
+                        state.noneHere -> signIn?.let { SignInSheet(ways, noneHere = true) }
+                        else -> null
+                    },
                     naming = null,
                     leaving = null,
                     deleting = null,
@@ -186,7 +191,14 @@ class AccountViewModel(
                     // Someone is signed in already: the session says who, and the page follows it.
                     SessionRefusal.AlreadySignedIn -> setState { copy(signIn = null) }
                     // A way the sheet drew and the build does not have is a fault of the app, not of the person.
-                    SessionRefusal.NotOffered, SessionRefusal.NotSignedIn -> signInFailed(with, Cause.Unexpected)
+                    // A phone with no Google services: the sheet already says so, in its own sentence.
+                    SessionRefusal.NotOffered ->
+                        if (currentState.signIn?.noneHere == true) {
+                            count(SignInOutcome.Error, with)
+                        } else {
+                            signInFailed(with, Cause.Unexpected)
+                        }
+                    SessionRefusal.NotSignedIn -> signInFailed(with, Cause.Unexpected)
                 }
                 is Answer.Failed -> signInFailed(with, answer.cause)
             }

@@ -35,8 +35,9 @@ class KeptValuesTest {
             "own1,Own,1,Notice,1260", // v0.24.1
         "daily.place" to "3,25", // v0.24.1
         "daily.done" to "2,1799553600000", // v0.24.1
-        "daily.snooze" to "0", // v0.25.0: kept only once the person turned «بعد عشر دقائق» off
-        "app.replyHintShown" to "on", // v0.25.0
+        "daily.snooze" to "0", // v0.25.1: kept only once the person turned «بعد عشر دقائق» off
+        "app.replyHintShown" to "on", // v0.25.1
+        "app.updateNotices" to "off", // v0.25.2
     )
 
     @Test
@@ -53,6 +54,7 @@ class KeptValuesTest {
         assertTrue(settings.earlyVersions.first())
         assertTrue(settings.updateLeaveAsked.first())
         assertTrue(settings.replyHintShown.first())
+        assertEquals(false, settings.updateNotices.first())
     }
 
     @Test

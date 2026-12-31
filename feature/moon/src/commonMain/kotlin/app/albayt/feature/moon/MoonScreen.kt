@@ -58,6 +58,7 @@ import app.albayt.feature.moon.resources.moon_guide
 import app.albayt.feature.moon.resources.moon_highest
 import app.albayt.feature.moon.resources.moon_lit
 import app.albayt.feature.moon.resources.moon_night
+import app.albayt.feature.moon.resources.moon_no_rise_heard
 import app.albayt.feature.moon.resources.moon_no_set
 import app.albayt.feature.moon.resources.moon_no_time
 import app.albayt.feature.moon.resources.moon_now_down
@@ -69,6 +70,7 @@ import app.albayt.feature.moon.resources.moon_remind
 import app.albayt.feature.moon.resources.moon_rises
 import app.albayt.feature.moon.resources.moon_sets
 import app.albayt.feature.moon.resources.moon_title
+import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -258,17 +260,20 @@ private fun Passage(sky: MoonOverCity, format: AppFormatter) {
     val highest = sky.highest
     val set = sky.set
     if (rise == null && highest == null && set == null) return
-    val none = stringResource(Res.string.moon_no_time)
     FactColumns(
         listOf(
-            Fact(
+            timed(
                 name = stringResource(Res.string.moon_rises),
-                value = rise?.let { format.time(it.time, sky.zone) } ?: none,
+                at = rise?.time,
+                zone = sky.zone,
+                format = format,
                 note = rise?.let { towards(it.azimuth, format) },
             ),
-            Fact(
+            timed(
                 name = stringResource(Res.string.moon_highest),
-                value = highest?.let { format.time(it.time, sky.zone) } ?: none,
+                at = highest?.time,
+                zone = sky.zone,
+                format = format,
                 note = highest?.let { degrees(it.altitude, format) },
             ),
             Fact(
@@ -279,6 +284,22 @@ private fun Passage(sky: MoonOverCity, format: AppFormatter) {
         ),
     )
 }
+
+/**
+ * A fact of the card of three with its time, or with a dash where that time does not come today. The dash is a mark
+ * for the eye: a screen reader hears the fact's name and «لا شروق اليوم» (the answers, round 4, point 10).
+ */
+@Composable
+private fun timed(name: String, at: Instant?, zone: TimeZone, format: AppFormatter, note: String?): Fact =
+    if (at != null) {
+        Fact(name, format.time(at, zone), note)
+    } else {
+        Fact(
+            name = name,
+            value = stringResource(Res.string.moon_no_time),
+            says = format.parts(name, stringResource(Res.string.moon_no_rise_heard)),
+        )
+    }
 
 /** One door on tonight's page: where it leads, its name, the line of what it holds, and its icon. */
 private class DoorRow(val door: MoonDoor, val title: String, val line: String?, val icon: AppIcon)

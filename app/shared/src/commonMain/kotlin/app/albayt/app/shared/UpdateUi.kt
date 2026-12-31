@@ -258,6 +258,10 @@ internal fun InstallLeaveSheet(visible: Boolean, onContinue: () -> Unit, onLater
  * «حدّث» as the shell does it, from the main page's line and from الإعدادات: it fetches the update, and the first time
  * it is pressed while the app may not notify, it asks for that leave, once, with a sheet before the phone's own
  * question ([NotifyLeaveSheet]; design requests, round 4, point 6). The download never waits for the answer.
+ *
+ * The same sheet is what the switch «تحديثات البيت» in الإعدادات brings when it is turned on without that leave
+ * ([ask]): there the person asked, so it is shown each time, and «اسمح» opens the phone's settings where the phone
+ * asks no more.
  */
 internal class UpdateFetch(
     private val updates: AppUpdates,
@@ -268,6 +272,15 @@ internal class UpdateFetch(
     /** Whether the sheet is up. */
     var asking by mutableStateOf(false)
         private set
+
+    /** What «اسمح» does first, when the sheet was brought by the switch in الإعدادات. */
+    private var allowed: (() -> Unit)? = null
+
+    /** The switch «تحديثات البيت» was turned on while the app may not notify: [then] is done at «اسمح». */
+    fun ask(then: () -> Unit) {
+        allowed = then
+        asking = true
+    }
 
     fun press() {
         updates.download()
@@ -282,15 +295,19 @@ internal class UpdateFetch(
         }
     }
 
-    /** «اسمح»: the phone's own question. */
+    /** «اسمح»: the phone's own question; for the switch, its settings too where the phone asks no more. */
     fun allow() {
+        val fromTheSwitch = allowed
         asking = false
-        notifications.request()
+        allowed = null
+        fromTheSwitch?.invoke()
+        notifications.request(orSettings = fromTheSwitch != null)
     }
 
-    /** «ليس الآن»: the app does not ask by itself again. */
+    /** «ليس الآن»: the app does not ask by itself again, and a switch that brought the sheet stays off. */
     fun later() {
         asking = false
+        allowed = null
     }
 }
 

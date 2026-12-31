@@ -19,6 +19,7 @@ import app.albayt.core.common.Problem
 import app.albayt.core.common.Problems
 import app.albayt.core.designsystem.component.PageColumn
 import app.albayt.core.designsystem.component.Toast
+import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.ui.words
 import kotlinx.coroutines.delay
@@ -29,8 +30,10 @@ import kotlinx.coroutines.delay
  * net it did nothing, and nobody was told. Now the cause's own line stands over whatever page is in front, as the
  * design system's line of confirmation: «حدث خلل لم نتوقعه.» for what nothing foresaw.
  *
- * - It stays for the line's usual time and then goes; it has no button, since the shell cannot do the page's work
- *   again.
+ * - It is the dark line with the mark of a failure in the place of a confirmation's check, and no red (the answers,
+ *   round 5, "A failure that belongs to no page").
+ * - It stays six seconds, two more than a confirmation, and then goes; it has no button, since the shell cannot do
+ *   the page's work again.
  * - It is a polite live region: a screen reader says it once, when it appears.
  * - One line at a time. A failure that comes while a line stands takes its place and its time starts over, so three
  *   that fail at once are one line.
@@ -58,6 +61,7 @@ internal fun BoxScope.UnansweredLine(onSaid: (Cause) -> Unit = {}) {
     PageColumn(Modifier.align(Alignment.BottomCenter)) {
         Toast(
             text = words.line,
+            icon = AppIcon.Warning,
             modifier = Modifier.padding(Space.screenGutter).semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
@@ -66,5 +70,5 @@ internal fun BoxScope.UnansweredLine(onSaid: (Cause) -> Unit = {}) {
 /** The line that stands now: [cause]'s, for the failure numbered [number], so that two of one cause are two lines. */
 private data class Standing(val number: Int, val cause: Cause)
 
-/** How long a line of confirmation stays (the design system's `Toast`: four seconds). */
-private const val LINE_MS = 4_000L
+/** How long the line of a failure that belongs to no page stays (the answers, round 5: six seconds). */
+private const val LINE_MS = 6_000L

@@ -311,7 +311,9 @@ internal class AccountsOnFirebase(
         if (wayIn.value && sheetHere.value) setOf(SignInProvider.Google) else emptySet()
 
     private fun signedOut(): SessionState.SignedOut =
-        ways().let { SessionState.SignedOut(it, onTrial = it.isNotEmpty()) }
+        ways().let {
+            SessionState.SignedOut(it, onTrial = it.isNotEmpty(), noneHere = wayIn.value && !sheetHere.value)
+        }
 
     /**
      * The state changes before the answer arrives: the account's, then what its role holds of the house, then the

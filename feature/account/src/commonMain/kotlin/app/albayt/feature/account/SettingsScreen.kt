@@ -102,6 +102,10 @@ import app.albayt.feature.account.resources.update_last_check
 import app.albayt.feature.account.resources.update_megabytes
 import app.albayt.feature.account.resources.update_no_connection
 import app.albayt.feature.account.resources.update_no_space
+import app.albayt.feature.account.resources.update_notices
+import app.albayt.feature.account.resources.update_notices_open_settings
+import app.albayt.feature.account.resources.update_notices_refused
+import app.albayt.feature.account.resources.update_notices_text
 import app.albayt.feature.account.resources.update_now
 import app.albayt.feature.account.resources.update_ready
 import app.albayt.feature.account.resources.update_ready_text
@@ -140,6 +144,7 @@ fun SettingsScreen(
     onIntent: (SettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
+    phoneNotifies: Boolean = true,
 ) {
     Column(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
         TopBar(
@@ -195,6 +200,8 @@ fun SettingsScreen(
                 UpdateRowItem(state.update, onIntent, reducedMotion)
                 WhatItBringsRow(state.update)
                 if (state.update.selfUpdating) {
+                    Divider()
+                    UpdateNoticesRow(state.updateNotices, phoneNotifies, onIntent)
                     Divider()
                     EarlyVersionsRow(state.earlyVersions, onIntent)
                 }
@@ -359,6 +366,38 @@ private fun WhatItBringsRow(row: UpdateRow) {
     if (!row.selfUpdating || notes.isEmpty()) return
     Divider()
     ListRow(title = stringResource(Res.string.update_brings), subtitle = notes)
+}
+
+/**
+ * «تحديثات البيت» (the answers, round 4, point 6): whether the app tells of a new version and of an update that is
+ * done. It is on while the person has not turned it off and the phone lets the app notify. Turned on without that
+ * leave, it brings the sheet that asks before the phone does. Where the person turned it on and the phone refuses,
+ * the row says so, with the way to the phone's settings in the switch's place: the switch could not be on there.
+ */
+@Composable
+private fun UpdateNoticesRow(choice: Boolean?, phoneNotifies: Boolean, onIntent: (SettingsIntent) -> Unit) {
+    val title = stringResource(Res.string.update_notices)
+    if (choice == true && !phoneNotifies) {
+        ListRow(
+            title = title,
+            subtitle = stringResource(Res.string.update_notices_refused),
+            trailing = RowTrailing.Button(
+                stringResource(Res.string.update_notices_open_settings),
+                { onIntent(SettingsIntent.OpenNotifySettings) },
+            ),
+        )
+    } else {
+        ListRow(
+            title = title,
+            subtitle = stringResource(Res.string.update_notices_text),
+            trailing = RowTrailing.Toggle(
+                checked = choice != false && phoneNotifies,
+                onCheckedChange = { onIntent(SettingsIntent.ChooseUpdateNotices(it, phoneNotifies)) },
+                onLabel = stringResource(Res.string.settings_on),
+                offLabel = stringResource(Res.string.settings_off),
+            ),
+        )
+    }
 }
 
 @Composable

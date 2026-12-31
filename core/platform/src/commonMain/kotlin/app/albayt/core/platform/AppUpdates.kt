@@ -1,5 +1,6 @@
 package app.albayt.core.platform
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Instant
@@ -189,6 +190,15 @@ interface AppUpdates {
  */
 fun interface EarlyVersions {
     suspend fun chosen(): Boolean
+}
+
+/**
+ * Whether the person wants the app to tell them of its updates by itself: «تحديثات البيت» in الإعدادات (the answers,
+ * round 4, point 6). While [wanted] says no, a version the background check finds is not told of, and neither is an
+ * update that is done. A download the person started is theirs: its notification is not this switch's.
+ */
+fun interface UpdateNotices {
+    fun wanted(): Flow<Boolean>
 }
 
 /** A build that does not update itself. */

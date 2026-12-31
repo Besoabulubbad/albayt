@@ -483,7 +483,7 @@ A sign-in that ends anywhere before step 5 leaves the phone signed out, with no 
 | What happened | The answer |
 |---|---|
 | The person closed Google's sheet; or Google did not let it finish ("can also signal that the request was not authorized", [Android: troubleshooting](https://developer.android.com/identity/sign-in/credential-manager-troubleshooting-guide)) | Refused, `Cancelled`. Nothing is said: Google's own page said what it had to |
-| The phone has no Google Play services, or they are off or too old ("no provider dependencies found") | Refused, `NotOffered`, and the session offers no way in for the rest of that run of the app. The page becomes a visitor's with no way in |
+| The phone has no Google Play services, or they are off or too old ("no provider dependencies found") | Refused, `NotOffered`, and the session offers no way in for the rest of that run of the app, saying why (`SignedOut.noneHere`). The sheet «الدخول» stays and says so in its sentence ([account.md](screens/account.md)); the page under it is a visitor's with no way in |
 | No connection as the press is made | Failed, `offline` |
 | Firebase or the function could not be reached | Failed: `offline` when the phone says it has no connection, else `lost` |
 | Firebase refused (too many tries, the provider not switched on, a word it does not take); the function answered an error, did not answer in thirty seconds, or is not there | Failed, `service` |

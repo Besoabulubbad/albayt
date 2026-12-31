@@ -26,7 +26,13 @@ class MoonCrescentViewModel(
         launch {
             choice.city.collectLatest { city ->
                 val crescent = city?.let { withContext(dispatchers.default) { getCrescent(it) } }
-                setState { copy(crescent = crescent, unavailable = crescent == null) }
+                setState {
+                    copy(
+                        crescent = crescent,
+                        unavailable = crescent == null,
+                        noNights = city != null && crescent == null,
+                    )
+                }
             }
         }
         if (reminding.supported) {
@@ -112,7 +118,7 @@ class MoonSunViewModel(
         launch {
             choice.city.collectLatest { city ->
                 val sun = city?.let { withContext(dispatchers.default) { getSun(it) } }
-                setState { copy(sun = sun, unavailable = sun == null) }
+                setState { copy(sun = sun, unavailable = sun == null, noNights = city != null && sun == null) }
             }
         }
     }
