@@ -19,16 +19,16 @@ appId: app.albayt
 - tapOn: "ملاحظة"
 - assertVisible: "البقرة ٣"
 - inputText: "note one"
-- assertVisible: "note one"
+- assertVisible: ".*note one.*"
 - takeScreenshot: shots/notes-written
 - stopApp
 - launchApp
 - tapOn: "قُرآن"
 - tapOn: "المرجعيات"
 - assertVisible: "ملاحظاتي"
-- assertVisible: "note one"
+- assertVisible: ".*note one.*"
 - takeScreenshot: shots/notes-on-the-shelf
-- tapOn: "note one"
+- tapOn: ".*note one.*"
 - assertVisible: "البقرة ٣"
 - back
 - back

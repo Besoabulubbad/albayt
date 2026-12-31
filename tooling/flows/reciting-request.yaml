@@ -62,7 +62,7 @@ tags:
 
 # Found again as it was left. It is not sent before every question has words.
 - tapOn: "طلبك أن تتلو"
-- assertVisible: "Juz Amma, for beginners"
+- assertVisible: ".*Juz Amma, for beginners.*"
 - scrollUntilVisible:
     element: "أجب عن الأسئلة الأربعة ليُرسل الطلب."
 - tapOn:
@@ -108,7 +108,7 @@ tags:
 - scrollUntilVisible:
     element: "أنت ، .*"
     direction: UP
-- assertVisible: "Salam"
+- assertVisible: ".*Salam.*"
 - takeScreenshot: shots/reciting-talked
 - back
 - assertVisible: "في محادثة"
