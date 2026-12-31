@@ -338,6 +338,14 @@
     <string name="moon_cities_location">استخدم موقعي التقريبي</string>
     <string name="moon_cities_location_about">نحسب الشروق والغروب على جهازك</string>
     <string name="moon_cities_location_none">الموقع غير متاح ، اختر مدينتك من القائمة</string>
+    <string name="moon_cities_location_off">خدمة الموقع متوقفة في هاتفك ، شغّلها أو اختر مدينتك من القائمة.</string>
+    <string name="moon_cities_location_blocked">إذن الموقع متوقف في إعدادات الهاتف.</string>
+    <!-- Before the phone's own question about the location -->
+    <string name="moon_cities_leave_title">نختار أقرب مدينة إليك</string>
+    <string name="moon_cities_leave_text">نحتاج إذن الموقع التقريبي لنعرف أقرب مدينة إليك. يُستعمل مرة على هاتفك ، ولا نحفظه ولا نرسله.</string>
+    <!-- A moon page reached with no city -->
+    <string name="moon_page_no_city">هذه الصفحة تُحسب لمدينتك ، ولم تُختر مدينة بعد.</string>
+    <string name="moon_outside_choose">اختر مدينتك</string>
     <string name="moon_cities_search">ابحث عن مدينة</string>
     <string name="moon_cities_clear">امسح</string>
     <string name="moon_cities_none">لم نجد مدينة بهذا الاسم</string>

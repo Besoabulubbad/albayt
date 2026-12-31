@@ -171,6 +171,7 @@
     <string name="update_today">اليوم</string>
     <string name="update_yesterday">أمس</string>
     <string name="update_unreachable">تعذّر الفحص ، لا اتصال الآن.</string>
+    <string name="update_unwell">تعذّر الفحص ، الخدمة لا تستجيب الآن.</string>
     <string name="update_check_now">افحص الآن</string>
     <string name="update_checking">نبحث عن تحديث</string>
     <string name="update_available">تحديث متوفر</string>

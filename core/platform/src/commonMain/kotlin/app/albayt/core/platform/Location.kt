@@ -1,13 +1,24 @@
 package app.albayt.core.platform
 
 import androidx.compose.runtime.Composable
-import app.albayt.core.common.AppResult
 
 /** A point on Earth, in degrees. Approximate by design: the app never asks for or keeps a precise position. */
 data class GeoPoint(val latitude: Double, val longitude: Double)
 
-/** Whether the app may read the approximate location. */
-enum class LocationPermission { Granted, Denied, NotAsked }
+/** What the phone answered when it was asked where it is. */
+sealed interface LocationAnswer {
+    /** Roughly here. */
+    data class Here(val point: GeoPoint) : LocationAnswer
+
+    /** The person does not let the app read the place. */
+    data object NotAllowed : LocationAnswer
+
+    /** The phone's own location is turned off, for every app. */
+    data object TurnedOff : LocationAnswer
+
+    /** Everything is allowed and on, and the phone has no place to give now. */
+    data object NoPlace : LocationAnswer
+}
 
 /**
  * The approximate location for moonrise, moonset, sun times and «أوقات التسبيح» (docs/specs/screens.md §12). Only
@@ -15,18 +26,16 @@ enum class LocationPermission { Granted, Denied, NotAsked }
  * on the device only, and nothing is sent anywhere. Without permission the app uses the city the user picked.
  */
 interface LocationProvider {
-    fun permission(): LocationPermission
+    /** Whether the person lets the app read the approximate place. */
+    fun allowed(): Boolean
 
-    /** One fresh approximate fix, or `AppError.PermissionDenied` / `AppError.Offline`-free failures. */
-    suspend fun currentApproximate(): AppResult<GeoPoint>
+    /** One fresh approximate place, or which of the three reasons there is none. */
+    suspend fun approximate(): LocationAnswer
 }
 
-/** Asks for the location permission from a screen (Onboarding, Settings). Holds the latest answer. */
-interface LocationPermissionRequester {
-    val permission: LocationPermission
-    fun request()
-}
-
-/** Remembers a [LocationPermissionRequester] that calls [onResult] after the system dialog closes. */
+/**
+ * The leave to read the phone's approximate place, asked for from a screen. [onAnswer] is as for
+ * [rememberMicrophonePermission].
+ */
 @Composable
-expect fun rememberLocationPermissionRequester(onResult: (LocationPermission) -> Unit): LocationPermissionRequester
+expect fun rememberLocationPermission(onAnswer: (allowed: Boolean) -> Unit = {}): PhonePermission

@@ -1,6 +1,7 @@
 package app.albayt.feature.moon
 
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
 import app.albayt.core.domain.MoonReminderKind
 import app.albayt.core.domain.RiseWeek
 import app.albayt.core.model.Country
@@ -143,12 +144,10 @@ internal val moonSnapshots = listOf(
     },
     // A build that cannot remind draws no bell.
     SnapshotCase("moonMoments_noBells") { MoonMomentsScreen(MoonMomentsUiState(BoardMonth.moments), {}) },
-    SnapshotCase("moon_cities_noLocation") {
-        MoonScreen(
-            MoonUiState(BoardEvening.moon, CitySheet(cities = offered, searching = false, noLocation = true)),
-            {},
-        )
-    },
+    SnapshotCase("moon_cities_noLocation") { OverTonight(citiesWith(LocationTrouble.NoPlace)) },
+    SnapshotCase("moon_cities_locationOff") { OverTonight(citiesWith(LocationTrouble.TurnedOff)) },
+    SnapshotCase("moon_cities_locationBlocked") { OverTonight(citiesWith(LocationTrouble.NotAllowed)) },
+    SnapshotCase("moon_cities_unread") { OverTonight(CitySheet(searching = false, unread = true)) },
 )
 
 /** The morning of the same day: the moon has set, and the page tells its next rise. */
@@ -318,3 +317,9 @@ private val momentsWithBells = momentRows(BoardMonth.moments.moments).let { rows
 
 /** How far the page is pushed up in its picture, in pixels: the moon is half behind the bar. */
 private const val PUSHED_UP = 420
+
+/** The cities offered, with why the phone's place could not be used. */
+private fun citiesWith(trouble: LocationTrouble) = CitySheet(cities = offered, searching = false, trouble = trouble)
+
+@Composable
+private fun OverTonight(cities: CitySheet) = MoonScreen(MoonUiState(BoardEvening.moon, cities), {})

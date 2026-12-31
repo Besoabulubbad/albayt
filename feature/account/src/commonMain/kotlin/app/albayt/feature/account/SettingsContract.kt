@@ -24,6 +24,9 @@ sealed interface CheckedAt {
 
     /** It asked, and the place could not be reached. */
     data object Unreachable : CheckedAt
+
+    /** It asked, and the place answered with no version: the phone's connection is not at fault. */
+    data object Unwell : CheckedAt
 }
 
 /**

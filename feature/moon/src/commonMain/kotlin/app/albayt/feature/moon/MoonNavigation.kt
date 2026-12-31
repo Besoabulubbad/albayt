@@ -19,9 +19,7 @@ import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.PageMeta
 import app.albayt.core.navigation.SettingsMoonKey
-import app.albayt.core.platform.LocationPermission
 import app.albayt.core.platform.MotionSettings
-import app.albayt.core.platform.rememberLocationPermissionRequester
 import app.albayt.core.ui.CollectEffects
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -55,17 +53,12 @@ fun MoonRoute(navigator: Navigator, reminders: Boolean = false, viewModel: MoonV
     val reducedMotion = koinInject<MotionSettings>().reduceMotion
     // Opened from the Moon's page of settings: the sheet of the reminders is open over the page, once.
     LaunchedEffect(reminders) { if (reminders) viewModel.onIntent(MoonIntent.OpenReminders) }
-    val leave = rememberLocationPermissionRequester { answer ->
-        // "Not asked" is no answer: the phone says it when nothing was decided.
-        if (answer != LocationPermission.NotAsked) {
-            viewModel.onIntent(MoonIntent.LocationAnswered(answer == LocationPermission.Granted))
-        }
-    }
+    val place = rememberLocationLeave { allowed -> viewModel.onIntent(MoonIntent.LocationAnswered(allowed)) }
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             MoonEffect.Back -> navigator.back()
             is MoonEffect.Open -> navigator.goTo(effect.key)
-            MoonEffect.AskLocation -> leave.request()
+            MoonEffect.AskLocation -> place.ask(refused = state.cities?.trouble == LocationTrouble.NotAllowed)
         }
     }
     // Everything is read when the page comes on screen. The moon moves, so what is said of this moment is read
@@ -95,6 +88,7 @@ fun MoonRoute(navigator: Navigator, reminders: Boolean = false, viewModel: MoonV
         leave = remind.leave,
     )
     ReminderLeaveSheet(remind, reducedMotion)
+    LocationLeaveSheet(place, reducedMotion)
 }
 
 /** The month night by night with its ViewModel and navigation; [MoonMonthScreen] is the stateless part. */

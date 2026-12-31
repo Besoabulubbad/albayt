@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -14,7 +15,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import app.albayt.core.common.Cause
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.component.Button
+import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.LocalShortScreen
@@ -29,14 +33,19 @@ import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.localization.place
 import app.albayt.core.localization.placeWithin
 import app.albayt.core.model.City
+import app.albayt.core.ui.lines
+import app.albayt.core.ui.words
 import app.albayt.feature.moon.resources.Res
 import app.albayt.feature.moon.resources.moon_cities_clear
 import app.albayt.feature.moon.resources.moon_cities_location
 import app.albayt.feature.moon.resources.moon_cities_location_about
+import app.albayt.feature.moon.resources.moon_cities_location_blocked
 import app.albayt.feature.moon.resources.moon_cities_location_none
+import app.albayt.feature.moon.resources.moon_cities_location_off
 import app.albayt.feature.moon.resources.moon_cities_none
 import app.albayt.feature.moon.resources.moon_cities_search
 import app.albayt.feature.moon.resources.moon_cities_title
+import app.albayt.feature.moon.resources.moon_remind_open_settings
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -84,11 +93,25 @@ private fun Ways(sheet: CitySheet, onIntent: (MoonIntent) -> Unit, reducedMotion
         ListRow(
             title = stringResource(Res.string.moon_cities_location),
             subtitle = stringResource(
-                if (sheet.noLocation) Res.string.moon_cities_location_none else Res.string.moon_cities_location_about,
+                when (sheet.trouble) {
+                    null -> Res.string.moon_cities_location_about
+                    LocationTrouble.NotAllowed -> Res.string.moon_cities_location_blocked
+                    LocationTrouble.TurnedOff -> Res.string.moon_cities_location_off
+                    LocationTrouble.NoPlace -> Res.string.moon_cities_location_none
+                },
             ),
             icon = AppIcon.Location,
             trailing = if (sheet.locating) RowTrailing.Busy(still = reducedMotion) else RowTrailing.None,
             onClick = { onIntent(MoonIntent.UseLocation) },
+        )
+    }
+    if (sheet.trouble == LocationTrouble.NotAllowed) {
+        // The same press as the row's: what it opens is the phone's question while it still asks, then its settings.
+        Button(
+            stringResource(Res.string.moon_remind_open_settings),
+            { onIntent(MoonIntent.UseLocation) },
+            Modifier.fillMaxWidth(),
+            ButtonKind.Secondary,
         )
     }
     SearchField(
@@ -106,7 +129,11 @@ private fun Cities(sheet: CitySheet, scrolls: Boolean, onIntent: (MoonIntent) ->
         CityList(sheet.cities, scrolls, onChoose = { onIntent(MoonIntent.Choose(it)) })
     } else if (!sheet.searching) {
         BasicText(
-            stringResource(Res.string.moon_cities_none),
+            if (sheet.unread) {
+                Cause.Unexpected.lines().words().line
+            } else {
+                stringResource(Res.string.moon_cities_none)
+            },
             style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )

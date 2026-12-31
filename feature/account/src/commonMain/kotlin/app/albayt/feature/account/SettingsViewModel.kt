@@ -4,6 +4,7 @@ import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.Setting
 import app.albayt.core.analytics.SettingValue
 import app.albayt.core.common.AppClock
+import app.albayt.core.common.Cause
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.DailyReadingStore
 import app.albayt.core.domain.DeviceRadioChoices
@@ -222,11 +223,13 @@ class SettingsViewModel(
         if (currentState.requests != null) sendEffect(SettingsEffect.Open(HouseRequestsKey))
     }
 
-    private fun checkedAt(last: LastCheck): CheckedAt = if (last.reached) {
-        val at = last.at.toLocalDateTime(clock.timeZone)
-        CheckedAt.At(at.time, at.date, clock.today())
-    } else {
-        CheckedAt.Unreachable
+    private fun checkedAt(last: LastCheck): CheckedAt = when (last.cause) {
+        null -> {
+            val at = last.at.toLocalDateTime(clock.timeZone)
+            CheckedAt.At(at.time, at.date, clock.today())
+        }
+        Cause.Service -> CheckedAt.Unwell
+        else -> CheckedAt.Unreachable
     }
 
     private companion object {

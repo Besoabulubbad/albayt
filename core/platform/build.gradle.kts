@@ -19,6 +19,7 @@ kotlin {
             implementation(libs.androidx.annotation) // what only a newer Android has (the phone's word of a call)
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.activity) // ActivityResultContracts
+            implementation(libs.androidx.lifecycle.runtimeCompose) // a leave is read again when the screen returns
         }
         named("androidHostTest").dependencies {
             // The compass's arithmetic runs on Android's own sensor code.

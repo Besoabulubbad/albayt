@@ -63,6 +63,7 @@ import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.AppLanguage
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
@@ -158,7 +159,9 @@ private fun AfterInstall.line(): String = stringResource(
 )
 
 /** What the version brings, as its release wrote it; null when it says nothing. */
-private fun AppRelease.whatItBrings(): String? = notes.trim().takeIf { it.isNotEmpty() }
+@Composable
+private fun AppRelease.whatItBrings(): String? =
+    notes(english = LocalAppLanguage.current == AppLanguage.English).takeIf { it.isNotEmpty() }
 
 /**
  * An update that is required (design v10 U4): a full page with only the update; nothing else can be opened. While

@@ -39,18 +39,23 @@ class HttpReleaseFeedTest {
 
     @Test
     fun the_published_file_is_read_from_its_place() = runAppTest { dispatchers ->
-        assertEquals(release, feed(dispatchers) { respond(ReleaseFile.write(release)) }.latest())
+        assertEquals(FeedAnswer.Named(release), feed(dispatchers) { respond(ReleaseFile.write(release)) }.latest())
         assertEquals(listOf("https://example.org/latest.json"), asked)
     }
 
     @Test
-    fun anything_but_the_file_is_no_answer() = runAppTest { dispatchers ->
-        assertNull(feed(dispatchers) { respond("", HttpStatusCode.NotFound) }.latest(), "nothing is published")
-        assertNull(feed(dispatchers) { respond("<html>busy</html>") }.latest(), "another page answered")
-        assertNull(feed(dispatchers) { respond("x".repeat(100_000)) }.latest(), "far larger than the file")
+    fun a_place_that_answers_with_anything_else_is_told_apart_from_one_not_reached() = runAppTest { dispatchers ->
+        val notIt = FeedAnswer.NotTheFile
+        listOf(HttpStatusCode.NotFound, HttpStatusCode.InternalServerError).forEach { status ->
+            assertEquals(notIt, feed(dispatchers) { respond("", status) }.latest(), "$status")
+        }
+        assertEquals(notIt, feed(dispatchers) { respond("<html>busy</html>") }.latest(), "another page answered")
+        assertEquals(notIt, feed(dispatchers) { respond("{}") }.latest(), "a file with every field missing")
+        assertEquals(notIt, feed(dispatchers) { respond("x".repeat(100_000)) }.latest(), "far larger than the file")
         val endless = feed(dispatchers) { respond(ByteReadChannel(ByteArray(100_000) { '1'.code.toByte() })) }
-        assertNull(endless.latest(), "far larger than the file, with no length said")
-        assertNull(feed(dispatchers) { throw IOException("no connection") }.latest(), "no connection")
+        assertEquals(notIt, endless.latest(), "far larger than the file, with no length said")
+        val cut = feed(dispatchers) { throw IOException("no connection") }
+        assertEquals(FeedAnswer.NoConnection, cut.latest(), "no connection")
     }
 
     @Test

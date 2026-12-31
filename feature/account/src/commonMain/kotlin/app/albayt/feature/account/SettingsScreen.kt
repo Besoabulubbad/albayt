@@ -119,6 +119,7 @@ import app.albayt.feature.account.resources.update_ready_text
 import app.albayt.feature.account.resources.update_retry
 import app.albayt.feature.account.resources.update_today
 import app.albayt.feature.account.resources.update_unreachable
+import app.albayt.feature.account.resources.update_unwell
 import app.albayt.feature.account.resources.update_version
 import app.albayt.feature.account.resources.update_yesterday
 import kotlinx.datetime.DateTimeUnit
@@ -531,6 +532,7 @@ private fun AfterInstall.line(): String = stringResource(
 @Composable
 private fun checked(at: CheckedAt, format: AppFormatter): String = when (at) {
     CheckedAt.Unreachable -> stringResource(Res.string.update_unreachable)
+    CheckedAt.Unwell -> stringResource(Res.string.update_unwell)
     is CheckedAt.At -> {
         val day = when (at.day) {
             at.today -> stringResource(Res.string.update_today)

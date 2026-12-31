@@ -42,6 +42,13 @@ The package of 30 December is `design/v10/` since that night. It answers round 4
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **The location, the reminders that do not arrive, and three sheets of the phone's leaves** (no frame; engineering, 31 December 2026; [errors.md](specs/errors.md), versions 7 to 9; [the Moon](specs/screens/moon.md)). Every sentence below is ours but where a frame is named.
+  - **Before the phone's question about the place:** X1's sheet with «نختار أقرب مدينة إليك» and «نحتاج إذن الموقع التقريبي لنعرف أقرب مدينة إليك. يُستعمل مرة على هاتفك ، ولا نحفظه ولا نرسله.»
+  - **Why there is no place** stands in the row's own second line, and only a refused leave has a button, «افتح الإعدادات», outlined, under the row and over the search. A phone whose location is off is told so in words alone: turning it on is one pull at the top of the screen, and the list under the row needs no place at all.
+  - **A Moon page with no city:** «هذه الصفحة تُحسب لمدينتك ، ولم تُختر مدينة بعد.» with «اختر مدينتك», in the shape of an empty page.
+  - **The main page's line,** in H1f's shape: «تنبيهات القمر لا تصلك», «الإشعارات متوقفة في إعدادات الهاتف.», «افتح الإعدادات» and «حسنًا». Its turn is after the update and a role, and before the line about counting. It is said once: whoever turned notifications off on purpose is not told every day.
+  - **Before the phone's question at the first download:** X1's sheet with «نُريك أين وصل التنزيل» and «نحتاج إذن الإشعارات لتراه بعد إغلاق التطبيق. والتنزيل بدأ ، ولا ينتظر جوابك.» Asked once.
+  - **The check for an update that the place answered wrongly:** «تعذّر الفحص ، الخدمة لا تستجيب الآن.»
 - **«تلاوة اليوم», where the board's T0 to T7 are silent** (engineering, 31 December 2026, as the frames were built). The entry that stood here, of the page built before it was drawn, ended with round 5: the designer redrew every piece of it.
   - **«ابدأ من حزب آخر» is a page of the sixty hizbs alone** (31 December 2026), drawn with Q1b's band and row. The index in the Mushaf lists quarters; the reading goes by whole hizbs, and a quarter's row would lead to a place it cannot begin from. The words of its one question are ours: the board asks for the question and does not write it.
   - **The reading's bar in the Mushaf does not hide by itself.** The reader's own bar leaves after four seconds and on a page turn; this one is the reading's, and its marks are how a hizb is seen to move. A tap outside the words leaves it too.

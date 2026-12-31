@@ -104,7 +104,7 @@ class SelfUpdates(
     suspend fun check(told: Told?): CheckOutcome = turn.withLock {
         asking.value = true
         try {
-            learn(told).also { asked.value = LastCheck(clock.now(), reached = it != CheckOutcome.Unreachable) }
+            learn(told).also { asked.value = LastCheck(clock.now(), it.cause) }
         } finally {
             asking.value = false
         }
@@ -119,7 +119,7 @@ class SelfUpdates(
         val latest = said.newest
         val shown = (current.value as? UpdateState.Found)?.release
         return when {
-            latest == null -> CheckOutcome.Unreachable
+            latest == null -> if (said.unwell) CheckOutcome.Unwell else CheckOutcome.Unreachable
             // A version this phone's Android cannot run is never offered, and never locks the app: the running
             // version is the last one for this phone.
             latest.version.code <= running.code || latest.minSdk > android -> nothingNew(shown)
@@ -143,15 +143,26 @@ class SelfUpdates(
 
     private fun nothingNew(shown: AppRelease?) = if (shown == null) CheckOutcome.UpToDate else CheckOutcome.Known
 
-    /** What the places said: the [newest] version among their answers, and whether only the earlier place has it. */
-    private class Said(val newest: AppRelease?, val early: Boolean)
+    /**
+     * What the places said: the [newest] version among their answers, and whether only the earlier place has it.
+     * [unwell] when one of them was reached and did not answer with its file.
+     */
+    private class Said(val newest: AppRelease?, val early: Boolean, val unwell: Boolean = false)
+
+    private val FeedAnswer?.release: AppRelease? get() = (this as? FeedAnswer.Named)?.release
 
     /** Asks the place everyone asks, and the earlier one too while the person has [chosen] early versions. */
     private suspend fun ask(chosen: Boolean): Said {
-        val everyone = feed.latest()
-        val ahead = if (chosen) early?.feed?.latest() else null
+        val first = feed.latest()
+        val second = if (chosen) early?.feed?.latest() else null
+        val everyone = first.release
+        val ahead = second.release
         return when {
-            ahead == null -> Said(everyone, early = false)
+            ahead == null -> Said(
+                newest = everyone,
+                early = false,
+                unwell = FeedAnswer.NotTheFile in listOf(first, second),
+            )
             // The place everyone asks did not answer: until it does, the version counts as heard only here.
             everyone == null -> Said(ahead, early = true)
             else -> Said(
@@ -241,7 +252,7 @@ class SelfUpdates(
                     InstallEnd.NoSpace -> if (shows(release)) current.value = failed(release, UpdateFailure.NoSpace)
                     InstallEnd.Blocked -> if (shows(release)) current.value = failed(release, UpdateFailure.Blocked)
                     // The file is the published one and stays: fetching it again would end the same way.
-                    InstallEnd.Refused ->
+                    InstallEnd.Refused, InstallEnd.NotHandedOver ->
                         if (shows(release)) current.value = failed(release, UpdateFailure.Unexpected)
                 }
             } finally {

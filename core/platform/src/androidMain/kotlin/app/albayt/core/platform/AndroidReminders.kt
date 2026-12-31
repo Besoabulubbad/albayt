@@ -10,6 +10,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import app.albayt.core.common.NotificationLookOwner
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -68,10 +69,8 @@ internal class AndroidReminders(
         val moment = now()
         kept.all.keys.toList().forEach { channel ->
             val whole = read(channel) ?: return@forEach
-            val items = whole.getJSONArray(ITEMS)
             val later = JSONArray()
-            for (index in 0 until items.length()) {
-                val item = items.getJSONObject(index)
+            whole.items().forEach { item ->
                 val at = Instant.fromEpochMilliseconds(item.getLong(AT))
                 when {
                     at > moment -> later.put(item)
@@ -86,9 +85,7 @@ internal class AndroidReminders(
     /** Every reminder still to come, nearest first: what the alarm is set by. */
     @Synchronized
     fun pending(): List<Reminder> = kept.all.keys.flatMap { channel ->
-        val items = read(channel)?.getJSONArray(ITEMS) ?: return@flatMap emptyList()
-        (0 until items.length()).map { index ->
-            val item = items.getJSONObject(index)
+        read(channel)?.items().orEmpty().map { item ->
             Reminder(
                 item.getString(ID),
                 Instant.fromEpochMilliseconds(item.getLong(AT)),
@@ -99,8 +96,27 @@ internal class AndroidReminders(
         }
     }.sortedBy { it.at }
 
-    private fun read(channel: String): JSONObject? =
-        kept.getString(channel, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+    /**
+     * What is kept of [channel]. The alarm that reads it rings with the app closed, so what does not read never ends
+     * the process: it is taken away, and the app sets the reminders anew when it is next opened.
+     */
+    private fun read(channel: String): JSONObject? {
+        val text = kept.all[channel] as? String
+        val whole = try {
+            text?.let(::JSONObject)?.takeIf { it.has(NAME) && it.has(ABOUT) && it.optJSONArray(ITEMS) != null }
+        } catch (_: JSONException) {
+            null
+        }
+        if (whole == null) kept.edit().remove(channel).apply()
+        return whole
+    }
+
+    /** The reminders kept in one kind's own text, without any that lacks what a reminder needs. */
+    private fun JSONObject.items(): List<JSONObject> {
+        val items = getJSONArray(ITEMS)
+        return (0 until items.length()).mapNotNull(items::optJSONObject)
+            .filter { it.optLong(AT) > 0 && it.has(ID) && it.has(TITLE) && it.has(TEXT) }
+    }
 
     private fun arm() {
         val ring = PendingIntent.getBroadcast(

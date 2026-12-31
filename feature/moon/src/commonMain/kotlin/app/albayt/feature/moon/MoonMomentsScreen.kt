@@ -53,6 +53,7 @@ fun MoonMomentsScreen(
                 back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonMomentsIntent.Back) },
             )
             state.moments?.let { Moments(it, state, format, onIntent) }
+            if (state.unavailable) NoCity({ onIntent(MoonMomentsIntent.Back) })
         }
     }
 }

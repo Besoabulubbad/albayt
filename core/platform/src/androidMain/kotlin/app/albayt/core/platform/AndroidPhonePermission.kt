@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 
 /** Whether the person lets the app use the phone's microphone. */
 fun microphoneAllowed(context: Context): Boolean = granted(context, Manifest.permission.RECORD_AUDIO)
@@ -36,7 +37,7 @@ fun localNetworkAllowed(context: Context, sdk: Int = Build.VERSION.SDK_INT): Boo
 const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 private const val LOCAL_NETWORK_SINCE = 37
 
-private fun granted(context: Context, permission: String): Boolean =
+internal fun granted(context: Context, permission: String): Boolean =
     ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
 @Composable
@@ -46,6 +47,10 @@ actual fun rememberMicrophonePermission(onAnswer: (allowed: Boolean) -> Unit): P
 @Composable
 actual fun rememberLocalNetworkPermission(onAnswer: (allowed: Boolean) -> Unit): PhonePermission =
     rememberPhonePermission(LOCAL_NETWORK, { localNetworkAllowed(it) }, onAnswer)
+
+@Composable
+actual fun rememberLocationPermission(onAnswer: (allowed: Boolean) -> Unit): PhonePermission =
+    rememberPhonePermission(Manifest.permission.ACCESS_COARSE_LOCATION, ::locationAllowed, onAnswer)
 
 /** One leave of Android's, by its [name]: its question, and the app's page in the phone's settings after it. */
 @Composable
@@ -65,6 +70,11 @@ private fun rememberPhonePermission(
     fun read() {
         state.read()
         answered(state.allowed)
+    }
+    // The person may have changed it in the phone's settings by themselves, and come back.
+    LifecycleResumeEffect(state) {
+        state.read()
+        onPauseOrDispose {}
     }
     // Back from the settings: read the answer again.
     val settings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { read() }
