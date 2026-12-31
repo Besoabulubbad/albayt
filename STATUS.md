@@ -27,17 +27,16 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.19.1, on 27 December 2026 |
-| Published to early versions | 0.25.5, on 31 December 2026 |
+| Published to early versions | 0.25.6, on 31 December 2026 |
 | Being prepared | What the designer's answers still ask: «نتيجة البحث» for a screen reader. Then the live's moderators. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.25.5 brings** (for early versions)
+**What 0.25.6 brings** (for early versions)
 
-Three faults mended. Each was found by trying the app as it is used, or by a check that failed once and was not let pass.
+One thing, which the trial of «تلاوة اليوم» left owed.
 
-- **A recitation asked for on a slow connection stays at its ayah** ([listening](docs/specs/screens/listening.md), "A sound that fails"). On Android the wait for a sound's file ended after twenty seconds whatever the player said; on an emulator with its connection slowed, the page then went to the surah's first ayah. The file is now waited for as long as the player says it is fetching it, and anything the person presses ends the wait. Tried again the same way: the place stayed at its ayah, and the line said «لا اتصال الآن.» there when the player gave up.
-- **An update that stops says its true cause** ([the shell](docs/specs/screens/shell.md), "Two reasons more"). A place that refuses the file was said as «لا اتصال الآن.» on a phone that is connected: it is «الخدمة لا تستجيب الآن ، حاول بعد قليل.». An install the phone blocked said nothing: it is «لم يسمح هاتفك بتثبيت التحديث.» with «ثبّت». A file Android will not put in the app's place was fetched again to end the same way: it is kept, and said as what the app did not expect.
-- **A reciter who opens the app while their live is on air always has the line back to it** ([ذِكر](docs/specs/screens/dhikr.md), under the reciter's line). The page of lives read the schedule in two places, and the older reading could end last and stay, without «بثك مباشر الآن» until the next minute's asking. Found by a check that hung once; a new test lets the readings end in every order.
-- **Not tried on a real phone yet:** none of the three. A file that opens after a long wait and then plays was not seen: the emulator's slowed connection delivered nothing in the end. None of the update's three new ends can be produced on a device at will; tests plant each. The iPhone's player still waits twenty seconds at most.
+- **The alarm rings on a phone that restarted and was not unlocked yet** ([«تلاوة اليوم»](docs/specs/screens/daily-reading.md), "The alarm («منبّه»)"; [ADR 0064](docs/adr/0064-the-alarm-rings-before-the-first-unlock.md)). A phone that restarted in the night and stayed locked did not ring at dawn: Android starts nothing of an app before the first unlock unless the app says it may, and nothing of the app's files can be read then. The alarm now lives apart from the rest of the app: its receiver and its page run in a small process of their own, in which nothing else of the app is started, and what it needs is kept where the phone reads before the unlock (the alarms to come with the words they show, the words of the answers, and the size of text of its page; nothing more). «اقرأ الآن» asks for the unlock as before, and the app opens after it. A person's alarms are kept across the update.
+- **Tried on the emulator** (Android 17): an alarm set in 0.25.5, updated, a PIN set, a restart left locked. The alarm was set again with only the alarm's process running, lit its page over the lock at its minute, and each of its three answers did what it says; with the text at 150% the page was at that size.
+- **Not tried on a real phone yet,** and not heard: the emulator is silent. A phone maker's own rules for what runs after a restart are not Android's. A fault in the alarm's small process is not in the crash reports.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 
@@ -147,7 +146,7 @@ What the design leaves open is decided by engineering and written in [design-req
 
 ## What is true of the app today
 
-- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.19.1 for everyone, 0.25.5 for early versions. It updates itself. The iPhone app is built and not handed out.
+- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.19.1 for everyone, 0.25.6 for early versions. It updates itself. The iPhone app is built and not handed out.
 - **With no account:** the Mushaf, the search, listening, downloads, the shelf, the radio and the moon. **With one,** in early versions while Google's sign-in is on trial: a name and a picture, the lives' schedule and its reminders, asking to become a reciter; and «إدارة البيت» for those who run it.
 - **Only the early versions have a live in them,** since 0.21.2. It is heard between phones in one house, by a voice server on a machine in it (ADR 0059). No version for everyone has one.
 - **What is sent:** anonymous counts of what is used, on until the person turns them off, and never for a person who holds a role ([the tracking plan](docs/analytics/tracking-plan.md)).
