@@ -153,6 +153,7 @@
 
     <!-- Everyone in the live (L3c) -->
     <string name="live_people_title">في البث</string>
+    <string name="live_people_stage">على المنصة</string>
     <string name="live_people_count">%1$s من %2$s</string>
     <string name="live_people_reciting">أثناء التلاوة يُسمع القارئ وحده.</string>
     <!-- Ours: how a screen reader hears a microphone's mark -->

@@ -3,7 +3,6 @@ package app.albayt.feature.live
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -22,11 +21,13 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.BarFact
@@ -256,8 +257,15 @@ fun ReciteScreen(
         ChatMenuSheet(state.chat.menu, format, { onIntent(ReciteIntent.InChat(it)) }, still, writes = !state.chatSheet)
         EndSheet(state, format, onIntent, still)
         LeaveSheet(state, onIntent, still)
-        // Over the sheets: what came of a press in the chat's is said while it is open.
-        SaidLine(state.said, format)
+        // On air it is said over the foot ([OnAir]). Where there is no foot, and over a sheet, at the page's top:
+        // what came of a press in the chat's sheet is said while it is open.
+        if (state.live == null || state.underASheet) {
+            saidWords(
+                state.said,
+                state.live,
+                format,
+            )?.let { SaidToast(it, state.said, Modifier.align(Alignment.TopCenter)) }
+        }
     }
 }
 
@@ -441,6 +449,11 @@ private fun ColumnScope.OnAir(
             BreakPlace.Questions -> QuestionsPage(live.questions, state.subject, enabled, format, onIntent, whole)
         }
     }
+    // What came of a press, and that he is back, is said over the foot and whatever stands on it, for its time: the
+    // bar keeps its state and its clock in sight (S3f; the answers, B3).
+    if (!state.underASheet) {
+        saidWords(state.said, live, format)?.let { SaidToast(it, state.said, Modifier.overWhatFollows()) }
+    }
     state.answering?.let { AnsweringCard(it, live.questions, state.subject, enabled, room.short, format, onIntent) }
     if (live.unheard) {
         Unheard(
@@ -511,7 +524,7 @@ private fun Foot(
         onAct = { onIntent(if (live.reciting) ReciteIntent.StartBreak else ReciteIntent.Resume) },
         microphone = ownMicrophone(live.heard, level) { onIntent(ReciteIntent.Microphone) },
         caption = stringResource(footLine(live, state.chat)).takeUnless { cardAlone },
-        passing = passing(live)?.let { stringResource(it) },
+        passing = passing(live, backNow = state.said is ReciteSaid.Returned)?.let { stringResource(it) },
         enabled = !state.busy && !live.returning,
         short = room.short,
         places = if (hidesPlaces) null else ({ BreakPlaces(live, state.place, format, onIntent) }),
@@ -607,10 +620,12 @@ private fun ownMicrophone(heard: Heard, level: () -> Float, onPress: () -> Unit)
 
 /**
  * What stands in the place of the foot's last line: what he did himself, and what is so for a moment and mends by
- * itself. Null where the line is the foot's own.
+ * itself. Null where the line is the foot's own. That he is heard again after his connection came back ([backNow]) is
+ * said by the line over the foot, and the foot is his own again at once.
  */
-private fun passing(live: RecitedLive): StringResource? = when {
-    live.heardNow -> if (live.listeners > 0) Res.string.recite_heard_now else Res.string.recite_sent_now
+private fun passing(live: RecitedLive, backNow: Boolean): StringResource? = when {
+    live.heardNow && backNow -> null
+    live.heardNow -> heardNowWords(live)
     !live.reciting -> when (live.heard) {
         Heard.Yes -> if (live.listeners > 0) Res.string.recite_open_in_break else Res.string.recite_sent_in_break
         Heard.Joining -> Res.string.recite_unheard_joining
@@ -764,30 +779,54 @@ private fun endedWords(page: RecitePage.Ended, format: AppFormatter): String? {
     return listOfNotNull(how, lasted).takeIf { it.isNotEmpty() }?.joinToString(" ")
 }
 
-/** The one line over the page after a press or a return, said by itself to a screen reader when it comes. */
+/** «يسمعك المستمعون الآن.», and while nobody listens «صوتك يصل إلى البث الآن.». */
+private fun heardNowWords(live: RecitedLive): StringResource =
+    if (live.listeners > 0) Res.string.recite_heard_now else Res.string.recite_sent_now
+
+/**
+ * The words of the one line after a press or a return. Back while he recites and heard, it says that he is (S3f); back
+ * with a microphone that is not heard, only that he is back; back in a break, what to press.
+ */
 @Composable
-private fun BoxScope.SaidLine(said: ReciteSaid?, format: AppFormatter) {
-    val text = when (said) {
-        null -> return
-        is ReciteSaid.Returned ->
-            stringResource(if (said.inBreak) Res.string.recite_returned_break else Res.string.live_returned)
-        is ReciteSaid.WillShow -> stringResource(Res.string.recite_will_show, placeWords(said.place, format))
-        is ReciteSaid.NotDone -> notDone(said.problem)
-        is ReciteSaid.DoneInChat -> {
-            val name = said.name ?: stringResource(Res.string.live_person_unnamed)
-            val done = if (said.act == ChatAct.Remove) Res.string.recite_removed else Res.string.recite_stopped_writing
-            stringResource(done, format.isolate(name))
-        }
+private fun saidWords(said: ReciteSaid?, live: RecitedLive?, format: AppFormatter): String? = when (said) {
+    null -> null
+    is ReciteSaid.Returned -> stringResource(
+        when {
+            said.inBreak -> Res.string.recite_returned_break
+            live?.heard == Heard.Yes -> heardNowWords(live)
+            else -> Res.string.live_returned
+        },
+    )
+    is ReciteSaid.WillShow -> stringResource(Res.string.recite_will_show, placeWords(said.place, format))
+    is ReciteSaid.NotDone -> notDone(said.problem)
+    is ReciteSaid.DoneInChat -> {
+        val name = said.name ?: stringResource(Res.string.live_person_unnamed)
+        val done = if (said.act == ChatAct.Remove) Res.string.recite_removed else Res.string.recite_stopped_writing
+        stringResource(done, format.isolate(name))
     }
-    Box(Modifier.align(Alignment.TopCenter)) {
+}
+
+/** The one line itself, the dark one, said by itself to a screen reader when it comes. */
+@Composable
+private fun SaidToast(text: String, said: ReciteSaid?, modifier: Modifier = Modifier) {
+    Box(modifier) {
         Toast(
             text,
             modifier = Modifier
-                .padding(start = Space.s14, end = Space.s14, top = Space.s6)
+                .padding(horizontal = Space.s14, vertical = Space.s6)
                 .semantics { liveRegion = LiveRegionMode.Polite },
             icon = AppIcon.Warning.takeIf { said is ReciteSaid.NotDone },
         )
     }
+}
+
+/**
+ * Over what stands before it in a column, at that one's foot, and taking no room of its own: a line of confirmation
+ * covers for its time, and moves nothing.
+ */
+private fun Modifier.overWhatFollows(): Modifier = layout { measurable, constraints ->
+    val line = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    layout(line.width, 0) { line.place(0, -line.height) }
 }
 
 @Composable

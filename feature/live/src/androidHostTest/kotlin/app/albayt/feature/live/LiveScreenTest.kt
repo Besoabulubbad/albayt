@@ -321,13 +321,53 @@ class LiveScreenTest {
         live(wheel(1), returning = true)
         see("انقطع الاتصال")
         gone("مباشر ، تلاوة")
-        compose.onNode(hasContentDescription("القارئ: ⁨أحمد⁩ ، آخر من تكلّم ، ٩ على المنصة ، اضغط لترى من في البث"))
-            .assertExists()
         see("متوقف")
         // The wheel holds: its ayahs are there, and none of them is pressed.
         verses.forEach { compose.onNodeWithContentDescription(said(it)).assert(!pressed) }
         // The line is said by itself, once, when it comes.
         compose.onNode(hasText("انقطع الاتصال ، نعيد المحاولة.") and hasAnyAncestor(saidByItself)).assertExists()
+    }
+
+    /**
+     * A cut lasts, so it is said where what lasts is said: on the tint under the bar, for as long as it does (L6a; the
+     * answers, B3), and never over the hand and the question. While the live is recited it has the strip's room, so
+     * that the verse keeps its place.
+     */
+    @Test
+    fun the_cuts_line_stands_under_the_bar_over_the_wheel_and_covers_nothing_that_is_pressed() {
+        live(wheel(1), returning = true)
+        val line = compose.onNodeWithText("انقطع الاتصال ، نعيد المحاولة.").fetchSemanticsNode().boundsInRoot
+        val title = compose.onNode(hasText(TITLE) and heading).fetchSemanticsNode().boundsInRoot
+        val wheel = compose.onNodeWithText("متوقف").fetchSemanticsNode().boundsInRoot
+        assertTrue(title.bottom <= line.top && line.bottom <= wheel.top, "$title, $line, $wheel")
+        // The strip gave it its room: it is not there twice, and a screen reader is not told of what is not seen.
+        compose.onAllNodes(hasContentDescription("آخر من تكلّم", substring = true)).assertCountEquals(0)
+        compose.onAllNodes(pressed).fetchSemanticsNodes().forEach { button ->
+            assertTrue(!button.boundsInRoot.overlaps(line), "the line is over ${button.config}")
+        }
+
+        // The phone itself has no connection: nothing is tried until it has one, and the line says that.
+        val live = (shown.page as LivePage.OnAir).live
+        shown = shown.copy(page = LivePage.OnAir(live, returning = true, waits = true))
+        compose.waitForIdle()
+        compose.onNode(hasText("يُكمل وحده حين يعود الاتصال") and hasAnyAncestor(saidByItself)).assertExists()
+        gone("انقطع الاتصال ، نعيد المحاولة.")
+
+        // Back: the tint goes at once, the strip is there again, and the dark line says it for its time.
+        shown = shown.copy(page = LivePage.OnAir(live), said = LiveSaid.Returned)
+        compose.waitForIdle()
+        gone("يُكمل وحده حين يعود الاتصال")
+        compose.onNode(hasContentDescription("يقرأ الآن", substring = true)).assertExists()
+        see("عدت إلى البث")
+    }
+
+    @Test
+    fun in_a_break_the_cuts_line_stands_under_the_bar_with_the_stage_under_it() {
+        live(fixed(FixedWhy.Chosen), Phase.Break, returning = true)
+        val line = compose.onNodeWithText("انقطع الاتصال ، نعيد المحاولة.").fetchSemanticsNode().boundsInRoot
+        val strip = compose.onNode(hasContentDescription("اضغط لترى من في البث", substring = true))
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(line.bottom <= strip.top, "$line, $strip")
     }
 
     @Test
@@ -387,8 +427,16 @@ class LiveScreenTest {
     fun the_stage_opens_as_a_sheet_that_names_everyone_and_says_who_is_heard() {
         live(wheel(1), state = LiveUiState(people = true))
         compose.onNode(hasText("في البث") and heading).assertExists()
-        see("٩ من ٩ ، ١٬٤٢٠ يستمعون")
+        // The stage has its own head, with how many of its seats are taken at the line's end (L3c).
+        compose.onNode(hasText("على المنصة") and heading).assertExists()
+        see("٩ من ٩")
         see("أثناء التلاوة يُسمع القارئ وحده.")
+        // Who listens is not on the stage: it is said apart, at the sheet's foot, under everyone.
+        val listening = compose.onAllNodesWithText("١٬٤٢٠ يستمعون").fetchSemanticsNodes().maxOf { it.boundsInRoot.top }
+        val lowest = stage.drop(1).maxOf { person ->
+            compose.onNode(hasContentDescription(checkNotNull(person.name))).fetchSemanticsNode().boundsInRoot.bottom
+        }
+        assertTrue(listening >= lowest, "the listeners at $listening, the stage's end at $lowest")
         // Each person is heard as one thing: the name, the reciter's role, and as their state that they are heard,
         // or else how their microphone stands.
         val reciter = compose.onNode(hasContentDescription("أحمد ، قارئ"))
@@ -417,20 +465,24 @@ class LiveScreenTest {
     }
 
     @Test
-    fun the_sheet_says_what_is_recited_once_it_is_known_and_the_count_after_it() {
+    fun the_sheet_says_what_is_recited_as_a_row_of_its_own_once_it_is_known() {
         val hizb = PortionInMushaf(
             Portion.Hizb(3),
             PlaceInMushaf(AyahKey(2, 142), "البقرة", 22),
             PlaceInMushaf(AyahKey(2, 202), "البقرة", 31),
         )
         live(wheel(1), state = LiveUiState(people = true))
-        gone("الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢")
-        see("٩ من ٩ ، ١٬٤٢٠ يستمعون")
+        gone("الحزب ٣")
+        see("٩ من ٩")
 
         shown = shown.copy(portion = hizb)
         compose.waitForIdle()
-        see("الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢")
-        see("٩ من ٩ ، ١٬٤٢٠ يستمعون")
+        // «الحزب ٣» over «البقرة ١٤٢ إلى ٢٠٢», before the stage (L3c).
+        val row = compose.onNodeWithText("الحزب ٣").fetchSemanticsNode().boundsInRoot
+        val ends = compose.onNodeWithText("البقرة ١٤٢ إلى ٢٠٢").fetchSemanticsNode().boundsInRoot
+        val stageHead = compose.onNode(hasText("على المنصة") and heading).fetchSemanticsNode().boundsInRoot
+        assertTrue(row.top < ends.top && ends.bottom <= stageHead.top, "$row, $ends, $stageHead")
+        see("٩ من ٩")
     }
 
     @Test
@@ -594,10 +646,12 @@ class LiveScreenTest {
         see("مباشر ، تلاوة")
         see("يتبع القارئ")
 
-        // A phone that lost its connection knows only what it last saw.
+        // A phone that lost its connection knows only what it last saw: it says the cut, and nothing of his
+        // microphone.
         shown = shown.copy(page = LivePage.OnAir(muted, returning = true))
         compose.waitForIdle()
-        compose.onNode(hasContentDescription("آخر من تكلّم", substring = true)).assertExists()
+        see("انقطع الاتصال ، نعيد المحاولة.")
+        compose.onAllNodes(hasContentDescription("الميكروفون مغلق الآن", substring = true)).assertCountEquals(0)
     }
 
     @Test

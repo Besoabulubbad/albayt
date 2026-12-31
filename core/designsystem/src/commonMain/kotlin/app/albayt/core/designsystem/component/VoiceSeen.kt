@@ -10,9 +10,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameMillis
+import app.albayt.core.designsystem.tokens.Durations
+import app.albayt.core.designsystem.tokens.Easings
+import app.albayt.core.designsystem.tokens.LiveTimings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -67,12 +69,16 @@ internal fun easedVoice(loudness: () -> Float): () -> Float {
 internal fun untilTheBeat(now: Long, beat: Long = VOICE_BEAT): Long = beat - now % beat
 
 /**
- * One voice's loudness, a step at a time ([VOICE_BEAT]): quick to rise with the voice and slow to fall after it, so
- * that a long note holds, a breath between two words does not flicker, and a voice that ends goes down gently. It
- * starts where the voice is, and knows no clock.
+ * One voice's loudness, a step at a time ([VOICE_BEAT]), as the board has it (K7): up at once, within one beat, and
+ * down over `slow` with the standard easing, so that a long note holds, a breath between two words does not flicker,
+ * and a voice that ends goes down gently. It starts where the voice is, and knows no clock.
  */
 internal class VoiceEase(start: Float = 0f) {
     private var at = start.coerceIn(0f, 1f)
+
+    /** Where the fall it is in began, and how many of its steps were taken; none while it does not fall. */
+    private var from = at
+    private var fallen = 0
 
     /** What is drawn: in fortieths, so that a change too small to see is no change. */
     val shown: Float get() = (at * STEPS).roundToInt() / STEPS
@@ -80,8 +86,17 @@ internal class VoiceEase(start: Float = 0f) {
     /** One step towards [loudness]; what is drawn after it. */
     fun next(loudness: Float): Float {
         val to = loudness.coerceIn(0f, 1f)
-        val next = at + (to - at) * (if (to > at) RISE else FALL)
-        at = if (abs(to - next) > NEAR) next else to
+        if (to >= at) {
+            at = to
+            fallen = 0
+            return shown
+        }
+        if (fallen == 0) from = at
+        fallen++
+        // Towards where the voice is now, and never up again on the way: a louder voice ends the fall.
+        val eased = from + (to - from) * Easings.standard.transform(fallen.toFloat() / FALL_STEPS)
+        at = if (fallen >= FALL_STEPS) to else eased.coerceIn(to, at)
+        if (at == to) fallen = 0
         return shown
     }
 
@@ -89,15 +104,11 @@ internal class VoiceEase(start: Float = 0f) {
     fun isAt(loudness: Float): Boolean = at == loudness.coerceIn(0f, 1f)
 
     private companion object {
-        /** Of the way to a louder voice in one step: nine tenths of it in a tenth of a second and a little. */
-        const val RISE = 0.55f
-
-        /** Of the way to a quieter one: half of it in a quarter of a second. */
-        const val FALL = 0.11f
-        const val NEAR = 0.01f
+        /** A fall takes `slow`: this many beats. */
+        const val FALL_STEPS = Durations.slow / LiveTimings.voiceBeatMs
         const val STEPS = 40f
     }
 }
 
-/** How often a voice is drawn, in milliseconds: twenty-five times a second at most. */
-internal const val VOICE_BEAT = 40L
+/** How often a voice is drawn, in milliseconds (`live.voiceBeatMs`): twenty-five times a second at most. */
+internal const val VOICE_BEAT = LiveTimings.voiceBeatMs.toLong()

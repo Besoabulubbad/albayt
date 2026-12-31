@@ -253,10 +253,11 @@ class LiveListenerJourneyTest {
         tap(JOIN)
         see(FOLLOWING)
 
-        // L6a: the pill turns grey, the wheel holds, and the phone says that it is trying. The recitation is still
-        // what is on the page: the screen does not go dark under it.
+        // L6a: the pill turns grey, the wheel holds, and the page says on its tint what the cut waits for. This
+        // phone, Robolectric's, says itself that it has no network, so the line is the one for that. The recitation
+        // is still what is on the page: the screen does not go dark under it.
         runBlocking { phone.dropConnection() }
-        see("انقطع الاتصال ، نعيد المحاولة.")
+        see("يُكمل وحده حين يعود الاتصال")
         until { lit() }
         see("متوقف")
         gone("مباشر ، تلاوة")

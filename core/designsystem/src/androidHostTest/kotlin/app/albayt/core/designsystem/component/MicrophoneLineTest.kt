@@ -72,10 +72,10 @@ class MicrophoneLineTest {
             level = 0f
             assertEquals(emptyList(), filled(), "$theme, silent")
             level = 1f
-            // It goes up with the voice and not at once: the mark smooths what it is given by itself.
+            // It is up with the voice within one beat (K7), and eases only its way down.
             val rising = filled(after = 0)
             val whole = filled()
-            assertTrue(rising.size < whole.size, "$theme: ${rising.size} rows at once, of ${whole.size}")
+            assertEquals(whole.size, rising.size, "$theme: ${rising.size} rows at once, of ${whole.size}")
             // Readable at its size: the body of a mark of 24, thirteen of the icon's 24 parts tall.
             assertTrue(whole.size > 3 * 11, "$theme: ${whole.size} rows of a phone with three to a dp")
             val composedBefore = composed

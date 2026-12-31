@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +51,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Easings
@@ -245,6 +247,40 @@ fun SheetText(text: String, modifier: Modifier = Modifier, title: String? = null
     val colors = AppTheme.colors
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
         if (title != null) SheetTitle(title)
+        BasicText(text, style = AppTheme.text.meta.copy(color = colors.textMuted))
+    }
+}
+
+/**
+ * The head of a part of a sheet (L3c's «على المنصة» with «٩ من ٩»): [title] in `subhead`, a heading to a screen
+ * reader, and at the line's end what is counted there, in `meta`. It takes the sheet's own sides.
+ */
+@Composable
+fun SheetPart(title: String, modifier: Modifier = Modifier, value: String? = null) {
+    val colors = AppTheme.colors
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        BasicText(
+            title,
+            style = AppTheme.text.subhead.copy(color = colors.text),
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        if (value != null) BasicText(value, style = AppTheme.text.meta.copy(color = colors.textMuted))
+    }
+}
+
+/**
+ * One fact at a sheet's foot, apart from what is over it (L3c's «١٬٤٢٠ يستمعون»): [icon] at 14 and [text] in `meta`,
+ * muted, in the middle of the sheet. Words only.
+ */
+@Composable
+fun SheetFact(text: String, icon: AppIcon, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    Row(
+        modifier = modifier.fillMaxWidth().padding(top = Space.s4),
+        horizontalArrangement = Arrangement.spacedBy(Space.s6, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.textMuted, size = Size.iconMini)
         BasicText(text, style = AppTheme.text.meta.copy(color = colors.textMuted))
     }
 }

@@ -10,18 +10,21 @@ class OnAirBarsTest {
     /** The board's drawing, in its box of twelve. */
     private val drawn = listOf(5f, 11f, 7f, 12f)
 
-    private fun at(loudness: Float) = drawn.map { barHeight(it, loudness) }
+    /** `measure.voiceBar`, in the units of that box. */
+    private val loudestBar = 16f
+
+    private fun at(loudness: Float) = drawn.map { barHeight(it, loudness, loudestBar) }
 
     @Test
-    fun silence_is_four_dots_the_middle_of_a_voice_is_the_boards_drawing_and_the_loudest_stands_higher() {
+    fun silence_is_four_dots_the_middle_of_a_voice_is_the_boards_drawing_and_the_loudest_is_sixteen() {
         assertEquals(List(4) { 3f }, at(0f), "each as tall as it is wide")
         assertEquals(drawn, at(0.5f))
         val loudest = at(1f)
         assertTrue(loudest.zip(drawn).all { (loud, middle) -> loud >= middle }, "$loudest over $drawn")
-        assertTrue(loudest.all { it <= 12f }, "in their box: $loudest")
+        assertEquals(loudestBar, loudest.max(), "the tallest of them is the token's (K7): $loudest")
         assertEquals(4, loudest.toSet().size, "four bars still, and not a block: $loudest")
         assertEquals(at(0f), at(-1f))
-        assertEquals(at(1f), at(2f), "never out of the box")
+        assertEquals(at(1f), at(2f), "never taller than the loudest")
     }
 
     @Test
