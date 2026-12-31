@@ -37,7 +37,7 @@ import app.albayt.feature.dhikr.DailyAlarmPage
  * is started (ADR 0064).
  */
 @Composable
-fun AlarmScreen(
+internal fun AlarmScreen(
     alarms: Alarms,
     textScale: Float,
     reducedMotion: Boolean,
