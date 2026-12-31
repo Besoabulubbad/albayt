@@ -337,7 +337,9 @@ class UpdateJourneyTest {
         tap("حسابي")
         tap("الإعدادات")
         val row = hasText("تحديثات البيت")
-        // The row is drawn before the page has read the choice and the phone's leave: it is on once both are read.
+        // الإعدادات is not drawn in the moment of the press that opens it: its row is waited for. Once drawn it is on
+        // from its first frame, since the phone's leave is read as the page is made and a choice not yet read counts
+        // as on (`UpdateNoticesRow`).
         until { compose.onAllNodes(row and hasStateDescription("مفعّل")).fetchSemanticsNodes().size == 1 }
 
         tap("تحديثات البيت")
