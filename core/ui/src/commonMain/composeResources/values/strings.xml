@@ -52,4 +52,6 @@
     <string name="problem_open_settings">افتح الإعدادات</string>
     <string name="problem_update">حدّث</string>
     <string name="problem_back">رجوع</string>
+    <!-- under a field whose words could not be kept: then the cause and what to do -->
+    <string name="problem_not_kept">تعذّر الحفظ. %1$s</string>
 </resources>

@@ -9,7 +9,7 @@ kotlin {
             api(project(":core:model")) // the page, its lines and its ayahs
             api(project(":core:platform")) // MushafViewModel takes NetworkInfo; sharing a verse, reduced motion
             api(project(":core:analytics")) // MushafViewModel counts what is done with the selected ayahs
-            implementation(project(":core:common"))
+            api(project(":core:common"))
         }
         commonTest.dependencies {
             // The ViewModel test runs the real use cases over fake data (see the Konsist rule's note).

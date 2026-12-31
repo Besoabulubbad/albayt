@@ -9,6 +9,7 @@ import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.common.Problems
 import app.albayt.core.domain.CollectionNames
 import app.albayt.core.domain.OpenCollection
 import app.albayt.core.domain.Shelf
@@ -18,8 +19,10 @@ import app.albayt.core.model.PageFont
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.ui.NamedLine
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
+import app.albayt.core.ui.ShellLines
 import app.albayt.core.ui.dataOrNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -39,9 +42,10 @@ import kotlinx.coroutines.awaitAll
  * Counted (tracking plan, Q13): a collection that cannot be read, and one that shows with no ayah in it, each once
  * in a visit (`screen_state`). Nothing about a collection's name, its ayahs, or what is done with them.
  *
- * What goes wrong (docs/specs/errors.md, version 1). A collection that cannot be read is said with its cause's line
- * and «أعد المحاولة». Work of this page that throws what nothing caught ends the page the same way, as something
- * the app did not expect, and «أعد المحاولة» reads the collection anew.
+ * What goes wrong (docs/specs/errors.md, versions 1 and 6). A collection that cannot be read is said with its cause's
+ * line and «أعد المحاولة». Work of this page that throws what nothing caught ends the page the same way, as something
+ * the app did not expect, and «أعد المحاولة» reads the collection anew. What the person asked to change and could not
+ * be kept leaves the page as it is: a new name stays in its sheet with why, and the rest is said by the shell.
  */
 class CollectionViewModel(
     private val id: String,
@@ -66,6 +70,9 @@ class CollectionViewModel(
 
     private var closed = false
 
+    /** The person pressed «احذف» on this page. */
+    private var deletedHere = false
+
     /** The dead ends this visit has said already: each is said once, however often it is met again. */
     private val deadEnds = mutableSetOf<ScreenStateCode>()
 
@@ -89,7 +96,7 @@ class CollectionViewModel(
             is CollectionIntent.VerseMenu -> setState { copy(verseMenu = intent.key) }
             is CollectionIntent.Move -> {
                 setState { copy(verseMenu = null) }
-                write { shelf.move(id, intent.key, intent.down) }
+                write(onFailed = ::overThePage) { shelf.move(id, intent.key, intent.down) }
             }
             is CollectionIntent.AskRemove -> setState { copy(verseMenu = null, removing = intent.key) }
             is CollectionIntent.AnswerRemove -> answerRemove(intent.remove)
@@ -153,7 +160,11 @@ class CollectionViewModel(
 
     private suspend fun show(collection: OpenCollection?) {
         if (collection == null) {
-            if (!closed) sendEffect(CollectionEffect.Back)
+            if (!closed) {
+                sendEffect(CollectionEffect.Back)
+                // The person who deleted it here knows; whoever finds it gone is told, on the page it returns to.
+                if (!deletedHere) ShellLines.say(NamedLine.CollectionGone)
+            }
             closed = true
             return
         }
@@ -184,16 +195,24 @@ class CollectionViewModel(
         }.awaitAll()
     }
 
+    /** A change to the ayahs. The page still holds them when it fails, so the failure is said over it. */
+    private fun overThePage(cause: Cause) = Problems.unanswered(cause)
+
     /** «احذف»: the collection goes, and its page closes when it is seen to be gone. */
     private fun answerDelete(delete: Boolean) {
         setState { copy(deleting = false) }
-        if (delete) write { shelf.delete(id) }
+        if (!delete) return
+        deletedHere = true
+        write(onFailed = { cause ->
+            deletedHere = false
+            Problems.unanswered(cause)
+        }) { shelf.delete(id) }
     }
 
     private fun answerRemove(remove: Boolean) {
         val key: AyahKey? = currentState.removing
         setState { copy(removing = null) }
-        if (remove && key != null) write { shelf.remove(id, key) }
+        if (remove && key != null) write(onFailed = ::overThePage) { shelf.remove(id, key) }
     }
 
     /** The name as the field keeps it: no longer than a name may be, and said to be taken when another has it. */
@@ -209,7 +228,7 @@ class CollectionViewModel(
     /** «احفظ»: the collection takes the name. A name taken meanwhile keeps the sheet, and says so. */
     private fun nameDone() {
         val name = currentState.renaming?.takeIf { it.usable } ?: return
-        write {
+        write(onFailed = { cause -> setState { copy(renaming = renaming?.copy(failed = cause)) } }) {
             if (shelf.rename(id, name.text)) {
                 setState { copy(renaming = null) }
             } else {

@@ -3,6 +3,7 @@ package app.albayt.feature.shelf
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.common.Problems
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.OpenCollection
@@ -17,10 +18,15 @@ import app.albayt.core.navigation.NoteKey
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
+import app.albayt.core.testing.underTheNet
+import app.albayt.core.ui.NamedLine
 import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.ShellLines
 import app.albayt.core.ui.dataOrNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -309,13 +315,13 @@ class CollectionViewModelTest {
 
     @Test
     fun work_that_throws_what_nothing_caught_shows_the_unexpected_words_and_does_not_end_the_app() = runAppTest {
-        val model = viewModel(collection(sabr, kursi))
-        collections.breaks = IllegalStateException("the phone has no room")
+        val model = viewModel(collection(sabr))
+        fonts.breaks = IllegalStateException("the font's file does not read")
         expectingFailure { failures ->
-            model.onIntent(CollectionIntent.Move(sabr, down = true))
+            fonts.arrive(153)
             idle()
             val handed = failures.seen.map { it.message }
-            assertEquals(listOf(collections.breaks?.message), handed, "handed to the one place, once")
+            assertEquals(listOf(fonts.breaks?.message), handed, "handed to the one place, once")
         }
         assertIs<ScreenState.Error>(model.state.value.collection)
         assertEquals(Problem.NeedsPerson(Cause.Unexpected), model.state.value.problem)
@@ -323,11 +329,11 @@ class CollectionViewModelTest {
             listOf("screen_state{screen_name=collection, state=error}", "problem{kind=unexpected, part=shelf}"),
             sent.events,
         )
-        // «أعد المحاولة» reads the collection anew, as it was left: nothing was moved.
-        collections.breaks = null
+        // «أعد المحاولة» reads the collection anew, as it was left.
+        fonts.breaks = null
         model.onIntent(CollectionIntent.Retry)
         idle()
-        assertEquals(listOf(sabr, kursi), model.order)
+        assertEquals(listOf(sabr), model.order)
         assertNull(model.state.value.problem)
     }
 
@@ -336,6 +342,63 @@ class CollectionViewModelTest {
         val model = viewModel(collection(sabr))
         model.onIntent(CollectionIntent.Back)
         assertEquals(CollectionEffect.Back, model.effects.first())
+    }
+
+    @Test
+    fun a_new_name_that_cannot_be_kept_stays_in_its_sheet_and_the_page_stays_under_it() = runAppTest {
+        val model = viewModel(collection(sabr, kursi))
+        model.onIntent(CollectionIntent.Rename(asking = true))
+        model.onIntent(CollectionIntent.NameTyped("آيات الصبر"))
+        collections.full = true
+        underTheNet {
+            model.onIntent(CollectionIntent.NameDone)
+            idle()
+        }
+        assertEquals(TypedName("آيات الصبر", failed = Cause.Storage), model.state.value.renaming)
+        assertEquals("الصبر", model.open.name)
+        collections.full = false
+        model.onIntent(CollectionIntent.NameDone)
+        idle()
+        assertNull(model.state.value.renaming)
+        assertEquals("آيات الصبر", model.open.name)
+    }
+
+    @Test
+    fun a_change_that_cannot_be_kept_is_said_over_the_page_which_stays_as_it_was() = runAppTest {
+        val model = viewModel(collection(sabr, kursi))
+        val said = mutableListOf<Cause>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { Problems.unanswered.collect { said += it } }
+        val gone = mutableListOf<NamedLine>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { ShellLines.said.collect { gone += it } }
+        idle()
+        collections.full = true
+        underTheNet {
+            model.onIntent(CollectionIntent.Move(sabr, down = true))
+            idle()
+            model.onIntent(CollectionIntent.AnswerDelete(delete = true))
+            idle()
+        }
+        assertEquals(listOf(Cause.Storage, Cause.Storage), said)
+        assertNull(model.state.value.problem, "the page is not taken")
+        assertEquals(listOf(sabr, kursi), model.order)
+
+        // Deleted by the person here, its page closes without a word.
+        collections.full = false
+        model.onIntent(CollectionIntent.AnswerDelete(delete = true))
+        idle()
+        assertEquals(CollectionEffect.Back, model.effects.first())
+        assertEquals(emptyList(), gone)
+    }
+
+    @Test
+    fun a_collection_found_gone_closes_its_page_and_says_so_where_it_returns() = runAppTest {
+        val gone = mutableListOf<NamedLine>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { ShellLines.said.collect { gone += it } }
+        idle()
+        val model = viewModel("c99")
+        assertEquals(CollectionEffect.Back, model.effects.first())
+        idle()
+        assertEquals(listOf(NamedLine.CollectionGone), gone)
     }
 
     private companion object {

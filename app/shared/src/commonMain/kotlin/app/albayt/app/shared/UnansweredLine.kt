@@ -21,6 +21,9 @@ import app.albayt.core.designsystem.component.PageColumn
 import app.albayt.core.designsystem.component.Toast
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.ui.ProblemLines
+import app.albayt.core.ui.ShellLines
+import app.albayt.core.ui.lines
 import app.albayt.core.ui.words
 import kotlinx.coroutines.delay
 
@@ -48,16 +51,21 @@ internal fun BoxScope.UnansweredLine(onSaid: (Cause) -> Unit = {}) {
     LaunchedEffect(Unit) {
         var said = 0
         Problems.unanswered.collect { cause ->
-            standing = Standing(++said, cause)
+            standing = Standing(++said, Problem.of(cause).lines())
             tell(cause)
         }
+    }
+    LaunchedEffect(Unit) {
+        // What a page that closed left to be said, in its own sentence. It is no failure, and is not counted.
+        var said = 0
+        ShellLines.said.collect { named -> standing = Standing(--said, named.lines) }
     }
     val line = standing ?: return
     LaunchedEffect(line) {
         delay(LINE_MS)
         if (standing == line) standing = null
     }
-    val words = Problem.of(line.cause).words() ?: return
+    val words = line.lines?.words() ?: return
     PageColumn(Modifier.align(Alignment.BottomCenter)) {
         Toast(
             text = words.line,
@@ -67,8 +75,8 @@ internal fun BoxScope.UnansweredLine(onSaid: (Cause) -> Unit = {}) {
     }
 }
 
-/** The line that stands now: [cause]'s, for the failure numbered [number], so that two of one cause are two lines. */
-private data class Standing(val number: Int, val cause: Cause)
+/** The line that stands now, numbered, so that two of one cause are two lines. */
+private data class Standing(val number: Int, val lines: ProblemLines?)
 
 /** How long the line of a failure that belongs to no page stays (the answers, round 5: six seconds). */
 private const val LINE_MS = 6_000L

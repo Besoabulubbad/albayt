@@ -4,15 +4,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import app.albayt.core.common.DispatcherProvider
+import app.albayt.core.database.KeptFile
+import app.albayt.core.database.KeptNews
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.PageColor
 import app.albayt.core.designsystem.ThemeMode
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.Appearance
-import app.albayt.core.domain.Look
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.ReaderSettings
 import app.albayt.core.localization.LanguageChoice
@@ -30,17 +30,30 @@ import org.koin.compose.koinInject
  * - The look carries the form of Quran text outside the page (ADR 0050); the design system's own drawing of a
  *   surah's name reads it from the theme, so no screen passes it on.
  * - At the first use on a phone the language is asked before the shell is there ([LanguageChoice.asks]).
+ * - What the person keeps may not open: their file is a newer version's ([NewerFilePage]), or the phone has no room
+ *   for one ([StoppedStart]). Each has its page in the app's place, and nothing closes (docs/specs/errors.md, A1, A3).
  * - «لون الصفحة» sets the page's paper and ink alone. The theme carries them, so the reader's page and the ground the
  *   shell draws behind the phone's bars in the reader are one colour, from one place.
  */
 @Composable
 fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
     val settings = koinInject<AppSettings>()
-    val look by produceState<Look?>(null, settings) { settings.look.collect { value = it } }
     val reader = koinInject<ReaderSettings>()
-    val page by produceState<PageTheme?>(null, reader) { reader.theme.collect { value = it } }
-    val chosen = look ?: return
-    val pageColor = when (page ?: return) {
+    val opening = rememberOpening(settings, reader)
+    val read = when (val now = opening.start) {
+        null -> return
+        is Start.Stopped -> {
+            LaunchedEffect(Unit) { onReady() }
+            val language by koinInject<LanguageChoice>().language.collectAsState()
+            AppTheme(mode = ThemeMode.System, language = language) {
+                StoppedStart(now.cause, opening::again, modifier)
+            }
+            return
+        }
+        is Start.Read -> now
+    }
+    val chosen = read.look
+    val pageColor = when (read.page) {
         PageTheme.System -> PageColor.AsApp
         PageTheme.Light -> PageColor.Light
         PageTheme.Dark -> PageColor.Dark
@@ -67,10 +80,11 @@ fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
         textForm = chosen.textForm,
         reducedMotion = koinInject<MotionSettings>().reduceMotion,
     ) {
-        if (asks) {
-            FirstQuestion(chosen.appearance, choice::choose, modifier)
-        } else {
-            AppScaffold(modifier, chosen.appearance)
+        val kept by koinInject<KeptFile>().news.collectAsState()
+        when {
+            kept == KeptNews.Newer -> NewerFilePage(chosen.appearance, modifier)
+            asks -> FirstQuestion(chosen.appearance, choice::choose, modifier)
+            else -> AppScaffold(modifier, chosen.appearance)
         }
     }
 }

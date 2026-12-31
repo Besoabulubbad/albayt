@@ -40,6 +40,7 @@ class MoonViewModel(
                 readDoors()
             }
         }
+        launch { choice.gone.collect { gone -> setState { copy(cityGone = gone) } } }
         if (reminding.supported) {
             launch {
                 reminding.choices.collect { choices ->

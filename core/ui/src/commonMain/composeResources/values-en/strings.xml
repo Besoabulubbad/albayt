@@ -26,4 +26,5 @@
     <string name="problem_open_settings">Open settings</string>
     <string name="problem_update">Update</string>
     <string name="problem_back">Back</string>
+    <string name="problem_not_kept">Could not save. %1$s</string>
 </resources>

@@ -2,6 +2,7 @@ package app.albayt.feature.shelf
 
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppError
+import app.albayt.core.common.AppFailure
 import app.albayt.core.common.AppResult
 import app.albayt.core.data.CollectionsRepository
 import app.albayt.core.data.NotesRepository
@@ -53,6 +54,13 @@ internal class ShelfCollections(var now: Instant = Instant.fromEpochMilliseconds
     /** While set, moving an ayah throws it: a failure nothing in a page's code catches. */
     var breaks: Exception? = null
 
+    /** While set, the phone has no room: nothing about a collection can be written. */
+    var full = false
+
+    private fun room() {
+        if (full) throw AppFailure(AppError.NoRoom)
+    }
+
     override fun collections(): Flow<List<VerseCollection>> = combine(named, held) { named, held ->
         check(!broken) { "the collections cannot be read" }
         named.sortedByDescending { it.isDefault }.map { collection ->
@@ -81,18 +89,21 @@ internal class ShelfCollections(var now: Instant = Instant.fromEpochMilliseconds
     }
 
     override suspend fun create(name: String): String {
+        room()
         val id = "c${++made}"
         named.value += Named(id, name.trim(), isDefault = false)
         return id
     }
 
     override suspend fun rename(collectionId: String, name: String) {
+        room()
         named.value = named.value.map { one ->
             if (one.id == collectionId && !one.isDefault) one.copy(name = name.trim()) else one
         }
     }
 
     override suspend fun delete(collectionId: String) {
+        room()
         if (named.value.none { it.id == collectionId && !it.isDefault }) return
         held.value = held.value.filterNot { it.collection == collectionId }
         named.value = named.value.filterNot { it.id == collectionId }
@@ -105,6 +116,7 @@ internal class ShelfCollections(var now: Instant = Instant.fromEpochMilliseconds
     }
 
     override suspend fun move(collectionId: String, key: AyahKey, index: Int) {
+        room()
         breaks?.let { throw it }
         val own = held.value.filter { it.collection == collectionId }
         val moving = own.firstOrNull { it.key == key } ?: return

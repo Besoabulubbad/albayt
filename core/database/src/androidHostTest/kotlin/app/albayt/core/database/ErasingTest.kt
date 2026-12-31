@@ -95,7 +95,7 @@ class ErasingTest {
     fun what_the_test_s_own_sqlite_does_when_nothing_is_asked_of_it() {
         // Written down so that a change of it is seen: the erasing asks for what it needs each time, and does not
         // rest on these.
-        val opened = opened("default.db") { name -> userDatabaseDriver(context, name) }
+        val opened = opened("default.db") { name -> UserDatabaseFile(context, name).driver() }
         try {
             assertEquals(
                 "secure_delete=1, default.db, journal_mode=memory, auto_vacuum=1, page_size=4096",
@@ -111,7 +111,7 @@ class ErasingTest {
 
     private inner class Opened(private val name: String, private val driver: SqlDriver, val file: File) {
         val database = UserDatabase(driver)
-        private val erasing = SqliteErasing(driver)
+        private val erasing = SqliteErasing(driver, NothingToSay)
 
         /** Which database this is and the journal SQLite reports for it, for a failure's words. */
         val told: String get() = "$name, journal_mode=${text("PRAGMA journal_mode")}"
@@ -172,7 +172,7 @@ class ErasingTest {
      * which journal SQLite reports, so a failure names it.
      */
     private fun inEachJournal(body: (Opened) -> Unit) {
-        val all = listOf(opened("app.db") { name -> userDatabaseDriver(context, name) }) +
+        val all = listOf(opened("app.db") { name -> UserDatabaseFile(context, name).driver() }) +
             JOURNALS.map { journal ->
                 val opened = opened("$journal.db") { name ->
                     AndroidSqliteDriver(UserDatabase.Schema, context, name, callback = WithJournal(journal))

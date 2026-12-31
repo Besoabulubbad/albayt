@@ -3,6 +3,8 @@ package app.albayt.core.domain
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.DispatcherProvider
+import app.albayt.core.common.Problems
+import app.albayt.core.common.causeOf
 import app.albayt.core.common.map
 import app.albayt.core.common.net
 import app.albayt.core.common.runCatchingApp
@@ -179,10 +181,13 @@ class Notes(
 
     /**
      * The note's page is gone with [text] in its field: it is kept all the same, after whatever was being kept
-     * when the page went.
+     * when the page went. When it cannot be, the app's shell says so: there is no page left to say it on.
      */
     fun keepAfterLeaving(place: NotePlace, text: String) {
-        afterLeaving.launch { keep(place, text) }
+        afterLeaving.launch {
+            val kept = keep(place, text)
+            if (kept is AppResult.Failure) Problems.unanswered(causeOf(kept.error))
+        }
     }
 
     /** Deletes the note of [place]. Its words do not stay in the file. */

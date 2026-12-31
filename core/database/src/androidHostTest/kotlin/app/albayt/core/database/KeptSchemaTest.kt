@@ -8,8 +8,8 @@ import org.robolectric.annotation.Config
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -149,11 +149,18 @@ class KeptSchemaTest {
         val content = contentOf(file)
         val bytes = file.sha256()
 
-        // Refused each time it is tried, in the app's own words, before anything is read.
+        // Each time it is opened: nothing of it is read, the app runs over an empty place, and says why.
         repeat(2) {
-            val refusal = assertFailsWith<NewerUserDatabaseException> { openedByTheApp() }
-            assertEquals(today + 1, refusal.found)
-            assertEquals(today, refusal.known)
+            val kept = UserDatabaseFile(context)
+            val driver = kept.driver()
+            val database = UserDatabase(driver)
+            assertNull(database.preferencesQueries.get("reader.theme").executeAsOneOrNull())
+            database.preferencesQueries.put("reader.theme", "Light")
+            assertEquals("Light", database.preferencesQueries.get("reader.theme").executeAsOne())
+            assertEquals(KeptNews.Newer, kept.news.value)
+            kept.told()
+            assertEquals(KeptNews.Newer, kept.news.value, "it is so until the app is updated")
+            driver.close()
         }
 
         assertTrue(file.exists(), "The file was deleted.")
@@ -230,7 +237,7 @@ class KeptSchemaTest {
 
     /** Opens the database as the app does, uses it, and closes it. The file is opened at the first use. */
     private fun openedByTheApp(name: String = USER_DATABASE, use: (UserDatabase) -> Unit = {}) {
-        val driver = userDatabaseDriver(context, name)
+        val driver = UserDatabaseFile(context, name).driver()
         try {
             val database = UserDatabase(driver)
             database.preferencesQueries.get("none").executeAsOneOrNull()

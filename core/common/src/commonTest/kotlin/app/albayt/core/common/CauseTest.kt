@@ -25,6 +25,7 @@ class CauseTest {
         AppError.Remote(code = 503),
         AppError.NotFound("a collection"),
         AppError.PermissionDenied,
+        AppError.NoRoom,
         AppError.Validation("page 3: not a font"),
         AppError.Unexpected(IllegalStateException("boom")),
     )
@@ -34,13 +35,14 @@ class CauseTest {
         is AppError.Remote -> Cause.Service
         is AppError.NotFound -> Cause.Gone
         AppError.PermissionDenied -> Cause.Permission
+        AppError.NoRoom -> Cause.Storage
         is AppError.Validation -> Cause.File
         is AppError.Unexpected -> Cause.Unexpected
     }
 
     @Test
     fun each_kind_of_failure_has_exactly_one_cause() {
-        assertEquals(6, errors.map { it::class }.toSet().size, "one of each kind")
+        assertEquals(7, errors.map { it::class }.toSet().size, "one of each kind")
         errors.forEach { assertEquals(expected(it), causeOf(it), "$it") }
     }
 

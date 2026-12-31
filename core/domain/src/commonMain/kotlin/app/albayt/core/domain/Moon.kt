@@ -33,6 +33,10 @@ class CityChoice(
     /** The chosen city; null until one is chosen, or if the list no longer has it. */
     val city: Flow<City?> = preferences.observe(CITY).map { kept -> kept?.toLongOrNull()?.let { cities.byId(it) } }
 
+    /** Whether the person chose a city that an update of the list no longer has. It is so until they choose another. */
+    val gone: Flow<Boolean> = preferences.observe(CITY)
+        .map { kept -> kept != null && kept.toLongOrNull()?.let { cities.byId(it) } == null }
+
     /**
      * Keeps [city]. What is counted is only how it was chosen, from the list or by the phone's approximate place
      * ([byPlace]); never which city (tracking plan, rule 4).

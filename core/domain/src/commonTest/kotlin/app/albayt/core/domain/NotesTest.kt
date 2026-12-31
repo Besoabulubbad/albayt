@@ -1,6 +1,8 @@
 package app.albayt.core.domain
 
 import app.albayt.core.common.AppResult
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problems
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
 import app.albayt.core.testing.runAppTest
@@ -9,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -126,6 +129,21 @@ class NotesTest {
         advanceUntilIdle()
         assertEquals(listOf<String?>("أول ما كُتب", "أول ما كُتب ، وما كُتب بعده"), kept.asked, "in the order asked")
         assertEquals("أول ما كُتب ، وما كُتب بعده", kept.note(kursi).first()?.words)
+    }
+
+    @Test
+    fun what_a_closed_page_held_and_could_not_be_kept_is_said_by_the_shell() = test { notes ->
+        val said = mutableListOf<Cause>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { Problems.unanswered.collect { said += it } }
+        advanceUntilIdle()
+        kept.failing = true
+        notes.keepAfterLeaving(kursi, "ما كان في الحقل")
+        advanceUntilIdle()
+        assertEquals(listOf(Cause.Unexpected), said)
+        kept.failing = false
+        notes.keepAfterLeaving(kursi, "ما كان في الحقل")
+        advanceUntilIdle()
+        assertEquals(1, said.size, "what was kept is not spoken of")
     }
 
     @Test

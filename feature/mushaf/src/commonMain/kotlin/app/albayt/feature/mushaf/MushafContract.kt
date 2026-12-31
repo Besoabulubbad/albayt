@@ -1,5 +1,6 @@
 package app.albayt.feature.mushaf
 
+import app.albayt.core.common.Cause
 import app.albayt.core.domain.CollectionNames
 import app.albayt.core.domain.DailyKind
 import app.albayt.core.domain.FontsProgress
@@ -154,8 +155,11 @@ data class Collecting(
     val naming: Boolean = false,
 )
 
-/** The name typed for a new collection, and whether one of the person's collections is [taken] by it already. */
-data class NewName(val text: String = "", val taken: Boolean = false) {
+/**
+ * The name typed for a new collection, and whether one of the person's collections is [taken] by it already. [failed]
+ * is why it could not be kept when it was last asked for; the next letter typed takes that away.
+ */
+data class NewName(val text: String = "", val taken: Boolean = false, val failed: Cause? = null) {
     /** Whether the collection can be made: something of the name shows, and no collection has it. */
     val usable: Boolean get() = !taken && CollectionNames.kept(text) != null
 }

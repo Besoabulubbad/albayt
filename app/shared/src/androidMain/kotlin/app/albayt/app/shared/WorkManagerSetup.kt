@@ -5,8 +5,12 @@ import androidx.work.DelegatingWorkerFactory
 import androidx.work.WorkerFactory
 import app.albayt.core.audio.SurahNames
 import app.albayt.core.audio.download.RecitationDownloader
+import app.albayt.core.common.net
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * WorkManager's configuration with the app's worker factory, so workers get their dependencies through their
@@ -21,6 +25,9 @@ object WorkManagerSetup : KoinComponent {
         )
         // The recitation's transfer is a job of its own, numbered below WorkManager's (ADR 0034).
         .setJobSchedulerJobIdRange(FIRST_JOB, LAST_JOB)
+        // On a full phone WorkManager cannot write down what it is to do, and throws where nothing catches it.
+        .setInitializationExceptionHandler { net().handleException(EmptyCoroutineContext, it) }
+        .setTaskExecutor(NetExecutor(Dispatchers.Default.asExecutor()))
         .build()
 
     /** The app's one downloader, for the transfer service the system creates. */

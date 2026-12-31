@@ -122,10 +122,13 @@ class ShelfViewModel(
         }
     }
 
-    /** «أضف»: the collection is made, empty, and its card comes first. A name taken meanwhile keeps the sheet. */
+    /**
+     * «أضف»: the collection is made, empty, and its card comes first. A name taken meanwhile keeps the sheet, and so
+     * does one that could not be kept, with why.
+     */
     private fun nameDone() {
         val name = currentState.naming?.takeIf { it.usable } ?: return
-        write {
+        write(onFailed = { cause -> setState { copy(naming = naming?.copy(failed = cause)) } }) {
             val count = shelf.create(name.text)
             if (count == null) {
                 setState { copy(naming = naming?.copy(taken = true)) }

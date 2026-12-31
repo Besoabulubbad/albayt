@@ -26,10 +26,17 @@ data class UsageSwitch(val off: Boolean, val apart: Boolean)
  * - Either place saying "off" is off. The database is a second witness, never the only one.
  * - A place apart that cannot be read is off.
  * - A database that cannot be read is off too, unless the place apart says, in so many words, that counting is on.
+ * - A database that was damaged and lost some of what it held, or that a newer version made, says nothing by its
+ *   silence: it is taken as one that cannot be read.
  * - An install from before this was kept in two places is carried over at its first start: what the database says
  *   is written apart.
  */
-class UsageStore(private val preferences: PreferencesRepository, private val apart: KeptApart) {
+class UsageStore(
+    private val preferences: PreferencesRepository,
+    private val apart: KeptApart,
+    /** Whether the database, once read, is all the person's own: not a mended one, nor an empty one in its place. */
+    private val whole: () -> Boolean = { true },
+) {
 
     /**
      * Whether the person turned counting off. Asked once, as the app starts and before anything is counted, so it
@@ -58,7 +65,8 @@ class UsageStore(private val preferences: PreferencesRepository, private val apa
 
     /** What the database says of the switch: off, not off, or null when it cannot be read. */
     private fun inDatabase(): Boolean? = try {
-        runBlocking { preferences.get(OFF) != null }
+        // With no word of "off" in a file that lost some of its words, nothing is known.
+        runBlocking { preferences.get(OFF) != null }.takeIf { off -> off || whole() }
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (unreadable: Exception) {

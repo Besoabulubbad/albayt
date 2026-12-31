@@ -633,7 +633,14 @@ class MushafViewModel(
         val keys = selected() ?: return
         if (!asked.naming || !asked.name.usable) return
         setState { copy(collecting = asked.copy(naming = false)) }
-        write {
+        write(
+            // The asking comes back with what was typed, and says why it could not be kept.
+            onFailed = { cause ->
+                setState {
+                    copy(collecting = this.collecting?.copy(naming = true, name = asked.name.copy(failed = cause)))
+                }
+            },
+        ) {
             val count = actions.newCollection(asked.name.text, keys)
             if (count == null) {
                 // The name was taken meanwhile: the asking comes back with what was typed.

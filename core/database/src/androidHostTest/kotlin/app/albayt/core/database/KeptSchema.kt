@@ -78,7 +78,7 @@ internal fun <T> File.write(block: (SQLiteDatabase) -> T): T =
 
 internal fun File.sha256(): String = MessageDigest.getInstance("SHA-256").digest(readBytes()).toHex()
 
-private fun SQLiteDatabase.rows(sql: String): List<List<String>> = rawQuery(sql, null).use { cursor ->
+internal fun SQLiteDatabase.rows(sql: String): List<List<String>> = rawQuery(sql, null).use { cursor ->
     buildList {
         while (cursor.moveToNext()) {
             add(List(cursor.columnCount) { i -> if (cursor.isNull(i)) "null" else cursor.getString(i) })

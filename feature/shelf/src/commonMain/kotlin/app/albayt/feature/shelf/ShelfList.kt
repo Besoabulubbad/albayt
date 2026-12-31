@@ -33,6 +33,8 @@ import app.albayt.core.ui.CollectEffects
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.pluralString
+import app.albayt.core.ui.problem
+import app.albayt.core.ui.words
 import app.albayt.feature.shelf.resources.Res
 import app.albayt.feature.shelf.resources.shelf_ayah_run
 import app.albayt.feature.shelf.resources.shelf_ayahs_few
@@ -146,7 +148,7 @@ private fun LazyListScope.shelfRows(
         is ScreenState.Error, is ScreenState.Offline -> item(key = "shelf:error") {
             EmptyState(
                 title = stringResource(Res.string.shelf_error),
-                body = null,
+                body = shelf.problem()?.words()?.body,
                 action = stringResource(Res.string.shelf_retry),
                 onAction = { onIntent(ShelfIntent.Retry) },
             )

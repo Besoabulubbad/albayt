@@ -101,20 +101,21 @@ abstract class ScreenViewModel<S : UiState, I : UiIntent, E : UiEffect>(initial:
      *   kept. With [launch] a press on Back straight after the choice took the write with the page, and the choice
      *   was lost with nothing said.
      * - **It is done once.** It is never tried a second time by itself: a write made twice is a second write.
-     * - **Its failure is told to whoever is there to hear it:** to this screen ([failed]) while its page stands; and
-     *   when the page is gone, by the app's shell over the page in front ([Problems.unanswered]).
+     * - **Its failure is told to whoever is there to hear it:** to this screen ([onFailed], which is [failed] unless
+     *   the press has an answer of its own, as a sheet that stays) while its page stands; and when the page is gone,
+     *   by the app's shell over the page in front ([Problems.unanswered]).
      *
      * Never for a read or a search: those end with their page, as [launch] ends them. What [work] does to this
      * screen's state after its page has gone is seen by nobody, and harms nothing.
      */
-    protected fun write(work: suspend () -> Unit): Job {
+    protected fun write(onFailed: (Cause) -> Unit = { failed(it) }, work: suspend () -> Unit): Job {
         val page = viewModelScope
         // Begun where the press is handled, before anything can close the page: not queued behind it.
         return page.launch(start = CoroutineStart.UNDISPATCHED) {
             withContext(NonCancellable) {
                 val cause = underNet(work = work) ?: return@withContext
                 // The page answers while it stands; when it is gone, the shell says it over the page in front.
-                if (page.isActive) failed(cause) else Problems.unanswered(cause)
+                if (page.isActive) onFailed(cause) else Problems.unanswered(cause)
             }
         }
     }

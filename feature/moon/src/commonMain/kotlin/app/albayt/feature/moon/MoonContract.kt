@@ -19,6 +19,7 @@ import app.albayt.core.ui.UiState
  *
  * - [moon] is computed on the device, and is null only until that is done: nothing is drawn before it. Its `sky` is
  *   null until a city is chosen; then everything that needs a place is replaced by the one row that opens the sheet.
+ * - [cityGone] is true when the city the person had chosen is no longer in the list: that row then says so.
  * - [cities] is the sheet «مدينتك» while it is open.
  * - [doors] is what the doors to the moon's other pages say, once it is computed for the city; a door whose page
  *   has nothing for the city is not shown.
@@ -28,6 +29,7 @@ data class MoonUiState(
     val cities: CitySheet? = null,
     val doors: MoonDoors? = null,
     val reminding: RemindingState? = null,
+    val cityGone: Boolean = false,
 ) : UiState
 
 /**

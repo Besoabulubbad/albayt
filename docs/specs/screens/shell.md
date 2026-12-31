@@ -16,6 +16,14 @@ Built 31 December 2026, on the owner's word that day: "main language of the app 
 - **Every size:** in the column on a tablet; on a phone on its side the two buttons stand beside each other, so that both are seen; it scrolls when the text is large.
 - **Checked by** `KeptLanguageTest` (asked until answered, never after an update), `LanguageJourneyTest` (asked first, each answer, and الإعدادات there and back) and the pictures `language_question`. The scripted flows answer it with «العربية» (`tooling/flows/parts/first-use.yaml`).
 
+### When what the person keeps does not open
+
+Built 31 December 2026 ([errors.md](../errors.md), version 6). No frame of the design draws these; what was chosen is in [the design requests](../../design-requests.md).
+
+- **A newer version made the file:** one page in the app's place, drawn as the page of a required update is, with «ما على هاتفك حفظته نسخة أحدث من البيت.», «لم نغيّر فيه شيئًا. حدّث البيت لتجده كما تركته.» and «حدّث», which becomes the update's own progress and then «ثبّت».
+- **The phone has no room for the file, at the first start:** the same page with «لا مساحة كافية على هاتفك.», what to do, and «أعد المحاولة».
+- **The file was damaged and some of it did not read:** a sheet over whatever page is open when it is found, once: «تلف الملف الذي يحفظ مرجعياتك وإعداداتك.», what became of it, and «حسنًا».
+
 ### A failure no page answers: the shell's line
 
 Built 25 December 2026 ([errors.md](../errors.md), "Nothing the net takes is silent"). The board has no frame for it; the designer answered it in round 5 ("A failure that belongs to no page"): the same dark line, with the mark of a failure in the place of the check, for six seconds, and no red.

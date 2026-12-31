@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.albayt.core.common.AppError
+import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.component.IndexPage
 import app.albayt.core.designsystem.component.IndexTabs
@@ -111,6 +112,14 @@ internal val shelfSnapshots = listOf(
     SnapshotCase("collection_rename_taken") {
         CollectionScreen(open.copy(renaming = TypedName("الدعاء في القرآن", taken = true)), {}, reducedMotion = true)
     },
+    // On a phone with no room: the name stays, with why under it.
+    SnapshotCase("collection_rename_notKept", fullMatrix = true) {
+        CollectionScreen(
+            open.copy(renaming = TypedName("آيات الصبر", failed = Cause.Storage)),
+            {},
+            reducedMotion = true,
+        )
+    },
     SnapshotCase("collection_delete", fullMatrix = true) {
         CollectionScreen(open.copy(deleting = true), {}, reducedMotion = true)
     },
@@ -143,6 +152,9 @@ internal val shelfSnapshots = listOf(
     },
     SnapshotCase("note_not_kept", fullMatrix = true) {
         NoteScreen(note(one, WORDS).copy(failed = NoteFailure.Keep), {})
+    },
+    SnapshotCase("note_not_kept_noRoom", fullMatrix = true) {
+        NoteScreen(note(one, WORDS).copy(failed = NoteFailure.Keep, failedBy = Cause.Storage), {})
     },
     SnapshotCase("note_not_deleted") { NoteScreen(note(one, WORDS).copy(failed = NoteFailure.Delete), {}) },
 )

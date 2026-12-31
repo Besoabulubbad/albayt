@@ -3,6 +3,7 @@ package app.albayt
 import android.content.Context
 import app.albayt.core.accounts.AccountPushes
 import app.albayt.core.common.DispatcherProvider
+import app.albayt.core.common.net
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.update.UpdateSchedule
 import com.google.firebase.FirebaseApp
@@ -40,7 +41,7 @@ internal object UpdatePush {
         if (FirebaseApp.getApps(context).isEmpty()) return
         listen()
         val settings = koin.get<AppSettings>()
-        CoroutineScope(SupervisorJob() + koin.get<DispatcherProvider>().default).launch {
+        CoroutineScope(SupervisorJob() + koin.get<DispatcherProvider>().default + net()).launch {
             settings.earlyVersions.distinctUntilChanged().collect { on ->
                 early = on
                 listen()

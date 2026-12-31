@@ -37,7 +37,7 @@ class ScreenWriteTest {
     private class PageViewModel : ScreenViewModel<PageState, PageIntent, NoEffect>(PageState()) {
         override fun handle(intent: PageIntent) {
             when (intent) {
-                is PageIntent.Keep -> write(intent.work)
+                is PageIntent.Keep -> write(work = intent.work)
                 is PageIntent.Read -> launch(work = intent.work)
             }
         }

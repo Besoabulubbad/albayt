@@ -356,6 +356,7 @@ class NoteViewModelTest {
         model.onIntent(NoteIntent.Typed("لم تُحفظ بعد"))
         idle()
         assertEquals(NoteFailure.Keep, model.state.value.failed)
+        assertEquals(Cause.Unexpected, model.state.value.failedBy)
         assertEquals("لم تُحفظ بعد", model.state.value.text, "nothing typed is thrown away")
         assertNull(kept.at(kursi))
 

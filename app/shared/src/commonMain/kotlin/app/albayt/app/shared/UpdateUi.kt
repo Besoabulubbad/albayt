@@ -187,30 +187,45 @@ internal fun RequiredUpdate(
                 format.megabytes(release.size),
             ),
         ) {
-            when (found) {
-                is UpdateState.Available ->
-                    Button(stringResource(Res.string.shell_update_now), onDownload, Modifier.fillMaxWidth())
-                is UpdateState.Downloading -> Column(
-                    Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Space.s8),
-                ) {
-                    LevelBar(found.fraction, Modifier.fillMaxWidth())
-                    BasicText(
-                        stringResource(Res.string.shell_update_downloading, format.percent(found.percent())),
-                        style = AppTheme.text.meta.copy(
-                            color = AppTheme.colors.textMuted,
-                            textAlign = TextAlign.Center,
-                        ),
-                    )
-                }
-                is UpdateState.Ready -> ToInstall(installing, onInstall)
-                is UpdateState.Failed -> if (found.failure == UpdateFailure.Blocked) {
-                    Button(stringResource(Res.string.shell_update_install), onInstall, Modifier.fillMaxWidth())
-                } else {
-                    Button(stringResource(Res.string.shell_update_retry), onDownload, Modifier.fillMaxWidth())
-                }
-            }
+            UpdateSteps(found, installing, onDownload, onInstall)
+        }
+    }
+}
+
+/**
+ * The one button of a page that holds only the update, through the update's steps: fetch it, see it come, install
+ * it, and try again what stopped.
+ */
+@Composable
+internal fun UpdateSteps(
+    found: UpdateState.Found,
+    installing: Installing,
+    onDownload: () -> Unit,
+    onInstall: () -> Unit,
+) {
+    val format = formatter()
+    when (found) {
+        is UpdateState.Available ->
+            Button(stringResource(Res.string.shell_update_now), onDownload, Modifier.fillMaxWidth())
+        is UpdateState.Downloading -> Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.s8),
+        ) {
+            LevelBar(found.fraction, Modifier.fillMaxWidth())
+            BasicText(
+                stringResource(Res.string.shell_update_downloading, format.percent(found.percent())),
+                style = AppTheme.text.meta.copy(
+                    color = AppTheme.colors.textMuted,
+                    textAlign = TextAlign.Center,
+                ),
+            )
+        }
+        is UpdateState.Ready -> ToInstall(installing, onInstall)
+        is UpdateState.Failed -> if (found.failure == UpdateFailure.Blocked) {
+            Button(stringResource(Res.string.shell_update_install), onInstall, Modifier.fillMaxWidth())
+        } else {
+            Button(stringResource(Res.string.shell_update_retry), onDownload, Modifier.fillMaxWidth())
         }
     }
 }
@@ -361,7 +376,7 @@ private fun TwoAnswers(yes: String, onYes: () -> Unit, onLater: () -> Unit) {
 }
 
 @Composable
-private fun failure(failure: UpdateFailure): String = stringResource(
+internal fun failure(failure: UpdateFailure): String = stringResource(
     when (failure) {
         UpdateFailure.NoConnection -> Res.string.shell_update_no_connection
         UpdateFailure.NoSpace -> Res.string.shell_update_no_space

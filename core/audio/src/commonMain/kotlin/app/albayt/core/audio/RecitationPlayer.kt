@@ -426,7 +426,8 @@ class RecitationPlayer(
         AppError.Offline -> SoundFailure.NoConnection
         is AppError.Remote -> SoundFailure.Service(error.code)
         is AppError.NotFound -> SoundFailure.Gone
-        is AppError.Validation, AppError.PermissionDenied, is AppError.Unexpected -> SoundFailure.Unknown
+        is AppError.Validation, AppError.PermissionDenied, AppError.NoRoom, is AppError.Unexpected ->
+            SoundFailure.Unknown
     }
 
     /**
