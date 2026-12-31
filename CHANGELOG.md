@@ -4,6 +4,20 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.25.1** (31 December 2026, for early versions; 0.25.0 is left free for a version for everyone).
+
+The designer's answers to round 5 came on 30 December 2026 ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)): everything built that month without a drawing was drawn, and this version is those drawings built.
+
+- **«تلاوة اليوم» as drawn** ([its page](docs/specs/screens/daily-reading.md)). The card on ذِكر says the hizb in hand and the next recitation. The first opening shows the three recitations with their times and one «ابدأ». The day has a ring of page marks around the hizb. The Mushaf has the reading's own two bars and closes when a hizb is finished, with «أتممت الحزب ٣» and «اقرأ من الحزب ٤ الآن». The times are a page of their own, «أوقات التلاوة», also reached from الإعدادات; a recitation's time is set on the phone's own clock. The alarm's page is always dark, with the sun against the horizon.
+- **The chat of a live as drawn** ([the live's page](docs/specs/screens/live.md), "The chat"). A long press on a message opens its menu, one sheet with the message at its head and «ردّ» first and alone; the ⋮ opens the same. What a message answers is one box inside it, with the answered person's picture, and the same box stands over the field while a person answers. A press on it leads to the answered message, which is marked for a moment. A name is chosen from a short list over the field. The chat says once how a message is answered, and tells one who writes too fast to slow down, with their words back in the field.
+- **The live's page as drawn.** «في البث» says what is recited as a row, then who is on the stage, three by three, and how many listen at its foot. A connection that is cut is said on the tint for as long as it lasts, and no longer covers the hand and the question; the return is the dark line over the foot, for the reciter too, whose bar keeps its state and its clock in sight. The ring and the bars of a voice rise at once and fall gently.
+- **The recited verse keeps its place through a cut** (the general supervisor's rule of 30 December 2026). The drawing puts the cut's line under the bar and moves the page down; while the live is recited the line has the stage's strip's room instead, and nothing moves.
+- **The main page** has its two doors a little above the middle, in the thumb's reach.
+- **The app's icon and the opening mark** are redrawn inside Android's safe circle.
+- **Left to the general supervisor, and built as the designer chose until they say otherwise:** the ⋮ kept beside the long press; «لم يعجبني» counted only for those who run the live; one hizb to a recitation, with «اقرأ من الحزب ٤ الآن»; no line tying the hizb to the live; the page named «أوقات التلاوة»; all three recitations beginning as a notification; the alarm's page always dark; the main page's doors above the middle.
+- **Where the app keeps its own:** «الصباح» is twenty minutes after sunrise, the Mushaf's light page is the cream chosen on 30 December 2026, and a notification is heard.
+- **Not tried on a real phone yet,** and the iPhone's pictures wait for the weekly run.
+
 **Version 0.24.1** (30 December 2026, for early versions).
 
 - **«تلاوة اليوم» opens** (the general supervisor, 30 December 2026; [ADR 0062](docs/adr/0062-the-daily-reading-three-times-a-day-with-an-alarm.md), [its page](docs/specs/screens/daily-reading.md)). Its card on ذِكر is a button now, and behind it is a page of its own: the hizb in hand and where the person stopped, «ابدأ» or «تابع من الصفحة», the day's recitations with their times, and the whole reading as sixty hizbs.
