@@ -317,7 +317,7 @@ What solving means, cause by cause. Each version of part 4 builds this for its r
 | **The phone refused a leave** `permission` | The person, or the phone's rules, did not allow what the task needs | The design's rule (answers, §21): the leave is said to be off in the phone's settings. «الإشعارات متوقفة في إعدادات الهاتف.» «إذن الموقع متوقف في إعدادات الهاتف.» «خدمة الموقع متوقفة في هاتفك ، شغّلها أو اختر مدينتك من القائمة.» «لم يسمح هاتفك بتثبيت التحديث.» | The first is built (`moon_remind_blocked`, ours). The other three are *proposed* | «افتح الإعدادات». Never «أعد المحاولة»: trying again cannot change a leave |
 | **Something the app did not expect** `unexpected` | Any failure the code did not foresee | «حدث خلل لم نتوقعه.» When trying again fails once more: «إن تكرّر ، أغلق البيت وافتحه من جديد.» | *Proposed* | «أعد المحاولة» |
 | **A thing that is no longer there** `gone` | A page is opened for something deleted or dropped | «لم يعد هذا موجودًا.» Of a collection: «هذه المجموعة لم تعد موجودة.» Of the city: «مدينتك لم تعد في القائمة ، اختر مدينة أخرى.» | *Proposed* | The way back, or the way to choose again |
-| **What the phone keeps cannot be opened** `kept` | The person's own database was made by a newer version, or is damaged | Newer: «ما على هاتفك حفظته نسخة أحدث من البيت.», «لم نغيّر فيه شيئًا. حدّث البيت لتجده كما تركته.» Damaged: waits for the owner's answer to the stage-3 map's point 35 (whether the file is set aside, for how long, and what «ما نحفظه عنك» says of it) | *Proposed*, and the second cannot be written before that answer | «حدّث» where the app updates itself; else no button |
+| **What the phone keeps cannot be opened** `kept` | The person's own database was made by a newer version, or is damaged | Newer: «ما على هاتفك حفظته نسخة أحدث من البيت.», «لم نغيّر فيه شيئًا. حدّث البيت لتجده كما تركته.» Damaged: «تلف الملف الذي يحفظ مرجعياتك وإعداداتك.», with what became of it, in a sheet of its own (version 6) | *Proposed*; the second is engineering's | «حدّث» where the app updates itself; else no button |
 
 **The new first lines,** all *proposed*, in the form of the built ones: «تعذّر الاستماع» (in place of «الاستماع غير متاح بعد»); «تعذّر الحفظ» (a bookmark, a collection, a setting that could not be kept); «تعذّر تحديد موقعك»; «تعذّر تنزيل بعض الصفحات.» (pages of the Mushaf left out after every try); «تعذّر البحث.» (without «الآن»). «تعذّر الفحص» is the design's, and takes each cause's line after its comma as «تعذّر الفحص ، لا اتصال الآن.» does.
 
@@ -332,7 +332,7 @@ What solving means, cause by cause. Each version of part 4 builds this for its r
 | Rows | The cause | What it should say |
 |---|---|---|
 | A1 | `kept` | A page of its own, in the place of the splash: «ما على هاتفك حفظته نسخة أحدث من البيت.», «لم نغيّر فيه شيئًا. حدّث البيت لتجده كما تركته.», «حدّث». The update must be reachable without the database |
-| A2 | `kept` | Waits for the answer to the stage-3 map's point 35. Until then: mend, so that the file is never deleted without a word |
+| A2 | `kept` | Mended, 31 December 2026 (version 6): read back into a new file, the damaged one set aside, and said once when something in it did not read |
 | A3, F3, G7, H4, K1, K2 | `storage`, else `unexpected` | The sheet or page stays with what was typed or chosen: «تعذّر الحفظ», «لا مساحة كافية على هاتفك.», «أفرغ مساحة ، ثم أعد المحاولة.» For K2 the counting stops at once whether or not the choice could be kept |
 | A4, B4, B10, C7, D6, E2, I5, J3, J10 | `unexpected`, or `storage` where the write says so | Mend: nothing closes the app. On a page: «حدث خلل لم نتوقعه.» with «أعد المحاولة». In the background: nothing is shown, and the problem is reported (part 3) |
 | A5 | none | Nothing; E1 says it |
@@ -686,9 +686,31 @@ Each decision of the review, and what was done with it.
 
 ### Version 6. What a person keeps
 
+**Built, 31 December 2026,** on the owner's word that day to go on with what is left. The answers to the stage-3 map's points 34 and 35 are engineering's, as they were decided on 25 December (part 2, "What follows for the saved data"); the owner is told of them with the version. What follows this is the proposal as it was written; this is what was built.
+
+- **A newer version's file (A1).** `UserDatabaseFile` refuses it as before and leaves it byte for byte as it is. The app then runs over an empty database in memory, so that nothing that reads at the start fails, and draws one page in the place of everything: the two lines of part 2 with «حدّث». The page looks for the update by itself: first where everyone's version is, and, when nothing newer is there, in the place of the early versions, since the setting that says which the person chose lies in the file that cannot be read. With nothing found it says «لم نجد التحديث بعد ، أعد المحاولة بعد قليل.» In a build a store updates there is no button.
+- **A damaged file (A2).** It is set aside, a new file is made, and every row that still reads is brought into it, table by table, past the pages that do not read: a row comes whole or not at all. When every row was read back, nothing is missing: nothing is said, and the damaged file goes. When something could not be read, the person is told once, over the main page: «تلف الملف الذي يحفظ مرجعياتك وإعداداتك.», with what became of it, and that the damaged file is still on the phone. It stays under a dated name. This happens at the opening and also in the middle of a run: the same question is asked again of the new file.
+  - **It is deleted in one case: when the person deletes a note.** The damaged file may hold that note's words, nothing can take them out of a file that does not open, and a deleted note's words leave the phone ([the testing page](../testing/README.md)). That promise was given first.
+  - **How many rows were brought over is not said,** which part 2 had asked for: "everything that could be read" is what the person can act on.
+  - **«ما نحفظه عنك» has no row for it:** it holds nothing that page does not already name, and the sheet says it is there.
+- **A full phone (A3, F3, G7, H4, K1).** SQLite's own word that there is no room is the cause `storage` wherever it is met (`AppError.NoRoom`); what only might be that is not taken for it. At the first start the app stops at a page that says so, with «أعد المحاولة». A new collection, in the shelf and in the reader, and a collection's new name stay in their sheet with what was typed and «تعذّر الحفظ. لا مساحة كافية على هاتفك. أفرغ مساحة ، ثم أعد المحاولة.» under the field. Every other write leaves its page as it is, and the shell says the cause over it.
+  - **WorkManager is under the net too** (`NetExecutor`). On an emulator whose storage was filled, the app closed by itself: the library writes its own books on a thread of its own, and what it threw there nothing caught. Its executor and its handler for a failed start are now the app's.
+  - **Found on the way:** after a write that failed for want of room, SQLDelight's driver went on believing that a transaction was open on that thread: what was written there next was outside any, and no page was told of it. `UserDatabaseDriver` ends a transaction when it ended, however it ended.
+- **The shelf's own page says why (H1),** as a collection's did. Which data did not read, the person's or the Quran's, is no longer told apart by a sentence of its own: the person's own file, when it does not read, is mended or has its page before the shelf is ever asked for.
+- **A collection that is gone (H3)** closes its page, and «هذه المجموعة لم تعد موجودة.» stands over the page it returns to. Whoever deleted it there is told nothing.
+- **A note (H5 to H8):** the row under the field says that the phone is full, when it is; and what a closed page could not keep is said by the shell.
+- **A city that is gone (I4):** the row that asks for a city says «مدينتك لم تعد في القائمة ، اختر مدينة أخرى.» until one is chosen, and not only once.
+- **The usage switch (K2)** was mended before. Now an empty or mended file's silence is not taken for "on": with no word in the place apart from it, nothing is counted.
+- **Tests:** `DamagedFileTest`, `FullPhoneTest` and `KeptSchemaTest` over real files with Android's own SQLite; `WhatIsKeptJourneyTest` through the running app (the newer file, the damaged one, no room at the start and at a press, a collection that is gone); `NetExecutorTest`; the sheets and the pages in `ShelfViewModelTest`, `CollectionViewModelTest`, `NoteViewModelTest`, `MushafViewModelTest`, `NotesTest`, `MoonTest`, `UsageStoreTest`.
+- **Not built:** the iPhone. Its driver refuses a newer file without deleting it; what it does with a damaged one is as it was, a newer file has no page there, and a full phone is said as something the app did not expect.
+- **Tried on an emulator,** 31 December 2026, with its storage filled to the last byte and its file changed by hand: a note that could not be kept, its words still in the field; the shell's line after it; a start with no room; a damaged page of notes, found when the shelf was opened; a file with nothing left to read; a newer version's file, unchanged byte for byte.
+  - **The first start with no room** stood on the splash for some sixteen seconds, and then gave the wrong reason. Each of the app's first questions tried the file again, half a second and more a try; now one try answers all who wait for it. And with no room even for its folder, SQLite says that there is no such file: the app looks at the room left, and says that. The page now comes within three seconds.
+- **Not on a real phone:** the two lines of the list below.
+
+
 - **Mends:** A1 to A3, F3, G7, H1 to H4, K1, K2, I4; and of the note's page (H5 to H8, built after this was written): the cause's own line in the row under the field, so that a full phone is told from the rest, and a last keeping that failed after its page closed said where the person next stands.
 - **Builds:** every write to the person's database answers a result; a full phone keeps the sheet and what was typed and says «تعذّر الحفظ»; a database from a newer version has its page, with the update reachable from it; a collection or a city that is gone says so.
-- **Before it is built, the owner answers** the stage-3 map's points 34 and 35: what a person is told of a newer version's file, and whether a damaged file is set aside and for how long.
+- **Before it is built, the owner answers** the stage-3 map's points 34 and 35: what a person is told of a newer version's file, and whether a damaged file is set aside and for how long. *(Decided by engineering; above.)*
 - **Tests:** `KeptSchemaTest`'s newer file, now opened by the app's shell: the page and its words, not an end of the process; a driver that refuses every write: each write of the reader, the shelf, the search's history and الإعدادات keeps its sheet and says the line; a damaged file is not deleted without its word; `KeptDataTest` still reads every published version's file whole.
 - **On a real phone:** an older published version installed over a newer one's data; a bookmark set with the phone full.
 - **The tracking plan's owner:** not needed beyond `problem`.
@@ -743,7 +765,7 @@ Each decision of the review, and what was done with it.
 | 3 | `audio_error` struck | The dock's line |
 | 4 | "When a download is counted" (C13) | |
 | 5 | The reader's `screen_state` | |
-| 6 | | Stage-3 map, points 34 and 35 |
+| 6 | | None: points 34 and 35 were decided by engineering, and version 6 is built |
 | 7 | `location` in `permission_answer` | |
 | 8, 9 | | |
 | 10 | `radio_stop` `error` | |

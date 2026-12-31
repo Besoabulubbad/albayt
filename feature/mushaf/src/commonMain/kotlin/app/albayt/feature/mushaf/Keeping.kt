@@ -38,6 +38,7 @@ import app.albayt.core.domain.CollectionNames
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.ui.Ayahs
 import app.albayt.core.ui.SoundLine
+import app.albayt.core.ui.notKept
 import app.albayt.core.ui.pluralString
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_collect
@@ -209,12 +210,13 @@ private fun NameAsking(name: NewName, asking: Boolean, format: AppFormatter, onI
             value = name.text,
             onValueChange = { onIntent(MushafIntent.NameTyped(it)) },
             placeholder = stringResource(Res.string.reader_collection_name),
-            note = if (name.taken) {
-                stringResource(Res.string.reader_collection_name_taken)
-            } else {
-                stringResource(Res.string.reader_collection_name_limit, format.digits(CollectionNames.MAX_LENGTH))
+            note = when {
+                name.taken -> stringResource(Res.string.reader_collection_name_taken)
+                name.failed != null -> name.failed.notKept()
+                else ->
+                    stringResource(Res.string.reader_collection_name_limit, format.digits(CollectionNames.MAX_LENGTH))
             },
-            refusing = name.taken,
+            refusing = name.taken || name.failed != null,
             onDone = { onIntent(MushafIntent.NameDone) },
             focusRequester = focus,
         )

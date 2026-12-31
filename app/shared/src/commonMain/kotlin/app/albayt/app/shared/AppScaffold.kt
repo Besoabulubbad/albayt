@@ -286,6 +286,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
             onLater = { askLeave = false },
             reducedMotion = koinInject<MotionSettings>().reduceMotion,
         )
+        MendedFileSheet()
         NotifyLeaveSheet(
             visible = fetch.asking,
             onAllow = fetch::allow,

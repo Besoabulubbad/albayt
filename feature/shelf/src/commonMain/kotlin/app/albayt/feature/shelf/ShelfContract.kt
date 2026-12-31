@@ -1,5 +1,6 @@
 package app.albayt.feature.shelf
 
+import app.albayt.core.common.Cause
 import app.albayt.core.domain.CollectionNames
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
@@ -39,8 +40,11 @@ data class ShelfShown(
     val notedAyahs: Int = 0,
 )
 
-/** A name being typed for a collection, and whether another of the person's collections is [taken] by it already. */
-data class TypedName(val text: String = "", val taken: Boolean = false) {
+/**
+ * A name being typed for a collection, and whether another of the person's collections is [taken] by it already.
+ * [failed] is why it could not be kept when it was last asked for; the next letter typed takes that away.
+ */
+data class TypedName(val text: String = "", val taken: Boolean = false, val failed: Cause? = null) {
     /** Whether the name can be kept: something of it shows, and no other collection has it. */
     val usable: Boolean get() = !taken && CollectionNames.kept(text) != null
 }

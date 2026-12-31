@@ -8,6 +8,7 @@ import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.common.causeOf
 import app.albayt.core.domain.NoteKept
 import app.albayt.core.domain.NoteWords
 import app.albayt.core.domain.Notes
@@ -222,7 +223,8 @@ class NoteViewModel(
                 if (did == NoteKept.Written || did == NoteKept.Changed) count()
                 setState { copy(kept = there, failed = null) }
             }
-            is AppResult.Failure -> setState { copy(failed = NoteFailure.Keep) }
+            is AppResult.Failure ->
+                setState { copy(failed = NoteFailure.Keep, failedBy = causeOf(result.error)) }
         }
     }
 
@@ -240,14 +242,15 @@ class NoteViewModel(
         waiting?.cancel()
         waiting = null
         launch {
-            when (notes.delete(place)) {
+            when (val result = notes.delete(place)) {
                 is AppResult.Success -> {
                     // The field is emptied with the note, so closing the page keeps nothing in its place.
                     onDevice = null
                     setState { copy(text = "", kept = false, failed = null) }
                     sendEffect(NoteEffect.Back)
                 }
-                is AppResult.Failure -> setState { copy(failed = NoteFailure.Delete) }
+                is AppResult.Failure ->
+                    setState { copy(failed = NoteFailure.Delete, failedBy = causeOf(result.error)) }
             }
         }
     }

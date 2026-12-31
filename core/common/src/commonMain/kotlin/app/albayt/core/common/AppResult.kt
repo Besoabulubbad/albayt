@@ -26,6 +26,9 @@ sealed interface AppError {
     /** The user has not allowed what the operation needs (for example location); the UI offers the alternative. */
     data object PermissionDenied : AppError
 
+    /** The phone has no room for what the operation writes: a file, or the person's own things. */
+    data object NoRoom : AppError
+
     /** The input broke a rule before leaving the device. */
     data class Validation(val reason: String) : AppError
 
@@ -75,7 +78,7 @@ inline fun <T> runCatchingApp(block: () -> T): AppResult<T> = try {
  * What a caught exception is as a failure: the kind its thrower gave it ([AppFailure]), else [AppError.Unexpected]
  * with its cause handed to the one place. A cancellation is no failure and is thrown on.
  */
-fun failureOf(caught: Exception): AppError = when (val kind = Caught.of(caught)) {
+fun failureOf(caught: Throwable): AppError = when (val kind = Caught.of(caught)) {
     is Caught.Cancelled -> throw caught
     is Caught.Known -> kind.error
     is Caught.Unforeseen -> unexpected(caught)

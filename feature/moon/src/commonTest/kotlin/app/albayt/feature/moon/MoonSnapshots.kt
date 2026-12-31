@@ -61,6 +61,7 @@ internal val moonSnapshots = listOf(
     // The doors are still on their way, or the city has nothing for any of them.
     SnapshotCase("moon_noDoors") { MoonScreen(MoonUiState(BoardEvening.tonight), {}) },
     SnapshotCase("moon_noCity") { MoonScreen(MoonUiState(BoardEvening.moon), {}) },
+    SnapshotCase("moon_cityGone") { MoonScreen(MoonUiState(BoardEvening.moon, cityGone = true), {}) },
     SnapshotCase("moon_down") { MoonScreen(MoonUiState(morning), {}) },
     SnapshotCase("moon_crescentInTheSouth") { MoonScreen(MoonUiState(crescentOverSydney), {}) },
     SnapshotCase("moon_neverSets") { MoonScreen(MoonUiState(neverSets), {}) },

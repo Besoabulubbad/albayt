@@ -17,6 +17,7 @@ import app.albayt.core.ui.resources.problem_kept_newer
 import app.albayt.core.ui.resources.problem_kept_newer_more
 import app.albayt.core.ui.resources.problem_lost
 import app.albayt.core.ui.resources.problem_lost_recitation
+import app.albayt.core.ui.resources.problem_not_kept
 import app.albayt.core.ui.resources.problem_offline
 import app.albayt.core.ui.resources.problem_offline_waiting
 import app.albayt.core.ui.resources.problem_open_settings
@@ -234,3 +235,7 @@ fun ProblemLines.words(): ProblemWords = ProblemWords(
     action = button?.let { stringResource(it.label) },
     toldOnce = toldOnce,
 )
+
+/** Under a field whose words could not be kept: «تعذّر الحفظ.», then why and what the person can do. */
+@Composable
+fun Cause.notKept(): String = stringResource(Res.string.problem_not_kept, lines(again = true).words().body)

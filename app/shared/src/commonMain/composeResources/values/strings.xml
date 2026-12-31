@@ -97,4 +97,9 @@
     <string name="outside_radio_play">شغّل الإذاعة</string>
     <string name="outside_radio_needs_connection">الإذاعة تحتاج اتصالًا</string>
     <string name="outside_radio_failed">تعذّر تشغيل الإذاعة</string>
+    <!-- the file the person's own things are kept in was damaged (docs/specs/errors.md, version 6) -->
+    <string name="shell_mended_title">تلف الملف الذي يحفظ مرجعياتك وإعداداتك.</string>
+    <string name="shell_mended_part">استعدنا منه كل ما أمكن قراءته ، وقد ينقص بعض ما فيه. وأبقينا الملف التالف على هاتفك.</string>
+    <string name="shell_mended_lost">لم نستطع قراءة شيء منه ، فبدأنا ملفًا جديدًا. وأبقينا الملف التالف على هاتفك.</string>
+    <string name="shell_newer_none">لم نجد التحديث بعد ، أعد المحاولة بعد قليل.</string>
 </resources>

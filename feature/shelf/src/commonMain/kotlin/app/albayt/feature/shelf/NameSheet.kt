@@ -19,6 +19,7 @@ import app.albayt.core.designsystem.component.NameField
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.CollectionNames
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.ui.notKept
 import app.albayt.feature.shelf.resources.Res
 import app.albayt.feature.shelf.resources.shelf_collection_name
 import app.albayt.feature.shelf.resources.shelf_collection_name_limit
@@ -82,12 +83,13 @@ private fun NameAsking(
             value = name.text,
             onValueChange = onTyped,
             placeholder = stringResource(Res.string.shelf_collection_name),
-            note = if (name.taken) {
-                stringResource(Res.string.shelf_collection_name_taken)
-            } else {
-                stringResource(Res.string.shelf_collection_name_limit, format.digits(CollectionNames.MAX_LENGTH))
+            note = when {
+                name.taken -> stringResource(Res.string.shelf_collection_name_taken)
+                name.failed != null -> name.failed.notKept()
+                else ->
+                    stringResource(Res.string.shelf_collection_name_limit, format.digits(CollectionNames.MAX_LENGTH))
             },
-            refusing = name.taken,
+            refusing = name.taken || name.failed != null,
             onDone = onDone,
             focusRequester = focus,
         )

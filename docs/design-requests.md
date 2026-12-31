@@ -1146,6 +1146,11 @@ Also decided while building, where the package is silent:
   - **«توفير البيانات» is not drawn** because the source has one file for a surah; **«أظهرها على شاشة القفل» is not drawn** because the phone's media notification cannot be told to stay off the lock screen in a small change, and whether Android's lock screen would obey is not documented and could not be tried. Both reasons are written out in the screen's own page.
   - **For the designer:** whether the sheet with one switch wants anything where the other three will stand; and where the time left belongs when the timer's segments and a longer word for it do not share a line (at 320 dp at 200% the longest, «بقيت دقيقة واحدة», still does).
 
+- **What the person keeps does not open, or cannot be written** (no frame; engineering, 31 December 2026; `docs/specs/errors.md`, version 6). Decided, not asked:
+    - A newer version's file, and a phone with no room at the first start, have the page of a required update (U4) with their own words: both are a page with one message and one way on.
+    - A damaged file is told in a sheet with one button, «حسنًا», over whatever page is open, once. Two sentences: that the file was damaged, and what became of what was in it.
+    - A name that could not be kept is said in the line under its field, where "this name is taken" stands, and the sheet stays.
+    - A collection that is gone is said in the shell's dark line, with the mark of a failure. A city that is gone is said in the row that asks for a city.
 - **الإعدادات by place** (A3; the owner, 26 December 2026: "settings looks crowded. Let's rethink it. You are okay if you want to move each page settings in it screen. Or organise them for easier use you do it."; ruled by engineering on his leave, `docs/specs/screens/account.md`). The board's A3 is one page with every control on it. Decided, not asked:
   - **The rows are drawn as the rows of حسابي and «عن البيت» are** (A1, A8): an icon, the name in `label`, one line in `meta`, the chevron. «الخصوصية» and «التحديث» keep the board's own rows, without icons.
   - **The line of a row says its present choice, in the words of the choices themselves.** «المظهر»: «حسب الجهاز ، حجم الخط ١٠٠٪». «عرض الآيات وأسماء السور»: the chosen form, «رسم المصحف». «القمر»: «بداية الشهر من الهلال ، التنبيهات متوقفة».

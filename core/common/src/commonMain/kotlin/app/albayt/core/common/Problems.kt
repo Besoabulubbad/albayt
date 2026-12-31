@@ -72,10 +72,11 @@ object Problems {
 
     /**
      * A failure the code caught and typed as [AppError.Unexpected]: its cause is handed to the one place, since no
-     * screen shows it. Nothing is said before the app has started.
+     * screen shows it. Nothing is said before the app has started, nor of a failure whose cause is known, such as a
+     * phone with no room: that is no surprise to write down.
      */
     fun caught(cause: Throwable) {
-        place?.unexpected(cause)
+        if (Caught.of(cause) is Caught.Unforeseen) place?.unexpected(cause)
     }
 
     private val unsaid =

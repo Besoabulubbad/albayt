@@ -53,6 +53,7 @@ import app.albayt.core.model.NotePlace
 import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.dataOrNull
+import app.albayt.core.ui.lines
 import app.albayt.core.ui.problem
 import app.albayt.core.ui.words
 import app.albayt.feature.shelf.resources.Res
@@ -207,7 +208,7 @@ private fun Written(note: OpenNote, state: NoteUiState, format: AppFormatter, on
             },
             focusRequester = focus,
         )
-        state.failed?.let { failed -> Failed(failed, onIntent) }
+        state.failed?.let { failed -> Failed(failed, state.failedBy, onIntent) }
     }
 }
 
@@ -216,13 +217,15 @@ private fun Written(note: OpenNote, state: NoteUiState, format: AppFormatter, on
  * text the button goes under the words, at their end (design answers, "Sizes").
  */
 @Composable
-private fun Failed(failed: NoteFailure, onIntent: (NoteIntent) -> Unit) {
-    val words = stringResource(
+private fun Failed(failed: NoteFailure, by: Cause?, onIntent: (NoteIntent) -> Unit) {
+    val what = stringResource(
         when (failed) {
             NoteFailure.Keep -> Res.string.shelf_note_not_kept
             NoteFailure.Delete -> Res.string.shelf_note_not_deleted
         },
     )
+    // A full phone is the one cause the person can do something about; of the rest the row says what it always did.
+    val words = if (by == Cause.Storage) "$what ${by.lines().words().body}" else what
     val style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted)
     // Said when it comes, without moving the reader off the field.
     val said = Modifier.semantics { liveRegion = LiveRegionMode.Polite }

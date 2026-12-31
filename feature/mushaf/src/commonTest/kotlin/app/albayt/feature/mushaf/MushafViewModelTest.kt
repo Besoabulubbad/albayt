@@ -3,6 +3,7 @@ package app.albayt.feature.mushaf
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.audio.RecitationPlayer
 import app.albayt.core.common.AppResult
+import app.albayt.core.common.Cause
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.Downloads
@@ -26,6 +27,7 @@ import app.albayt.core.quran.QuranReader
 import app.albayt.core.testing.FakeScreenReader
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
+import app.albayt.core.testing.underTheNet
 import app.albayt.core.ui.ScreenState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
@@ -617,6 +619,32 @@ class MushafViewModelTest {
         assertEquals("", asked().name.text, "and the field is empty for the next one")
         assertEquals(setOf(made), asked().holding, "the new collection shows with its check")
         assertEquals(listOf("الصبر", "آيات الدعاء"), asked().collections?.map { it.name })
+    }
+
+    @Test
+    fun a_new_collection_that_cannot_be_kept_asks_again_with_what_was_typed_and_why() = runAppTest {
+        val collections = Collections()
+        val model = model(MushafKey(page = 40), Reading(), collections)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.Collections(open = true))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.NameCollection(asking = true))
+        model.onIntent(MushafIntent.NameTyped("الصبر"))
+        collections.full = true
+        underTheNet {
+            model.onIntent(MushafIntent.NameDone)
+            testScheduler.advanceUntilIdle()
+        }
+        val asked = assertNotNull(model.state.value.collecting)
+        assertTrue(asked.naming)
+        assertEquals(NewName("الصبر", failed = Cause.Storage), asked.name)
+        collections.full = false
+        model.onIntent(MushafIntent.NameDone)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("الصبر"), collections.named.value.map { it.second })
+        assertEquals(NewName(), assertNotNull(model.state.value.collecting).name)
     }
 
     @Test

@@ -39,12 +39,14 @@ interface Erasing {
      * does nothing; where another reader holds the log for a moment it is tried again, and then left to the next
      * time.
      *
+     * A damaged file that was set aside goes with it ([KeptFile.forgetSetAside]).
+     *
      * The cost is one writing of the log's pages into the file and one sync, at the moment a person deletes a note.
      */
     fun emptyTheLog()
 }
 
-internal class SqliteErasing(private val driver: SqlDriver) : Erasing {
+internal class SqliteErasing(private val driver: SqlDriver, private val file: KeptFile) : Erasing {
 
     override fun overwriteWhatIsRemoved() {
         ask("PRAGMA secure_delete = ON")
@@ -52,6 +54,7 @@ internal class SqliteErasing(private val driver: SqlDriver) : Erasing {
     }
 
     override fun emptyTheLog() {
+        file.forgetSetAside()
         repeat(TRIES) { if (ask("PRAGMA wal_checkpoint(TRUNCATE)") != BUSY) return }
     }
 

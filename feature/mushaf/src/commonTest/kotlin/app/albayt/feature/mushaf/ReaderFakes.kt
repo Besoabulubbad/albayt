@@ -4,6 +4,7 @@ import app.albayt.core.audio.AudioEngine
 import app.albayt.core.audio.EnginePosition
 import app.albayt.core.audio.RecitationSource
 import app.albayt.core.common.AppError
+import app.albayt.core.common.AppFailure
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.data.CollectionsRepository
@@ -114,6 +115,9 @@ internal class Reading : ReadingRepository {
 internal class Collections : CollectionsRepository {
     val members = MutableStateFlow<Map<AyahKey, Set<String>>>(emptyMap())
     val named = MutableStateFlow<List<Pair<String, String>>>(emptyList())
+
+    /** While set, the phone has no room for one more collection. */
+    var full = false
     override fun collections(): Flow<List<VerseCollection>> = combine(named, members) { named, members ->
         (listOf("default" to null) + named).map { (id, name) ->
             val verses = members.values.count { id in it }
@@ -128,6 +132,7 @@ internal class Collections : CollectionsRepository {
     }
     override suspend fun ensureDefault() = "default"
     override suspend fun create(name: String): String {
+        if (full) throw AppFailure(AppError.NoRoom)
         val id = "c${named.value.size + 1}"
         named.value += id to name.trim()
         return id

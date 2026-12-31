@@ -1,6 +1,7 @@
 package app.albayt.core.data
 
 import app.albayt.core.astronomy.MonthCountSource
+import app.albayt.core.database.KeptFile
 import org.koin.core.module.Module
 import org.koin.dsl.binds
 import org.koin.dsl.module
@@ -15,7 +16,7 @@ val dataModule: Module = module {
     single<PreferencesRepository> { LocalPreferencesRepository(get(), get()) }
     // The engine asks this each time it counts a night (core:astronomy's module looks for it).
     single { MonthCountStore(get()) }
-    single { UsageStore(get(), get()) }
+    single { UsageStore(get(), get(), whole = { get<KeptFile>().news.value == null }) }
     single<MonthCountSource> { get<MonthCountStore>().let { store -> MonthCountSource { store.current() } } }
     single<SkyRepository> { EngineSkyRepository(get()) }
     single<CityRepository> { BundledCityRepository(get(), get()) }

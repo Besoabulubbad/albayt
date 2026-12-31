@@ -80,4 +80,8 @@
     <string name="outside_radio_play">Play the radio</string>
     <string name="outside_radio_needs_connection">The radio needs a connection</string>
     <string name="outside_radio_failed">The radio could not be played</string>
+    <string name="shell_mended_title">The file that keeps your shelf and settings was damaged.</string>
+    <string name="shell_mended_part">We brought back everything that could be read. Some of it may be missing. The damaged file is still on your phone.</string>
+    <string name="shell_mended_lost">We could not read anything in it, so we started a new file. The damaged file is still on your phone.</string>
+    <string name="shell_newer_none">The update was not found yet. Try again in a little while.</string>
 </resources>

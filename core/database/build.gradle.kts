@@ -10,10 +10,12 @@ kotlin {
             // UserDatabase and its queries are the module's API.
             api(libs.sqldelight.runtime)
             api(libs.koin.core) // databaseModule is public
+            api(libs.kotlinx.coroutines.core) // KeptFile's news is followed
         }
         androidMain.dependencies {
             implementation(libs.sqldelight.androidDriver)
             implementation(libs.androidx.sqlite) // the driver's SupportSQLite types
+            implementation(libs.androidx.sqlite.framework) // the opener the driver itself uses, with our own answers
         }
         named("androidHostTest").dependencies {
             // KeptSchemaTest opens real files with Android's own SQLite.

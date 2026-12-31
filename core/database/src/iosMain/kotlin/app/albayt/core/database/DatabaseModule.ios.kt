@@ -5,5 +5,5 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 actual val databaseModule: Module = module {
-    userDatabase { NativeSqliteDriver(UserDatabase.Schema, USER_DATABASE) }
+    userDatabase { NativeSqliteDriver(UserDatabase.Schema, USER_DATABASE) to NothingToSay }
 }

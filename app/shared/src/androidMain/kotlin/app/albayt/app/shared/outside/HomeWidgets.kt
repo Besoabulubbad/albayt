@@ -79,7 +79,7 @@ object HomeWidgets : KoinComponent {
     /** Draws [widget] now, and follows what it says. Called when it is placed, resized, or its moment has come. */
     suspend fun refresh(context: Context, widget: HomeWidget) {
         follow(context, widget)
-        draw(context.applicationContext, widget)
+        underNet(twiceIsSafe = true) { draw(context.applicationContext, widget) }
     }
 
     /** The last [widget] left the home screen: it is no longer followed, and its next moment is not waited for. */

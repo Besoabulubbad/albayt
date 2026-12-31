@@ -64,6 +64,17 @@ class UsageStoreTest {
     }
 
     @Test
+    fun a_database_that_lost_some_of_its_words_or_is_a_newer_version_s_says_nothing_by_its_silence() = runTest {
+        // Mended in part, or an empty one standing in for a newer version's: its silence is not "on".
+        val apart = FakeKeptApart()
+        assertTrue(UsageStore(Prefs(), apart, whole = { false }).turnedOff())
+        assertTrue(apart.kept.isEmpty(), "and nothing is written of it")
+        // The place apart's own word that counting is on still holds.
+        UsageStore(Prefs(), apart).setTurnedOff(false)
+        assertFalse(UsageStore(Prefs(), apart, whole = { false }).turnedOff())
+    }
+
+    @Test
     fun off_is_written_apart_before_the_database_and_holds_when_the_database_cannot_be_written() = runTest {
         val apart = FakeKeptApart()
         assertFailsWith<IllegalStateException> { UsageStore(Unreadable(), apart).setTurnedOff(true) }

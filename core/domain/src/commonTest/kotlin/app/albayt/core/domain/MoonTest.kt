@@ -62,7 +62,12 @@ class MoonTest {
     fun a_kept_city_the_list_no_longer_has_is_no_city() = runTest {
         val prefs = Prefs()
         CityChoice(prefs, Cities(amman, irbid), clock).choose(irbid)
-        assertNull(CityChoice(prefs, Cities(amman), clock).city.first())
+        val choice = CityChoice(prefs, Cities(amman), clock)
+        assertNull(choice.city.first())
+        assertTrue(choice.gone.first(), "and that is said, not dropped without a word")
+        choice.choose(amman)
+        assertFalse(choice.gone.first())
+        assertFalse(CityChoice(Prefs(), Cities(amman), clock).gone.first(), "none was ever chosen")
     }
 
     @Test

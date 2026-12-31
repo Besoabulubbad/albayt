@@ -1,5 +1,6 @@
 package app.albayt.feature.shelf
 
+import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.NoteWords
 import app.albayt.core.domain.OpenNote
@@ -29,6 +30,7 @@ data class NoteUiState(
     val text: String = "",
     val kept: Boolean = false,
     val failed: NoteFailure? = null,
+    val failedBy: Cause? = null,
     val form: TextForm = TextForm.Printed,
     val fonts: Map<Int, PageFont> = emptyMap(),
     val menu: Boolean = false,

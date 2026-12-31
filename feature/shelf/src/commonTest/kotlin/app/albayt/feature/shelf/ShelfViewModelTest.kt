@@ -1,6 +1,7 @@
 package app.albayt.feature.shelf
 
 import app.albayt.core.analytics.Analytics
+import app.albayt.core.common.Cause
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.Shelf
 import app.albayt.core.model.AyahKey
@@ -10,6 +11,7 @@ import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.NoteKey
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
+import app.albayt.core.testing.underTheNet
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.dataOrNull
 import kotlinx.coroutines.flow.first
@@ -274,6 +276,31 @@ class ShelfViewModelTest {
         viewModel()
         viewModel()
         assertEquals(listOf(EMPTY, EMPTY), sent.events, "the index closed and opened again is another visit")
+    }
+
+    @Test
+    fun a_collection_that_cannot_be_kept_stays_in_its_sheet_with_its_name_and_why() = runAppTest {
+        actions.toggleSaved(sabr)
+        val model = viewModel()
+        model.onIntent(ShelfIntent.NewCollection(asking = true))
+        model.onIntent(ShelfIntent.NameTyped("الشكر"))
+        collections.full = true
+        underTheNet {
+            model.onIntent(ShelfIntent.NameDone)
+            idle()
+        }
+        assertEquals(TypedName("الشكر", failed = Cause.Storage), model.state.value.naming)
+        assertTrue(assertNotNull(model.state.value.naming).usable, "the same press tries again")
+        assertIs<ScreenState.Content<ShelfShown>>(model.state.value.shelf, "the shelf under it stays")
+
+        // The next letter takes the line away, and with room the collection is made.
+        model.onIntent(ShelfIntent.NameTyped("الشكر والصبر"))
+        assertNull(assertNotNull(model.state.value.naming).failed)
+        collections.full = false
+        model.onIntent(ShelfIntent.NameDone)
+        idle()
+        assertNull(model.state.value.naming)
+        assertEquals(listOf("الشكر والصبر"), model.shown.collections.map { it.name })
     }
 
     private companion object {

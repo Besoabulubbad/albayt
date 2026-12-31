@@ -40,6 +40,8 @@ import app.albayt.core.domain.MoonTonight
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.NightRise
+import app.albayt.core.ui.NamedLine
+import app.albayt.core.ui.words
 import app.albayt.feature.moon.resources.Res
 import app.albayt.feature.moon.resources.moon_back
 import app.albayt.feature.moon.resources.moon_city_change
@@ -126,7 +128,7 @@ fun MoonScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 // Nothing is drawn before the first values: they are computed on the phone, at once.
-                state.moon?.let { Tonight(it, state.doors, format, scroll, onIntent) }
+                state.moon?.let { Tonight(it, state.doors, state.cityGone, format, scroll, onIntent) }
             }
             ModalSheet(
                 visible = state.cities != null,
@@ -156,6 +158,7 @@ fun MoonScreen(
 private fun Tonight(
     moon: MoonTonight,
     doors: MoonDoors?,
+    cityGone: Boolean,
     format: AppFormatter,
     scroll: ScrollState,
     onIntent: (MoonIntent) -> Unit,
@@ -189,7 +192,12 @@ private fun Tonight(
             if (sky == null) {
                 RowList {
                     ListRow(
-                        title = stringResource(Res.string.moon_city_choose),
+                        // A city that an update of the list no longer has is said, not dropped without a word.
+                        title = if (cityGone) {
+                            NamedLine.CityGone.lines.words().line
+                        } else {
+                            stringResource(Res.string.moon_city_choose)
+                        },
                         icon = AppIcon.Location,
                         trailing = RowTrailing.Chevron,
                         onClick = onOpenCities,

@@ -50,6 +50,7 @@ fun causeOf(error: AppError): Cause = when (error) {
     is AppError.Remote -> Cause.Service
     is AppError.NotFound -> Cause.Gone
     AppError.PermissionDenied -> Cause.Permission
+    AppError.NoRoom -> Cause.Storage
     is AppError.Validation -> Cause.File
     is AppError.Unexpected -> Cause.Unexpected
 }
@@ -65,7 +66,7 @@ sealed interface Caught {
     /** The work was cancelled. That is no failure: it is thrown on, never said and never written down. */
     data class Cancelled(val cancellation: CancellationException) : Caught
 
-    /** Code that knew why it failed threw it ([AppFailure]). */
+    /** Code that knew why it failed threw it ([AppFailure]), or the phone itself said why: it is full. */
     data class Known(val error: AppError) : Caught
 
     /** Nothing foresaw it. */
@@ -75,7 +76,7 @@ sealed interface Caught {
         fun of(thrown: Throwable): Caught = when (thrown) {
             is CancellationException -> Cancelled(thrown)
             is AppFailure -> Known(thrown.error)
-            else -> Unforeseen(thrown)
+            else -> if (saysNoRoom(thrown)) Known(AppError.NoRoom) else Unforeseen(thrown)
         }
     }
 }

@@ -201,7 +201,10 @@ class ProblemWordsTest {
         const val SETTINGS = "افتح الإعدادات"
         const val BACK = "رجوع"
 
-        /** The strings of the set: 12 for the nine causes, 1 while waiting, 8 that name their subject, 4 buttons. */
-        const val LINES_AND_BUTTONS = 25
+        /**
+         * The strings of the set: 12 for the nine causes, 1 while waiting, 8 that name their subject, 1 that puts
+         * "could not be kept" before a cause, 4 buttons.
+         */
+        const val LINES_AND_BUTTONS = 26
     }
 }

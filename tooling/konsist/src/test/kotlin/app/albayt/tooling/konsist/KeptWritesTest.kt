@@ -140,9 +140,16 @@ class KeptWritesTest {
     private fun callsOn(body: String, held: String, write: String): Boolean =
         Regex("""\b$held\s*\??\.\s*${write.substringAfter('.')}\s*\(""").containsMatchIn(body)
 
-    /** [text] with every `write { … }` taken out of it, whole. */
+    /**
+     * [text] with every `write { … }` taken out of it, whole. Of `write(onFailed = { … }) { … }` the last block is
+     * the work and goes; what is done when it failed stays, and is held to the rule.
+     */
     private fun withoutWriteBlocks(text: String): String {
-        val opens = Regex("""\bwrite\s*\{""").find(text) ?: return text
+        val opens = WRITE.find(text) ?: return text
+        val first = opens.range.first
+        if (opens.groupValues[1].isNotEmpty()) {
+            return withoutWriteBlocks(text.replaceRange(opens.range, "${opens.groupValues[1]}\nwrite {"))
+        }
         var depth = 0
         var end = opens.range.last
         while (end < text.length) {
@@ -156,6 +163,13 @@ class KeptWritesTest {
     private companion object {
         val PRODUCT_ROOTS = listOf("/app/", "/core/", "/feature/")
         val TEST_SOURCE_SETS = listOf("commonTest", "androidHostTest", "androidDeviceTest", "iosTest")
+
+        /** `write {`, or `write(onFailed = …) {` with a function's name or a block, two deep at most. */
+        val WRITE = run {
+            val inner = """\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}"""
+            val block = """\{[^{}]*(?:$inner[^{}]*)*\}"""
+            Regex("""\bwrite\s*(\((?:\s|//.*\n)*onFailed = (?:::\w+|$block),?\s*\)\s*)?\{""")
+        }
         val CHANGING = listOf("INSERT", "UPDATE", "DELETE", "REPLACE")
     }
 }

@@ -63,9 +63,11 @@ val appModule: Module = module {
         )
     }
     single { ScreenViews(get()) }
+    single { EarlierToo() }
     single<EarlyVersions> {
         val settings = get<AppSettings>()
-        EarlyVersions { settings.earlyVersions.first() }
+        val earlier = get<EarlierToo>()
+        EarlyVersions { earlier.asked || settings.earlyVersions.first() }
     }
     // «تحديثات البيت»: told unless the person turned it off (a person who never chose is told, as before the switch).
     single<UpdateNotices> {
