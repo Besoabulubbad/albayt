@@ -84,6 +84,7 @@ import app.albayt.core.ui.PageFonts
 import app.albayt.core.ui.PageLights
 import app.albayt.core.ui.PageTouch
 import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.said
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_back
 import app.albayt.feature.mushaf.resources.reader_bookmark
@@ -603,6 +604,7 @@ private fun Player(
             },
             speed = stringResource(speed),
             loading = playback.loading,
+            problem = playback.failure?.said(),
         ),
         actions = PlayerBarActions(
             onPlayPause = { control(PlayerControl.PlayPause) },

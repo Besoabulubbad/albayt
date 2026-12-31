@@ -271,7 +271,6 @@ enum class Notice {
     Removed,
     Copied,
     CopiedMany,
-    ListeningUnavailable,
     RadioFailed,
     RadioNeedsConnection,
     LiveNotHeard,

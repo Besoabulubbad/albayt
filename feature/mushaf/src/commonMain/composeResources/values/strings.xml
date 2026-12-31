@@ -95,7 +95,6 @@
     <string name="reader_speed_125">١٫٢٥×</string>
     <string name="reader_speed_15">١٫٥×</string>
     <string name="reader_speed_075">٠٫٧٥×</string>
-    <string name="reader_listening_unavailable">الاستماع غير متاح بعد</string>
     <!-- The radio's dock in the reader (design answers, "One dock, one sound"): the station is the reciter's name above; the line is the radio's own page's (COPY.md, R1), where %1$s is the surah's name; «أوقف الإذاعة» is what its dial's stop says too. -->
     <string name="reader_radio_now">على الهواء ، الآن: سورة %1$s</string>
     <string name="reader_radio_on_air">على الهواء</string>

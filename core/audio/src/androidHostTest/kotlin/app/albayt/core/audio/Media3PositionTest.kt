@@ -4,12 +4,14 @@ import android.os.Looper
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
+import app.albayt.core.model.SoundFailure
 import com.google.common.collect.ImmutableList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /**
  * What the Android engine says of a Media3 player in each state Media3 documents (`Player`, 1.11). The player here is
@@ -44,8 +46,13 @@ class Media3PositionTest {
             .build()
     }
 
-    private fun said(playing: Boolean, sounding: Boolean, waiting: Boolean = false, failed: Boolean = false) =
-        EnginePosition(ms = 0, playing, sounding, ended = false, waiting = waiting, failed = failed)
+    private fun said(
+        playing: Boolean,
+        sounding: Boolean,
+        waiting: Boolean = false,
+        failed: Boolean = false,
+        why: SoundFailure? = null,
+    ) = EnginePosition(ms = 0, playing, sounding, ended = false, waiting = waiting, failed = failed, why = why)
 
     /** What the engine says of this player, without its place, which a player that sounds moves by itself. */
     private fun Player.said() = enginePosition().copy(ms = 0)
@@ -87,10 +94,39 @@ class Media3PositionTest {
     fun a_file_given_up_on_keeps_the_wish_and_is_failed_and_not_sound() {
         val lost = PlaybackException("lost", null, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
         assertEquals(
-            said(playing = true, sounding = false, failed = true),
+            said(playing = true, sounding = false, failed = true, why = SoundFailure.ConnectionLost),
             player(wish = true, Player.STATE_IDLE, error = lost).said(),
             "Media3 goes idle on an error and keeps the wish to play",
         )
+    }
+
+    /** Media3's own codes (`PlaybackException`, 1.11), each in the app's words, and nothing said of the rest. */
+    @Test
+    fun why_media3_gave_up_is_read_from_its_own_code() {
+        fun why(code: Int) = whyOf(PlaybackException("planted", null, code))
+        listOf(
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+        ).forEach { assertEquals(SoundFailure.ConnectionLost, why(it), "code $it") }
+        assertEquals(SoundFailure.Service(), why(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS))
+        listOf(
+            PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+            PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+        ).forEach { assertEquals(SoundFailure.File, why(it), "code $it") }
+        listOf(
+            PlaybackException.ERROR_CODE_UNSPECIFIED,
+            PlaybackException.ERROR_CODE_REMOTE_ERROR,
+            PlaybackException.ERROR_CODE_TIMEOUT,
+            PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+            PlaybackException.ERROR_CODE_IO_NO_PERMISSION,
+            PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
+        ).forEach { assertNull(why(it), "code $it") }
     }
 
     @Test

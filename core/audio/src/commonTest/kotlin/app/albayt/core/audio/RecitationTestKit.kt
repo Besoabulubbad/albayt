@@ -6,6 +6,7 @@ import app.albayt.core.common.AppResult
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.SleepTimer
+import app.albayt.core.model.SoundFailure
 import app.albayt.core.model.SurahRecitation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -29,6 +30,9 @@ internal class Source(
     val asked = mutableListOf<Int>()
     var error: AppError = AppError.Offline
 
+    /** The surahs are files kept on the phone, and not fetched as they play. */
+    var onPhone = false
+
     /** A slow connection: while it is set, an answer waits until it is let go. */
     var held: CompletableDeferred<Unit>? = null
 
@@ -37,7 +41,8 @@ internal class Source(
         held?.await()
         if (failing) return AppResult.Failure(error)
         val timings = (1..ayahs).map { AyahTiming(AyahKey(surah, it), (it - 1) * ayahMs, it * ayahMs) }
-        return AppResult.Success(SurahRecitation(surah, "https://audio/$surah.mp3", timings))
+        val address = if (onPhone) "file:///audio/$surah.mp3" else "https://audio/$surah.mp3"
+        return AppResult.Success(SurahRecitation(surah, address, timings))
     }
 }
 
@@ -127,6 +132,9 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
      */
     var broken = false
 
+    /** The platform's own word for why it gave up, said while it is [broken]; null where it says nothing of use. */
+    var why: SoundFailure? = null
+
     /** Whether a file can be opened. One that cannot has been given up on by the time [load] returns. */
     var opens = true
     var speed = 1f
@@ -171,6 +179,7 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
             ended = ended,
             waiting = fetching,
             failed = broken,
+            why = why.takeIf { broken },
         )
     }
     override suspend fun stop() {
