@@ -20,6 +20,7 @@ import app.albayt.core.live.RoleChange
 import app.albayt.core.live.RoleRefusal
 import app.albayt.core.live.SubjectDraft
 import app.albayt.core.live.SubjectsRefusal
+import app.albayt.core.live.TellingRefusal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,6 +71,8 @@ object NoService : Realtime {
 
         override suspend fun setAnnouncement(text: String, shown: Boolean) =
             Answer.Refused(AnnouncementRefusal.NeedsAccount)
+
+        override suspend fun tellLine(read: String) = Answer.Refused(TellingRefusal.NeedsAccount)
 
         override suspend fun refresh() = Answer.Refused(HouseRefusal.NeedsAccount)
     }

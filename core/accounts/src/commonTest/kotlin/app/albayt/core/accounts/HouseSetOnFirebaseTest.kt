@@ -11,6 +11,7 @@ import app.albayt.core.live.PersonId
 import app.albayt.core.live.Role
 import app.albayt.core.live.SubjectDraft
 import app.albayt.core.live.SubjectsRefusal
+import app.albayt.core.live.TellingRefusal
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.HouseState
@@ -325,6 +326,31 @@ class HouseSetOnFirebaseTest {
         assertEquals(Answer.Failed(Cause.Unexpected), owner.house.setAnnouncement("سطر", shown = true))
         service.failing = null
         assertEquals(written, owner.house.state.value.announcement, "none of them changed anything")
+    }
+
+    @Test
+    fun the_line_is_sent_as_the_page_read_it_and_a_no_shows_the_line_as_it_is() = runTest {
+        val service = FakeService()
+        val phone = phone(service)
+        val owner = phone.signedInAs(Role.Owner, "word-of-owner")
+        val line = Announcement("سطر", shown = true)
+        owner.house.setAnnouncement(line.text, shown = true)
+        assertEquals(Answer.Done(line.copy(told = true)), owner.house.tellLine("سطر"))
+        assertEquals(listOf("tellLine", "سطر"), phone.lastAsk().let { listOf(it.text("ask"), it.text("read")) })
+        assertEquals(line.copy(told = true), owner.house.state.value.announcement)
+        assertEquals(line.copy(told = true), phone.start().house.state.value.announcement, "and is kept")
+        // Another owner changed it under the page.
+        service.announcement = Announcement("غيره", shown = true)
+        assertEquals(TellingRefusal.ChangedElsewhere, owner.house.tellLine("سطر").refusalOrNull())
+        assertEquals("غيره", owner.house.state.value.announcement?.text, "the state changed before the answer")
+        for (word in TellingRefusal.entries - TellingRefusal.NotForYourRole) {
+            service.failing = Asked.Refused(word.name)
+            assertEquals(word, owner.house.tellLine("غيره").refusalOrNull())
+        }
+        for (cause in Cause.entries) {
+            service.failing = Asked.Failed(cause)
+            assertEquals(Answer.Failed(cause), owner.house.tellLine("غيره"), "$cause")
+        }
     }
 
     @Test

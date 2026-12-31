@@ -3,8 +3,8 @@
  * `houseRefusal`'s, and who may give which role is `changeRole`'s: both are the rules' own (`rules.ts`). Who asks is
  * read from the checked sign-in and their role from their account's record at that moment, never from the request.
  */
-import { FieldValue } from "firebase-admin/firestore";
-import { type AccountRecord, type Answer, type House, Failed, GONE, SERVER } from "./house.js";
+import { type DocumentSnapshot, FieldValue } from "firebase-admin/firestore";
+import { type AccountRecord, type Answer, type House, type LineTold, Failed, GONE, LIVES, SERVER } from "./house.js";
 import { accountOf, claim, done, nameKey, refused, tellPhones } from "./house.js";
 import { roleChanged } from "./onair.js";
 import * as rules from "./rules.js";
@@ -217,31 +217,51 @@ export async function parts(
 }
 
 /** The announcement line as it is kept (O8): none written, and not shown, until an owner writes one. */
+/** The announcement line as an owner is given it. [told]: these very words were sent to the phones. */
 export interface KeptAnnouncement {
   text: string;
   shown: boolean;
+  told: boolean;
 }
 
-async function announcementKept(house: House): Promise<KeptAnnouncement> {
-  const kept = await house.db.doc("house/announcement").get();
-  return { text: (kept.get("text") as string | undefined) ?? "", shown: kept.get("shown") === true };
+/** The line as the house keeps it, with what was last sent to the phones of it (`last`), which outlives a change. */
+interface Line {
+  text: string;
+  shown: boolean;
+  last: rules.ToldLine | null;
 }
+
+const lineOf = (kept: DocumentSnapshot): Line => ({
+  text: (kept.get("text") as string | undefined) ?? "",
+  shown: kept.get("shown") === true,
+  last: (kept.get("last") as rules.ToldLine | undefined) ?? null,
+});
+
+const asGiven = ({ text, shown, last }: Line): KeptAnnouncement => ({ text, shown, told: last !== null && last.text === text });
+
+const lineKept = async (house: House): Promise<Line> => lineOf(await house.db.doc("house/announcement").get());
 
 /**
  * The parts of the app that are open for whoever asks: those open for everyone, and those opened for them by name;
  * and the announcement line while it is shown ("when on, everyone sees it"), or null. Any signed-in person asks it
- * of themselves; it names nobody else, and says nothing of a part that is not theirs.
+ * of themselves; it names nobody else, and says nothing of a part that is not theirs. [told] is when the line that is
+ * shown was sent to the phones, or null: a phone that heard of it shows the line once by it.
  */
-export async function open(house: House, by: string): Promise<Answer<{ open: string[]; line: string | null }>> {
+export async function open(
+  house: House,
+  by: string,
+): Promise<Answer<{ open: string[]; line: string | null; told: number | null }>> {
   const asker = await accountOf(house, by);
   const states = await house.db.doc("house/parts").get();
   const access = (states.get("parts") as Record<string, Access> | undefined) ?? PARTS_AT_FIRST;
   const mine = new Set(asker.open ?? []);
   const theirs = (part: string): boolean => access[part] === "Everyone" || (access[part] === "Chosen" && mine.has(part));
-  const said = await announcementKept(house);
+  const said = await lineKept(house);
+  const line = said.shown && said.text.length > 0 ? said.text : null;
   return done({
     open: Object.keys(access).filter(theirs).sort(),
-    line: said.shown && said.text.length > 0 ? said.text : null,
+    line,
+    told: line !== null && said.last?.text === line ? said.last.at : null,
   });
 }
 
@@ -346,7 +366,7 @@ export async function settings(
   const refusal = rules.houseRefusal(asker.role, "ReadSubjects") ?? rules.houseRefusal(asker.role, "ReadAnnouncement");
   if (refusal !== null) return refused(refusal);
   const subjects = subjectsKept(await house.db.doc("house/subjects").get());
-  return done({ subjects, announcement: await announcementKept(house) });
+  return done({ subjects, announcement: asGiven(await lineKept(house)) });
 }
 
 /** The longest text a subject's field is read at all: far past what the rules allow, so that they say why. */
@@ -404,7 +424,47 @@ export async function setAnnouncement(
   const asker = await accountOf(house, by);
   const refusal = rules.announcementRefusal(asker.role, line, shown);
   if (refusal !== null) return refused(refusal);
-  const announcement = { text: rules.announcementAsKept(line), shown };
-  await house.db.doc("house/announcement").set(announcement);
-  return done({ announcement });
+  const written = { text: rules.announcementAsKept(line), shown };
+  const { last } = await lineKept(house);
+  // What was last sent stays beside the new words: it is what a day is counted from.
+  await house.db.doc("house/announcement").set(written, { merge: true });
+  return done({ announcement: asGiven({ ...written, last }) });
+}
+
+/** How long the word of a line waits for a phone that is off: as long as no other line may be sent. */
+export const TOLD_LINE_MS = 24 * 60 * 60_000;
+
+/**
+ * Sends the line that is shown to the phones of everyone signed in, as a notification (O8; ADR 0054, amended a fourth
+ * time). [read] is the line the owner's page was showing. It is kept as sent first and the word leaves after, so that
+ * two owners who press together send one. A word Cloud Messaging did not take was not sent: what was kept before is
+ * put back, and the press fails and can be tried again.
+ */
+export async function tellLine(
+  house: House,
+  by: string,
+  read: unknown,
+  at: number,
+): Promise<Answer<{ announcement: KeptAnnouncement }>> {
+  if (!text(read)) throw new Failed("invalid-argument", "Read");
+  const asker = await accountOf(house, by);
+  const { db } = house;
+  const doc = db.doc("house/announcement");
+  const judged = await db.runTransaction(async (tx) => {
+    const kept = lineOf(await tx.get(doc));
+    const refusal = rules.tellingRefusal(asker.role, kept, read, kept.last, at);
+    if (refusal === null) tx.update(doc, { last: { text: kept.text, at } });
+    return { kept, refusal };
+  });
+  if (judged.refusal !== null) return refused(judged.refusal);
+  const { text: words, shown, last: before } = judged.kept;
+  const word: LineTold = { to: { topic: LIVES }, data: { kind: "line-told" }, ttlMs: TOLD_LINE_MS, quiet: true };
+  if ((await house.tell(word)) !== "sent") {
+    await db.runTransaction(async (tx) => {
+      const { last } = lineOf(await tx.get(doc));
+      if (last?.at === at && last.text === words) tx.update(doc, { last: before ?? FieldValue.delete() });
+    });
+    throw new Failed("unavailable", "Telling");
+  }
+  return done({ announcement: { text: words, shown, told: true } });
 }

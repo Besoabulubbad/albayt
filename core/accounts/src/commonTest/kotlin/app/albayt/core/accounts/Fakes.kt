@@ -20,6 +20,7 @@ import app.albayt.core.live.Role
 import app.albayt.core.live.RoleOutcome
 import app.albayt.core.live.SubjectDraft
 import app.albayt.core.live.SubjectId
+import app.albayt.core.live.ToldLine
 import app.albayt.core.live.announcementAsKept
 import app.albayt.core.live.announcementRefusal
 import app.albayt.core.live.changePart
@@ -33,6 +34,7 @@ import app.albayt.core.live.seesEmails
 import app.albayt.core.live.seesFullNames
 import app.albayt.core.live.subjectsMade
 import app.albayt.core.live.subjectsRefusal
+import app.albayt.core.live.tellingRefusal
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Face
 import app.albayt.core.realtime.PartLine
@@ -425,6 +427,7 @@ internal class FakeService : SignIns, Functions {
             }
             "setSubjects" -> setSubjects(role, asked)
             "setAnnouncement" -> setAnnouncement(role, asked)
+            "tellLine" -> tellLine(role, asked.text("read"))
             // Anyone signed in asks what is open for themselves: for everyone, or for them by name.
             "open" -> openFor(id)
             else -> Asked.Failed(Cause.Unexpected)
@@ -466,6 +469,18 @@ internal class FakeService : SignIns, Functions {
         }
         putJsonArray("open") { mine.keys.forEach { add(JsonPrimitive(it)) } }
         if (saysTheLine) put("line", announcement.line)
+        toldLine?.takeIf { it.text == announcement.line }?.let { put("told", it.at.ms) }
+    }
+
+    /** The line as it was last sent to the phones, and the hour the next is sent at. */
+    var toldLine: ToldLine? = null
+    var tellsAt = Moment(1_798_000_000_000)
+
+    private fun tellLine(role: Role, read: String): Asked {
+        tellingRefusal(role, announcement, read, toldLine, tellsAt)?.let { return Asked.Refused(it.name) }
+        toldLine = ToldLine(announcement.text, tellsAt)
+        announcement = announcement.copy(told = true)
+        return done { put("announcement", announcementSaid(announcement)) }
     }
 
     /** False for a service from before the announcement line: its `open` says nothing of one. */
@@ -524,7 +539,8 @@ internal class FakeService : SignIns, Functions {
         val text = asked.text("text")
         val shown = asked.text("shown").toBooleanStrict()
         announcementRefusal(role, text, shown)?.let { return Asked.Refused(it.name) }
-        announcement = Announcement(announcementAsKept(text), shown)
+        val words = announcementAsKept(text)
+        announcement = Announcement(words, shown, told = toldLine?.text == words)
         return done { put("announcement", announcementSaid(announcement)) }
     }
 
@@ -677,6 +693,7 @@ internal class FakeKept(private var account: Account? = null, override var wayIn
     override var noticesOff = false
     override var address: String? = null
     override var given: GivenAddress? = null
+    override var lineShown = 0L
 }
 
 /** The messaging service, as a test says it answers, and how often it was asked. */

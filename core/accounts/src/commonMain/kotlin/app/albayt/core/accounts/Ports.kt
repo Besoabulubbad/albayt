@@ -150,6 +150,12 @@ internal interface KeptSession {
      * with null forgets it too.
      */
     var given: GivenAddress?
+
+    /**
+     * When the announcement line this phone last showed as a notification was sent, by the service's clock, or 0. It
+     * is kept so that no line is shown twice. It says nothing of a person, and stays through a sign-out.
+     */
+    var lineShown: Long
 }
 
 // What telling this phone of its person's account needs of the phone (ADR 0054; docs/specs/realtime.md, "A phone is
@@ -183,7 +189,7 @@ internal interface LivesSubject {
 internal class Hearing(val subject: LivesSubject, val inFront: () -> Boolean)
 
 /** The page a notice is about: the one its tap opens, and the place it takes among the phone's notifications. */
-internal enum class NoticePlace { Account, OwnRequest, RequestsToAnswer, Live }
+internal enum class NoticePlace { Account, OwnRequest, RequestsToAnswer, Live, Line }
 
 /**
  * What a notice of a live says: what was announced, and who recites, by the name they chose. Either is null when
@@ -192,8 +198,9 @@ internal enum class NoticePlace { Account, OwnRequest, RequestsToAnswer, Live }
 internal class LiveWords(val title: String?, val reciter: String?)
 
 /**
- * What a phone shows its person of their account. None names another person or holds a word anyone wrote: the
- * service sends the kind alone (`firebase/functions/src/accounts/house.ts`, `PhoneWord`).
+ * What a phone shows its person of their account. The service sends the kind alone (`firebase/functions/src/accounts/
+ * house.ts`, `PhoneWord`). None names another person, and one alone holds words anyone wrote: the announcement line,
+ * which an owner wrote for everyone ([Line]).
  */
 internal sealed interface Notice {
     val place: NoticePlace
@@ -231,6 +238,11 @@ internal sealed interface Notice {
     /** «ذكّرني»: a live they asked to be reminded of is a little before its hour. */
     data class LiveSoon(val title: String?, val reciter: String?) : Notice {
         override val place get() = NoticePlace.Live
+    }
+
+    /** «إعلانات البيت»: the announcement line, as ذِكر shows it. */
+    data class Line(val text: String) : Notice {
+        override val place get() = NoticePlace.Line
     }
 
     /** A live they asked for, or any live when they asked for every one, has begun. */

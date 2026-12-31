@@ -10,6 +10,7 @@ import app.albayt.core.live.PersonId
 import app.albayt.core.live.QuestionSubject
 import app.albayt.core.live.SubjectDraft
 import app.albayt.core.live.SubjectId
+import app.albayt.core.live.ToldLine
 import app.albayt.core.realtime.Face
 import app.albayt.core.realtime.PartLine
 import app.albayt.core.realtime.PartRow
@@ -22,6 +23,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -133,12 +135,15 @@ internal fun draftsSaid(drafts: List<SubjectDraft>): JsonArray = buildJsonArray 
 
 internal fun announcementOf(said: JsonObject): Announcement? {
     val shown = (said["shown"] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toBooleanStrictOrNull()
-    return Announcement(said.word("text") ?: return null, shown ?: return null)
+    // A service from before the line could be sent does not speak of it: it was not.
+    val told = (said["told"] as? JsonPrimitive)?.content == "true"
+    return Announcement(said.word("text") ?: return null, shown ?: return null, told)
 }
 
 internal fun announcementSaid(announcement: Announcement): JsonObject = buildJsonObject {
     put("text", announcement.text)
     put("shown", announcement.shown)
+    put("told", announcement.told)
 }
 
 /** The ids of the parts in `{"open":[...]}`. */
@@ -150,6 +155,13 @@ internal fun shownLineOf(given: JsonObject): Said<String?>? = when (val line = g
     null -> null
     is JsonNull -> Said(null)
     else -> (line as? JsonPrimitive)?.takeIf { it.isString }?.let { Said(it.content) }
+}
+
+/** The line that is shown now with when it was sent to the phones; null when there is none, or it was not sent. */
+internal fun toldLineOf(given: JsonObject): ToldLine? {
+    val text = shownLineOf(given)?.value
+    val at = (given["told"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull
+    return if (text != null && at != null) ToldLine(text, Moment(at)) else null
 }
 
 /** Something the service said, which may be "nothing": apart from not having been told. */

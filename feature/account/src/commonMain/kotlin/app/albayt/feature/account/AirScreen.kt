@@ -1,5 +1,6 @@
 package app.albayt.feature.account
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -7,17 +8,24 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import app.albayt.core.designsystem.component.Button
+import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.LiveBlocks
+import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.NoteField
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SectionHeader
+import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.live.AnnouncementRefusal
 import app.albayt.core.live.AnnouncementRules
+import app.albayt.core.live.TellingRefusal
 import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.account_save_failed
 import app.albayt.feature.account.resources.air_line
@@ -32,11 +40,22 @@ import app.albayt.feature.account.resources.air_station
 import app.albayt.feature.account.resources.air_station_now
 import app.albayt.feature.account.resources.air_stations
 import app.albayt.feature.account.resources.air_stations_note
+import app.albayt.feature.account.resources.air_tell
+import app.albayt.feature.account.resources.air_tell_changed
+import app.albayt.feature.account.resources.air_tell_failed
+import app.albayt.feature.account.resources.air_tell_hidden
+import app.albayt.feature.account.resources.air_tell_soon
+import app.albayt.feature.account.resources.air_tell_text
+import app.albayt.feature.account.resources.air_tell_title
+import app.albayt.feature.account.resources.air_tell_yes
+import app.albayt.feature.account.resources.air_telling
 import app.albayt.feature.account.resources.air_title
+import app.albayt.feature.account.resources.air_told
 import app.albayt.feature.account.resources.name_save
 import app.albayt.feature.account.resources.name_saving
 import app.albayt.feature.account.resources.settings_off
 import app.albayt.feature.account.resources.settings_on
+import app.albayt.feature.account.resources.take_no
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -47,7 +66,9 @@ import org.jetbrains.compose.resources.stringResource
  *   board's «أضف» and its chevron wait for a second one, and a line says where stations come from.
  * - **«سطر الإعلان»:** the switch «أظهر السطر», the field, what the line may be with its count, and «احفظ» once the
  *   words differ from those kept. The switch takes the words in the field with it. A line under them says whom it
- *   reaches today, and that no notification brings it.
+ *   reaches.
+ * - **«أرسله تنبيهًا»** is there while the line is shown and was not sent: one question, then it is on the phones of
+ *   everyone signed in. A line that was sent says so in its place.
  * - **While it is on its way** a line says so. A refusal is said under the field in the rules' own reason; a failure
  *   in its cause's line with «أعد المحاولة», and the words stay in the field.
  */
@@ -78,6 +99,7 @@ fun AirScreen(
             ) { Line(state, onIntent, reducedMotion) }
         }
     }
+    TellSheet(state.asking && state.closed == null, onIntent, reducedMotion)
 }
 
 @Composable
@@ -120,6 +142,69 @@ private fun Line(state: AirUiState, onIntent: (AirIntent) -> Unit, reducedMotion
         }
     }
     Caption(stringResource(Res.string.air_reaches), Modifier.padding(top = Space.s8))
+    Telling(state, onIntent, reducedMotion)
+}
+
+/** The line as a notification: the act, what became of it, and that it was sent. */
+@Composable
+private fun Telling(state: AirUiState, onIntent: (AirIntent) -> Unit, reducedMotion: Boolean) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter)) {
+        Working(Res.string.air_telling, state.telling, reducedMotion)
+        Failure(Res.string.air_tell_failed, state.tellFailed) { onIntent(AirIntent.TellNow) }
+        if (state.mayTell) {
+            Button(
+                text = stringResource(Res.string.air_tell),
+                onClick = { onIntent(AirIntent.Tell) },
+                modifier = Modifier.fillMaxWidth().padding(top = Space.s8),
+                kind = ButtonKind.Secondary,
+                enabled = !state.busy,
+            )
+        }
+    }
+    val said = state.tellRefused?.words() ?: Res.string.air_told.takeIf { state.told }
+    if (said != null) {
+        Caption(
+            stringResource(said),
+            Modifier.padding(top = Space.s4).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+/** The one question before the line is sent: whom it reaches, and that it is not taken back. */
+@Composable
+private fun TellSheet(visible: Boolean, onIntent: (AirIntent) -> Unit, reducedMotion: Boolean) = ModalSheet(
+    visible = visible,
+    onDismiss = { onIntent(AirIntent.CloseTelling) },
+    reducedMotion = reducedMotion,
+    actions = {
+        Column(Modifier.padding(top = Space.s4), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+            Button(
+                stringResource(Res.string.air_tell_yes),
+                { onIntent(AirIntent.TellNow) },
+                Modifier.fillMaxWidth(),
+            )
+            Button(
+                stringResource(Res.string.take_no),
+                { onIntent(AirIntent.CloseTelling) },
+                Modifier.fillMaxWidth(),
+                ButtonKind.Secondary,
+            )
+        }
+    },
+) {
+    SheetText(
+        title = stringResource(Res.string.air_tell_title),
+        text = stringResource(Res.string.air_tell_text),
+    )
+}
+
+/** Why the line was not sent, in one sentence; the two of a role close the page instead. */
+private fun TellingRefusal.words(): StringResource = when (this) {
+    TellingRefusal.TooSoon -> Res.string.air_tell_soon
+    TellingRefusal.NotShown -> Res.string.air_tell_hidden
+    TellingRefusal.ToldAlready -> Res.string.air_told
+    TellingRefusal.ChangedElsewhere, TellingRefusal.NeedsAccount, TellingRefusal.NotForYourRole,
+    -> Res.string.air_tell_changed
 }
 
 /** Why the line would not be kept, in one sentence; the two of a role close the page instead. */

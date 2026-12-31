@@ -132,6 +132,17 @@ class HouseEdgeTest {
         assertEquals("بث جديد غدا", announcementAsKept("  بث جديد\n غدا "))
     }
 
+    @Test
+    fun `sending the line is judged by its rule with nothing sent before and with another line sent`() {
+        assertNull(tellingRefusal("Owner", "سطر", true, "سطر", null, 0.0, AT))
+        assertEquals("NotForYourRole", tellingRefusal("Member", "سطر", true, "سطر", null, 0.0, AT))
+        assertEquals("ChangedElsewhere", tellingRefusal("Owner", "سطر", true, "غيره", null, 0.0, AT))
+        assertEquals("NotShown", tellingRefusal("Owner", "سطر", false, "سطر", null, 0.0, AT))
+        assertEquals("ToldAlready", tellingRefusal("Owner", "سطر", true, "سطر", "سطر", 0.0, AT))
+        assertEquals("TooSoon", tellingRefusal("Owner", "سطر", true, "سطر", "غيره", AT, AT + 1))
+        assertNull(tellingRefusal("Owner", "سطر", true, "سطر", "غيره", AT, AT + 86_400_000))
+    }
+
     private companion object {
         const val AT = 1_798_000_000_000.0
     }

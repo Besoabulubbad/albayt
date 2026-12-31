@@ -247,9 +247,20 @@ internal class AccountsOnFirebase(
     }
     override val notices: Notices get() = noticesSide ?: NoService.notices
 
-    /** A word arrived from the messaging service. True when it was one of the account's, or of the lives' schedule. */
+    /** The service's word that the announcement line was sent to the phones; null: nothing tells this phone. */
+    private val lineWord: LineWord? = telling?.let {
+        LineWord(
+            me = { signedIn()?.account },
+            kept = kept,
+            board = it.board,
+            ask = { ownersPage.lineTold() },
+            scope = scope,
+        )
+    }
+
+    /** A word arrived from the messaging service. True when it was the account's, the schedule's or the line's. */
     fun told(data: Map<String, String>): Boolean =
-        scheduleWord?.told(data) == true || noticesSide?.told(data) == true
+        scheduleWord?.told(data) == true || lineWord?.told(data) == true || noticesSide?.told(data) == true
 
     /** The messaging service gave this phone [address], at a start or because it changed. */
     suspend fun registered(address: String) {

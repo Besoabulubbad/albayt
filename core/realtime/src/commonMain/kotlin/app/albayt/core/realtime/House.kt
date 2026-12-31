@@ -15,6 +15,7 @@ import app.albayt.core.live.RoleChange
 import app.albayt.core.live.RoleRefusal
 import app.albayt.core.live.SubjectDraft
 import app.albayt.core.live.SubjectsRefusal
+import app.albayt.core.live.TellingRefusal
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -129,6 +130,12 @@ interface House {
 
     /** Writes the announcement line and shows or hides it (O8). It answers the line as it is kept. */
     suspend fun setAnnouncement(text: String, shown: Boolean): Answer<Announcement, AnnouncementRefusal>
+
+    /**
+     * Sends the line that is shown to the phones of everyone signed in, as a notification: once for the same words,
+     * and one line a day. [read] is the line the page that asks was showing. It answers the line as it is kept.
+     */
+    suspend fun tellLine(read: String): Answer<Announcement, TellingRefusal>
 
     /**
      * Asks the service again what this person's role holds of the house: [state] has it before the answer. A

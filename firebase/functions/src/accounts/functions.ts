@@ -152,6 +152,7 @@ export function accountsFunctions(inEmulator: boolean) {
         settings: (by) => owners.settings(theHouse(), by),
         setSubjects: (by, asked) => owners.setSubjects(theHouse(), by, asked.read, asked.to),
         setAnnouncement: (by, asked) => owners.setAnnouncement(theHouse(), by, asked.text, asked.shown),
+        tellLine: (by, asked, at) => owners.tellLine(theHouse(), by, asked.read, at),
         request: (by, asked, at, trial) => askOfARequest(theHouse(), by, asked, at, trial.failClaim === true),
         requests: (by, _, at) => readRequests(theHouse(), by, at),
         // The lives' schedule (`lives.ts`).

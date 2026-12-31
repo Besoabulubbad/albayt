@@ -265,8 +265,8 @@
     <string name="keep_told">So that news of an update reaches you</string>
     <string name="keep_told_number">A random number for this installation</string>
     <string name="keep_told_text">With the notification service, so that your phone hears of a new version as soon as it is published. No name and no phone number.</string>
-    <string name="keep_told_text_signed_in">With the notification service, so that your phone hears of a new version as soon as it is published, and that the live schedule changed while you are signed in. No name and no phone number.</string>
-    <string name="keep_told_text_account">With the notification service, so that your phone hears of a new version as soon as it is published, and that the live schedule changed while you are signed in. It is the same address of your phone that is kept with your account.</string>
+    <string name="keep_told_text_signed_in">With the notification service, so that your phone hears of a new version as soon as it is published, and that the live schedule changed or an announcement was sent while you are signed in. No name and no phone number.</string>
+    <string name="keep_told_text_account">With the notification service, so that your phone hears of a new version as soon as it is published, and that the live schedule changed or an announcement was sent while you are signed in. It is the same address of your phone that is kept with your account.</string>
     <string name="keep_counted">What we count</string>
     <string name="keep_switch">Help us make Albayt better</string>
     <string name="keep_switch_on">We count what is used in Albayt in anonymous numbers, to make it better. It is on now, and you can turn it off from here whenever you like.</string>
@@ -615,8 +615,18 @@
     <string name="air_show">Show the line</string>
     <string name="air_placeholder">One line that everyone sees in Dhikr</string>
     <string name="air_note">Up to %1$s letters, no links.</string>
-    <string name="air_reaches">Those who are signed in see it in Dhikr, when they open Albayt or return to it. It comes with no notification.</string>
+    <string name="air_reaches">Those who are signed in see it in Dhikr, when they open Albayt or return to it. It comes as a notification only when it is sent as one.</string>
     <string name="air_refused_link">Links are not accepted here.</string>
     <string name="air_refused_long">The line is longer than it may be.</string>
     <string name="air_refused_empty">There are no words to show. Write the line first.</string>
+    <string name="air_tell">Send it as a notification</string>
+    <string name="air_tell_title">The line goes to the phones as a notification</string>
+    <string name="air_tell_text">It reaches those who are signed in and have not turned notifications off. One a day at the most, and it cannot be taken back.</string>
+    <string name="air_tell_yes">Send it</string>
+    <string name="air_telling">Sending</string>
+    <string name="air_tell_failed">The notification was not sent</string>
+    <string name="air_told">This line was sent as a notification.</string>
+    <string name="air_tell_soon">A notification was sent within the last day. One is sent a day.</string>
+    <string name="air_tell_hidden">The line is off now, so it was not sent.</string>
+    <string name="air_tell_changed">The line was changed from another account, and this is what it is now. Nothing was sent.</string>
 </resources>

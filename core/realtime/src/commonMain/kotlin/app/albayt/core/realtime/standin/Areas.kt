@@ -30,6 +30,8 @@ import app.albayt.core.live.RoleOutcome
 import app.albayt.core.live.RoleRefusal
 import app.albayt.core.live.SubjectDraft
 import app.albayt.core.live.SubjectsRefusal
+import app.albayt.core.live.TellingRefusal
+import app.albayt.core.live.ToldLine
 import app.albayt.core.live.announcementAsKept
 import app.albayt.core.live.announcementRefusal
 import app.albayt.core.live.changePart
@@ -42,6 +44,7 @@ import app.albayt.core.live.pictureRefusal
 import app.albayt.core.live.reminderRefusal
 import app.albayt.core.live.subjectsMade
 import app.albayt.core.live.subjectsRefusal
+import app.albayt.core.live.tellingRefusal
 import app.albayt.core.live.voiceRefusal
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
@@ -187,10 +190,19 @@ internal class StandInOwnersPage(
     override suspend fun setAnnouncement(text: String, shown: Boolean): Answer<Announcement, AnnouncementRefusal> =
         service.asked(phone) {
             announcementRefusal(me().role, text, shown)?.let { Answer.Refused(it) } ?: run {
-                announcement = Announcement(announcementAsKept(text), shown)
+                val kept = announcementAsKept(text)
+                announcement = Announcement(kept, shown, told = toldLine?.text == kept)
                 Answer.Done(announcement)
             }
         }
+
+    override suspend fun tellLine(read: String): Answer<Announcement, TellingRefusal> = service.asked(phone) {
+        tellingRefusal(me().role, announcement, read, toldLine, now)?.let { Answer.Refused(it) } ?: run {
+            toldLine = ToldLine(announcement.text, now)
+            announcement = announcement.copy(told = true)
+            Answer.Done(announcement)
+        }
+    }
 
     /** The stand-in's state follows the house by itself: there is nothing to ask again. */
     override suspend fun refresh(): Answer<Unit, HouseRefusal> = service.asked(phone) {

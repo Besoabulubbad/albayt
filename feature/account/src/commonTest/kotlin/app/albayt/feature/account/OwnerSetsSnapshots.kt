@@ -10,6 +10,7 @@ import app.albayt.core.live.QuestionSubject
 import app.albayt.core.live.Role
 import app.albayt.core.live.SubjectId
 import app.albayt.core.live.SubjectsRefusal
+import app.albayt.core.live.TellingRefusal
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
 
@@ -113,6 +114,18 @@ internal val ownerSetsSnapshots = listOf(
     // O8
     SnapshotCase("air", fullMatrix = true, screen = SnapshotScreen.Page) { AirScreen(air(""), {}) },
     SnapshotCase("air_shown", fullMatrix = true) { AirScreen(air(LINE, shown = true), {}) },
+    SnapshotCase("air_ask", screen = SnapshotScreen.Page) {
+        AirScreen(air(LINE, shown = true).copy(asking = true), {})
+    },
+    SnapshotCase("air_told") {
+        AirScreen(air(LINE, shown = true).let { it.copy(kept = it.kept?.copy(told = true)) }, {})
+    },
+    SnapshotCase("air_tell_soon") {
+        AirScreen(air(LINE, shown = true).copy(tellRefused = TellingRefusal.TooSoon), {})
+    },
+    SnapshotCase("air_tell_offline") {
+        AirScreen(air(LINE, shown = true).copy(tellFailed = Problem.of(Cause.Offline)), {})
+    },
     SnapshotCase("air_typed", fullMatrix = true) { AirScreen(air("").copy(text = LINE), {}) },
     SnapshotCase("air_link") { AirScreen(air("").copy(text = "انظر albayt.app"), {}) },
     SnapshotCase("air_nothing_to_show") {

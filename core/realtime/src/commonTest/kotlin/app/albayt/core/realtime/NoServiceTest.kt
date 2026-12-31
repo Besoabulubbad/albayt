@@ -18,6 +18,7 @@ import app.albayt.core.live.RequestRefusal
 import app.albayt.core.live.Role
 import app.albayt.core.live.RoleRefusal
 import app.albayt.core.live.SubjectsRefusal
+import app.albayt.core.live.TellingRefusal
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.StandInHouse
 import kotlinx.coroutines.flow.toList
@@ -146,5 +147,10 @@ class NoServiceTest {
         phone.holds(Cast.sara.identity)
         assertEquals(Cast.sara.id, bound.get<Session>().signIn(SignInProvider.Google).valueOrNull()?.id)
         assertEquals(Cast.sara.name, bound.get<OwnAccount>().state.value.account?.name)
+    }
+
+    @Test
+    fun `with no service there is no line to send`() = runTest {
+        assertEquals(Answer.Refused(TellingRefusal.NeedsAccount), NoService.house.tellLine("سطر"))
     }
 }

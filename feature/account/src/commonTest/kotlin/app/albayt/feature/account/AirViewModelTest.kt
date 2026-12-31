@@ -7,6 +7,7 @@ import app.albayt.core.live.AnnouncementRefusal
 import app.albayt.core.live.AnnouncementRules
 import app.albayt.core.live.HouseRefusal
 import app.albayt.core.live.Role
+import app.albayt.core.live.TellingRefusal
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.House
 import app.albayt.core.realtime.NoService
@@ -19,6 +20,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -122,6 +124,86 @@ class AirViewModelTest {
         page.onIntent(AirIntent.Show(shown = false))
         settle()
         assertEquals(Announcement("سطر", shown = false), page.state.value.kept, "the words kept before are kept")
+    }
+
+    @Test
+    fun the_line_is_sent_by_its_own_press_after_one_question_and_once() = runAppTest {
+        val page = page(house.phoneOf(Cast.owner))
+        settle()
+        page.onIntent(AirIntent.Tell)
+        assertFalse(page.state.value.asking, "there is no line to send")
+        page.onIntent(AirIntent.Typed("بث جديد غدًا"))
+        page.onIntent(AirIntent.Show(shown = true))
+        settle()
+        assertTrue(page.state.value.mayTell)
+        page.onIntent(AirIntent.Typed("بث جديد"))
+        assertFalse(page.state.value.mayTell, "what everyone sees is not what the field says")
+        page.onIntent(AirIntent.Typed("بث جديد غدًا"))
+        page.onIntent(AirIntent.Tell)
+        assertTrue(page.state.value.asking)
+        page.onIntent(AirIntent.CloseTelling)
+        settle()
+        assertFalse(page.state.value.asking || page.state.value.told, "«تراجع» sends nothing")
+        house.slow = 5.seconds
+        page.onIntent(AirIntent.Tell)
+        page.onIntent(AirIntent.TellNow)
+        assertTrue(page.state.value.telling)
+        page.onIntent(AirIntent.Show(shown = false))
+        settle()
+        assertTrue(page.state.value.told && page.state.value.shown, "nothing else is asked meanwhile")
+        assertFalse(page.state.value.mayTell || page.state.value.telling)
+
+        // Another line the same day: the rules' reason, which goes with the next key.
+        page.onIntent(AirIntent.Typed("بث جديد الليلة"))
+        page.onIntent(AirIntent.Save)
+        settle()
+        page.onIntent(AirIntent.Tell)
+        page.onIntent(AirIntent.TellNow)
+        settle()
+        assertEquals(TellingRefusal.TooSoon, page.state.value.tellRefused)
+        page.onIntent(AirIntent.Typed("بث"))
+        assertNull(page.state.value.tellRefused)
+    }
+
+    @Test
+    fun a_sending_that_failed_says_why_and_is_tried_again_and_a_role_gone_closes_the_page() = runAppTest {
+        val owner = house.phoneOf(Cast.owner)
+        val page = page(owner)
+        settle()
+        page.onIntent(AirIntent.Typed("سطر"))
+        page.onIntent(AirIntent.Show(shown = true))
+        settle()
+        for (cause in Cause.entries) {
+            house.failWith(cause)
+            page.onIntent(AirIntent.Tell)
+            page.onIntent(AirIntent.TellNow)
+            settle()
+            assertEquals(cause, assertNotNull(page.state.value.tellFailed).cause, "$cause")
+            assertNull(page.state.value.failed, "the line itself is kept")
+            assertFalse(page.state.value.told)
+        }
+        house.failWith(null)
+        page.onIntent(AirIntent.TellNow)
+        settle()
+        assertTrue(page.state.value.told)
+        assertNull(page.state.value.tellFailed)
+        for ((why, closed) in mapOf(
+            TellingRefusal.NotForYourRole to HouseRefusal.NotForYourRole,
+            TellingRefusal.NeedsAccount to HouseRefusal.NeedsAccount,
+            TellingRefusal.ChangedElsewhere to null,
+        )) {
+            owner.house.setAnnouncement("سطر $why", shown = true)
+            val refusing = object : House by owner.house {
+                override suspend fun tellLine(read: String) = Answer.Refused(why)
+            }
+            val other = page(owner, refusing)
+            settle()
+            other.onIntent(AirIntent.Tell)
+            other.onIntent(AirIntent.TellNow)
+            settle()
+            assertEquals(closed, other.state.value.closed, "$why")
+            if (closed == null) assertEquals(why, other.state.value.tellRefused)
+        }
     }
 
     @Test

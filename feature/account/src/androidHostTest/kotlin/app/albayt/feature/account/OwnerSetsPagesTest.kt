@@ -376,6 +376,27 @@ class OwnerSetsPagesTest {
     // ---- O8
 
     @Test
+    fun a_line_that_is_shown_is_sent_after_one_question_and_then_says_it_was() {
+        var state by mutableStateOf(air("سطر", shown = true))
+        val sent = mutableListOf<AirIntent>()
+        compose.setContent { AppTheme { AirScreen(state, { sent += it }, reducedMotion = true) } }
+        compose.onNode(hasText("أرسله تنبيهًا") and button).performScrollTo().performClick()
+        assertEquals(listOf<AirIntent>(AirIntent.Tell), sent)
+        state = state.copy(asking = true)
+        compose.waitForIdle()
+        compose.onNode(hasText("تراجع") and button).performClick()
+        compose.onNode(hasText("أرسله") and button).performClick()
+        assertEquals(listOf(AirIntent.CloseTelling, AirIntent.TellNow), sent.takeLast(2))
+        state = state.copy(asking = false, telling = true)
+        compose.waitForIdle()
+        compose.onNode(hasText("أرسله تنبيهًا") and button).assertIsNotEnabled()
+        state = air("سطر", shown = true).let { it.copy(kept = it.kept?.copy(told = true)) }
+        compose.waitForIdle()
+        lacks("أرسله تنبيهًا")
+        compose.onNode(hasText("أُرسل هذا السطر تنبيهًا.")).performScrollTo()
+    }
+
+    @Test
     fun the_radio_is_one_station_with_nothing_to_press_and_the_line_says_whom_it_reaches() {
         var state by mutableStateOf(air(""))
         val sent = mutableListOf<AirIntent>()
@@ -383,8 +404,8 @@ class OwnerSetsPagesTest {
         sees("محطات الإذاعة", "سطر الإعلان", "تأتي المحطات مع إصدارات البيت ، فلا تُضاف من هنا ولا تُوقف.")
         val station = compose.onNode(hasText("علي جابر"), useUnmergedTree = true).fetchSemanticsNode()
         assertEquals(null, station.config.getOrNull(SemanticsActions.OnClick))
-        lacks("أضف", "احفظ")
-        sees("يراه في ذِكر من دخل بحسابه ، حين يفتح البيت أو يعود إليه. ولا يصل به تنبيه.")
+        lacks("أضف", "احفظ", "أرسله تنبيهًا")
+        sees("يراه في ذِكر من دخل بحسابه ، حين يفتح البيت أو يعود إليه. ولا يصل تنبيهًا إلا بزر الإرسال.")
         sees("حتى ٨٠ حرفًا ، بلا روابط.", "٠ / ٨٠")
         compose.onNode(hasText("أظهر السطر") and switch).assert(hasStateDescription("مغلق")).performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("سطر")

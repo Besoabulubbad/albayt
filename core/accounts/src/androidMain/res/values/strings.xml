@@ -43,4 +43,9 @@
     <string name="live_began_text">بدأ الآن. اضغط لتفتح ذِكر.</string>
     <string name="live_reciter">القارئ: %1$s</string>
     <string name="live_parts">%1$s ، %2$s</string>
+
+    <!-- The announcement line, sent by an owner as a notification: its own channel, and its title. Its text is the line -->
+    <string name="line_channel">إعلانات البيت</string>
+    <string name="line_channel_about">سطر يكتبه القائمون على البيت للجميع ، مرة في اليوم على الأكثر.</string>
+    <string name="line_title">إعلان من البيت</string>
 </resources>

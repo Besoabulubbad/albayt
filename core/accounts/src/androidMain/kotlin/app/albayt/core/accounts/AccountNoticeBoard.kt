@@ -18,7 +18,8 @@ import app.albayt.core.localization.inAppLanguage
  * each page a notice is about: a newer one takes the place of the one before, and a tap opens that page.
  *
  * The words are the app's own, from its resources: the service sends the kind of what happened and nothing else.
- * None names another person or holds a word anyone wrote.
+ * None names another person or holds a word anyone wrote, but the announcement line: an owner wrote it for everyone,
+ * and it comes on a second channel, «إعلانات البيت», which is turned off apart from the first.
  */
 internal class AccountNoticeBoard(private val context: Context) : NoticeBoard {
 
@@ -30,22 +31,27 @@ internal class AccountNoticeBoard(private val context: Context) : NoticeBoard {
      * settings list it from then on, before anything arrived. It makes the phone's ordinary sound once: what it
      * tells of is rare, and is the person's own.
      */
-    private val channel: String by lazy {
-        val made = NotificationChannel(
-            CHANNEL,
-            words.getString(R.string.account_channel),
-            NotificationManager.IMPORTANCE_DEFAULT,
-        )
-        made.description = words.getString(R.string.account_channel_about)
+    private val channel: String by lazy { made(CHANNEL, R.string.account_channel, R.string.account_channel_about) }
+
+    /** The announcements' channel, made with the first of them. */
+    private val lines: String by lazy { made(LINES, R.string.line_channel, R.string.line_channel_about) }
+
+    private fun made(id: String, name: Int, about: Int): String {
+        val made = NotificationChannel(id, words.getString(name), NotificationManager.IMPORTANCE_DEFAULT)
+        made.description = words.getString(about)
         manager.createNotificationChannel(made)
-        CHANNEL
+        return id
     }
 
-    override fun allowed(): Boolean = manager.areNotificationsEnabled() &&
-        manager.getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE
+    private fun channelOf(place: NoticePlace) = if (place == NoticePlace.Line) lines else channel
+
+    override fun allowed(): Boolean = allowed(channel)
+
+    private fun allowed(on: String): Boolean = manager.areNotificationsEnabled() &&
+        manager.getNotificationChannel(on)?.importance != NotificationManager.IMPORTANCE_NONE
 
     override fun show(notice: Notice) {
-        if (allowed()) manager.notify(idOf(notice.place), of(notice))
+        if (allowed(channelOf(notice.place))) manager.notify(idOf(notice.place), of(notice))
     }
 
     override fun clear(place: NoticePlace) = manager.cancel(idOf(place))
@@ -54,7 +60,7 @@ internal class AccountNoticeBoard(private val context: Context) : NoticeBoard {
     fun of(notice: Notice): Notification {
         val (title, text) = wordsOf(notice)
         val look = (context.applicationContext as? NotificationLookOwner)?.notificationLook
-        return NotificationCompat.Builder(context, channel)
+        return NotificationCompat.Builder(context, channelOf(notice.place))
             .setSmallIcon(look?.smallIcon ?: android.R.drawable.stat_notify_chat)
             .apply { look?.let { color = it.accent } }
             .setContentTitle(title)
@@ -73,6 +79,7 @@ internal class AccountNoticeBoard(private val context: Context) : NoticeBoard {
         Notice.Message -> words(R.string.account_message_title, R.string.account_message_text)
         Notice.NewRequest -> words(R.string.account_new_request_title, R.string.account_new_request_text)
         Notice.MessageToAnswer -> words(R.string.account_their_message_title, R.string.account_their_message_text)
+        is Notice.Line -> words.getString(R.string.line_title) to notice.text
         is Notice.LiveSoon -> ofALive(notice.title, notice.reciter, R.string.live_soon_title, R.string.live_soon_text)
         is Notice.LiveBegan -> ofALive(
             notice.title,
@@ -113,6 +120,9 @@ internal class AccountNoticeBoard(private val context: Context) : NoticeBoard {
 
     companion object {
         const val CHANNEL = "account"
+
+        /** «إعلانات البيت». */
+        const val LINES = "announcements"
 
         /** In the intent that opens the app from a tap: the page the notice was about, by its place's name. */
         const val EXTRA_PAGE = "app.albayt.account.page"

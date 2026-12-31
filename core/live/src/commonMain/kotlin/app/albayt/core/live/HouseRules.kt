@@ -1,5 +1,8 @@
 package app.albayt.core.live
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+
 // What an owner sets of the house beyond roles («إدارة البيت», O6 to O8): what is open for whom, the subjects a
 // listener picks from when asking about an ayah, and the announcement line. Who may ask is [houseRefusal]'s; what
 // each may be is here, so that the stand-in, the service and a page that writes one refuse with one reason.
@@ -245,9 +248,10 @@ fun LiveState.offering(subjects: Set<SubjectId>): LiveState = if (beganAt == nul
 
 /**
  * The announcement line as it is kept (O8): its words, and whether it is shown. A line that is not shown keeps its
- * words, so that the switch brings back what was written.
+ * words, so that the switch brings back what was written. [told]: these very words were sent to the phones as a
+ * notification, by their own press ([tellingRefusal]).
  */
-data class Announcement(val text: String, val shown: Boolean) {
+data class Announcement(val text: String, val shown: Boolean, val told: Boolean = false) {
     /** What everyone is shown: the words while the switch is on, and nothing otherwise. */
     val line: String? get() = text.takeIf { shown && it.isNotEmpty() }
 }
@@ -255,6 +259,9 @@ data class Announcement(val text: String, val shown: Boolean) {
 object AnnouncementRules {
     /** "One line, up to 80 characters, no links" (ADR 0041). */
     const val LONGEST = 80
+
+    /** PROPOSED: how long after one line was sent as a notification another may be. One a day, at the most. */
+    val APART: Duration = 1.days
 }
 
 enum class AnnouncementRefusal {
@@ -299,3 +306,43 @@ fun announcementRefusal(by: Role, text: String, shown: Boolean): AnnouncementRef
         else -> AnnouncementRefusal.NotForYourRole
     }
 }
+
+/** The line as it was last sent to the phones as a notification: its words then, and when. */
+data class ToldLine(val text: String, val at: Moment)
+
+enum class TellingRefusal {
+    NeedsAccount,
+
+    /** Only an owner sends the line. */
+    NotForYourRole,
+
+    /** The line is no longer the words the page was showing: another owner changed it. */
+    ChangedElsewhere,
+
+    /** The line is not shown, or has no words. */
+    NotShown,
+
+    /** These very words were sent already. */
+    ToldAlready,
+
+    /** Another line was sent less than [AnnouncementRules.APART] ago. */
+    TooSoon,
+}
+
+/**
+ * Whether [by] may send the announcement line to the phones as a notification (ADR 0054, amended a fourth time).
+ * [kept] is the line as it is, [read] the words the page that asks was showing, and [last] what was last sent. It is
+ * a press of its own: a line written, corrected, shown or hidden tells nobody.
+ */
+fun tellingRefusal(by: Role, kept: Announcement, read: String, last: ToldLine?, now: Moment): TellingRefusal? =
+    when (houseRefusal(by, HouseAsk.SetAnnouncement)) {
+        HouseRefusal.NeedsAccount -> TellingRefusal.NeedsAccount
+        null -> when {
+            kept.text != read -> TellingRefusal.ChangedElsewhere
+            kept.line == null -> TellingRefusal.NotShown
+            last?.text == kept.text -> TellingRefusal.ToldAlready
+            last != null && now < last.at + AnnouncementRules.APART -> TellingRefusal.TooSoon
+            else -> null
+        }
+        else -> TellingRefusal.NotForYourRole
+    }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type House, type Moved, LIVES, MOVED_WAITS_MS, tellMoved } from "../src/accounts/house.ts";
+import { type House, type LineTold, type Moved, LIVES, MOVED_WAITS_MS, tellMoved } from "../src/accounts/house.ts";
 import { asSent, refusedAs } from "../src/accounts/sender.ts";
 
 test("a word to a phone is a data message to that phone's address alone, urgent unless it is quiet", () => {
@@ -34,6 +34,16 @@ test("no message has a part Android would show by itself: the words are the app'
     fid: "fid-aaaaaaaa",
     data: { kind: "live-soon", live: "one" },
     android: { priority: "high", ttl: 600_000 },
+  });
+});
+
+const LINE: LineTold = { to: { topic: LIVES }, data: { kind: "line-told" }, ttlMs: 86_400_000, quiet: true };
+
+test("the word that the announcement line was sent does not hold the line, wakes no phone and takes no other word's place", () => {
+  assert.deepEqual(asSent(LINE), {
+    topic: "lives",
+    data: { kind: "line-told" },
+    android: { priority: "normal", ttl: 86_400_000, collapseKey: "line-told" },
   });
 });
 

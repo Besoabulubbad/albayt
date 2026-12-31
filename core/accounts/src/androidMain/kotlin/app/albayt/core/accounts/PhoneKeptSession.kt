@@ -159,6 +159,14 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
             edit.apply()
         }
 
+    override var lineShown: Long
+        get() = try {
+            file.getLong(LINE_SHOWN, 0)
+        } catch (@Suppress("SwallowedException") e: ClassCastException) {
+            0
+        }
+        set(value) = file.edit().putLong(LINE_SHOWN, value).apply()
+
     companion object {
         /** The file's name, as the backup rules name it. */
         const val FILE = "session"
@@ -169,6 +177,7 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
         private const val ROLE = "role"
         private const val SINCE = "since"
         private const val WAY_IN = "wayIn"
+        private const val LINE_SHOWN = "line.shown"
         private const val DRAFT_OF = "draft.of"
 
         /** A request's four answers, in the order the page asks them, and the phone's time zone. */

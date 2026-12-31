@@ -2,6 +2,7 @@
 
 package app.albayt.firebase.rules
 
+import app.albayt.core.live.Announcement
 import app.albayt.core.live.PartAccess
 import app.albayt.core.live.PartAsk
 import app.albayt.core.live.PartId
@@ -10,11 +11,13 @@ import app.albayt.core.live.PersonId
 import app.albayt.core.live.QuestionSubject
 import app.albayt.core.live.SubjectDraft
 import app.albayt.core.live.SubjectId
+import app.albayt.core.live.ToldLine
 import app.albayt.core.live.asKept
 import app.albayt.core.live.announcementAsKept as ruleOfKeptLines
 import app.albayt.core.live.announcementRefusal as ruleOfTheLine
 import app.albayt.core.live.changePart as ruleOfParts
 import app.albayt.core.live.subjectsRefusal as ruleOfSubjects
+import app.albayt.core.live.tellingRefusal as ruleOfTelling
 
 // What an owner sets of the house beyond roles (O6 to O8): a part opened and closed, the question subjects, and the
 // announcement line. Each is the rule's own answer, said in text.
@@ -130,3 +133,19 @@ fun announcementRefusal(byRole: String, line: String, shown: Boolean): String? =
 
 @JsExport
 fun announcementAsKept(line: String): String = ruleOfKeptLines(line)
+
+/** [tellingRefusal][ruleOfTelling]: [lastText] is null when no line was ever sent, and [lastAtMs] is then not read. */
+@JsExport
+@Suppress("LongParameterList") // the line as it is kept, as it was read and as it was last sent
+fun tellingRefusal(
+    byRole: String,
+    text: String,
+    shown: Boolean,
+    read: String,
+    lastText: String?,
+    lastAtMs: Double,
+    nowMs: Double,
+): String? {
+    val last = lastText?.let { ToldLine(it, moment(lastAtMs)) }
+    return ruleOfTelling(role(byRole), Announcement(text, shown), read, last, moment(nowMs))?.name
+}

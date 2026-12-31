@@ -5,6 +5,7 @@ import app.albayt.core.live.Announcement
 import app.albayt.core.live.AnnouncementRefusal
 import app.albayt.core.live.HouseRefusal
 import app.albayt.core.live.Role
+import app.albayt.core.live.TellingRefusal
 import app.albayt.core.live.announcementAsKept
 import app.albayt.core.live.announcementRefusal
 import app.albayt.core.ui.UiEffect
@@ -18,6 +19,8 @@ import app.albayt.core.ui.UiState
  * - [closed]: the page is not this person's to see, in the rules' own reason. Nothing else of it is drawn.
  * - [kept] is the line as the service last said it, null while it has not; [text] is what the field holds.
  * - [saving], the line is on its way; [failed] is why it could not be asked, and [refused] the rules' reason.
+ * - [asking]: the one question before the line is sent to the phones is up. [telling], it is on its way;
+ *   [tellFailed] and [tellRefused] are why it was not sent.
  */
 data class AirUiState(
     val closed: HouseRefusal? = null,
@@ -27,6 +30,10 @@ data class AirUiState(
     val saving: Boolean = false,
     val failed: Problem? = null,
     val refused: AnnouncementRefusal? = null,
+    val asking: Boolean = false,
+    val telling: Boolean = false,
+    val tellFailed: Problem? = null,
+    val tellRefused: TellingRefusal? = null,
 ) : UiState {
     val shown: Boolean get() = kept?.shown == true
 
@@ -36,7 +43,19 @@ data class AirUiState(
     /** Why the words in the field would not be kept as the switch stands, by the service's own rules. */
     val wouldRefuse: AnnouncementRefusal? get() = announcementRefusal(Role.Owner, text, shown)
 
-    val maySave: Boolean get() = changed && !saving && wouldRefuse == null
+    val maySave: Boolean get() = changed && !busy && wouldRefuse == null
+
+    /** Something is on its way: nothing else is asked meanwhile. */
+    val busy: Boolean get() = saving || telling
+
+    /** The line everyone sees is what the field says. */
+    private val asSeen: Boolean get() = kept?.line != null && !changed
+
+    /** «أرسله تنبيهًا» is there: the line is shown as it stands in the field, and was not sent. */
+    val mayTell: Boolean get() = asSeen && kept?.told == false
+
+    /** The line that is shown was sent to the phones. */
+    val told: Boolean get() = asSeen && kept?.told == true
 }
 
 sealed interface AirIntent : UiIntent {
@@ -55,6 +74,13 @@ sealed interface AirIntent : UiIntent {
 
     /** «أعد المحاولة»: what could not be asked, again. */
     data object RetryChange : AirIntent
+
+    /** «أرسله تنبيهًا»: the one question comes first. */
+    data object Tell : AirIntent
+
+    /** «أرسله», the question's yes; and «أعد المحاولة» after a sending that failed. */
+    data object TellNow : AirIntent
+    data object CloseTelling : AirIntent
 }
 
 sealed interface AirEffect : UiEffect {

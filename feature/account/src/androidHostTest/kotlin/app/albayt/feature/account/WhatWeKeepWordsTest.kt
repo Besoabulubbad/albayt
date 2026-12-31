@@ -37,13 +37,15 @@ class WhatWeKeepWordsTest {
     @Test
     fun a_signed_in_persons_phone_also_hears_that_the_lives_schedule_changed() {
         shown(WhatWeKeepUiState(counts = true, counting = true, told = true, signedIn = true))
-        assertEquals(1, saying("وأن مواعيد البث تغيّرت ما دمت داخلًا بحسابك. لا اسم ولا رقم هاتف."))
+        assertEquals(1, saying("وأن مواعيد البث تغيّرت أو أن إعلانًا أُرسل ما دمت داخلًا بحسابك. لا اسم ولا رقم هاتف."))
     }
 
     @Test
     fun and_where_the_number_is_kept_as_the_phones_address_it_says_that_too() {
         shown(WhatWeKeepUiState(counts = true, counting = true, told = true, signedIn = true, addressKept = true))
-        assertEquals(1, saying("وأن مواعيد البث تغيّرت ما دمت داخلًا بحسابك. وهو نفسه عنوان هاتفك المحفوظ مع حسابك."))
+        val said = "وأن مواعيد البث تغيّرت أو أن إعلانًا أُرسل ما دمت داخلًا بحسابك. " +
+            "وهو نفسه عنوان هاتفك المحفوظ مع حسابك."
+        assertEquals(1, saying(said))
     }
 
     @Test

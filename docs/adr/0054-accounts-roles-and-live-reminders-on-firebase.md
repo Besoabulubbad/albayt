@@ -108,6 +108,20 @@ Built with the lives' schedule ([realtime.md](../specs/realtime.md), "The schedu
 - **Where it is said.** In the app, «ما نحفظه عنك», in the row of the install's number, for a person who is signed in. On the public pages, in both languages: Privacy, "The lives' schedule and its reminders" and "Who the app contacts" ([public-pages.md](../specs/public-pages.md)).
 - **Not carried out by this:** the iPhone's side. **Not proven:** that the word reaches a real phone, and how soon.
 
+### Amended a fourth time, 1 January 2027: the announcement line may be sent as a notification
+
+*The owner chose the piece ("do 1", of four offered on 31 December 2026, the first being an announcement that arrives on people's phones). The way is engineering's, and the service's part went to the real project the same day, on the owner's word for that step.*
+
+- **What changes.** The third amendment lets one empty word go to a subject. **A second one may:** that an owner sent the announcement line to the phones. It has its kind (`line-told`) and no other field: not the line, not who sent it. It goes to the same subject, `lives`, which a phone listens to while somebody is signed in on it, so no phone is subscribed to anything new. A phone that hears it asks the service for the line as whoever is signed in, and shows it as a notification, «إعلان من البيت», on a channel of its own, «إعلانات البيت».
+- **Sending is a press of its own,** asked once before it is done. Writing the line, correcting it, showing it and hiding it tell nobody. The same words are sent once, and one line a day at the most: the service judges it (`tellingRefusal`), for every owner together.
+- **What somebody learns who joins the subject without an account.** That an announcement was sent, and when. Not its words: the line is answered to a signed-in person alone, as before.
+- **Who is shown it.** A person who is signed in, who has not turned «أخبار حسابك» off on that phone, and whose phone lets the app notify and has not silenced the channel. Each phone shows a line once. A line that was hidden or changed before the phone asked is not shown.
+- **It wakes no phone.** It is not urgent; a phone that is off or at rest has it within the day, or not at all. Whoever misses it reads the line in ذِكر.
+- **A version of the app from before it** does not know the word and does nothing.
+- **What was weighed.** *The line itself in the message:* nothing to ask and nothing to fail, but anyone who joins the subject would read it, and a line corrected or hidden a minute later would still arrive as it was. *Phone by phone, to the addresses we keep:* it reads every account's phones and sends to each while the owner's press waits; the third amendment turned it down for the same reason. *A subject of its own:* one more thing for Google to know of an install, and nothing gained.
+- **Where it is said.** «ما نحفظه عنك», in the row of the install's number; the public pages' Privacy, in both languages.
+- **Not carried out by this:** the iPhone's side. **Not proven:** that the word reaches a real phone, and how soon.
+
 ### Consequences
 
 - Good: one press to sign in, nothing to remember, the account back by signing in again.
