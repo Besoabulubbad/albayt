@@ -1,6 +1,9 @@
 package app.albayt.core.designsystem.component
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -12,7 +15,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import org.junit.Rule
@@ -37,13 +42,19 @@ class MainPageTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun show(textScale: Float = 1f, rows: List<String> = listOf(DHIKR)) {
+    private fun show(textScale: Float = 1f, rows: List<String> = listOf(DHIKR), head: Dp? = null) {
         compose.setContent {
             Scaled(textScale) {
                 AppTheme {
                     PageColumn(Modifier.fillMaxSize()) {
                         MainPage(
-                            head = { MainHead("البيت", null, HeadAccount.SignIn("حسابي") {}, line = "بدر") },
+                            head = {
+                                if (head == null) {
+                                    MainHead("البيت", null, HeadAccount.SignIn("حسابي") {}, line = "بدر")
+                                } else {
+                                    Box(Modifier.fillMaxWidth().height(head))
+                                }
+                            },
                             first = MainPlace(QURAN, AppIcon.Quran, {}),
                             others = rows.map { MainPlace(it, AppIcon.OnAir, {}) },
                         )
@@ -124,6 +135,26 @@ class MainPageTest {
         assertEquals(screen().width - 2 * GUTTER, row.width, HAIR, "the row from side to side")
     }
 
+    /** H1 since round 5: the two doors a little above the middle, in the thumb's reach. */
+    @Test
+    @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+    fun upright_the_room_is_shared_two_parts_over_the_places_and_three_under() {
+        show(head = HEAD.dp)
+        val over = place(QURAN).top - SQUARE_OVER - HEAD
+        val under = screen().bottom - place(DHIKR).bottom
+        assertTrue(over > GAP, "there is room to share: $over")
+        assertEquals(over * 3, under * 2, 3f, "two parts over ($over) and three under ($under)")
+        assertTrue(place(QURAN).center.y < screen().center.y, "the square is above the middle")
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h400dp-xxhdpi")
+    fun in_a_small_room_the_parts_shrink_to_the_boards_margins() {
+        // A head that leaves the places less than they need: the page scrolls, and nothing is shared.
+        show(head = (2 * HEAD).dp)
+        assertEquals(GAP, place(QURAN).top - SQUARE_OVER - 2 * HEAD, HAIR, "12 under the head, as H1 has it")
+    }
+
     @Test
     @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
     fun at_the_largest_text_upright_the_square_lies_down_as_a_row_over_the_row() {
@@ -161,6 +192,12 @@ class MainPageTest {
         const val QURAN = "قُرآن"
         const val DHIKR = "ذِكر"
         const val SQUARE = 164f
+
+        /** A head of a known height, for the tests that measure the room under it. */
+        const val HEAD = 100f
+
+        /** The square's own room over it (`.hsq`'s margin). */
+        const val SQUARE_OVER = 8f
         const val ROW = 72f
 
         /** Between two rows that stand beside the square. */

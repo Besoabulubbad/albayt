@@ -118,10 +118,16 @@ sealed interface LivePage {
 
     /**
      * In the live (L3a, L4a, L6b). With [returning] the phone lost its connection and is trying again: the live is
-     * shown as it was last seen, held (L6a). Without [isInside] it was heard beside the app until now, and the service
+     * shown as it was last seen, held (L6a); and while the phone itself says it has no connection ([waits]) nothing is
+     * tried until it has one. Without [isInside] it was heard beside the app until now, and the service
      * has not said yet that it is inside: the live is shown as it is, and its buttons are off.
      */
-    data class OnAir(val live: OnAirLive, val returning: Boolean = false, val isInside: Boolean = true) : LivePage {
+    data class OnAir(
+        val live: OnAirLive,
+        val returning: Boolean = false,
+        val isInside: Boolean = true,
+        val waits: Boolean = false,
+    ) : LivePage {
         /** What is pressed here is asked of the live now. */
         val takesPresses: Boolean get() = isInside && !returning
     }

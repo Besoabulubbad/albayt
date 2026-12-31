@@ -354,6 +354,7 @@ class LiveViewModel(
             when (val page = page) {
                 is LivePage.NotEntered -> copy(page = page.copy(waits = !now))
                 is LivePage.ConnectionLost -> copy(page = page.copy(waits = !now))
+                is LivePage.OnAir -> copy(page = page.copy(waits = !now))
                 else -> this
             }
         }
@@ -542,7 +543,7 @@ class LiveViewModel(
             place = shown(view.phase),
             head = seen.head,
         )
-        val page = LivePage.OnAir(live, returning, isInside = view.me.way == Way.Inside)
+        val page = LivePage.OnAir(live, returning, isInside = view.me.way == Way.Inside, waits = !online)
         setState { copy(title = view.title, page = page, fonts = ahead.fonts) }
     }
 

@@ -194,7 +194,7 @@ class StageSeat(
  * Everyone on the stage (the board's `.sg`; L3c): three in a row, up to nine. Each is a circle of 52 with the mark
  * of their microphone, their name in `label` under it, and under that their role in `caption`, in the role's own
  * word for everyone who holds it; a person with no role keeps the line's room, so the rows stay level. The one who
- * is heard has the ring, and in that line, in `accentInk`, what they do now ([StageSeat.now]) for as long as they
+ * is heard has the ring, and in that line, in `text`, what they do now ([StageSeat.now]) for as long as they
  * are heard: the ring is said in words too. Their role stands there again when they are quiet, and a screen reader
  * hears it all the while.
  *
@@ -251,7 +251,7 @@ private fun StageCell(seat: StageSeat, close: Boolean, modifier: Modifier) {
                 BasicText(
                     seat.now ?: seat.role?.let { stringResource(it.word) }.orEmpty(),
                     style = AppTheme.text.caption.copy(
-                        color = if (seat.now != null) colors.accentInk else colors.textMuted,
+                        color = if (seat.now != null) colors.text else colors.textMuted,
                         textAlign = TextAlign.Center,
                     ),
                     maxLines = 1,

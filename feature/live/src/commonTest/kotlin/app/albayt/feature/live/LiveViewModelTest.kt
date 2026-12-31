@@ -687,6 +687,32 @@ class LiveViewModelTest {
 
     // ---- The phone's own connection
 
+    /** L6a's two sentences: that the app is trying again, and that it waits while the phone has no connection. */
+    @Test
+    fun a_cut_knows_whether_the_phone_itself_has_no_connection() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+        assertFalse(page.onAir.waits)
+
+        phone.dropConnection()
+        runCurrent()
+        assertTrue(page.onAir.returning)
+        assertFalse(page.onAir.waits, "the phone says it is connected: the app is trying")
+
+        network.connected.value = false
+        runCurrent()
+        assertTrue(page.onAir.returning && page.onAir.waits, "the phone has none: it waits for one")
+
+        network.connected.value = true
+        runCurrent()
+        assertFalse(page.onAir.waits)
+
+        phone.comeBack()
+        runCurrent()
+        assertFalse(page.onAir.returning || page.onAir.waits)
+        assertEquals(LiveSaid.Returned, page.state.value.said)
+    }
+
     @Test
     fun a_lost_connection_holds_the_live_as_it_was_and_the_return_is_said() = runAppTest { dispatchers ->
         to(LiveScript.PLACE_SET)

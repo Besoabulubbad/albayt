@@ -87,7 +87,9 @@ class VoiceSeenTest {
         val changed = List(2) { piece ->
             fell.indices.drop(1).filter { fell[it][piece] != fell[it - 1][piece] }
         }
-        assertTrue(changed[0].size > 10, "it goes down by steps: ${changed[0]}")
+        // Down over `slow`, 320 ms (K7): a step on each beat of it that changes what is drawn, and then at rest.
+        assertTrue(changed[0].size >= 5, "it goes down by steps: ${changed[0]}")
+        assertTrue(changed[0].last() <= SLOW_IN_FRAMES + 2, "and is down when the slow time is over: ${changed[0]}")
         assertEquals(changed[0], changed[1].take(changed[0].size), "in the same frames")
         assertTrue(changed[0].zipWithNext().all { (a, b) -> b - a >= 2 }, "never in two frames running: ${changed[0]}")
     }
@@ -145,6 +147,8 @@ class VoiceSeenTest {
     }
 
     private companion object {
+        /** `slow`, 320 ms, in frames of 16 ms. */
+        const val SLOW_IN_FRAMES = 20
         const val CIRCLE = "circle"
         val ROOM = 10.dp
 

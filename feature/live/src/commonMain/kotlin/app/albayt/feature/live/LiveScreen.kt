@@ -22,8 +22,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.albayt.core.common.Cause
@@ -34,6 +36,7 @@ import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.FixedAyah
 import app.albayt.core.designsystem.component.FixedAyahInTwoLines
+import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.LiveAct
 import app.albayt.core.designsystem.component.LiveEnteringBlocks
 import app.albayt.core.designsystem.component.LiveMiddle
@@ -45,7 +48,11 @@ import app.albayt.core.designsystem.component.OnAirPill
 import app.albayt.core.designsystem.component.PersonMic
 import app.albayt.core.designsystem.component.PersonRole
 import app.albayt.core.designsystem.component.PersonVoice
+import app.albayt.core.designsystem.component.RowList
+import app.albayt.core.designsystem.component.SheetFact
+import app.albayt.core.designsystem.component.SheetPart
 import app.albayt.core.designsystem.component.SheetText
+import app.albayt.core.designsystem.component.SheetTitle
 import app.albayt.core.designsystem.component.StageGrid
 import app.albayt.core.designsystem.component.StagePerson
 import app.albayt.core.designsystem.component.StageSeat
@@ -111,6 +118,7 @@ import app.albayt.feature.live.resources.live_not_entered
 import app.albayt.feature.live.resources.live_ok
 import app.albayt.feature.live.resources.live_people_count
 import app.albayt.feature.live.resources.live_people_reciting
+import app.albayt.feature.live.resources.live_people_stage
 import app.albayt.feature.live.resources.live_people_title
 import app.albayt.feature.live.resources.live_pill_lost
 import app.albayt.feature.live.resources.live_reciter_away
@@ -296,10 +304,11 @@ private fun Bar(
             LiveTopBar(
                 title = title,
                 back = back,
-                line = if (first != null) {
-                    format.parts(calledOnStrip(first), stripLine(page, first, state.standing))
-                } else {
-                    listenersLine(live.listeners, format)
+                line = when {
+                    // On a short screen a cut is said here while the live is recited: the verse keeps its place.
+                    short && page.returning && live.phase == Phase.Reciting -> lastingWords(page)
+                    first != null -> format.parts(calledOnStrip(first), stripLine(page, first, state.standing))
+                    else -> listenersLine(live.listeners, format)
                 },
                 pill = {
                     if (page.returning) {
@@ -456,12 +465,7 @@ private fun OverTheChat(
     onIntent: (LiveIntent) -> Unit,
     voices: Voices,
 ) = Column {
-    if (page.live.phase == Phase.ReciterAway) {
-        WarningLine(
-            stringResource(Res.string.live_reciter_away),
-            Modifier.padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8),
-        )
-    }
+    Lasting(page)
     if (!short) Strip(page, state.standing, format, voices, onIntent)
     Fixed(page.live.place, state.fonts, format)
     val said = soundSaid(state, page.returning, onIntent)
@@ -514,14 +518,25 @@ private fun Middle(
         modifier = Modifier.fillMaxSize(),
         holdsWheel = reciting,
         above = {
-            if (live.phase == Phase.ReciterAway) {
-                WarningLine(
-                    stringResource(Res.string.live_reciter_away),
-                    Modifier.padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8),
-                )
+            when {
+                // In a break nothing is read along: the line stands under the bar and the rest is under it (L6b).
+                !reciting -> {
+                    Lasting(page)
+                    if (!short) Strip(page, state.standing, format, voices, onIntent)
+                    Fixed(live.place, state.fonts, format)
+                }
+                // While it is recited the verse keeps its place, whatever is said (the owner): the cut's line
+                // has the strip's own room for as long as it lasts, and on a short screen the bar says it.
+                short -> Unit
+                lastingWords(page) != null -> Box {
+                    // The strip holds its room, unseen and unpressed, until the line goes.
+                    Box(Modifier.alpha(0f).clearAndSetSemantics { }) {
+                        Strip(page, state.standing, format, voices, onIntent = { })
+                    }
+                    Lasting(page, Modifier.matchParentSize())
+                }
+                else -> Strip(page, state.standing, format, voices, onIntent)
             }
-            if (!short) Strip(page, state.standing, format, voices, onIntent)
-            if (!reciting) Fixed(live.place, state.fonts, format)
         },
         wheel = {
             if (reciting) {
@@ -948,9 +963,39 @@ internal fun SoundWords(said: SoundSaid) {
 }
 
 /**
- * The one line over the page's foot, said by itself to a screen reader when it comes: that the phone is trying to
- * return (for as long as it tries), that it is back, that the reciter is back, and what became of the person's hand,
- * their seat or their microphone. «ألغِ» takes back the hand that was just raised.
+ * What lasts is said under the bar, on the tint, for as long as it does (L6a, L6b; the answers, B3): that the phone
+ * lost its connection and is trying again, or waits for the phone to have one, and that the reciter's is lost. It
+ * covers nothing that is pressed, and is said by itself to a screen reader when it comes. That it is right again is
+ * the dark line over the foot ([SaidLine]).
+ *
+ * In a break it stands under the bar and what is under it moves down. While the live is recited the verse keeps its
+ * place (the owner, 30 December 2026), so the line takes the stage's strip's room and nothing moves; on a short
+ * screen, where the stage is the bar's second line, that line says it.
+ */
+@Composable
+private fun Lasting(page: LivePage.OnAir, modifier: Modifier = Modifier) {
+    val words = lastingWords(page) ?: return
+    WarningLine(
+        words,
+        modifier
+            .padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+/** The words of what lasts on the page now, if anything does. */
+@Composable
+private fun lastingWords(page: LivePage.OnAir): String? = when {
+    page.returning && page.waits -> WaitsForAConnection.words()?.body
+    page.returning -> stringResource(Res.string.live_returning)
+    page.live.phase == Phase.ReciterAway -> stringResource(Res.string.live_reciter_away)
+    else -> null
+}
+
+/**
+ * The one line over the page's foot, for its time, said by itself to a screen reader when it comes: that the phone
+ * is back, that the reciter is back, and what became of the person's hand, their seat or their microphone. «ألغِ»
+ * takes back the hand that was just raised.
  */
 @Composable
 internal fun SaidLine(
@@ -959,11 +1004,10 @@ internal fun SaidLine(
     onIntent: (LiveIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val returning = (state.page as? LivePage.OnAir)?.returning == true
-    val said = state.said
-    val text = if (returning) stringResource(Res.string.live_returning) else said?.words(format) ?: return
-    val cancel = when (val open = said.takeIf { !returning }) {
-        is LiveSaid.InChat -> stringResource(Res.string.live_chat_undo).takeIf { open.what is ChatSaid.ReportSent }
+    val said = state.said ?: return
+    val text = said.words(format)
+    val cancel = when (said) {
+        is LiveSaid.InChat -> stringResource(Res.string.live_chat_undo).takeIf { said.what is ChatSaid.ReportSent }
         is LiveSaid.HandSent -> stringResource(Res.string.live_hand_cancel)
         is LiveSaid.QuestionSent -> stringResource(Res.string.live_ask_undo)
         else -> null
@@ -974,7 +1018,7 @@ internal fun SaidLine(
             modifier = Modifier
                 .padding(start = Space.s14, end = Space.s14, bottom = Space.s12)
                 .semantics { liveRegion = LiveRegionMode.Polite },
-            icon = if (returning) AppIcon.Warning else said?.icon,
+            icon = said.icon,
             action = cancel,
             onAction = {
                 onIntent(
@@ -990,10 +1034,10 @@ internal fun SaidLine(
 }
 
 /**
- * Everyone in the live (L3c): what is recited in it, how many of the stage's seats are taken and how many listen, that
- * only the reciter is heard while he recites, and the stage as a grid, with the ring of whoever is heard and, under
- * their name, that they are («يقرأ الآن», «يتحدث الآن»). A press on somebody else opens what may be done about them:
- * «بلّغ» and «احجب» ([PersonSheet]).
+ * Everyone in the live (L3c, L3k): what is recited in it as a row, then «على المنصة» with how many of the stage's
+ * seats are taken, that only the reciter is heard while he recites, the stage as a grid, and at the foot how many
+ * listen. Whoever is heard has the ring and, under their name, that they are («يقرأ الآن», «يتحدث الآن»). A press on
+ * somebody else opens what may be done about them: «بلّغ» and «احجب» ([PersonSheet]).
  */
 @Composable
 private fun PeopleSheet(
@@ -1010,21 +1054,32 @@ private fun PeopleSheet(
         reducedMotion = still || LocalReducedMotion.current,
     ) {
         if (live == null) return@ModalSheet
-        val reciting = live.phase == Phase.Reciting
-        // The two lines of the live itself stand together, as one block under its title.
-        Column(verticalArrangement = Arrangement.spacedBy(Space.s4)) {
-            SheetText(
-                title = stringResource(Res.string.live_people_title),
-                // What is recited in it, once it was read from the Mushaf: «الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢».
-                text = state.portion?.let { portionWords(it, format) } ?: peopleCount(live, format),
-            )
-            if (state.portion != null) SheetText(peopleCount(live, format))
+        SheetTitle(stringResource(Res.string.live_people_title))
+        // What is recited in it, once it was read from the Mushaf, as a row of its own.
+        state.portion?.let { portion ->
+            val (what, ends) = portionParts(portion, format)
+            RowList(Modifier.padding(top = Space.s8), inSheet = true) {
+                ListRow(what, subtitle = ends, icon = AppIcon.Quran)
+            }
         }
-        if (reciting) SheetText(stringResource(Res.string.live_people_reciting))
+        Column(Modifier.padding(top = Space.s12), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
+            SheetPart(
+                stringResource(Res.string.live_people_stage),
+                value = stringResource(
+                    Res.string.live_people_count,
+                    format.digits(live.stage.size),
+                    format.digits(live.seats),
+                ),
+            )
+            if (live.phase == Phase.Reciting) SheetText(stringResource(Res.string.live_people_reciting))
+        }
+        // In the stage's own order, which does not change while the sheet is open: nobody jumps place.
         StageGrid(
             seatsOf(live, state.standing.isOpen, voices, onIntent),
             Modifier.padding(top = Space.s12, bottom = Space.s8),
         )
+        // Apart, at the foot: who listens is not on the stage.
+        SheetFact(listenersLine(live.listeners, format), AppIcon.Listeners)
     }
 }
 
@@ -1064,12 +1119,6 @@ private fun seatsOf(
 }
 
 /** «٩ من ٩ ، ١٬٤٢٠ يستمعون»: how many of the stage's seats are taken, and how many listen. */
-@Composable
-private fun peopleCount(live: OnAirLive, format: AppFormatter): String = format.parts(
-    stringResource(Res.string.live_people_count, format.digits(live.stage.size), format.digits(live.seats)),
-    listenersLine(live.listeners, format),
-)
-
 private val SILENCE = { 0f }
 
 /** L3a: "up to four others, then «+٤»". */

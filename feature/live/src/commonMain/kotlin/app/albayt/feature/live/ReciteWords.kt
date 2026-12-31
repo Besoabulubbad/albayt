@@ -56,7 +56,15 @@ internal fun placeWords(place: PlaceInMushaf, format: AppFormatter): String =
  * another; a surah whole is its name alone, and a range its two ends alone.
  */
 @Composable
-internal fun portionWords(portion: PortionInMushaf, format: AppFormatter): String {
+internal fun portionWords(portion: PortionInMushaf, format: AppFormatter): String =
+    portionParts(portion, format).let { (what, ends) -> if (ends == null) what else format.parts(what, ends) }
+
+/**
+ * What is recited in two parts, as the row of «في البث» has them (L3c): «الحزب ٣» over «البقرة ١٤٢ إلى ٢٠٢». A surah
+ * whole and a range are one part.
+ */
+@Composable
+internal fun portionParts(portion: PortionInMushaf, format: AppFormatter): Pair<String, String?> {
     val to = if (portion.to.key.surah == portion.from.key.surah) {
         format.digits(portion.to.key.ayah)
     } else {
@@ -64,10 +72,10 @@ internal fun portionWords(portion: PortionInMushaf, format: AppFormatter): Strin
     }
     val ends = stringResource(Res.string.recite_from_to, placeWords(portion.from, format), to)
     return when (val announced = portion.portion) {
-        is Portion.Hizb -> format.parts(stringResource(Res.string.recite_hizb, format.digits(announced.number)), ends)
-        is Portion.Juz -> format.parts(stringResource(Res.string.recite_juz, format.digits(announced.number)), ends)
-        is Portion.Surah -> stringResource(Res.string.recite_surah, portion.from.surahName)
-        is Portion.Range -> ends
+        is Portion.Hizb -> stringResource(Res.string.recite_hizb, format.digits(announced.number)) to ends
+        is Portion.Juz -> stringResource(Res.string.recite_juz, format.digits(announced.number)) to ends
+        is Portion.Surah -> stringResource(Res.string.recite_surah, portion.from.surahName) to null
+        is Portion.Range -> ends to null
     }
 }
 

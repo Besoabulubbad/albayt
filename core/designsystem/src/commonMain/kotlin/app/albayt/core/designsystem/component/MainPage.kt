@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
@@ -183,8 +185,8 @@ data class MainPlace(
 /**
  * The main page's layout (the board's H1; Z1 on a short screen): the [head], the one [line] under it when something
  * wants the place, then [first] (قُرآن) as the one square over the [others] as rows. The page has two places since
- * 25 December 2026 (the owner: قُرآن and ذِكر), so [others] is one row today. It scrolls when it is taller than its
- * room.
+ * 25 December 2026 (the owner: قُرآن and ذِكر), so [others] is one row today; the room they leave is shared two
+ * parts over them and three under (round 5). It scrolls when it is taller than its room.
  *
  * On a short screen (under `size.shortHeightBelow` of height, a phone on its side) the square stands beside the
  * rows, so the first screen is whole; nothing else is rearranged (design answers, "Sizes"). That needs width too:
@@ -200,23 +202,72 @@ fun MainPage(
     line: @Composable () -> Unit = {},
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val beside = besideTheRows(maxWidth, maxHeight)
-        Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Space.s16),
-            // Z1 leaves 6 under the head where H1 leaves 12.
-            verticalArrangement = Arrangement.spacedBy(if (beside) Space.s6 else Space.s12),
-        ) {
-            head()
-            line()
-            if (beside) {
+        if (besideTheRows(maxWidth, maxHeight)) {
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Space.s16),
+                // Z1 leaves 6 under the head where H1 leaves 12.
+                verticalArrangement = Arrangement.spacedBy(Space.s6),
+            ) {
+                head()
+                line()
                 PlacesSideBySide(first, others)
-            } else {
-                MainSquare(first.name, first.icon, first.onClick)
-                others.forEach { MainRow(it.name, it.icon, it.onClick, mark = it.mark) }
+            }
+        } else {
+            Upright(
+                room = constraints.maxHeight,
+                top = {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
+                        head()
+                        line()
+                    }
+                },
+                places = {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
+                        MainSquare(first.name, first.icon, first.onClick)
+                        others.forEach { MainRow(it.name, it.icon, it.onClick, mark = it.mark) }
+                    }
+                },
+            )
+        }
+    }
+}
+
+/**
+ * The upright page (H1, since round 5): the [top] at the top, and the [places] in the [room] it leaves, which is
+ * shared two parts over them and three under, so that the two doors stand a little above the middle, in the thumb's
+ * reach. Where the room is small the parts shrink to the board's own margins, 12 over and 16 under, and the page
+ * scrolls. Nothing is added under the places.
+ */
+@Composable
+private fun Upright(room: Int, top: @Composable () -> Unit, places: @Composable () -> Unit) {
+    Layout(
+        contents = listOf(top, places),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+    ) { (tops, doors), limits ->
+        val loose = Constraints(minWidth = limits.maxWidth, maxWidth = limits.maxWidth)
+        val head = tops.map { it.measure(loose) }
+        val pair = doors.map { it.measure(loose) }
+        val taken = head.sumOf { it.height } + pair.sumOf { it.height }
+        val over = maxOf(Space.s12.roundToPx(), (room - taken) * PARTS_OVER / (PARTS_OVER + PARTS_UNDER))
+        val whole = maxOf(room, taken + over + Space.s16.roundToPx())
+        layout(limits.maxWidth, whole) {
+            var y = 0
+            head.forEach { placed ->
+                placed.placeRelative(0, y)
+                y += placed.height
+            }
+            y += over
+            pair.forEach { placed ->
+                placed.placeRelative(0, y)
+                y += placed.height
             }
         }
     }
 }
+
+/** H1: the room around the two places is shared two parts over them and three under. */
+private const val PARTS_OVER = 2
+private const val PARTS_UNDER = 3
 
 /** Whether a room of [width] by [height] puts the square beside the rows (the board's Z1). */
 internal fun besideTheRows(width: Dp, height: Dp): Boolean =
