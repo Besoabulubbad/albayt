@@ -297,6 +297,45 @@ class AppScreensTest {
         }
 
     @Test
+    fun a_download_left_opened_and_left_again_is_taken_up_again() = runAppTest { dispatchers ->
+        FileUpdateMemory(folder, dispatchers).remember(published)
+        val arrives = CompletableDeferred<Unit>()
+        val updates = started(dispatchers, file(dispatchers) { arrives.await() })
+        val screen = Robolectric.buildActivity(Screen::class.java).setup()
+        updates.check()
+        updates.download()
+        testScheduler.runCurrent()
+
+        // Left: taken up.
+        screen.pause().stop()
+        val first = shadowOf(context).nextStartedService
+        val service = Robolectric.buildService(UpdateDownloadService::class.java, first).create().startCommand(0, 1)
+        testScheduler.runCurrent()
+        assertEquals("يُنزَّل تحديث البيت", shown.allNotifications.single().title())
+
+        // Opened while the file still comes: the notification goes, the service ends, and the download goes on.
+        // (Robolectric's restart starts the screen as well; a start after it would count the screen twice.)
+        screen.restart().resume()
+        assertTrue(notifications.inFront.value)
+        testScheduler.runCurrent()
+        assertTrue(shown.allNotifications.isEmpty())
+        assertTrue(shadowOf(service.get()).isStoppedBySelf)
+        assertIs<UpdateState.Downloading>(updates.state.value)
+
+        // Left again: asked for again, and it follows the same download to its end.
+        screen.pause().stop()
+        val second = shadowOf(context).nextStartedService
+        assertEquals(UpdateDownloadService::class.java.name, second?.component?.className)
+        Robolectric.buildService(UpdateDownloadService::class.java, second).create().startCommand(0, 1)
+        testScheduler.runCurrent()
+        assertEquals("يُنزَّل تحديث البيت", shown.allNotifications.single().title())
+        arrives.complete(Unit)
+        updates.state.first { it is UpdateState.Ready }
+        testScheduler.runCurrent()
+        assertEquals("تحديث البيت جاهز", shown.allNotifications.single().title())
+    }
+
+    @Test
     fun leaving_with_a_version_only_on_offer_or_a_file_that_is_ready_starts_nothing() = runAppTest { dispatchers ->
         FileUpdateMemory(folder, dispatchers).remember(published)
         val updates = started(dispatchers)
@@ -306,10 +345,14 @@ class AppScreensTest {
         screen.pause().stop()
         assertNull(shadowOf(context).peekNextStartedService(), "a version on offer is told of as before")
 
-        screen.restart().start().resume()
+        // Robolectric's restart starts the screen as well; a start after it would count the screen twice, and the
+        // leaving below would then not be seen at all.
+        screen.restart().resume()
+        assertTrue(notifications.inFront.value)
         updates.download()
         updates.state.first { it is UpdateState.Ready }
         screen.pause().stop()
+        assertFalse(notifications.inFront.value, "the leaving was seen")
         assertNull(shadowOf(context).peekNextStartedService(), "a file that is here needs nobody to keep it coming")
     }
 
