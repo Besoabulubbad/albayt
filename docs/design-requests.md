@@ -20,8 +20,7 @@ The package of 30 December is `design/v10/` since that night. It answers round 4
 
 **Owed to «تلاوة اليوم» as drawn**
 
-- **The alarm's sound rising over twenty seconds** (T5). It rings at the level the phone gives its alarms from the first second: the sound is the phone's own, played by the phone on the notification's channel, and a channel's sound cannot be made to rise. It needs the app to play the sound itself.
-- **«ابدأ من حزب آخر» through the index of أحزاب** (T4, Q1b), with its one question before the place moves. Today it is a sheet with a stepper from 1 to 60 and «ابدأ من هنا».
+- **The alarm's sound rising over twenty seconds** (T5). It rings at the level the phone gives its alarms from the first second: the sound is the phone's own, played by the phone on the notification's channel, and a channel's sound cannot be made to rise. It needs the app to play the sound itself. *Studied on 31 December 2026 and left for now, on purpose:* today the phone rings by itself, and goes on whatever becomes of the app. An app that plays the sound has to be kept alive by a foreground service of a kind Android allows it (`systemExempted`, which asks for the leave for exact alarms), before the first unlock too, on a silent channel, and with the phone's own ringing kept for whenever the service may not start. That is one more thing that can fail at dawn, and this alarm has not yet been heard on a real phone. It is taken up once it has been.
 - **The clock on the iPhone** (T4b). The iPhone has no reminders of the app's yet, and steps a chosen time by the hour and by five minutes.
 
 **Done with the package itself:** the launcher icon and the splash mark, redrawn inside the safe circle (round 4, point 5), are the app's; the token file's new values are generated (`type.clock`, six measures, five numbers of the chat, one of the live).
@@ -44,6 +43,7 @@ The package of 30 December is `design/v10/` since that night. It answers round 4
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
 - **«تلاوة اليوم», where the board's T0 to T7 are silent** (engineering, 31 December 2026, as the frames were built). The entry that stood here, of the page built before it was drawn, ended with round 5: the designer redrew every piece of it.
+  - **«ابدأ من حزب آخر» is a page of the sixty hizbs alone** (31 December 2026), drawn with Q1b's band and row. The index in the Mushaf lists quarters; the reading goes by whole hizbs, and a quarter's row would lead to a place it cannot begin from. The words of its one question are ours: the board asks for the question and does not write it.
   - **The reading's bar in the Mushaf does not hide by itself.** The reader's own bar leaves after four seconds and on a page turn; this one is the reading's, and its marks are how a hizb is seen to move. A tap outside the words leaves it too.
   - **«نهاية الحزب ٣» stands under the top bar for as long as the hizb's last page is on screen,** in the app's line for something that lasts, not for the moment the page is turned: a moment is easy to miss, and the turn itself closes the reader.
   - **The last page's foot** says «الحزب ٣ ، الصفحة الأخيرة» over «اضغط حين تتمّها ، أو اقلب الصفحة», with «أتممت الحزب» for «توقّف هنا». The Mushaf's last hizb has no page to turn to, so a button has to finish it.

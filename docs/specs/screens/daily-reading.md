@@ -25,7 +25,7 @@ Three recitations a day, «الفجر», «الصباح» and «المساء», 
 - **A hizb's pages** are from the page its first ayah is on to the page its last ayah is on. A page two hizbs meet on belongs to both.
 - **The place** is the hizb in hand and the furthest of its pages that was reached in the reading's mode. A page is counted when it is turned: on the third page of ten, two are read.
 - **A hizb is finished** when the person turns the page after its last, or presses «أتممت الحزب» on its last page. The next hizb is then in hand: at the page turned to where it was a turn (that page is the next hizb's own), at its first page where it was the button. The Mushaf's last hizb has no page after it, so it is finished by its button alone. A jump to another part of the Mushaf changes nothing of the place.
-- **«ابدأ من حزب آخر»** puts any hizb in hand, at its first page.
+- **«ابدأ من حزب آخر»** puts any hizb in hand, at its first page, after one question.
 - **Today's recitations are marked** by the hizbs finished today: each one marks the recitation whose time was the last before it was finished (the first of the day if it was finished before any), or the next one not yet marked, and that recitation says which hizb («✓ الحزب ٢»). A hizb finished when all are marked marks nothing and is kept all the same in the place. Yesterday's are not kept: the first write of a new day drops them.
 - **What comes next** is today's next recitation that is on and not read; after the day's last, the first of the day after, at that day's own time («الفجر ، غدًا ٦:٠٨ ص»). With every recitation off, nothing comes next.
 - **The recitation a reading belongs to** is the last one that is on whose time has come; before the day's first, the day's first. The reader's bar names it.
@@ -82,8 +82,15 @@ One press from the day (the sliders), and the row «تلاوة اليوم» in �
 - **The line about the alarm's leave,** only while a recitation is set to «منبّه» and the phone does not let the app set exact alarms: «المنبّه يحتاج إذنًا من إعدادات الهاتف», «إذن «المنبّهات والتذكيرات» ، ليرنّ في وقته تمامًا. حتى ذلك يصلك إشعار.», and «افتح الإعدادات», which opens that page of the phone. It goes by itself when the leave is given.
 - **«التلاوات»:** each recitation with its mark, its name and one line («٦:١٠ ص ، مع الشمس ، إشعار»; «متوقفة» for one that is off; «بلا إذن الإشعارات» in place of how it calls), and a switch that turns it off without losing its time. A press on the row opens its sheet. «أضف تلاوة», while there are fewer than six, adds one and opens the phone's clock for its time.
 - **«المنبّه»** (a phone with an alarm of the app's): «صوت المنبّه» over «صوت منبّه الهاتف», which opens the phone's own page for the alarm's kind, where its sound is chosen; and the switch «بعد عشر دقائق» over «زر في صفحة المنبّه يعيده بعد عشر دقائق».
-- **«الموضع»:** «الحزب ٣ من ٦٠» over the surah and the page, and «ابدأ من حزب آخر», which opens a sheet: a stepper from 1 to 60 with the hizb's first surah and page, and «ابدأ من هنا».
+- **«الموضع»:** «الحزب ٣ من ٦٠» over the surah and the page, and «ابدأ من حزب آخر», which opens the page of the sixty hizbs.
 - **«المدينة»:** the city's name over «أوقات التلاوة من شمسها», or «اختر مدينتك». It is the moon page's city: changing it here changes it there.
+
+### «ابدأ من حزب آخر» (T4, Q1b; `DailyHizbsKey`)
+
+The Mushaf's sixty hizbs by the rows of its index: the band of each juz over its two hizbs, each with its number on the accent, the surah and the ayah it begins at, and its page. It opens at the juz of the hizb in hand.
+
+- **A press asks once** before the place moves: «تبدأ من الحزب ٧؟» over «من آل عمران ، الصفحة ٦٢. موضعك الآن الحزب ٣ ، الصفحة ٢٥.», with «ابدأ من هنا», which moves the place and closes the page, and «ليس الآن», which leaves everything as it was. The hizb whose first page is the place already asks nothing: the page closes.
+- **States:** the bar alone while the hizbs are read; the same failure as the day's page, with «أعد المحاولة»; content. It needs no connection and no account.
 
 ### A recitation's sheet (T4b)
 

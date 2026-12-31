@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.albayt.core.analytics.ScreenName
 import app.albayt.core.live.LiveId
+import app.albayt.core.navigation.DailyHizbsKey
 import app.albayt.core.navigation.DailyReadingKey
 import app.albayt.core.navigation.DailyTimesKey
 import app.albayt.core.navigation.DhikrKey
@@ -31,6 +32,7 @@ fun EntryProviderScope<NavKey>.dhikrEntries(navigator: Navigator) {
     entry<DhikrKey> { DhikrRoute(navigator) }
     entry<DailyReadingKey> { DailyRoute(navigator) }
     entry<DailyTimesKey> { DailyTimesRoute(navigator) }
+    entry<DailyHizbsKey> { DailyHizbsRoute(navigator) }
     entry<RadioKey> { RadioRoute(navigator) }
     entry<RadioSettingsKey> { RadioRoute(navigator, settingsOpen = true) }
     entry<LiveScheduleKey> { ScheduleRoute(navigator) }

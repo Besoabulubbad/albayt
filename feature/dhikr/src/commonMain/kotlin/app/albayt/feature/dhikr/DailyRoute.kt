@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.albayt.core.navigation.DailyHizbsKey
 import app.albayt.core.navigation.DailyTimesKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MushafKey
@@ -40,6 +41,14 @@ fun DailyTimesRoute(navigator: Navigator, viewModel: DailyViewModel = koinViewMo
     }
 }
 
+/** «ابدأ من حزب آخر» with its ViewModel and navigation; [DailyHizbsScreen] is the stateless part. */
+@Composable
+fun DailyHizbsRoute(navigator: Navigator, viewModel: DailyViewModel = koinViewModel()) {
+    DailyPage(navigator, viewModel, DailyIntent.Hizb.Shown) { state, _ ->
+        DailyHizbsScreen(state, viewModel::onIntent)
+    }
+}
+
 @Composable
 private fun DailyPage(
     navigator: Navigator,
@@ -57,6 +66,7 @@ private fun DailyPage(
             DailyEffect.Back -> navigator.back()
             DailyEffect.OpenCity -> navigator.goTo(MoonKey)
             DailyEffect.OpenTimes -> navigator.goTo(DailyTimesKey)
+            DailyEffect.OpenHizbs -> navigator.goTo(DailyHizbsKey)
             is DailyEffect.Read -> navigator.goTo(MushafKey(page = effect.page, daily = true))
             DailyEffect.AskToNotify -> notifications.request(orSettings = true)
             // A phone with no clock of its own: the time is the person's from here, and the sheet steps it.
