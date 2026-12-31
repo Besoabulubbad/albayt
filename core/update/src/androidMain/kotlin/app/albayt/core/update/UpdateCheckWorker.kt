@@ -2,6 +2,8 @@ package app.albayt.core.update
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import androidx.core.content.ContextCompat
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -99,7 +101,8 @@ class UpdateWorkerFactory internal constructor(
  *   and is not shown while it is. The line on the main page carries the update there;
  * - the way back to the app after its own update, when Android does not say that there was one ([AfterTheUpdate]);
  * - what the notification's own buttons need: «حدّث» finds the app's updater ([UpdateDownloadService]), and «ثبّت»,
- *   which opens the app, is passed on to its screens ([AppScreens]).
+ *   which opens the app, is passed on to its screens ([AppScreens]);
+ * - a download the person started in the app, when they leave it: the notification takes it up ([takeUp]).
  */
 class UpdateSchedule internal constructor(
     private val context: Context,
@@ -119,8 +122,28 @@ class UpdateSchedule internal constructor(
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, check)
         (context.applicationContext as? Application)
             ?.registerActivityLifecycleCallbacks(
-                AppScreens(notifications, updates::readAfterInstall, updates::askInstall),
+                AppScreens(notifications, updates::readAfterInstall, ::takeUp, updates::askInstall),
             )
+    }
+
+    /**
+     * The app left the screen. A file that is still coming is the person's own, whoever it was pressed for: the
+     * service behind the notification's «حدّث» is started, and follows the same download from where it is, with the
+     * app off the screen: its percent, then that it is ready, or why it stopped (the answers to round 4, point 8).
+     * Android keeps the app alive while that service runs. Nothing else is taken up: a version that is only on
+     * offer, or a file that is ready, is told of as before.
+     *
+     * Android lets a foreground service start as the app "transitions from a user-visible state, such as an
+     * activity" (its documentation, "Restrictions on starting a foreground service from the background"). Where it
+     * refuses all the same, the download goes on as it did before this: for as long as Android keeps the app.
+     */
+    private fun takeUp() {
+        if (updates.state.value !is UpdateState.Downloading) return
+        try {
+            ContextCompat.startForegroundService(context, Intent(context, UpdateDownloadService::class.java))
+        } catch (_: IllegalStateException) {
+            // Refused: nothing is shown, and nothing is lost.
+        }
     }
 
     /**
