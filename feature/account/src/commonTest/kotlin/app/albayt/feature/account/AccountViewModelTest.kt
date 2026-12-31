@@ -24,6 +24,7 @@ import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -269,6 +270,36 @@ class AccountViewModelTest {
         page.onIntent(AccountIntent.SignIn(SignInProvider.Apple))
         settle()
         assertEquals("نور", page.member().name)
+    }
+
+    @Test
+    fun a_phone_with_no_google_services_is_told_so_in_the_sheet_and_the_sheet_closes_with_one_press() = runAppTest {
+        // As the accounts do it: the way is offered until the phone turns out not to have Google's sheet.
+        val google = setOf(SignInProvider.Google)
+        val noSheet = object : Session by phone.session {
+            override val state = MutableStateFlow<SessionState>(SessionState.SignedOut(google, onTrial = true))
+
+            override suspend fun signIn(with: SignInProvider): Answer<Account, SessionRefusal> {
+                state.value = SessionState.SigningIn(with)
+                state.value = SessionState.SignedOut(emptySet(), noneHere = true)
+                return Answer.Refused(SessionRefusal.NotOffered)
+            }
+        }
+        val page = viewModel(signIn = true, session = noSheet)
+        settle()
+        assertEquals(SignInSheet(listOf(SignInProvider.Google)), page.state.value.signIn)
+
+        page.onIntent(AccountIntent.SignIn(SignInProvider.Google))
+        settle()
+        // The sheet stays, with no way in, nothing under way and no failure's line: its own sentence says it.
+        assertEquals(SignInSheet(emptyList(), noneHere = true), page.state.value.signIn)
+        assertEquals(AccountWho.Visitor(ways = emptyList()), page.who())
+
+        // «حسنًا» closes it, and nothing opens it again on this phone.
+        page.onIntent(AccountIntent.CloseSignIn)
+        assertNull(page.state.value.signIn)
+        page.onIntent(AccountIntent.AskSignIn)
+        assertNull(page.state.value.signIn)
     }
 
     @Test

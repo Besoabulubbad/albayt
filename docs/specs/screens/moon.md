@@ -55,9 +55,10 @@ Built 24 December 2026, as the board draws it, with what is written here on top.
 **Far in the north or the south**
 
 - Where the sun does not set or rise for days, no night can be counted: the title is the phase's name, as without a city.
-- A moon that stays up for days: its rise is «—» and its set is «لا يغرب».
+- A moon that stays up for days: its rise is «—» and its set is «لا يغرب». The dash is a mark for the eye: a screen reader hears the fact as «يشرق ، لا شروق اليوم» (the answers, round 4, point 10), and the highest's, where that has no time either, by the same words after its name.
 - A moon that does not come up within two days: «القمر تحت الأفق الآن», «لا يشرق اليوم», and no card of three.
 - Where nights cannot be counted, the doors to the moon with the sun, to the month and to the next crescent are not shown; why it changes and the notable moments still are.
+- **One of those three pages reached all the same** (it was open when the city changed, or the phone kept it) is not empty: under its bar it says «لا تغرب الشمس في مدينتك هذه الأيام ، فلا ليلة تُعدّ.», in the middle, with nothing to press (round 4, point 10). Without a city nothing is said of the sun: the page has its bar alone, as before.
 - **The keyboard does not take the search away** (mended 25 December 2026, from the owner's phone). A keyboard that opens leaves an upright phone as little room as a phone on its side, so the sheet «مدينتك» turns to its short form the moment its search is pressed. The search keeps its place through that change, with its cursor and what was typed. From 0.9.0 to 0.12.1 it was made anew at that moment, the keyboard closed at once, and on a phone of ordinary height no city's name could be typed. A rule for every sheet and page: a field a person types in never changes its place in the page's make-up when the room changes.
 
 ### How a month is named
@@ -155,7 +156,7 @@ Built 24 December 2026, as the board draws it. Three drawings, each with one sen
 - **To a screen reader** the drawings say nothing and their sentences say it; each row of numbers and each bar is read whole («يشرق من ، القمر ٥٧° ، الشمس ١١٧°», «الليلة ١٥ ، ٦٤ دقيقة»).
 - **At large text** the day's line grows taller with its words, and words that would meet are moved apart.
 - **By day** the page stays on the night that began at the last sunset, as the head of the main page does: its line of a day, its moonrise and its moon's path are that night's, until the next sunset.
-- Where nights cannot be counted the page has nothing to read, and its door is not shown.
+- Where nights cannot be counted the page has nothing to read, and its door is not shown; reached all the same, it says so in one sentence ("Far in the north or the south", above).
 
 ### Why the moon changes (H9)
 

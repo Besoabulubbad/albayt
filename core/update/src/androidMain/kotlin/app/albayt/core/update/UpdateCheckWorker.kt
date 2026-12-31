@@ -39,6 +39,8 @@ internal class UpdateCheckWorker(
 ) : CoroutineWorker(context, parameters) {
 
     override suspend fun doWork(): Result {
+        // This process may have started for this check alone: the person's choice is read before anything is said.
+        notifications.heed()
         val told = inputData.getInt(TOLD_OF, 0)
         val word = if (told > 0) Told(told, everyone = inputData.getBoolean(TOLD_EVERYONE, false)) else null
         val outcome = checked(word)
@@ -57,7 +59,7 @@ internal class UpdateCheckWorker(
             Result.success()
         }
         CheckOutcome.Found -> {
-            (updates.state.value as? UpdateState.Found)?.let(notifications::show)
+            (updates.state.value as? UpdateState.Found)?.let(notifications::offer)
             Result.success()
         }
     }

@@ -57,6 +57,8 @@
     <string name="moon_sets">يغرب</string>
     <string name="moon_no_set">لا يغرب</string>
     <string name="moon_no_time">—</string>
+    <string name="moon_no_rise_heard">لا شروق اليوم</string>
+    <string name="moon_no_nights">لا تغرب الشمس في مدينتك هذه الأيام ، فلا ليلة تُعدّ.</string>
 
     <!-- The doors to the moon's other pages (H4) -->
     <string name="moon_door_month">الشهر</string>

@@ -373,8 +373,15 @@ internal fun ColumnScope.Stopped(
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = Space.s24),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        EmptyState(title, text, act?.label, { act?.onClick?.invoke() }, icon = icon)
-        if (second != null) Button(second.label, second.onClick, kind = ButtonKind.Text)
+        EmptyState(
+            title = title,
+            body = text,
+            action = act?.label,
+            onAction = { act?.onClick?.invoke() },
+            icon = icon,
+            back = second?.label,
+            onBack = { second?.onClick?.invoke() },
+        )
     }
 }
 

@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -169,8 +171,12 @@ fun FactCard(
     }
 }
 
-/** One of the facts of a [FactColumns]: its [name] and its [note] in `caption`, its [value] in `label`. */
-data class Fact(val name: String, val value: String, val note: String? = null)
+/**
+ * One of the facts of a [FactColumns]: its [name] and its [note] in `caption`, its [value] in `label`. [says] is
+ * what a screen reader hears for the whole fact where its value is a mark and not a word (a dash for a time that
+ * does not come today); null where the fact is heard as it is written.
+ */
+data class Fact(val name: String, val value: String, val note: String? = null, val says: String? = null)
 
 /**
  * Facts side by side in one card (the board's card of three on H4: rises, highest, sets): equal columns, 4 apart,
@@ -201,7 +207,7 @@ private fun FactColumn(fact: Fact, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     val quiet = AppTheme.text.caption.copy(color = colors.textMuted, textAlign = TextAlign.Center)
     Column(
-        modifier.semantics(mergeDescendants = true) {},
+        modifier.heardAs(fact),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BasicText(fact.name, style = quiet)
@@ -215,7 +221,7 @@ private fun FactRow(fact: Fact) {
     val colors = AppTheme.colors
     val quiet = AppTheme.text.caption.copy(color = colors.textMuted)
     Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().heardAs(fact),
         horizontalArrangement = Arrangement.spacedBy(Space.s8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -225,4 +231,11 @@ private fun FactRow(fact: Fact) {
             if (fact.note != null) BasicText(fact.note, style = quiet.copy(textAlign = TextAlign.End))
         }
     }
+}
+
+/** A fact is heard as one: as it is written, or as [Fact.says] where its value is a mark. */
+private fun Modifier.heardAs(fact: Fact): Modifier = if (fact.says != null) {
+    clearAndSetSemantics { contentDescription = fact.says }
+} else {
+    semantics(mergeDescendants = true) {}
 }

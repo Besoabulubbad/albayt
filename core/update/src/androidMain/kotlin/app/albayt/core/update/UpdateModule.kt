@@ -54,7 +54,12 @@ fun updateModule(feed: String, early: String = "", own: String = ""): Module = m
     }
     // The app's screens know it by its contract; the notification's own buttons need the cycle itself.
     single<AppUpdates> { get<SelfUpdates>() }
-    single { UpdateNotifications(get()) }
+    single {
+        // What the app says by itself follows «تحديثات البيت», for as long as this process lives.
+        UpdateNotifications(get(), get()).also {
+            it.follow(CoroutineScope(SupervisorJob() + get<DispatcherProvider>().default + net()))
+        }
+    }
     single { UpdateWorkerFactory(get(), get(), get<SelfUpdates>()::check) } bind WorkerFactory::class
     single { UpdateSchedule(get(), get(), get(), get()) }
 }

@@ -220,7 +220,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
                     stack.toList()
                 }
             }
-            appEntries(navigator, line, UpdateActions(download, install), openRadio)
+            appEntries(navigator, line, UpdateActions(download, install, fetch::ask), openRadio)
         },
     )
 

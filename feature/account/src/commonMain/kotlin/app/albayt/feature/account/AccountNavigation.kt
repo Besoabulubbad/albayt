@@ -154,15 +154,25 @@ fun RecitingRequestRoute(navigator: Navigator, viewModel: RecitingRequestViewMod
 @Composable
 fun SettingsRoute(navigator: Navigator, update: UpdateActions, viewModel: SettingsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // The phone's own leave to notify, read again whenever the person comes back from its question or its settings.
+    val notifications = rememberNotificationPermission()
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             SettingsEffect.Back -> navigator.back()
             SettingsEffect.Install -> update.install()
             SettingsEffect.Download -> update.download()
+            SettingsEffect.AskNotifyLeave ->
+                update.askNotifyLeave { viewModel.onIntent(SettingsIntent.AllowUpdateNotices) }
+            SettingsEffect.OpenNotifySettings -> notifications.request(orSettings = true)
             is SettingsEffect.Open -> navigator.goTo(effect.key)
         }
     }
-    SettingsScreen(state, viewModel::onIntent, reducedMotion = koinInject<MotionSettings>().reduceMotion)
+    SettingsScreen(
+        state = state,
+        onIntent = viewModel::onIntent,
+        reducedMotion = koinInject<MotionSettings>().reduceMotion,
+        phoneNotifies = notifications.allowed,
+    )
 }
 
 /** «المظهر» with its ViewModel and navigation; [AppearanceSettingsScreen] is the stateless part. */

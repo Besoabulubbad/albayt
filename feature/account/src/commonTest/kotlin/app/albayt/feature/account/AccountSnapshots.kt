@@ -119,6 +119,14 @@ internal val accountSnapshots = listOf(
     SnapshotCase("settings_early_versions") {
         SettingsScreen(settings(row(checked = today)).copy(earlyVersions = true), {})
     },
+    // «تحديثات البيت» where the phone does not let the app notify: off and silent; turned on all the same, the row
+    // says that the phone refuses, with the way to its settings.
+    SnapshotCase("settings_notices_off") {
+        SettingsScreen(settings(row(checked = today)), {}, phoneNotifies = false)
+    },
+    SnapshotCase("settings_notices_refused", fullMatrix = true) {
+        SettingsScreen(settings(row(checked = today)).copy(updateNotices = true), {}, phoneNotifies = false)
+    },
     SnapshotCase("settings_store_copy") { SettingsScreen(settings(UpdateRow(running, selfUpdating = false)), {}) },
     SnapshotCase("about", fullMatrix = true) { AboutScreen(running, {}, {}, {}) },
     // «عن البيت» in a build that has a service: the rules' row joins it, as the board draws A8.

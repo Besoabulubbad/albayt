@@ -130,6 +130,7 @@ fun MoonSunScreen(state: MoonSunUiState, onIntent: (MoonPageIntent) -> Unit, mod
                     Delays(sun, format)
                 }
             }
+            if (state.noNights) NoNights()
         }
     }
 }

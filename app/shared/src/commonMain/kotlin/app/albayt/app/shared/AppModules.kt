@@ -19,6 +19,7 @@ import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.domainModule
 import app.albayt.core.firebase.firebaseModule
 import app.albayt.core.platform.EarlyVersions
+import app.albayt.core.platform.UpdateNotices
 import app.albayt.core.platform.platformModule
 import app.albayt.core.quran.quranModule
 import app.albayt.core.realtime.realtimeModule
@@ -31,6 +32,7 @@ import app.albayt.feature.mushaf.mushafModule
 import app.albayt.feature.quran.quranHubModule
 import app.albayt.feature.shelf.shelfModule
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
@@ -64,6 +66,11 @@ val appModule: Module = module {
     single<EarlyVersions> {
         val settings = get<AppSettings>()
         EarlyVersions { settings.earlyVersions.first() }
+    }
+    // «تحديثات البيت»: told unless the person turned it off (a person who never chose is told, as before the switch).
+    single<UpdateNotices> {
+        val settings = get<AppSettings>()
+        UpdateNotices { settings.updateNotices.map { chosen -> chosen != false } }
     }
 }
 

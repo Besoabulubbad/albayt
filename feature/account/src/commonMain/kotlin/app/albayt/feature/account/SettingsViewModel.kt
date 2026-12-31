@@ -90,17 +90,18 @@ class SettingsViewModel(
         launch {
             combine(
                 settings.look,
-                settings.earlyVersions,
+                combine(settings.earlyVersions, settings.updateNotices, ::Pair),
                 month.count,
                 moonReminders.choices,
                 combine(radio.sleepTimer, radio.autoplay, ::Pair),
-            ) { look, early, count, asked, (timer, autoplay) ->
+            ) { look, (early, notices), count, asked, (timer, autoplay) ->
                 // A reminder of the moon is one of its three kinds, or the bell of a notable moment.
                 val reminding = asked.kinds.isNotEmpty() || asked.moments.isNotEmpty()
                 val read: SettingsUiState.() -> SettingsUiState = {
                     copy(
                         look = look,
                         earlyVersions = early,
+                        updateNotices = notices,
                         textForm = look.textForm,
                         monthCount = count,
                         moonReminders = reminding.takeIf { reminders.supported },
@@ -183,6 +184,15 @@ class SettingsViewModel(
                     updates.check()
                 }
             }
+            is SettingsIntent.ChooseUpdateNotices ->
+                // Turned on while the phone does not let the app notify: the sheet asks first, and keeps it.
+                if (intent.on && !intent.phoneAllows) {
+                    sendEffect(SettingsEffect.AskNotifyLeave)
+                } else {
+                    write { settings.setUpdateNotices(intent.on) }
+                }
+            SettingsIntent.AllowUpdateNotices -> write { settings.setUpdateNotices(true) }
+            SettingsIntent.OpenNotifySettings -> sendEffect(SettingsEffect.OpenNotifySettings)
             SettingsIntent.Download -> sendEffect(SettingsEffect.Download)
             SettingsIntent.Install -> sendEffect(SettingsEffect.Install)
         }

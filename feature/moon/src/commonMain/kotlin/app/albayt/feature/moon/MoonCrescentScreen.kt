@@ -87,6 +87,7 @@ fun MoonCrescentScreen(
                 back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonCrescentIntent.Back) },
             )
             if (crescent != null) Evening(crescent, format, state.remind) { onIntent(MoonCrescentIntent.Remind(it)) }
+            if (state.noNights) NoNights()
         }
     }
 }

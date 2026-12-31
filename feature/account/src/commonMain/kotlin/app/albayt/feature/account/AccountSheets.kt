@@ -72,6 +72,8 @@ import app.albayt.feature.account.resources.sign_in_busy
 import app.albayt.feature.account.resources.sign_in_failed
 import app.albayt.feature.account.resources.sign_in_google
 import app.albayt.feature.account.resources.sign_in_kept
+import app.albayt.feature.account.resources.sign_in_none_here
+import app.albayt.feature.account.resources.sign_in_ok
 import app.albayt.feature.account.resources.sign_in_text
 import app.albayt.feature.account.resources.sign_in_title
 import org.jetbrains.compose.resources.StringResource
@@ -98,6 +100,9 @@ internal fun AccountSheets(state: AccountUiState, onIntent: (AccountIntent) -> U
  * - **A sign-in the person closed at the provider** says nothing: the sheet is as it was.
  * - **A sign-in that failed** is said over the buttons in its cause's own line, «تعذّر الدخول ، لا اتصال الآن.», with
  *   «أعد المحاولة», which tries the same way again; the buttons stay, so the other way can be tried.
+ * - **A phone that cannot show the way in** (no Google services on it) has, in the place of the way's button, the
+ *   one sentence that says so, and «حسنًا», which closes the sheet (the answers, round 5). The line of what is kept
+ *   goes with the button: nothing is kept of a person who cannot enter.
  */
 @Composable
 private fun SignInSheet(sheet: SignInSheet?, onIntent: (AccountIntent) -> Unit, reducedMotion: Boolean) {
@@ -107,7 +112,14 @@ private fun SignInSheet(sheet: SignInSheet?, onIntent: (AccountIntent) -> Unit, 
         onDismiss = { onIntent(AccountIntent.CloseSignIn) },
         reducedMotion = reducedMotion,
         actions = {
-            if (shown != null) {
+            if (shown != null && shown.noneHere) {
+                Button(
+                    text = stringResource(Res.string.sign_in_ok),
+                    onClick = { onIntent(AccountIntent.CloseSignIn) },
+                    modifier = Modifier.fillMaxWidth().padding(top = Space.s4),
+                    kind = ButtonKind.Secondary,
+                )
+            } else if (shown != null) {
                 Column(Modifier.padding(top = Space.s4), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
                     shown.ways.forEach { way ->
                         Button(
@@ -126,9 +138,23 @@ private fun SignInSheet(sheet: SignInSheet?, onIntent: (AccountIntent) -> Unit, 
     ) {
         if (shown != null) {
             SheetText(title = stringResource(Res.string.sign_in_title), text = stringResource(Res.string.sign_in_text))
+            if (shown.noneHere) NoneHere()
             Failure(Res.string.sign_in_failed, shown.failed) { onIntent(AccountIntent.RetrySignIn) }
         }
     }
+}
+
+/** «لا دخول من هذا الهاتف: خدمات Google ليست عليه.», where the way's button stood; said by itself when it comes. */
+@Composable
+private fun NoneHere() {
+    BasicText(
+        stringResource(Res.string.sign_in_none_here),
+        style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = Space.s12)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 private fun SignInProvider.words(): StringResource = when (this) {

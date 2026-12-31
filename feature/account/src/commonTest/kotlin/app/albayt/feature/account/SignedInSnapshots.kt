@@ -48,6 +48,11 @@ internal val signedInSnapshots = listOf(
     SnapshotCase("sign_in", fullMatrix = true, screen = SnapshotScreen.Page) {
         AccountScreen(AccountUiState(visitor, signIn = SignInSheet(both)), {})
     },
+    // A phone with no Google services, found when the way was tried: the sentence, and «حسنًا».
+    SnapshotCase("sign_in_none_here") {
+        val nobody = AccountWho.Visitor(emptyList())
+        AccountScreen(AccountUiState(nobody, signIn = SignInSheet(emptyList(), noneHere = true)), {})
+    },
     SnapshotCase("sign_in_one_way") {
         val google = listOf(SignInProvider.Google)
         AccountScreen(AccountUiState(AccountWho.Visitor(google), signIn = SignInSheet(google)), {})

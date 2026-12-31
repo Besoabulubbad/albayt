@@ -79,8 +79,9 @@ fun MoonMonthScreen(state: MoonMonthUiState, onIntent: (MoonMonthIntent) -> Unit
                 back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonMonthIntent.Back) },
                 actions = if (month == null) emptyList() else arrows(month, onIntent),
             )
-            // Nothing is drawn before the month is computed; where it cannot be, the bar is all there is.
+            // Nothing is drawn before the month is computed; where it cannot be, the page says why.
             if (month != null) Nights(month, state.selected, format, onIntent)
+            if (state.noNights) NoNights()
         }
     }
 }

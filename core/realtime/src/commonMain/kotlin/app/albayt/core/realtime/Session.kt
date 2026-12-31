@@ -15,8 +15,16 @@ sealed interface SessionState {
      * [onTrial]: the ways in are being tried, and are offered to this person because they asked for the app's
      * early versions. A screen that offers them says so in one line (docs/specs/screens/account.md, "Who is
      * offered the way in").
+     *
+     * [noneHere]: the build has a way in and this phone cannot show it (Google's services are not on it), found
+     * when the person tried. The sheet «الدخول» then says so in one sentence, in the place of the way's button
+     * (the answers, round 5); [offered] is empty from then on in this run of the app.
      */
-    data class SignedOut(val offered: Set<SignInProvider>, val onTrial: Boolean = false) : SessionState
+    data class SignedOut(
+        val offered: Set<SignInProvider>,
+        val onTrial: Boolean = false,
+        val noneHere: Boolean = false,
+    ) : SessionState
 
     /** The provider's own sheet is in front, or its answer is being checked. */
     data class SigningIn(val with: SignInProvider) : SessionState

@@ -52,10 +52,10 @@ class MoonMonthViewModel(
             val month = city?.let { withContext(dispatchers.default) { getMonth(it, at) } }
             setState {
                 if (month == null) {
-                    copy(month = null, unavailable = true)
+                    copy(month = null, unavailable = true, noNights = city != null)
                 } else {
                     // The card opens on tonight; in another month, on its first night.
-                    copy(month = month, selected = (month.tonight ?: 1) - 1, unavailable = false)
+                    copy(month = month, selected = (month.tonight ?: 1) - 1, unavailable = false, noNights = false)
                 }
             }
         }
