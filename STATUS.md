@@ -27,20 +27,18 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.19.1, on 27 December 2026 |
-| Published to early versions | 0.25.2, on 31 December 2026 |
-| Being prepared | What the designer's answers still ask: a failed sound said in the dock and in the player bar, the update's notification taking up a download the person started, and «نتيجة البحث» for a screen reader. What the trial of «تلاوة اليوم» left owed: its alarm on a phone that restarted and was not unlocked. Then the live's moderators. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
+| Published to early versions | 0.25.3, on 31 December 2026 |
+| Being prepared | What the designer's answers still ask: the update's notification taking up a download the person started, and «نتيجة البحث» for a screen reader. What the trial of «تلاوة اليوم» left owed: its alarm on a phone that restarted and was not unlocked. Then the live's moderators. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.25.2 brings** (for early versions)
+**What 0.25.3 brings** (for early versions)
 
-What the designer's answers to round 4 still asked of pages that are built ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)), and four of the short answers.
+Three more of the designer's short answers ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)).
 
-- **«تحديثات البيت» in الإعدادات** ([the account's pages](docs/specs/screens/account.md)). A switch under the update's row says whether the app tells of a new version and of a finished update by itself. Turned on where the phone has not given its leave, it brings the sheet that asks first; where the phone refuses, the row says so and leads to the phone's settings. Turned off, the app tells of neither. A download the person started keeps its own notification.
-- **Around the Mushaf's page, large text no longer makes the page smaller** ([the reader](docs/specs/screens/reader.md), "Large text around the page"). Where the page is fitted to its height, every bar around it is as tall as at 100%, and its words grow only as far as that height holds, to 130% at most; every button keeps its whole target. The page's letters are the same size at 100%, 130% and 200%. This was the page check's last known fault: a whole run now finds none on any of the 604 pages.
-- **What a screen reader is told on the Mushaf's page** ([testing the Quran](docs/testing/quran.md), "Screen readers"). The pause marks are passed over; an ayah the print opens with the quarter's sign says «بداية ربع حزب» after its name, and one it closes with the prostration's sign says «موضع سجدة» after its words; the ayah that is heard says «تُتلى الآن» first, and never by itself. Proven on every word and on all 604 pages. The verse data and what is drawn are as they were. Not heard with TalkBack on a phone yet.
-- **The Moon's words where the sky gives nothing.** The month, the moon with the sun and the next crescent say why they are empty where the sun does not set, and a dash in the card of three is heard as «لا شروق اليوم».
-- **Short answers.** A phone with no Google Play services is told so in the sign-in sheet. A failed page's way back is a button of words under the outlined one. A failure that belongs to no page is the dark line with its mark, for six seconds.
-- **Found in the verse data, and left for the general supervisor:** the print writes the quarter's sign at الحجر 49, and the table of quarters the app reads has that quarter at الحجر 50, the one place of the 240 where they differ.
-- **Not tried on a real phone yet,** and the iPhone's pictures wait for the weekly run.
+- **A recitation whose sound fails stays where it stopped, and says why** ([listening](docs/specs/screens/listening.md), "A sound that fails"). The dock, and the player bar in the Mushaf, stay and say the cause in their second line: no connection, a connection lost, a service that does not answer, a recitation no longer at its source, or a file kept on the phone that is damaged. The button is play, and it goes on from the ayah where the sound stopped. «الاستماع غير متاح بعد» is gone from the app.
+- **A line that offers «أعد المحاولة» waits** ([ذِكر](docs/specs/screens/dhikr.md), "How long the line stays"). On ذِكر the line that a reminder was not kept stays until it is pressed, until the page is left, or until the schedule says nothing is left to mend. Its lines with nothing to press go by themselves after six seconds.
+- **The radio's time left moves under its label** where the two no longer share a line, in the radio's settings.
+- **Not built with it:** the count of a failed sound by its cause (the tracking plan's owner reads it first), and a damaged file is not yet said on its row in «التنزيلات».
+- **Not tried on a real phone yet:** none of the three, and a failed sound was not heard with its connection cut. The iPhone's pictures wait for the weekly run.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 
@@ -124,7 +122,7 @@ Small things a version left behind. Each is taken up with the next change to its
 - **Shapes of screen:** the app turned on its side on a device, with a camera cut-out and the keyboard; a real tablet; a top bar that scrolls away on a short screen; pictures on a phone on its side of the pages that have none.
 - **Usage counts:** what leaves the phone read on the network; a crash report seen arriving with no words in it; `permission_answer` and `screen_state` on the pages that do not send them yet; the events of a live.
 - **«تلاوة اليوم»:** after a restart of the phone its alarms are set again only when the phone is first unlocked, so a phone that restarted in the night and stayed locked does not ring at dawn; the alarm heard and seen on a real phone, by hand; the alarm and the notification on the iPhone; the alarm's sound rising over twenty seconds; «ابدأ من حزب آخر» through the index of أحزاب.
-- **From the designer's answers** ([design-requests.md](docs/design-requests.md), the list at its top): round 4's point 8, the second line of its point 7, and three of the small answers under "Decided, not asked".
+- **From the designer's answers** ([design-requests.md](docs/design-requests.md), the list at its top): round 4's point 8, and the second line of its point 7.
 - **The iPhone:** everything step 2 lists.
 - **The causes of a failure** in the Moon, the update and حسابي ([errors.md](docs/specs/errors.md), versions 7 to 9).
 - **What was paid** is in [CHANGELOG.md](CHANGELOG.md), "Owed and paid".
@@ -143,6 +141,7 @@ What engineering cannot do alone. The most pressing first.
 | **Whether the store's account is a trader's,** answered in Google's console by 1 February 2027 | A legal answer, so the account owner's alone. Google's page says a non-commercial activity is unlikely to be one | The app staying in the store |
 | **A lawyer's reading** of ADR 0039's risks, ADR 0053's contributor terms, `USING.md` and the privacy pages | One reading for all of them, while the test runs | The app open to everyone in a store |
 | **An Apple developer account,** and an iPhone to test on | When step 1 is near its end | The iPhone (step 2) |
+| **Which the app follows for one quarter of a hizb:** the print writes the quarter's sign at الحجر 49, and the table of quarters the app reads has it at الحجر 50, the one place of the 240 where they differ ([testing the Quran](docs/testing/quran.md), "Screen readers") | The print, after a look at a printed copy | Where that quarter begins in the index, and what a screen reader says there |
 
 What the design leaves open is decided by engineering and written in [design-requests.md](docs/design-requests.md), "Decided, not asked".
 

@@ -4,6 +4,18 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.25.2** (31 December 2026, for early versions).
+
+What the designer's answers to round 4 still asked of pages that are built ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)), and four of the short answers.
+
+- **«تحديثات البيت» in الإعدادات** ([the account's pages](docs/specs/screens/account.md)). A switch under the update's row says whether the app tells of a new version and of a finished update by itself. Turned on where the phone has not given its leave, it brings the sheet that asks first; where the phone refuses, the row says so and leads to the phone's settings. Turned off, the app tells of neither. A download the person started keeps its own notification.
+- **Around the Mushaf's page, large text no longer makes the page smaller** ([the reader](docs/specs/screens/reader.md), "Large text around the page"). Where the page is fitted to its height, every bar around it is as tall as at 100%, and its words grow only as far as that height holds, to 130% at most; every button keeps its whole target. The page's letters are the same size at 100%, 130% and 200%. This was the page check's last known fault: a whole run now finds none on any of the 604 pages.
+- **What a screen reader is told on the Mushaf's page** ([testing the Quran](docs/testing/quran.md), "Screen readers"). The pause marks are passed over; an ayah the print opens with the quarter's sign says «بداية ربع حزب» after its name, and one it closes with the prostration's sign says «موضع سجدة» after its words; the ayah that is heard says «تُتلى الآن» first, and never by itself. Proven on every word and on all 604 pages. The verse data and what is drawn are as they were. Not heard with TalkBack on a phone yet.
+- **The Moon's words where the sky gives nothing.** The month, the moon with the sun and the next crescent say why they are empty where the sun does not set, and a dash in the card of three is heard as «لا شروق اليوم».
+- **Short answers.** A phone with no Google Play services is told so in the sign-in sheet. A failed page's way back is a button of words under the outlined one. A failure that belongs to no page is the dark line with its mark, for six seconds.
+- **Found in the verse data, and left for the general supervisor:** the print writes the quarter's sign at الحجر 49, and the table of quarters the app reads has that quarter at الحجر 50, the one place of the 240 where they differ.
+- **Not tried on a real phone yet,** and the iPhone's pictures wait for the weekly run.
+
 **Version 0.25.1** (31 December 2026, for early versions; 0.25.0 is left free for a version for everyone).
 
 The designer's answers to round 5 came on 30 December 2026 ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)): everything built that month without a drawing was drawn, and this version is those drawings built.
