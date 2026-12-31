@@ -520,6 +520,7 @@ Built 28 December 2026. A moderator heard a mistake: his phone vibrates once, th
 - **The line names the ayah** where no word was marked, and once he has turned the page away from the word: «أحمد ، مشرف: نكزة عند الآية ١٥٢.» The name stands first, as of one who says it, so that it is never read as the word. Where the service does not say whose it is: «نكزة من المشرف …».
 - **The word is in front of him.** Where the page is taller than its room (a small phone, one on its side, large text) it comes to the word's line, with the line before it over it, clear of what stands over the page. Nothing moves when the nudge goes: he reads on from there.
 - **The line never touches a letter or a mark** (`wavyLine`). It is broken wherever it would come nearer to the ink than its own thickness, as a browser breaks the board's underline: he is sent to this word to read it again, and a vowel mark with a line through it could be read for another. Nothing of the page's text is drawn or measured in another way because of it.
+- **It lies over the bar, never over the page:** the first lines are what he recites, and the word may be in them.
 - **It hides nothing else that is said.** What came of his own press stands under it, and it stands over the chat's sheet too.
 - *Not seen on a real phone:* the vibration.
 

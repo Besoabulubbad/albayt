@@ -81,7 +81,8 @@ env:
 - extendedWaitUntil:
     visible: ".*عمر.* ، مشرف: نكزة عند هذه الكلمة."
     timeout: 15000
-- assertVisible: "مباشر ، تلاوة"
+# It lies over the bar and not over the page, and the recitation goes on under it.
+- assertVisible: "أغلق الميكروفون"
 - takeScreenshot: shots/live-nudged-word
 
 # A newer one stands in its place, at the ayah, until «تمّ».

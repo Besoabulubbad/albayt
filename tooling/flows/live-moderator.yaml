@@ -94,16 +94,23 @@ env:
     visible: "انكز عند هذه الكلمة"
     timeout: 5000
 - takeScreenshot: shots/live-moderator-word
+# The line stands for five seconds alone, so it is looked for straight after each press: to wait for the button's words
+# to go takes Maestro longer than that.
 - repeat:
     times: 15
     while:
-      visible: "انكز عند هذه الكلمة"
+      true: ${output.saidAtTheWord != true}
     commands:
-      - tapOn: "انكز عند هذه الكلمة"
-- extendedWaitUntil:
-    visible: "نُكز القارئ عند هذه الكلمة ، الآية ١٤٢."
-    timeout: 5000
-- takeScreenshot: shots/live-moderator-nudged
+      - tapOn:
+          text: "انكز عند هذه الكلمة"
+          optional: true
+      - runFlow:
+          when:
+            visible: "نُكز القارئ عند هذه الكلمة ، الآية ١٤٢."
+          commands:
+            - takeScreenshot: shots/live-moderator-nudged
+            - evalScript: ${output.saidAtTheWord = true}
+- assertTrue: ${output.saidAtTheWord == true}
 - runScript: { file: scripts/reciter.js, env: { DOES: "nudged:2 142 word" } }
 - runScript: { file: scripts/reciter.js, env: { DOES: "takenBack:1" } }
 
