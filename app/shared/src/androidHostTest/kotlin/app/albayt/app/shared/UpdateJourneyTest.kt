@@ -359,7 +359,7 @@ class UpdateJourneyTest {
     }
 
     @Test
-    fun a_stopped_update_says_why_and_tries_again() {
+    fun a_stopped_update_says_why_and_offers_the_way_on_that_can_help() {
         open(UpdateState.Failed(release, required = false, UpdateFailure.NoSpace))
         see("تعذّر التحديث")
         see("لا مساحة كافية على هاتفك.")
@@ -369,6 +369,30 @@ class UpdateJourneyTest {
         see("الملف لم يجتز الفحص ، سننزّله من جديد.")
         updater.state.value = UpdateState.Failed(release, required = false, UpdateFailure.NoConnection)
         see("لا اتصال الآن.")
+        // The place that answered with a refusal: the phone's connection is not said to be at fault.
+        updater.state.value = UpdateState.Failed(release, required = false, UpdateFailure.Service)
+        see("الخدمة لا تستجيب الآن ، حاول بعد قليل.")
+        gone("لا اتصال الآن.")
+        tap("أعد المحاولة")
+        until { updater.downloads == 2 }
+
+        // An install the phone blocked says so, and its button installs again: the file is here, and fetching it
+        // again cannot change what the phone allows.
+        updater.state.value = UpdateState.Failed(release, required = false, UpdateFailure.Blocked)
+        see("تعذّر التحديث")
+        see("لم يسمح هاتفك بتثبيت التحديث.")
+        gone("أعد المحاولة")
+        updater.installs = InstallStart.Started
+        tap("ثبّت")
+        assertEquals(1, updater.installCalls)
+        // The same in الإعدادات.
+        tap("حسابي")
+        tap("الإعدادات")
+        see("لم يسمح هاتفك بتثبيت التحديث.")
+        gone("أعد المحاولة")
+        tap("ثبّت")
+        until { updater.installCalls == 2 }
+        assertEquals(2, updater.downloads, "nothing more was fetched")
     }
 
     @Test
@@ -466,10 +490,20 @@ class UpdateJourneyTest {
         updater.state.value = UpdateState.Failed(release, required = true, UpdateFailure.NoConnection)
         see("لا اتصال الآن.")
         tap("أعد المحاولة")
+        until { updater.downloads == 2 }
         updater.state.value = UpdateState.Ready(release, required = true)
         updater.installs = InstallStart.Started
         tap("ثبّت")
         assertEquals(1, updater.installCalls)
+        gone("قُرآن")
+
+        // The phone blocked it: the page says so, and offers to install again, never to fetch again.
+        updater.state.value = UpdateState.Failed(release, required = true, UpdateFailure.Blocked)
+        see("لم يسمح هاتفك بتثبيت التحديث.")
+        gone("أعد المحاولة")
+        tap("ثبّت")
+        until { updater.installCalls == 2 }
+        assertEquals(2, updater.downloads, "nothing more was fetched")
         gone("قُرآن")
 
         // Installed: the app runs the new version, and the lock is gone.

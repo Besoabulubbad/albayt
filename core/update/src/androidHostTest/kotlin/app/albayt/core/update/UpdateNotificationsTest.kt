@@ -165,9 +165,11 @@ class UpdateNotificationsTest {
             UpdateFailure.NoConnection to "لا اتصال الآن.",
             UpdateFailure.NoSpace to "لا مساحة كافية على هاتفك.",
             UpdateFailure.BadFile to "الملف لم يجتز الفحص ، سننزّله من جديد.",
+            UpdateFailure.Service to "الخدمة لا تستجيب الآن ، حاول بعد قليل.",
             UpdateFailure.Unexpected to "حدث خلل لم نتوقعه.",
         )
-        assertEquals(UpdateFailure.entries.toSet(), reasons.keys, "every reason has its words")
+        // An install the phone blocked is no stopped download: its own test follows.
+        assertEquals(UpdateFailure.entries.toSet() - UpdateFailure.Blocked, reasons.keys, "every reason has its words")
         reasons.forEach { (failure, words) ->
             val notification = show(UpdateState.Failed(release, required = false, failure))
             assertEquals("تعذّر تحديث البيت", notification.title())
@@ -178,6 +180,21 @@ class UpdateNotificationsTest {
             assertTrue(press.isForegroundService, "trying again is the same download, started the same way")
             assertEquals(ComponentName(context, UpdateDownloadService::class.java), press.savedIntent.component)
         }
+    }
+
+    @Test
+    fun an_install_the_phone_blocked_says_so_and_its_button_installs_and_fetches_nothing() {
+        val notification = show(UpdateState.Failed(release, required = false, UpdateFailure.Blocked))
+        assertEquals("تعذّر تحديث البيت", notification.title())
+        assertEquals("لم يسمح هاتفك بتثبيت التحديث.", notification.text())
+        assertEquals(
+            listOf("ثبّت"),
+            notification.buttons(),
+            "trying to fetch again cannot change what the phone allows",
+        )
+        val press = shadowOf(notification.actions.single().actionIntent)
+        assertTrue(press.isActivity, "it opens the app, where Android's own question can be shown")
+        assertTrue(press.savedIntent.getBooleanExtra(UpdateNotifications.EXTRA_INSTALL, false))
     }
 
     @Test

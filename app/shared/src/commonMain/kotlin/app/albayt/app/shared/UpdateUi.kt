@@ -71,6 +71,7 @@ import app.albayt.core.platform.NotificationPermission
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.platform.rememberNotificationPermission
+import app.albayt.core.ui.NamedLine
 import app.albayt.core.ui.lines
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -134,7 +135,12 @@ internal fun UpdateLine(
             title = stringResource(Res.string.shell_update_failed),
             text = failure(found.failure),
             icon = AppIcon.Warning,
-            action = LineAction(stringResource(Res.string.shell_update_retry), onDownload),
+            // An install the phone blocked has its file: the way on is to install, never to fetch again.
+            action = if (found.failure == UpdateFailure.Blocked) {
+                LineAction(stringResource(Res.string.shell_update_install), onInstall)
+            } else {
+                LineAction(stringResource(Res.string.shell_update_retry), onDownload)
+            },
         )
     }
 }
@@ -199,8 +205,11 @@ internal fun RequiredUpdate(
                     )
                 }
                 is UpdateState.Ready -> ToInstall(installing, onInstall)
-                is UpdateState.Failed ->
+                is UpdateState.Failed -> if (found.failure == UpdateFailure.Blocked) {
+                    Button(stringResource(Res.string.shell_update_install), onInstall, Modifier.fillMaxWidth())
+                } else {
                     Button(stringResource(Res.string.shell_update_retry), onDownload, Modifier.fillMaxWidth())
+                }
             }
         }
     }
@@ -357,8 +366,10 @@ private fun failure(failure: UpdateFailure): String = stringResource(
         UpdateFailure.NoConnection -> Res.string.shell_update_no_connection
         UpdateFailure.NoSpace -> Res.string.shell_update_no_space
         UpdateFailure.BadFile -> Res.string.shell_update_bad_file
-        // From the shared words of a failure. The three above join them with the update's own version
-        // (docs/specs/errors.md, version 8).
+        // From the shared words of a failure (docs/specs/errors.md, part 2). The three above are the design's
+        // own (U5), and say the same.
+        UpdateFailure.Service -> Cause.Service.lines().line
+        UpdateFailure.Blocked -> NamedLine.InstallRefused.lines.line
         UpdateFailure.Unexpected -> Cause.Unexpected.lines().line
     },
 )

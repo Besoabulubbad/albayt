@@ -123,7 +123,7 @@ Small things a version left behind. Each is taken up with the next change to its
 - **From the designer's answers** ([design-requests.md](docs/design-requests.md), the list at its top): the second line of round 4's point 7.
 - **A sound that fails** ([listening](docs/specs/screens/listening.md)): the count of a failed sound by its cause (the tracking plan's owner reads it first); a damaged file said on its row in «التنزيلات»; a failed sound heard on a real phone with its connection cut; a file that opens after a long wait on a slow connection, seen to play from its ayah; the iPhone's player, which still waits twenty seconds at most for a file.
 - **The iPhone:** everything step 2 lists.
-- **The causes of a failure** in the Moon, the update and حسابي ([errors.md](docs/specs/errors.md), versions 7 to 9).
+- **The causes of a failure** in the Moon and حسابي ([errors.md](docs/specs/errors.md), versions 7 and 9). Of the update's (version 8): a check that is answered with what is no file, a hand-over to Android that fails, and the count of each failure; and all of it seen on a real phone.
 - **What was paid** is in [CHANGELOG.md](CHANGELOG.md), "Owed and paid".
 
 ## Waiting on
