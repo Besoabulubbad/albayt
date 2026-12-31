@@ -28,7 +28,7 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 |---|---|
 | Published for everyone | 0.19.1, on 27 December 2026 |
 | Published to early versions | 0.25.5, on 31 December 2026 |
-| Being prepared | What the designer's answers still ask: «نتيجة البحث» for a screen reader. What the trial of «تلاوة اليوم» left owed: its alarm on a phone that restarted and was not unlocked. Then the live's moderators. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
+| Being prepared | What the designer's answers still ask: «نتيجة البحث» for a screen reader. Then the live's moderators. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
 **What 0.25.5 brings** (for early versions)
 
@@ -120,7 +120,7 @@ Small things a version left behind. Each is taken up with the next change to its
 - **With a screen reader:** the Moon pages, the two pages with large drawings, «ما نحفظه عنك» and the line about counting.
 - **Shapes of screen:** the app turned on its side on a device, with a camera cut-out and the keyboard; a real tablet; a top bar that scrolls away on a short screen; pictures on a phone on its side of the pages that have none.
 - **Usage counts:** what leaves the phone read on the network; a crash report seen arriving with no words in it; `permission_answer` and `screen_state` on the pages that do not send them yet; the events of a live.
-- **«تلاوة اليوم»:** after a restart of the phone its alarms are set again only when the phone is first unlocked, so a phone that restarted in the night and stayed locked does not ring at dawn; the alarm heard and seen on a real phone, by hand; the alarm and the notification on the iPhone; the alarm's sound rising over twenty seconds; «ابدأ من حزب آخر» through the index of أحزاب.
+- **«تلاوة اليوم»:** the alarm on a phone that restarted and was not unlocked is built (ADR 0064) and was tried on the emulator only: on a real phone, by hand, with its sound heard; the alarm heard and seen on a real phone, by hand; the alarm and the notification on the iPhone; the alarm's sound rising over twenty seconds; «ابدأ من حزب آخر» through the index of أحزاب.
 - **From the designer's answers** ([design-requests.md](docs/design-requests.md), the list at its top): the second line of round 4's point 7.
 - **A sound that fails** ([listening](docs/specs/screens/listening.md)): the count of a failed sound by its cause (the tracking plan's owner reads it first); a damaged file said on its row in «التنزيلات»; a failed sound heard on a real phone with its connection cut; a file that opens after a long wait on a slow connection, seen to play from its ayah; the iPhone's player, which still waits twenty seconds at most for a file.
 - **The iPhone:** everything step 2 lists.

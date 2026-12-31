@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.PageColor
 import app.albayt.core.designsystem.ThemeMode
@@ -13,7 +14,9 @@ import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.ReaderSettings
+import app.albayt.core.platform.Alarms
 import app.albayt.core.platform.MotionSettings
+import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
 /**
@@ -40,6 +43,11 @@ fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
         PageTheme.Dark -> PageColor.Dark
     }
     LaunchedEffect(Unit) { onReady() }
+    // The alarm's page is drawn at the person's size of text, and may be shown where their choices cannot be read
+    // (before the phone's first unlock after a restart, ADR 0064): it is told the size here, each time it is known.
+    val alarms = koinInject<Alarms>()
+    val dispatchers = koinInject<DispatcherProvider>()
+    LaunchedEffect(chosen.textScale) { withContext(dispatchers.io) { alarms.pageTextScale(chosen.textScale) } }
     val mode = when (chosen.appearance) {
         Appearance.System -> ThemeMode.System
         Appearance.Light -> ThemeMode.Light

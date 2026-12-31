@@ -13,10 +13,16 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <application>
+        <!-- An alarm rings before the phone's first unlock after a restart too (ADR 0064): the receiver may run then,
+             and is told of the restart then; and it lives in a process of its own, which starts nothing else of the
+             app, since nothing else of the app can read its files before that unlock. -->
         <receiver
             android:name="app.albayt.core.platform.AlarmReceiver"
-            android:exported="false">
+            android:directBootAware="true"
+            android:exported="false"
+            android:process=":alarm">
             <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIME_SET" />

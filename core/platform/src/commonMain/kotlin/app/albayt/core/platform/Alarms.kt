@@ -77,6 +77,12 @@ interface Alarms {
      */
     fun chooseSound() = Unit
 
+    /**
+     * The size of text the person reads at, said by the app each time it is known: the alarm's page is drawn at it,
+     * and may be shown when the person's settings cannot be read (ADR 0064).
+     */
+    fun pageTextScale(scale: Float) = Unit
+
     companion object {
         const val SNOOZE_MINUTES = 10
 

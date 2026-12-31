@@ -5,9 +5,8 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import app.albayt.app.shared.AlarmScreen
+import app.albayt.app.shared.showRingingAlarm
 import app.albayt.core.platform.readNowIntent
 
 /**
@@ -15,7 +14,9 @@ import app.albayt.core.platform.readNowIntent
  * that sleeps or is locked lights and shows the alarm's page whole, as the clock's alarm does; on a phone in use
  * the notification itself has the same three answers.
  *
- * - It shows over the lock screen and turns the screen on, and holds nothing of the app but that page.
+ * - It shows over the lock screen and turns the screen on, and holds nothing of the app but that page. It lives in
+ *   the alarm's own process, and may be shown before the phone's first unlock after a restart (ADR 0064): nothing
+ *   here may ask for the rest of the app, whose files cannot be read then.
  * - «اقرأ الآن» asks the phone to be unlocked, as anything behind a lock does, and then opens the app at the
  *   reading. An unlock that was refused leaves the phone locked and the alarm quiet.
  * - It closes by itself when nothing rings any more, except while the phone is being unlocked for «اقرأ الآن»: the
@@ -40,7 +41,7 @@ class AlarmActivity : ComponentActivity() {
             )
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        setContent { AlarmScreen(onRead = ::read, onClose = { if (!unlocking) finish() }) }
+        showRingingAlarm(onRead = ::read, onClose = { if (!unlocking) finish() })
     }
 
     private fun read() {
