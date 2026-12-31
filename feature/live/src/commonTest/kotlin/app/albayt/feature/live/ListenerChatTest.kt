@@ -232,7 +232,10 @@ class ListenerChatTest {
             .let { it.act to it.writer.id }
 
         open("one")
-        assertEquals(listOf(ChatAct.Delete, ChatAct.StopWriting, ChatAct.Remove), page.shown.chat.menu?.acts)
+        assertEquals(
+            listOf(ChatAct.Reply, ChatAct.Delete, ChatAct.StopWriting, ChatAct.Remove),
+            page.shown.chat.menu?.acts,
+        )
         inChat(page, ChatIntent.Do(ChatAct.Delete))
         assertTrue(page.shown.chat.lines.none { it is ChatLine.Message && it.text == "one" })
 

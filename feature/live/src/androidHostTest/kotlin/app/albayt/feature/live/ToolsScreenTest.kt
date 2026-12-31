@@ -219,8 +219,14 @@ class ToolsScreenTest {
         assertEquals(emptyList(), tap(word))
         show(returning = true)
         assertEquals(emptyList(), tap(word))
+    }
+
+    /** A mistake is often heard as the recitation has gone on: the words are of the ayah they rolled back to. */
+    @Test
+    fun a_word_of_the_ayah_the_wheel_was_rolled_to_is_marked_as_of_that_ayah() {
         show(place = LiveSamples.wheel(1, reciter = 0))
-        assertEquals(emptyList(), tap(word), "the band holds another ayah than the one that is recited")
+        val word = ofBand().words[2].box.center
+        assertEquals(listOf<LiveIntent>(LiveIntent.Tool(ToolIntent.Mark(MarkedWord(HERE, 3)))), tap(word))
     }
 
     @Test

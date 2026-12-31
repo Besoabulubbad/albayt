@@ -88,7 +88,7 @@ internal val toolsSnapshots = listOf(
         WithTheChat(aBreakWith(theChat(), Standing.Seated(OwnMicrophoneIs.Closed)))
     },
     SnapshotCase("tools_chatMenu", fullMatrix = true) {
-        val acts = listOf(ChatAct.Delete, ChatAct.StopWriting, ChatAct.Remove)
+        val acts = listOf(ChatAct.Reply, ChatAct.Delete, ChatAct.StopWriting, ChatAct.Remove)
         WithTheChat(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, acts))))
     },
     SnapshotCase("tools_chatDone") {

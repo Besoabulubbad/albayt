@@ -3,6 +3,7 @@ package app.albayt.feature.live
 import androidx.lifecycle.ViewModelStore
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.domain.LivePortions
 import app.albayt.core.domain.LiveVerses
 import app.albayt.core.domain.VerseFonts
 import app.albayt.core.live.Ask
@@ -32,17 +33,6 @@ import app.albayt.core.testing.FakePhoneCalls
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.albayt.feature.live.LiveSaid.Pressed
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,6 +44,17 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.testTimeSource
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * What a moderator does in a live from the listener's page (design v10 M1, M2, M2b, M5; docs/specs/screens/live.md,
@@ -95,9 +96,11 @@ class OwnToolsTest {
             phone.schedule,
             phone.session,
             verses,
+            LivePortions(PagedQuran(), PagedQuran()),
             beside(lives, sound, phone.session, dispatchers),
             sound,
             WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo()),
+            FakeNetworkInfo(),
             ChatMemory(),
             HouseClock(house),
             MutableSharedFlow(),
@@ -258,8 +261,8 @@ class OwnToolsTest {
                 if (link is LiveLink.In) link.copy(seen = link.seen.copy(head = PlaceHead.Following)) else link
             }.stateIn(backgroundScope, SharingStarted.Eagerly, phone.lives.state.value)
 
-            override suspend fun ask(live: LiveId, ask: Ask): Answer<Unit> {
-                asked += ask
+            override suspend fun ask(live: LiveId, ask: Ask): Answer<Unit, Refusal> {
+                if (ask is PlaceAsk) asked += ask
                 return phone.lives.ask(live, ask)
             }
         }
@@ -648,6 +651,7 @@ class OwnToolsTest {
                 refusing,
                 object : OwnTools.Page {
                     override val reciterAt = 0
+                    override val inTheBand = Ayah(2, 142)
                     override fun verse(place: Int) = Ayah(2, 142 + place).takeIf { place in 0..1 }
                     override fun launch(work: suspend () -> Unit) = backgroundScope.launch { work() }
                     override fun changed() = Unit
@@ -656,6 +660,7 @@ class OwnToolsTest {
                     }
                     override fun theNudgeIsGone() = Unit
                     override fun backToTheReciter() = Unit
+                    override fun holdTheWheel() = Unit
                 },
                 testTimeSource,
             )
