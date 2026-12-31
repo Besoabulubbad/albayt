@@ -133,5 +133,5 @@ tags:
 
 # ذِكر: the line at its top, as everyone who is signed in sees it.
 - tapOn: "ذِكر"
-- assertVisible: "Bath jadid ghadan"
+- assertVisible: ".*Bath jadid ghadan.*"
 - takeScreenshot: shots/owner-line-in-dhikr

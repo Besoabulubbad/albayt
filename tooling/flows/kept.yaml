@@ -14,7 +14,8 @@ appId: app.albayt
 - assertVisible: "علاماتي"
 - assertVisible: "البقرة ٢"
 - assertVisible: "ملاحظاتي"
-- assertVisible: "note one"
+# On an Arabic page a note in Latin letters stands between two marks that are not seen (AppFormatter.written).
+- assertVisible: ".*note one.*"
 - takeScreenshot: shots/kept-on-the-shelf
 - back
 - tapOn: ".*افتح صفحة القمر"
