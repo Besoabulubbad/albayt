@@ -333,9 +333,9 @@
     <string name="keep_told_number">رقم عشوائي لهذا التثبيت</string>
     <string name="keep_told_text">عند خدمة الإشعارات ، ليبلغ هاتفك خبر النسخة الجديدة فور نشرها. لا اسم ولا رقم هاتف.</string>
     <!-- While somebody is signed in the phone also hears that the lives' schedule moved (ADR 0054, amended a third time) -->
-    <string name="keep_told_text_signed_in">عند خدمة الإشعارات ، ليبلغ هاتفك خبر النسخة الجديدة فور نشرها ، وأن مواعيد البث تغيّرت ما دمت داخلًا بحسابك. لا اسم ولا رقم هاتف.</string>
+    <string name="keep_told_text_signed_in">عند خدمة الإشعارات ، ليبلغ هاتفك خبر النسخة الجديدة فور نشرها ، وأن مواعيد البث تغيّرت أو أن إعلانًا أُرسل ما دمت داخلًا بحسابك. لا اسم ولا رقم هاتف.</string>
     <!-- And where the same number is kept with the account, as the phone's address (ADR 0054, its amendment) -->
-    <string name="keep_told_text_account">عند خدمة الإشعارات ، ليبلغ هاتفك خبر النسخة الجديدة فور نشرها ، وأن مواعيد البث تغيّرت ما دمت داخلًا بحسابك. وهو نفسه عنوان هاتفك المحفوظ مع حسابك.</string>
+    <string name="keep_told_text_account">عند خدمة الإشعارات ، ليبلغ هاتفك خبر النسخة الجديدة فور نشرها ، وأن مواعيد البث تغيّرت أو أن إعلانًا أُرسل ما دمت داخلًا بحسابك. وهو نفسه عنوان هاتفك المحفوظ مع حسابك.</string>
     <string name="keep_counted">ما نعدّه</string>
     <string name="keep_switch">ساعدنا بتحسين البيت</string>
     <string name="keep_switch_on">نعدّ ما يُستخدم في البيت بأعداد مجهولة ، لنحسّنه. يعمل الآن ، وتوقفه من هنا متى شئت.</string>
@@ -769,8 +769,19 @@
     <string name="air_note">حتى %1$s حرفًا ، بلا روابط.</string>
     <!-- Whom it truly reaches today: a phone nobody is signed in on asks the service nothing (ADR 0057), and no
          message is sent for it -->
-    <string name="air_reaches">يراه في ذِكر من دخل بحسابه ، حين يفتح البيت أو يعود إليه. ولا يصل به تنبيه.</string>
+    <string name="air_reaches">يراه في ذِكر من دخل بحسابه ، حين يفتح البيت أو يعود إليه. ولا يصل تنبيهًا إلا بزر الإرسال.</string>
     <string name="air_refused_link">الروابط لا تُقبل هنا.</string>
     <string name="air_refused_long">السطر أطول مما يجوز.</string>
     <string name="air_refused_empty">لا كلمات تظهر. اكتب السطر أولًا.</string>
+    <!-- The line sent to the phones as a notification: its own press, with one question (ADR 0054, amended a fourth time). Ours -->
+    <string name="air_tell">أرسله تنبيهًا</string>
+    <string name="air_tell_title">يصل السطر إلى الهواتف تنبيهًا</string>
+    <string name="air_tell_text">يصل إلى من دخل بحسابه ولم يوقف الإشعارات. تنبيه واحد في اليوم على الأكثر ، ولا يُسترد بعد إرساله.</string>
+    <string name="air_tell_yes">أرسله</string>
+    <string name="air_telling">جارٍ الإرسال</string>
+    <string name="air_tell_failed">لم يُرسل التنبيه</string>
+    <string name="air_told">أُرسل هذا السطر تنبيهًا.</string>
+    <string name="air_tell_soon">أُرسل تنبيه خلال اليوم الماضي. يُرسل واحد في اليوم.</string>
+    <string name="air_tell_hidden">السطر متوقف الآن ، فلم يُرسل.</string>
+    <string name="air_tell_changed">تغيّر السطر من حساب آخر ، وهذا هو الآن. لم يُرسل شيء.</string>
 </resources>

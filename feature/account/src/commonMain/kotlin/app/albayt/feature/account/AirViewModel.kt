@@ -4,6 +4,7 @@ import app.albayt.core.common.Cause
 import app.albayt.core.live.AnnouncementRefusal
 import app.albayt.core.live.AnnouncementRules
 import app.albayt.core.live.HouseRefusal
+import app.albayt.core.live.TellingRefusal
 import app.albayt.core.live.announcementAsKept
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.House
@@ -19,6 +20,8 @@ import app.albayt.core.realtime.Session
  * - **The switch shows what the service has,** and moves with its answer.
  * - **What is typed is not taken away** by the line arriving from the service: the field follows the kept words only
  *   until something else is typed in it.
+ * - **Sending the line to the phones is a press of its own,** asked once before it is done: a line written, corrected
+ *   or shown tells nobody. What was sent is the line the page was showing, or nothing.
  * - **The rules are the service's,** and the page asks them too: a link is said under the field as it is typed.
  */
 class AirViewModel(session: Session, house: House) :
@@ -59,17 +62,57 @@ class AirViewModel(session: Session, house: House) :
             AirIntent.Shown -> cameToTheFront()
             AirIntent.Retry -> ask()
             is AirIntent.Typed -> setState {
-                copy(text = oneLine(intent.text, AnnouncementRules.LONGEST), failed = null, refused = null)
+                quiet().copy(text = oneLine(intent.text, AnnouncementRules.LONGEST))
             }
             is AirIntent.Show -> turn(intent.shown)
             AirIntent.Save -> if (currentState.maySave) set(currentState.shown)
-            AirIntent.RetryChange -> if (currentState.failed != null && !currentState.saving) again?.invoke()
+            AirIntent.RetryChange -> retry()
+            AirIntent.Tell -> askFirst()
+            AirIntent.CloseTelling -> setState { copy(asking = false) }
+            AirIntent.TellNow -> tell()
+        }
+    }
+
+    private fun retry() {
+        if (currentState.failed != null && !currentState.busy) again?.invoke()
+    }
+
+    private fun askFirst() {
+        if (currentState.mayTell && !currentState.busy) setState { copy(asking = true) }
+    }
+
+    /** What was said of the last press goes with the next one. */
+    private fun AirUiState.quiet() = copy(failed = null, refused = null, tellFailed = null, tellRefused = null)
+
+    private fun tell() {
+        val state = currentState
+        val read = state.kept?.text ?: return
+        if (!state.mayTell || state.busy) return setState { copy(asking = false) }
+        setState { quiet().copy(asking = false, telling = true) }
+        write {
+            when (val answer = house.tellLine(read)) {
+                is Answer.Done -> {
+                    changeAnswered()
+                    setState { copy(telling = false, kept = answer.value) }
+                }
+                is Answer.Refused -> notTold(answer.why)
+                is Answer.Failed -> changeLost(answer.cause)
+            }
+        }
+    }
+
+    private fun notTold(why: TellingRefusal) {
+        changeAnswered()
+        when (why) {
+            TellingRefusal.NeedsAccount -> refuse(HouseRefusal.NeedsAccount)
+            TellingRefusal.NotForYourRole -> refuse(HouseRefusal.NotForYourRole)
+            else -> setState { copy(telling = false, tellRefused = why) }
         }
     }
 
     private fun turn(shown: Boolean) {
         val state = currentState
-        if (state.kept == null || state.saving || state.shown == shown) return
+        if (state.kept == null || state.busy || state.shown == shown) return
         // A line with no words cannot be shown. Hiding never waits for the words to be right: the kept ones stay.
         if (shown && announcementAsKept(state.text).isEmpty()) {
             return setState { copy(refused = AnnouncementRefusal.NothingToShow, failed = null) }
@@ -83,7 +126,7 @@ class AirViewModel(session: Session, house: House) :
         // Turned off while the field holds words that would be refused, the words kept before are kept.
         val text = if (!shown && state.wouldRefuse != null) kept.text else state.text
         again = { set(shown) }
-        setState { copy(saving = true, failed = null, refused = null) }
+        setState { quiet().copy(saving = true) }
         write {
             when (val answer = house.setAnnouncement(text, shown)) {
                 is Answer.Done -> {
@@ -108,11 +151,13 @@ class AirViewModel(session: Session, house: House) :
         }
     }
 
-    override val changing: Boolean get() = currentState.saving
+    override val changing: Boolean get() = currentState.busy
 
     override fun changeLost(cause: Cause) {
         val problem = changeFailed(cause)
-        setState { copy(saving = false, failed = problem) }
+        setState {
+            if (telling) copy(telling = false, tellFailed = problem) else copy(saving = false, failed = problem)
+        }
     }
 }
 

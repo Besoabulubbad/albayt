@@ -19,6 +19,8 @@ import app.albayt.core.live.RoleOutcome
 import app.albayt.core.live.RoleRefusal
 import app.albayt.core.live.SubjectDraft
 import app.albayt.core.live.SubjectsRefusal
+import app.albayt.core.live.TellingRefusal
+import app.albayt.core.live.ToldLine
 import app.albayt.core.live.browsesAccounts
 import app.albayt.core.live.changeRole
 import app.albayt.core.live.findsAPerson
@@ -427,6 +429,31 @@ internal class HouseOnFirebase(
             why
         }
 
+    override suspend fun tellLine(read: String): Answer<Announcement, TellingRefusal> = settled(
+        what = telling(read),
+        visitors = TellingRefusal.NeedsAccount,
+        read = { given -> (given["announcement"] as? JsonObject)?.let(::announcementOf) },
+        known = { Known(announcement = it) },
+    ) { me, word ->
+        val why = TellingRefusal.entries.firstOrNull { it.name == word }
+        // Someone else changed the line, hid it or sent it: the state has it as it is now before the answer.
+        if (why in LINE_IS_NOT_AS_READ) settingsAgain(me)
+        if (why == TellingRefusal.NotForYourRole && me.role.isOwner) signed.again()
+        why
+    }
+
+    /**
+     * The service's word came that the line was sent to the phones (ADR 0054, amended a fourth time): it is asked
+     * for as whoever is signed in, and shown in ذِكر from now on. Null: there is no line now, it is no longer the
+     * one that was sent, or it could not be asked.
+     */
+    suspend fun lineTold(): ToldLine? {
+        val me = signed.account ?: return null
+        val given = signed.ask(HOUSE, OPEN).given() ?: return null
+        signed.stillAs(me) { show(it, Known(line = shownLineOf(given))) }
+        return toldLineOf(given)
+    }
+
     /**
      * What an owner sets, asked for and answered with as it is kept: [read] of the answer, and shown before it is
      * given. [visitors] is the rules' answer to a phone nobody is signed in on, and to one whose sign-in is no more;
@@ -557,6 +584,11 @@ internal class HouseOnFirebase(
         put("shown", shown)
     }
 
+    private fun telling(read: String) = buildJsonObject {
+        put("ask", "tellLine")
+        put("read", read)
+    }
+
     // What is read of an answer. An answer that is not what it must be is no answer: nothing is guessed from it.
 
     private fun parsed(said: String): JsonArray? = try {
@@ -620,6 +652,10 @@ internal class HouseOnFirebase(
         val OPEN = buildJsonObject { put("ask", "open") }
 
         val SETTINGS = buildJsonObject { put("ask", "settings") }
+
+        /** The service's no to sending the line that says the line is not as this phone believed. */
+        val LINE_IS_NOT_AS_READ =
+            setOf(TellingRefusal.ChangedElsewhere, TellingRefusal.NotShown, TellingRefusal.ToldAlready)
 
         /** The service's no to a change of a part that says the part is not as this phone believed. */
         val CHANGED_UNDER_THE_PAGE = setOf(

@@ -89,6 +89,28 @@ class AccountNoticeBoardTest {
     }
 
     @Test
+    fun the_announcement_line_comes_on_a_channel_of_its_own_with_its_own_words_and_opens_dhikr() {
+        val notice = Notice.Line("بث جديد غدًا بعد الفجر")
+        assertNull(manager.getNotificationChannel(AccountNoticeBoard.LINES), "not before the first of them")
+        val shown = board.of(notice)
+        assertEquals("إعلان من البيت" to "بث جديد غدًا بعد الفجر", shown.title() to shown.text())
+        assertEquals(AccountNoticeBoard.LINES, shown.channelId)
+        val channel = assertNotNull(manager.getNotificationChannel(AccountNoticeBoard.LINES))
+        assertEquals("إعلانات البيت", channel.name.toString())
+        // Either channel is turned off without the other.
+        assertTrue(board.allowed())
+        manager.createNotificationChannel(
+            NotificationChannel(AccountNoticeBoard.LINES, channel.name, NotificationManager.IMPORTANCE_NONE),
+        )
+        board.show(notice)
+        assertTrue(manager.activeNotifications.isEmpty())
+        board.show(Notice.Accepted)
+        assertEquals(1, manager.activeNotifications.size)
+        val tap = Intent().putExtra(AccountNoticeBoard.EXTRA_PAGE, NoticePlace.Line.name)
+        assertEquals(AccountPage.Dhikr, accountPageOf(tap))
+    }
+
+    @Test
     fun there_is_one_notification_for_each_page_and_the_newest_takes_the_place_of_the_one_before() {
         every.forEach { (notice, _) -> board.show(notice) }
         val showing = manager.activeNotifications.associate { it.id to it.notification.title() }
@@ -148,6 +170,8 @@ class AccountNoticeBoardTest {
         assertNull(kept.given)
         kept.noticesOff = true
         kept.address = "fid-of-this-phone"
+        assertEquals(0, kept.lineShown)
+        kept.lineShown = 1_800_000_000_000
         kept.given = GivenAddress("someone", "fid-of-this-phone", 1_800_000_000_000)
         val again = PhoneKeptSession(app, "session-notices")
         assertTrue(again.noticesOff)
@@ -158,6 +182,7 @@ class AccountNoticeBoardTest {
         val after = PhoneKeptSession(app, "session-notices")
         assertNull(after.given)
         assertTrue(after.noticesOff)
+        assertEquals(1_800_000_000_000, after.lineShown, "a line is not shown again to the next person")
         assertEquals("fid-of-this-phone", after.address)
         after.noticesOff = false
         after.address = null

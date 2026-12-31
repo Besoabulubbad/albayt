@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import * as rules from "../rules/albayt-rules.mjs";
-import { type Kind, type Person, KINDS, call, cast, did, empty, look, member, phoneReads, refusal, remove } from "./world.ts";
+import { type Kind, type Person, KINDS, Wire, call, cast, did, empty, look, member, phoneReads, refusal, remove } from "./world.ts";
 
 let people: Record<Kind, Person | null>;
 const SIGNED_IN = KINDS.filter((kind) => kind !== "Visitor");
@@ -229,15 +229,15 @@ test("the announcement line is an owner's to write, and others are shown it only
   const reader = person("Member");
   await remove("house/announcement");
   assert.equal(await lineFor(reader.token), null);
-  assert.deepEqual((await did("house", owner.token, { ask: "settings" })).announcement, { text: "", shown: false });
+  assert.deepEqual((await did("house", owner.token, { ask: "settings" })).announcement, { text: "", shown: false, told: false });
   const written = (await did("house", owner.token, { ask: "setAnnouncement", text: "  بث جديد غدًا\nبعد الفجر ", shown: true })).announcement;
-  assert.deepEqual(written, { text: "بث جديد غدًا بعد الفجر", shown: true });
+  assert.deepEqual(written, { text: "بث جديد غدًا بعد الفجر", shown: true, told: false });
   for (const kind of SIGNED_IN) assert.equal(await lineFor(person(kind).token), "بث جديد غدًا بعد الفجر", kind);
   // Hidden, it keeps its words for the owner, and nobody is shown it.
   await did("house", owner.token, { ask: "setAnnouncement", text: "بث جديد غدًا بعد الفجر", shown: false });
   assert.equal(await lineFor(reader.token), null);
   assert.ok(!JSON.stringify(await call("house", reader.token, { ask: "open" })).includes("بث جديد"), "a hidden line is sent to nobody but an owner");
-  assert.deepEqual((await did("house", person("TopOwner").token, { ask: "settings" })).announcement, { text: "بث جديد غدًا بعد الفجر", shown: false });
+  assert.deepEqual((await did("house", person("TopOwner").token, { ask: "settings" })).announcement, { text: "بث جديد غدًا بعد الفجر", shown: false, told: false });
   // Every line the rules refuse is refused with their reason, and changes nothing.
   const lines: [string, boolean][] = [["س".repeat(81), false], ["انظر https://example.com", false], ["example.com", true], ["   ", true]];
   for (const [text, shown] of lines) {
@@ -248,5 +248,66 @@ test("the announcement line is an owner's to write, and others are shown it only
   assert.deepEqual((await look("house/announcement")) as unknown, { text: "بث جديد غدًا بعد الفجر", shown: false });
   for (const bad of [{ text: 1, shown: true }, { text: "سطر" }, { text: "س".repeat(501), shown: false }]) {
     assert.equal((await call("house", owner.token, { ask: "setAnnouncement", ...bad })).error?.status, "INVALID_ARGUMENT");
+  }
+});
+
+test("the line is sent to the phones by its own press: a word that says nothing, once for the same words, one a day", async () => {
+  const wire = new Wire();
+  await wire.open();
+  try {
+    const owner = person("Owner");
+    const reader = person("Member");
+    const DAY = 24 * 60 * 60_000;
+    const at = Date.UTC(2027, 0, 1, 15, 0);
+    const set = (text: string, shown = true) => did("house", owner.token, { ask: "setAnnouncement", text, shown });
+    const tell = (read: string, now: number) => ({ ask: "tellLine", read, trial: { now } });
+    const toldTo = async (who: Person) => (await did("house", who.token, { ask: "open" })).told;
+    await remove("house/announcement");
+    await set("بث جديد غدًا");
+    assert.deepEqual(wire.takeOfSubjects(), [], "writing a line tells nobody");
+    assert.equal(await toldTo(reader), null);
+    for (const kind of KINDS) {
+      if (kind === "Owner" || kind === "TopOwner") continue;
+      const answer = await call("house", people[kind]?.token ?? null, tell("بث جديد غدًا", at));
+      if (kind === "Visitor") assert.equal(answer.error?.message, "NeedsAccount");
+      else assert.equal(answer.result?.refused, rules.tellingRefusal(kind, "بث جديد غدًا", true, "بث جديد غدًا", null, 0, at), kind);
+    }
+    assert.equal(await refusal("house", owner.token, tell("غيره", at)), "ChangedElsewhere");
+
+    // Cloud Messaging did not take the word: it was not sent, and the same press can be made again.
+    wire.subjects = "failed";
+    assert.equal((await call("house", owner.token, tell("بث جديد غدًا", at))).error?.status, "UNAVAILABLE");
+    assert.equal(await toldTo(reader), null);
+    wire.subjects = "sent";
+    wire.takeOfSubjects();
+
+    // Two owners who press together send one.
+    const both = await Promise.all([owner, person("TopOwner")].map((who) => call("house", who.token, tell("بث جديد غدًا", at))));
+    assert.equal(both.filter((one) => JSON.stringify(one).includes("ToldAlready")).length, 1);
+    // Every field of the word, so that one more is seen here: not the line, and not who sent it.
+    assert.deepEqual(wire.takeOfSubjects(), [{ to: { topic: "lives" }, data: { kind: "line-told" }, ttlMs: DAY, quiet: true }]);
+    assert.equal(await toldTo(reader), at);
+    assert.deepEqual((await did("house", owner.token, { ask: "settings" })).announcement, { text: "بث جديد غدًا", shown: true, told: true });
+
+    // Hidden, or other words: a phone that hears late is not told that they were sent.
+    await set("بث جديد غدًا", false);
+    assert.equal(await toldTo(reader), null);
+    assert.equal(await refusal("house", owner.token, tell("بث جديد غدًا", at + 2 * DAY)), "NotShown");
+    await set("بث جديد الليلة");
+    assert.equal(await toldTo(reader), null);
+    assert.equal(await refusal("house", owner.token, tell("بث جديد الليلة", at + DAY - 1)), "TooSoon");
+    // A failure after a line was sent puts that one back as the last.
+    wire.subjects = "failed";
+    assert.equal((await call("house", owner.token, tell("بث جديد الليلة", at + DAY))).error?.status, "UNAVAILABLE");
+    wire.subjects = "sent";
+    assert.equal(await refusal("house", owner.token, tell("بث جديد الليلة", at + DAY - 1)), "TooSoon");
+    wire.takeOfSubjects();
+    await did("house", owner.token, tell("بث جديد الليلة", at + DAY));
+    assert.equal(wire.takeOfSubjects().length, 1);
+    for (const read of [1, null, "س".repeat(501)]) {
+      assert.equal((await call("house", owner.token, { ask: "tellLine", read })).error?.status, "INVALID_ARGUMENT");
+    }
+  } finally {
+    await wire.close();
   }
 });

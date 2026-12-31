@@ -2,6 +2,7 @@ package app.albayt.core.accounts
 
 import app.albayt.core.testing.Area
 import app.albayt.core.testing.RealtimeContract
+import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -12,6 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import java.net.InetSocketAddress
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,12 +36,27 @@ class EmulatorContractTest {
 
     private val quiet = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    private var sink: HttpServer? = null
+
     @AfterTest
-    fun ended() = quiet.cancel()
+    fun ended() {
+        sink?.stop(0)
+        quiet.cancel()
+    }
 
     @Test
     fun the_whole_seam_on_firebase_keeps_every_promise_of_the_contract() {
         assumeTrue("asked for with -PaccountsEmulator=true", emulatorsAsked())
+        // Cloud Messaging, which takes every word: a line is sent only where it is taken.
+        val port = System.getenv("TRIAL_SINK")?.substringAfterLast(':')?.toIntOrNull() ?: SINK_PORT
+        sink = HttpServer.create(InetSocketAddress("127.0.0.1", port), 0).apply {
+            createContext("/") { exchange ->
+                exchange.requestBody.readBytes()
+                exchange.sendResponseHeaders(OK, SENT.size.toLong())
+                exchange.responseBody.use { it.write(SENT) }
+            }
+            start()
+        }
         keepsEveryPromise()
     }
 
@@ -59,6 +76,9 @@ class EmulatorContractTest {
 
     private companion object {
         val AREAS = Area.entries.toSet()
-        const val PROMISES = 42
+        const val PROMISES = 43
+        const val SINK_PORT = 9311
+        const val OK = 200
+        val SENT = "sent".toByteArray()
     }
 }

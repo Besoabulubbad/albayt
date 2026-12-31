@@ -130,6 +130,20 @@ export const subjectsAsKept = (to: SubjectDraft[]): SubjectDraft[] => JSON.parse
 export const announcementRefusal = (by: Role, text: string, shown: boolean): string | null =>
   kotlin.announcementRefusal(by, text, shown) ?? null;
 export const announcementAsKept = (text: string): string => kotlin.announcementAsKept(text);
+
+/** The announcement line as it was last sent to the phones: its words then, and when. */
+export interface ToldLine {
+  text: string;
+  at: number;
+}
+
+export const tellingRefusal = (
+  by: Role,
+  kept: { text: string; shown: boolean },
+  read: string,
+  last: ToldLine | null,
+  now: number,
+): string | null => kotlin.tellingRefusal(by, kept.text, kept.shown, read, last?.text ?? null, last?.at ?? 0, now) ?? null;
 export const nameRefusal = (name: string): string | null => kotlin.nameRefusal(name) ?? null;
 export const nameAsKept = (name: string): string => kotlin.nameAsKept(name);
 export const pictureRefusal = (picture: number | null): string | null => kotlin.pictureRefusal(picture) ?? null;

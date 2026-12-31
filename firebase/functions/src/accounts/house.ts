@@ -46,7 +46,7 @@ export interface Told {
   quiet?: true;
 }
 
-/** The subject the phones of people who are signed in listen to, for the one word that is sent to it. */
+/** The subject the phones of people who are signed in listen to, for the two words that are sent to it. */
 export const LIVES = "lives";
 
 /**
@@ -63,8 +63,20 @@ export interface Moved {
   quiet: true;
 }
 
+/**
+ * The other message that goes to the subject: an owner sent the announcement line to the phones (ADR 0054, amended a
+ * fourth time). It says that and not the line, since any phone can join: a phone that hears it asks for the line as
+ * whoever is signed in on it. It wakes no phone, waits a day for one that is off, and a later one takes its place.
+ */
+export interface LineTold {
+  to: { topic: typeof LIVES };
+  data: { kind: "line-told" };
+  ttlMs: number;
+  quiet: true;
+}
+
 /** `gone`: the phone's address is no longer registered, and is taken off its account. */
-export type Tell = (message: Told | Moved) => Promise<"sent" | "gone" | "failed">;
+export type Tell = (message: Told | Moved | LineTold) => Promise<"sent" | "gone" | "failed">;
 
 export interface House {
   db: Firestore;

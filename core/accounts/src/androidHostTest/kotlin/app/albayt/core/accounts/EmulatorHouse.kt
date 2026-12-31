@@ -416,6 +416,8 @@ internal class EmulatorHouse(parent: CoroutineScope) : ContractWorld {
 
             override suspend fun setAnnouncement(text: String, shown: Boolean) =
                 real.house.setAnnouncement(text, shown).told()
+
+            override suspend fun tellLine(read: String) = real.house.tellLine(read).told()
         }
 
         /** A step of a request to recite changes what its other side reads, at that side's next asking. */

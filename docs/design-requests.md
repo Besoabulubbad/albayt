@@ -42,6 +42,11 @@ The package of 30 December is `design/v10/` since that night. It answers round 4
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **The announcement line as a notification** (1 January 2027; ADR 0054, amended a fourth time; [account.md](specs/screens/account.md), «أرسله تنبيهًا»). No frame draws it.
+  - **It is a second button and not a second switch:** outlined, under the line's caption, there only while everyone sees the very words in the field. A switch would send again with each correction.
+  - **One question first,** in the sheet's shape: it reaches many people and is not taken back. The act is in the main button's colour, since nothing is lost by it.
+  - **Once for the same words, and one a day.** The number is ours: an announcement is rare, and a phone that is told often is silenced.
+  - **Its notification** says «إعلان من البيت» over the line's words, on a channel of its own, «إعلانات البيت», with the phone's ordinary sound.
 - **The location, the reminders that do not arrive, and three sheets of the phone's leaves** (no frame; engineering, 31 December 2026; [errors.md](specs/errors.md), versions 7 to 9; [the Moon](specs/screens/moon.md)). Every sentence below is ours but where a frame is named.
   - **Before the phone's question about the place:** X1's sheet with «نختار أقرب مدينة إليك» and «نحتاج إذن الموقع التقريبي لنعرف أقرب مدينة إليك. يُستعمل مرة على هاتفك ، ولا نحفظه ولا نرسله.»
   - **Why there is no place** stands in the row's own second line, and only a refused leave has a button, «افتح الإعدادات», outlined, under the row and over the search. A phone whose location is off is told so in words alone: turning it on is one pull at the top of the screen, and the list under the row needs no place at all.
@@ -212,7 +217,7 @@ The final package left three choices to the owner. The owner handed them to engi
   - **An account deleted with lives it had set** tells the phones too, once for all of them. The task named the live's own changes only.
   - **A reciter's new name or picture** is on the card at the next asking, not at once.
   - **The card comes and goes with no movement and no line that says so.** Nothing is drawn for it on any board.
-  - **The sentence in «ما نحفظه عنك»** (ours): «… وأن مواعيد البث تغيّرت ما دمت داخلًا بحسابك. …», in the row of the install's number, for a signed-in person alone. The section keeps its name, «ليصلك خبر التحديث».
+  - **The sentence in «ما نحفظه عنك»** (ours): «… وأن مواعيد البث تغيّرت أو أن إعلانًا أُرسل ما دمت داخلًا بحسابك. …», in the row of the install's number, for a signed-in person alone. The section keeps its name, «ليصلك خبر التحديث».
 - **An ayah taller than its room in the wheel** (L3a, L3d, Z7; engineering, 27 December 2026; `docs/specs/screens/live.md`, "The wheel" and "What is read keeps its place"). The answers say that the ayah being recited is never cut; the board draws none that is taller than its band. Decided, not asked
   - **It has the empty part of the foot's room too.** No word of it moves when the foot comes to say something: the band's lower edge rises.
   - **A small arrow on the band's edge** where there is more of it, below or above, on the accent's tint. A fade over the last line was the other way: it would have dimmed words that are being read.

@@ -25,4 +25,8 @@
     <string name="live_began_text">It has just begun. Press to open Dhikr.</string>
     <string name="live_reciter">Reciter: %1$s</string>
     <string name="live_parts">%1$s, %2$s</string>
+
+    <string name="line_channel">Albayt’s announcements</string>
+    <string name="line_channel_about">A line that those who run Albayt write for everyone, once a day at the most.</string>
+    <string name="line_title">An announcement from Albayt</string>
 </resources>

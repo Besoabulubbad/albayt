@@ -34,6 +34,7 @@ import app.albayt.core.live.Role
 import app.albayt.core.live.RoleChange
 import app.albayt.core.live.SubjectId
 import app.albayt.core.live.Tell
+import app.albayt.core.live.ToldLine
 import app.albayt.core.live.decide
 import app.albayt.core.live.offering
 import app.albayt.core.live.openLive
@@ -134,6 +135,9 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
 
     /** The announcement line (O8): none written, and not shown, until an owner writes one. */
     var announcement = Announcement(text = "", shown = false)
+
+    /** The line as it was last sent to the phones, or null: none was. */
+    var toldLine: ToldLine? = null
     val heard = ArrayList<Heard>()
     val pushed = ArrayList<Pushed>()
 

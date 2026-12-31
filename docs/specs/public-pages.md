@@ -200,7 +200,7 @@ The numbers A1 to A25 are those of the first writing, so that a row named elsewh
 
 | # | The page says | From |
 |---|---|---|
-| K1 | Counts 14 months; crash reports 90 days; the install's number with messaging while the app is installed, and its listening for a change of the schedule until the person signs out or deletes the account | C15, C19, R3, O3; `ScheduleWord` (`follow`) |
+| K1 | Counts 14 months; crash reports 90 days; the install's number with messaging while the app is installed, and its listening for a change of the schedule, or for an announcement sent, until the person signs out or deletes the account | C15, C19, R3, O3; `ScheduleWord` (`follow`) |
 | K2 | An account is kept until it is deleted; no length of time deletes it | Research, part 6, "What accounts add" ("Until: the account is deleted"); as built: `tick.ts` sweeps requests, phones and marks, never accounts |
 | K3 | The phone's address for notices: until «أخبار حسابك» is turned off, the notifications are stopped, the person signs out on that phone, the account is deleted, or two months pass without the phone giving it | As built: `account.ts` (`leave`), `tick.ts` (`PHONE_UNSEEN_MS`), `house.ts` (`forgetPhone`, when the sender calls it dead); `NoticesOnFirebase` (`settle`, `leaving`) |
 | K4 | The record of role changes has no end date today | Research, part 6, "Kept without an end today"; the emulator ("nothing sweeps it yet") |

@@ -54,6 +54,7 @@ Built 27 December 2026. An owner writes it in «إدارة البيت» ([accoun
 
 - **It stands under the top bar, over the two cards,** in the board's quiet line (`.sysl`), as no W2 frame draws it: words only, centred, nothing to press. It is inside what scrolls, so eighty letters at 200% text never hold the page's room.
 - **It comes and goes by itself,** as the phone last heard it from the service: at a start, at each return to the app. It is kept with no connection, and there from the page's first frame.
+- **An owner may send it as a notification** (1 January 2027; [account.md](account.md), «أرسله تنبيهًا»): «إعلان من البيت» over the line's words, on the phones of whoever is signed in and left the notices on. A tap opens ذِكر, where the line stands. It is on a channel of its own, «إعلانات البيت», made with the first of them, which the phone's settings turn off apart from «أخبار حسابك».
 - **Who sees it today:** whoever is signed in. A phone nobody is signed in on asks the service nothing (ADR 0057), and a build with no service has no line; the page is then as it was.
 - **It is not on «مواعيد البث», the radio's own page or the main page,** and nothing is counted of it.
 - **Checked by** `DhikrViewModelTest`, `DhikrScreenTest` (at 100 and 200%), `OwnersPageJourneyTest` in the real shell, and pictures of the longest line in light and dark at every size.

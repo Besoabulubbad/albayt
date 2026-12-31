@@ -37,6 +37,7 @@ import app.albayt.core.live.SubjectDraft
 import app.albayt.core.live.SubjectId
 import app.albayt.core.live.SubjectRules
 import app.albayt.core.live.SubjectsRefusal
+import app.albayt.core.live.TellingRefusal
 import app.albayt.core.live.Way
 import app.albayt.core.live.announcementRefusal
 import app.albayt.core.live.changeRole
@@ -671,6 +672,26 @@ private val housePromises = listOf(
             assertEquals(expected, phone(who).house.setAnnouncement("سطر", shown = true).refusalOrNull(), "$who")
         }
         assertNull(member.house.state.value.line)
+    },
+    Promise("the line is sent to the phones by an owner's own press, once for the same words and one a day") {
+        val owner = phone(Who.Owner)
+        val line = owner.house.setAnnouncement("بث جديد غدا", shown = true).done()
+        assertFalse(line.told, "writing a line tells nobody")
+        for (who in listOf(Who.Member, Who.Moderator, Who.Reciter, Who.SeniorModerator, Who.Visitor)) {
+            val expected = if (who == Who.Visitor) TellingRefusal.NeedsAccount else TellingRefusal.NotForYourRole
+            assertEquals(expected, phone(who).house.tellLine(line.text).refusalOrNull(), "$who")
+        }
+        assertEquals(TellingRefusal.ChangedElsewhere, owner.house.tellLine("غيره").refusalOrNull())
+        assertEquals(line.copy(told = true), owner.house.tellLine(line.text).done())
+        assertEquals(line.copy(told = true), owner.house.state.value.announcement)
+        assertEquals(TellingRefusal.ToldAlready, owner.house.tellLine(line.text).refusalOrNull())
+        // Another line is not the one that was sent, and waits its day; the same words again are.
+        val other = owner.house.setAnnouncement("بث جديد الليلة", shown = true).done()
+        assertFalse(other.told)
+        assertEquals(TellingRefusal.TooSoon, owner.house.tellLine(other.text).refusalOrNull())
+        val hidden = owner.house.setAnnouncement(line.text, shown = false).done()
+        assertEquals(line.copy(shown = false, told = true), hidden)
+        assertEquals(TellingRefusal.NotShown, owner.house.tellLine(line.text).refusalOrNull())
     },
 )
 

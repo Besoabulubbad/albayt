@@ -59,6 +59,6 @@ class StandInContractTest {
     }
 
     private companion object {
-        const val PROMISES = 42
+        const val PROMISES = 43
     }
 }

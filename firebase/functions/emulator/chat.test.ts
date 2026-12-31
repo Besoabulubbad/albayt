@@ -127,7 +127,9 @@ test("a message is a record no phone reads or writes, and a deleted one has no w
   await other.ask({ ask: "Report", message: "m1" });
   await reciter.ask({ ask: "DeleteMessage", message: "m1" });
   const { written, changed, ...left } = (await everything()).get(place) as Record<string, unknown>;
-  assert.deepEqual(left, { by: "", face: { name: null, picture: null }, text: "", at: 0, reports: {}, reporters: [], gone: true, changes: 3 });
+  // Nor whom it answered or named, nor who liked it.
+  const nobody = { replyTo: null, mentions: [], mentioned: [], likes: [], dislikes: [], reports: {}, reporters: [] };
+  assert.deepEqual(left, { by: "", face: { name: null, picture: null }, text: "", at: 0, ...nobody, gone: true, changes: 3 });
   assert.ok(!(await allText()).includes("كلمة تُحذف"));
   await other.see();
   assert.deepEqual(other.chat(), []);

@@ -12,6 +12,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * What an owner sets of the house beyond roles (O6 to O8): a part of the app opened and closed, the question
@@ -407,6 +409,32 @@ class HouseRulesTest {
         assertEquals("بث جديد", Announcement("بث جديد", shown = true).line)
         assertNull(Announcement("بث جديد", shown = false).line)
         assertNull(Announcement("", shown = true).line)
+    }
+
+    @Test
+    fun `only an owner sends the line to the phones`() {
+        for (role in Role.entries) {
+            val expected = when (role) {
+                Owner, TopOwner -> null
+                Visitor -> TellingRefusal.NeedsAccount
+                else -> TellingRefusal.NotForYourRole
+            }
+            assertEquals(expected, tellingRefusal(role, Announcement("سطر", shown = true), "سطر", null, AT), "$role")
+        }
+    }
+
+    @Test
+    fun `a line is sent as it was read while it is shown and once for the same words and one a day`() {
+        val line = Announcement("سطر", shown = true)
+        assertEquals(TellingRefusal.ChangedElsewhere, tellingRefusal(Owner, line, "غيره", null, AT))
+        assertEquals(TellingRefusal.NotShown, tellingRefusal(Owner, line.copy(shown = false), "سطر", null, AT))
+        assertEquals(TellingRefusal.NotShown, tellingRefusal(Owner, Announcement("", shown = true), "", null, AT))
+        val same = ToldLine("سطر", AT)
+        assertEquals(TellingRefusal.ToldAlready, tellingRefusal(Owner, line, "سطر", same, AT + 30.days))
+        val other = ToldLine("غيره", AT)
+        assertEquals(TellingRefusal.TooSoon, tellingRefusal(Owner, line, "سطر", other, AT))
+        assertEquals(TellingRefusal.TooSoon, tellingRefusal(Owner, line, "سطر", other, AT + 1.days - 1.milliseconds))
+        assertNull(tellingRefusal(Owner, line, "سطر", other, AT + 1.days))
     }
 
     private companion object {
