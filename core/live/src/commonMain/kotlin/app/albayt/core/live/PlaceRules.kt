@@ -11,16 +11,51 @@ internal fun LiveState.place(by: Asker, ask: PlaceAsk): Verdict = when (ask) {
 }
 
 /**
- * Where the recitation is, set by hand: the reciter's «أنا هنا» (S3b) or a moderator (M3). Listeners are shown only
- * a place that one of them set; until then the live has none. PROPOSED: in a break the place is not moved, since
- * there "verse tracking stays on the ayah the reciter chose" (the brief, 7.1). The place the listening engine finds
- * joins with `:core:tracking`, which hands the live a place only when it is sure.
+ * Where the recitation is, set by hand: the reciter's «أنا هنا» (S3b) or a moderator (M3). PROPOSED: in a break the
+ * place is not moved, since there "verse tracking stays on the ayah the reciter chose" (the brief, 7.1).
+ *
+ * The ayah that is set already is set again: the Mac that hears him may have moved on in that very second, which the
+ * live does not know yet, and a person's word is never lost. Only the same request, arriving twice, is one.
  */
 private fun LiveState.movePlace(by: Asker, ayah: Ayah): Verdict = when {
     !runs(by) -> no(Refusal.NotAModerator)
     phase != Phase.Reciting -> no(Refusal.PlaceHeldInBreak)
-    place?.ayah == ayah -> no(Refusal.AlreadySo)
-    else -> yes(copy(place = SetPlace(ayah, by.id, asOf)), everyone(Notice.PlaceIs(ayah)))
+    place == SetPlace(ayah, by.id, asOf) -> no(Refusal.AlreadySo)
+    else -> yes(
+        copy(place = SetPlace(ayah, by.id, asOf), placeCount = placeCount + 1),
+        everyone(Notice.PlaceIs(ayah)),
+    )
+}
+
+/**
+ * The Mac that hears the reciter says where he is: [ayah], which the tracking's rules took, standing on [count] places
+ * put by a person. One on a lower count is from before a person's word, and is nothing.
+ *
+ * While he recites, the live's number does not grow with it and nobody is told: the phones have it from the Mac, in the
+ * live's own room. In a break that rests on the last place, and not on an ayah he chose, it is the ayah he ended with,
+ * a moment late: the break rests on it, and everyone is told.
+ */
+internal fun Step.heard(count: Int, ayah: Ayah, now: Moment): Outcome {
+    val live = state.copy(asOf = now)
+    val set = SetPlace(ayah, by = null, at = now)
+    val why = when {
+        !live.phase.running -> if (live.phase == Phase.Ended) Refusal.LiveEnded else Refusal.NotBegun
+        count != live.placeCount -> Refusal.TooLate
+        live.place?.ayah == ayah -> Refusal.AlreadySo
+        live.phase != Phase.Reciting && live.shown != live.place -> Refusal.PlaceHeldInBreak
+        else -> null
+    }
+    return when {
+        why != null -> Outcome.Refused(why, state, tell)
+        live.phase == Phase.Reciting -> Outcome.Done(live.copy(place = set), tell)
+        else -> {
+            val late = change(now) {
+                val shown = it.copy(place = set, shown = set, everShown = it.everShown + ayah)
+                Step(shown, listOf(everyone(Notice.ShownIs(ayah))))
+            }
+            Outcome.Done(late.state, late.tell)
+        }
+    }
 }
 
 /**

@@ -2,6 +2,9 @@ package app.albayt.feature.account
 
 import androidx.compose.runtime.Composable
 import app.albayt.core.domain.Appearance
+import app.albayt.core.domain.DailyKind
+import app.albayt.core.domain.DailyRules
+import app.albayt.core.domain.DailyTime
 import app.albayt.core.domain.Look
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.SleepTimer
@@ -40,8 +43,18 @@ internal val accountSnapshots = listOf(
             moonReminders = true,
             radioTimer = SleepTimer.Thirty,
             radioAutoplay = true,
+            // The morning's recitation off, and one the person added at ten in the evening.
+            dailyTimes = listOf(
+                DailyRules.standing.first(),
+                DailyRules.standing.last(),
+                DailyTime("own1", DailyKind.Own, own = 22 * 60),
+            ),
         )
         SettingsScreen(chosen, {})
+    },
+    // Every recitation of the daily reading turned off.
+    SnapshotCase("settings_daily_off") {
+        SettingsScreen(settings(row(checked = today)).copy(dailyTimes = emptyList()), {})
     },
     // The radio's row with its timer at an hour, and not starting by itself.
     SnapshotCase("settings_radio_hour") {
@@ -106,6 +119,14 @@ internal val accountSnapshots = listOf(
     SnapshotCase("settings_early_versions") {
         SettingsScreen(settings(row(checked = today)).copy(earlyVersions = true), {})
     },
+    // «تحديثات البيت» where the phone does not let the app notify: off and silent; turned on all the same, the row
+    // says that the phone refuses, with the way to its settings.
+    SnapshotCase("settings_notices_off") {
+        SettingsScreen(settings(row(checked = today)), {}, phoneNotifies = false)
+    },
+    SnapshotCase("settings_notices_refused", fullMatrix = true) {
+        SettingsScreen(settings(row(checked = today)).copy(updateNotices = true), {}, phoneNotifies = false)
+    },
     SnapshotCase("settings_store_copy") { SettingsScreen(settings(UpdateRow(running, selfUpdating = false)), {}) },
     SnapshotCase("about", fullMatrix = true) { AboutScreen(running, {}, {}, {}) },
     // «عن البيت» in a build that has a service: the rules' row joins it, as the board draws A8.
@@ -120,6 +141,10 @@ internal val accountSnapshots = listOf(
     // Before the switch is read, and in a build that counts nothing: the page says nothing of counting.
     SnapshotCase("what_we_keep_before_read") { WhatWeKeepScreen(WhatWeKeepUiState(counts = true), {}) },
     SnapshotCase("what_we_keep_nothing_counted") { WhatWeKeepScreen(WhatWeKeepUiState(counts = false, true), {}) },
+    // The public privacy page asked for on a phone where nothing opens a page: its row gives the address.
+    SnapshotCase("what_we_keep_page_unopened", fullMatrix = true) {
+        WhatWeKeepScreen(WhatWeKeepUiState(counts = false, counting = true, pageUnopened = true), {})
+    },
     SnapshotCase("sources", fullMatrix = true) { SourcesScreen({}) },
     // A build that holds the voice library (ADR 0058): its line, last.
     SnapshotCase("sources_with_voice", fullMatrix = true) { SourcesScreen({}, voiceLibrary = true) },

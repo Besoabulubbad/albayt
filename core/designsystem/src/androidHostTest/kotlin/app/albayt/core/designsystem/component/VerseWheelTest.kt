@@ -23,7 +23,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -335,7 +335,7 @@ class VerseWheelTest {
         assertTrue(told.isEmpty())
     }
 
-    // ---- A word of the reciter's ayah, for whoever may nudge him (M2b)
+    // ---- A word of the ayah the wheel holds, for whoever may nudge the reciter (M2b)
 
     private fun tap(at: Offset) {
         compose.onRoot().performTouchInput { click(at) }
@@ -360,13 +360,15 @@ class VerseWheelTest {
     }
 
     @Test
-    fun only_the_recited_ayah_has_words_to_press_and_a_drag_is_no_press() {
+    fun the_ayah_the_wheel_holds_has_words_to_press_and_a_drag_is_no_press() {
         marks = true
         show()
         drag(by = -(band().height * 0.8f))
         stands(START + 1)
+        assertEquals(emptyList(), pressedWords, "the drag is no press")
         tap(wordsOf(START + 1).words.first().box.center)
-        assertEquals(emptyList(), pressedWords, "neither the drag nor a press on another ayah")
+        assertEquals(listOf<Int?>(1), pressedWords, "a mistake may be in the ayah before the recited one")
+        pressedWords.clear()
         browsed = null
         stands(START)
         tap(wordsOf(START).words[1].box.center)

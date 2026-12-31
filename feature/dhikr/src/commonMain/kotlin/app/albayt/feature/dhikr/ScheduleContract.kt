@@ -177,7 +177,7 @@ sealed interface ScheduleIntent : UiIntent {
     /** «أعد المحاولة» of the line that says a reminder was not kept. */
     data object RetryRemind : ScheduleIntent
 
-    /** The line over the page has been read, or its time is over. */
+    /** The line over the page is not to stay: the page is left for another. */
     data object SaidRead : ScheduleIntent
 
     /** «دخول», where a reminder needs an account and this build offers the way in. */

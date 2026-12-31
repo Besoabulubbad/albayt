@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -28,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
+import app.albayt.core.designsystem.tokens.BoardMeasure
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
@@ -110,21 +114,80 @@ private fun PairCardHead(title: String, icon: AppIcon, onAir: Boolean, still: Bo
     }
 }
 
+/** The next recitation at the foot of the daily reading's card: its sun's mark, and its name with its time. */
+data class DailyCardNext(val icon: AppIcon?, val text: String)
+
 /**
- * A card that keeps the place of something not built yet (the board's «تلاوة اليوم» in W2c and E3): its [title] in
- * `meta` with its [icon], and at its foot one word, [note] («قريبًا»). No numbers, no dots. A tap does nothing, so
- * it is not a button; a screen reader hears its two lines as one.
+ * The daily reading's card on the ذِكر page (the board's «تلاوة اليوم» in W2 and W2c): its [title] in `meta` with
+ * the sun's icon, and then one of two things.
+ *
+ * - **Before the reading is begun** ([first]): what the reading is in one line of `meta`, and «ابدأ» in `label` and
+ *   the accent's ink.
+ * - **After that** it always holds three things in the same places: the hizb in hand in `title` ([hizb], «الحزب
+ *   ٣»), how far in `meta` ([progress], «٣ من ١٠ صفحات») over one mark for each page ([PageMarks]), and the [next]
+ *   recitation with its time. With every recitation turned off the foot is empty, and the card keeps its size.
+ *
+ * It never says that a recitation was not read, and has no count of days. The whole card is one button
+ * ([onOpen]); a screen reader hears [said] as that button's name. While the hizb is not known yet ([pages] of 0)
+ * the marks' place stays empty.
  */
 @Composable
-fun SoonCard(title: String, note: String, icon: AppIcon, modifier: Modifier = Modifier) {
-    PairCard(outlined = false, modifier.semantics(mergeDescendants = true) {}) {
-        PairCardHead(title, icon, onAir = false, still = true)
-        Spacer(Modifier.weight(1f))
-        BasicText(
-            note,
-            style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
-            modifier = Modifier.padding(bottom = Space.s4),
-        )
+fun DailyCard(
+    title: String,
+    hizb: String,
+    progress: String,
+    read: Int,
+    pages: Int,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    next: DailyCardNext? = null,
+    first: DailyCardFirst? = null,
+    said: String? = null,
+) {
+    val colors = AppTheme.colors
+    val spoken = if (said != null) Modifier.clearAndSetSemantics { contentDescription = said } else Modifier
+    PairCard(outlined = false, modifier.semantics(mergeDescendants = true) {}, onClick = onOpen) {
+        Column(Modifier.weight(1f).then(spoken)) {
+            PairCardHead(title, AppIcon.DailyReading, onAir = false, still = true)
+            Spacer(Modifier.weight(1f))
+            if (first != null) {
+                BasicText(
+                    first.line,
+                    style = AppTheme.text.meta.copy(color = colors.text),
+                    modifier = Modifier.padding(bottom = Space.s8),
+                )
+                BasicText(first.begin, style = AppTheme.text.label.copy(color = colors.accentInk))
+            } else {
+                BasicText(hizb, style = AppTheme.text.title.copy(color = colors.text))
+                BasicText(
+                    progress,
+                    style = AppTheme.text.meta.copy(color = colors.textMuted),
+                    modifier = Modifier.padding(bottom = Space.s8),
+                )
+                Box(Modifier.fillMaxWidth().height(BoardMeasure.pageMark)) { PageMarks(read, pages) }
+                DailyCardFoot(next)
+            }
+        }
+    }
+}
+
+/** What the card says before the reading is begun: one [line], and the word that begins it. */
+data class DailyCardFirst(val line: String, val begin: String)
+
+/** The card's foot: the next recitation, 8 under the marks. Its room is kept while there is none. */
+@Composable
+private fun DailyCardFoot(next: DailyCardNext?) {
+    val colors = AppTheme.colors
+    Row(
+        Modifier.padding(top = Space.s8),
+        horizontalArrangement = Arrangement.spacedBy(Space.s4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (next?.icon != null) {
+            Icon(next.icon, contentDescription = null, tint = colors.textMuted, size = Size.iconMini)
+        }
+        // An empty line keeps the foot's height, so the hizb stands where it stood.
+        BasicText(next?.text.orEmpty(), style = AppTheme.text.meta.copy(color = colors.textMuted), maxLines = 1)
     }
 }
 
@@ -253,13 +316,27 @@ fun RadioHead(
  */
 @Composable
 fun SystemLine(text: String, modifier: Modifier = Modifier) {
-    BasicText(
-        text,
-        style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s2, bottom = Space.s6),
-    )
+    val style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center)
+    if (!LocalBarsHold.current) {
+        // What the caller says of the line (that it is said by itself, that it is a heading) is said of its words.
+        BasicText(
+            text,
+            style = style,
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s2, bottom = Space.s6),
+        )
+        return
+    }
+    // Around a fitted page the line keeps its height, and its words take of the room over and under them.
+    BarWords(
+        words = listOf(AppTheme.text.meta),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter),
+        above = Space.s2,
+        below = Space.s6,
+    ) {
+        BasicText(text, style = style, modifier = modifier.fillMaxWidth())
+    }
 }
 
 /**

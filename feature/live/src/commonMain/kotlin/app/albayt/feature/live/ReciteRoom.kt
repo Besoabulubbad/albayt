@@ -29,7 +29,7 @@ import app.albayt.core.designsystem.component.StagePerson
 import app.albayt.core.designsystem.component.StageSeat
 import app.albayt.core.designsystem.component.SystemLine
 import app.albayt.core.designsystem.component.WarningLine
-import app.albayt.core.designsystem.component.isWrittenOnNow
+import app.albayt.core.designsystem.component.lastOf
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.localization.AppFormatter
@@ -37,6 +37,7 @@ import app.albayt.feature.live.resources.Res
 import app.albayt.feature.live.resources.live_mic_closed
 import app.albayt.feature.live.resources.live_mic_open
 import app.albayt.feature.live.resources.live_people_count
+import app.albayt.feature.live.resources.live_strip_speaking
 import app.albayt.feature.live.resources.recite_accept
 import app.albayt.feature.live.resources.recite_accept_said
 import app.albayt.feature.live.resources.recite_decline
@@ -102,12 +103,11 @@ internal fun Room(
     chat: ChatIs,
     voices: RoomVoices,
     enabled: Boolean,
+    writes: Boolean,
     format: AppFormatter,
     onIntent: (ReciteIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // While he writes, the keyboard has a third of the screen: the chat has what is left, and the rest waits.
-    val writes = isWrittenOnNow()
     var allRequests by rememberSaveable { mutableStateOf(false) }
     val requests: @Composable () -> Unit = {
         Requests(live, allRequests, { allRequests = it }, enabled, format, onIntent)
@@ -118,6 +118,7 @@ internal fun Room(
         onChat = { onIntent(ReciteIntent.InChat(it)) },
         modifier = modifier.fillMaxSize().background(AppTheme.colors.bg),
         his = true,
+        // While he writes, the keyboard has a third of the screen: the chat has what is left, and the rest waits.
         over = if (writes) null else ({ OverTheChat(live, chat, voices, requests, format, onIntent) }),
     )
 }
@@ -145,19 +146,18 @@ private fun OverTheChat(
     )
     val open = stringResource(Res.string.live_mic_open)
     val closed = stringResource(Res.string.live_mic_closed)
+    val speaks = stringResource(Res.string.live_strip_speaking)
     val act = { person: OnStage -> { onIntent(ReciteIntent.OpenPerson(person.id)) } }
     StageGrid(
         live.stage.map { person ->
+            val heard = person.id in voices.speaking
             StageSeat(
                 person = StagePerson(nameOf(person), person.picture),
                 mic = if (person.micOpen) PersonMic.Open else PersonMic.Closed,
                 micSaid = if (person.micOpen) open else closed,
                 role = PersonRole.Reciter.takeIf { person.isReciter },
-                voice = if (person.id in voices.speaking) {
-                    PersonVoice.Heard { voices.levelOf(person.id) }
-                } else {
-                    PersonVoice.Still
-                },
+                voice = if (heard) PersonVoice.Heard { voices.levelOf(person.id) } else PersonVoice.Still,
+                now = speaks.takeIf { heard },
                 onClick = act(person).takeIf { !person.isReciter },
             )
         },

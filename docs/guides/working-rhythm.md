@@ -15,6 +15,7 @@ How work reaches people: small versions, often, each one checked as far as it ca
   - **Not in the fast lane:** anything new (a screen, a setting, a rule), the search, the Quran's text and pages, the update itself, and anything "What never waits" below names. Those take the whole check.
   - **Once per change, not three times:** the full check runs once on a change, at its end, and once more on the tagged commit.
 - **The whole-Quran search proofs** keep their own rule: they run with every change to the search, its rules, the Quran's sources or the database build (`-PsearchProof=true`), with 0 problems, before that change is merged.
+- **On GitHub** the check of a change runs by itself every Sunday, and nothing runs at a merge ([below](#what-github-runs)).
 - **What the weekly check finds is fixed that week,** before new work. The iPhone app is built from the same code, so it may fall a week behind in being checked, never in being built.
 - A change that touches only iPhone code runs the weekly check before it is merged.
 
@@ -48,12 +49,30 @@ The check was never the slow part. Three and four helpers queued for one build s
 - **Who does the work.** Small and medium changes are made in the main session. A helper is for a large piece that stands apart; it is given a short brief, not the whole rule book, and it does not run a check another helper is waiting behind. Two builds may run at once while no emulator is running.
 - **Tried and not kept:** running the shell's journeys in four JVMs side by side took them from 247 to 85 seconds, and in five runs one journey timed out once and one run hung. It is not used until the reason is found.
 
+### What GitHub runs
+
+- **Every Sunday, and when asked, the check of a change** (`checks.yml`; `gh workflow run checks.yml`): the same script on a machine that is not ours, with every test run for real, also one whose result is kept (`tooling/check/anew.init.gradle`). A slower machine finds what a fast one hides. In December 2026 it alone saw a live's microphone closed by the page that had just opened it.
+- **When asked, the iPhone app** (`iphone.yml`): its tests without the pictures, which take a fast machine, and the app built by Xcode. The weekly check on the developer's Mac stays the one the work follows.
+- **A version's tag** builds and signs that version ([release.md](release.md)). The public pages are published when asked ([their README](../../site/README.md)).
+- **Not at each merge, nor at night.** One workflow did both until 28 December 2026. From the 24th it ran 228 times and passed none of them: 86 failed, each of them a mail to the owner, and 142 were cancelled by the next merge. What had broken it: names of tests that the iPhone's compiler refuses (a rule of `:tooling:konsist` refuses them here now), the iPhone's pictures past the hour, no Mac free at GitHub, and since the 27th that microphone.
+- **A run that fails is mended the day it is seen.** A check nobody acts on is switched off, not left to fail.
+- **From stage 7** both run on every pull request, and `main` takes no change they have not passed ([the plan](../plan.md)).
+
 ### Pictures in the repository
 
-Measured on 26 December 2026: 3,625 test pictures are in the tree (2,347 for Android, 372 MB; 1,278 for the iPhone, 182 MB), at about 160 KB each. Of the 970 MB of the repository's history, 781 MB is test pictures, in 7,978 versions; the three days before added 8,216 picture versions (a change to one shared drawing, the moon, recorded 438 pictures again on both platforms).
+| Kept in the tree | 26 December 2026 | 28 December 2026 |
+|---|---|---|
+| Android's test pictures | 5,612, 787 MB | 8,580, 1,332 MB |
+| The iPhone's test pictures | 1,254, 187 MB | 928, 119 MB |
+| Everything else | 1,882 files, 92 MB | 2,366 files, 119 MB |
+
+Of the repository's history most is test pictures too: a change to one shared drawing, the moon, recorded 438 of them again.
 
 - Tried: recording at half scale would make a picture 33% smaller, not four times; packing the same picture harder made it larger. Neither is worth what it would hide.
 - Done: the iPhone's pictures are recorded weekly and not with each change.
+- **The iPhone draws each state once** (28 December 2026): in the light theme at 100% text, as most people see it; the design system's parts also in the dark at 200%, because the iPhone measures and breaks a text by itself. The screens are one shared code on both phones, and Android draws every state in both themes at the three sizes of text. Of the 928 pictures 488 had never been drawn and 52 were out of date: the full set, 5,118 pictures, had stopped being kept.
+- **Before the iPhone's first version is handed out** every state is drawn in every size and looked at once.
+- **370 of Android's pictures leave out one thing the phone draws:** the dark ring around a field that is being written in (the account, the reader, قُرآن, the shelf). The suite that draws them is on Compose's older test rule, which runs what a page starts by itself at once; every test of what a page does is on the newer one, where it waits its turn as on a phone. The suite follows when these pictures are next drawn again, and not for the ring alone, which would add some 50 MB.
 - Decided by the owner, 26 December 2026: the pictures stay in the repository as they are, with no large-file store; a picture no test writes any more is removed when it is found (that night's sweep found none: all 2,342 Android pictures were written again unchanged, and every iPhone picture has its Android twin).
 - Not decided: whether the middle text size (130%) is needed for every screen. It is a third of all pictures; nothing yet shows it catches what 100% and 200% do not, and nothing shows it does not.
 

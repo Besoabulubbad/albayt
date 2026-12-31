@@ -262,6 +262,9 @@ data class ReciteUiState(
 ) : UiState {
     val live: RecitedLive? get() = (page as? RecitePage.OnAir)?.live
 
+    /** A sheet is open over the page: what is said then is said over it. */
+    val underASheet: Boolean get() = sheet != null || about != null || chatSheet || chat.menu != null
+
     /**
      * S6b: the ayah of the questions that opened the page he looks at, while the listeners are shown it. Another that
      * he presses there himself has no way back to the questions.

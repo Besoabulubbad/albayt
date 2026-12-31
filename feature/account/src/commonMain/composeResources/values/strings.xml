@@ -48,6 +48,8 @@
     <string name="sign_in_apple">تابع بحساب Apple</string>
     <string name="sign_in_kept">نحفظ الاسم الذي تختاره ، وصورتك ، وبريد دخولك واسمك من Google. كل ما نحفظه مكتوب في «ما نحفظه عنك». بدخولك تقبل قواعد البيت.</string>
     <!-- While the provider's sheet is in front or its answer is checked: the design's words for entering (answers, point 13) -->
+    <string name="sign_in_none_here">لا دخول من هذا الهاتف: خدمات Google ليست عليه.</string>
+    <string name="sign_in_ok">حسنًا</string>
     <string name="sign_in_busy">جارٍ الدخول</string>
     <string name="sign_in_failed">تعذّر الدخول</string>
 
@@ -149,6 +151,13 @@
     <string name="settings_line_radio_timer_hour">مؤقت النوم ساعة</string>
     <string name="settings_line_radio_autoplay_on">تبدأ عند فتح ذِكر</string>
     <string name="settings_line_radio_autoplay_off">لا تبدأ عند فتح ذِكر</string>
+    <!-- The row «تلاوة اليوم», which opens «أوقات التلاوة» (design v10, round 5): its line names the recitations that
+         are on, or says that none is -->
+    <string name="settings_daily">تلاوة اليوم</string>
+    <string name="settings_line_daily_dawn">الفجر</string>
+    <string name="settings_line_daily_morning">الصباح</string>
+    <string name="settings_line_daily_evening">المساء</string>
+    <string name="settings_line_daily_off">كل التلاوات متوقفة</string>
 
     <!-- The update's row and its six states (U7, U8) -->
     <string name="settings_update">التحديث</string>
@@ -184,9 +193,16 @@
     <string name="update_no_space">لا مساحة كافية على هاتفك.</string>
     <string name="update_bad_file">الملف لم يجتز الفحص ، سننزّله من جديد.</string>
     <string name="update_retry">أعد المحاولة</string>
+    <!-- A copy that its store updates (the store's build, the iPhone app): it asked nobody, so it says the version it is
+         and never that it is the newest. Not on the board; decided 29 December 2026 -->
+    <string name="update_from_store">يصلك الجديد من المتجر الذي نزّلت منه البيت.</string>
 
     <!-- The switch under the update's row (ADR 0043): only in the app that updates itself -->
     <string name="update_brings">في هذا الإصدار</string>
+    <string name="update_notices">تحديثات البيت</string>
+    <string name="update_notices_text">إشعار حين يتوفر إصدار جديد ، وحين يكتمل تحديثه.</string>
+    <string name="update_notices_refused">الإشعارات متوقفة في إعدادات الهاتف.</string>
+    <string name="update_notices_open_settings">افتح الإعدادات</string>
     <string name="early_versions">النسخ المبكرة</string>
     <string name="early_versions_text">تصلك كل نسخة قبل الجميع ، فتكثر التحديثات.</string>
     <!-- «عرض الآيات وأسماء السور» (owner, 24 December 2026; ADR 0050): the form of Quran text outside the page -->
@@ -281,8 +297,8 @@
     <!-- What a person says in a live (A9's «أسئلتك في البث» and «المحادثة»): kept with the live, and gone with it -->
     <string name="keep_ours_questions">أسئلتك في البث</string>
     <string name="keep_ours_questions_text">الآية وموضوعها. تصل إلى القارئ بلا اسمك ، وتُحذف حين ينتهي البث</string>
-    <string name="keep_ours_chat">ما تكتبه في محادثة البث ، وما تبلّغ عنه</string>
-    <string name="keep_ours_chat_text">يرى من في البث ما تكتبه مع اسمك وصورتك ، ولا يُقال من بلّغ. يُحذف كله حين ينتهي البث ، أو بعده بساعتين إن أبقى القارئ المحادثة</string>
+    <string name="keep_ours_chat">ما تكتبه في محادثة البث ، وما تبلّغ عنه ، ورأيك في رسائلها</string>
+    <string name="keep_ours_chat_text">يرى من في البث ما تكتبه مع اسمك وصورتك ، ولا يُقال من بلّغ ولا من أعجبته رسالة أو لم تعجبه. يُحذف كله حين ينتهي البث ، أو بعده بساعتين إن أبقى القارئ المحادثة</string>
     <string name="keep_ours_blocked">من حجبتهم</string>
     <string name="keep_ours_blocked_text">لا يُخبَر أحد بذلك ، ويُحذف حين تلغي الحجب</string>
     <string name="keep_never">لا نحفظه أبدًا</string>
@@ -305,6 +321,8 @@
     <string name="keep_phone_text">تبقى على هاتفك ولا تصل إلينا. إن كان النسخ الاحتياطي في هاتفك يعمل ، حُفظت معه لتجدها في هاتفك الجديد.</string>
     <string name="keep_phone_shelf">ملاحظاتك ومجموعاتك وعلاماتك</string>
     <string name="keep_phone_search">آخر ما بحثت عنه ، ومدينتك</string>
+    <!-- The daily reading (ADR 0062): its times and its place are on the phone alone -->
+    <string name="keep_phone_daily">أوقات تلاوتك ، وأين وقفت فيها</string>
     <!-- The word of a new version (ADR 0049); not on the board, decided 24 December 2026 -->
     <string name="keep_told">ليصلك خبر التحديث</string>
     <string name="keep_told_number">رقم عشوائي لهذا التثبيت</string>
@@ -334,6 +352,12 @@
     <!-- For a signed-in person: the counts and the account (the owner's answer of 26 December 2026; ADR 0054) -->
     <string name="keep_not_joined">لا نربط الأعداد بحسابك ، ولا نعطي أداة العدّ شيئًا منه.</string>
     <string name="keep_not_joined_told">لا نربط الأعداد بحسابك ، ولا نعطي أداة العدّ شيئًا منه. عنوان هاتفك المحفوظ مع حسابك هو الرقم الذي تعرف به Google هذا التثبيت ، وأداة العدّ تحمله مع الأعداد: لا نربطها به ، ولا يُعرض علينا ما يربطها.</string>
+    <!-- The public privacy page, last on «ما نحفظه عنك» in every build (decided 29 December 2026; Google Play asks
+         that the app itself lead to it). %1$s is its address, for a phone where nothing opens a page -->
+    <string name="keep_page">في التفصيل</string>
+    <string name="keep_page_open">صفحة الخصوصية</string>
+    <string name="keep_page_text">كل ما يُحفظ وما يُرسل ، ومن يصله ، وكم يبقى. تُفتح في متصفحك.</string>
+    <string name="keep_page_unopened">تعذّر فتحها ، لا متصفح في هاتفك. وهذا عنوانها: %1$s</string>
     <string name="settings_privacy">الخصوصية</string>
     <!-- «المحجوبون» (A3): the row with the board's «لا أحد», or how many. Its page is on no frame: the words are ours
          (docs/design-requests.md) -->

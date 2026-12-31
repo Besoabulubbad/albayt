@@ -48,7 +48,7 @@
     <string name="live_wheel_following">يتبع القارئ</string>
     <string name="live_wheel_browsing">تتصفّح</string>
     <string name="live_wheel_unsure">نتأكد من الموضع</string>
-    <!-- L3h's caption: at the start, and when the place is lost. Nothing says them yet: the head a phone is sent joins with the tracking (the map's point 48b) -->
+    <!-- L3h's caption: at the start, and when the place is lost. Said only while the Mac hears the reciter (docs/specs/realtime.md, "The wheel that follows him") -->
     <string name="live_wheel_finding">يستمع ليجد الموضع</string>
     <string name="live_wheel_stopped">التتبّع متوقف ، آخر آية</string>
     <string name="live_wheel_held">متوقف</string>
@@ -112,6 +112,27 @@
     <string name="live_chat_not_done">تعذّر ذلك ، %1$s</string>
     <string name="live_chat_not_done_so">لم يتم ذلك.</string>
     <string name="live_chat_menu_note">تُحذف كل الرسائل عند نهاية البث.</string>
+    <!-- «أعجبني» and «لم يعجبني» of a message (30 December 2026). Ours: the board draws neither. -->
+    <string name="live_chat_like">أعجبني</string>
+    <string name="live_chat_liked">أعجبك</string>
+    <string name="live_chat_likes_more">+%1$s</string>
+    <string name="live_chat_dislike">لم يعجبني</string>
+    <string name="live_chat_dislike_note">يصل للمشرفين وحدهم ، ولا يراه غيرهم.</string>
+    <string name="live_chat_dislike_undo">تراجع عن «لم يعجبني»</string>
+    <string name="live_chat_disliked">وصل رأيك للمشرفين.</string>
+    <string name="live_chat_dislikes">لم يعجب %1$s</string>
+    <!-- A message that answers another, and one that names people (30 December 2026). Ours: the board draws neither. -->
+    <string name="live_chat_reply">ردّ</string>
+    <string name="live_chat_reply_to">ردّ على %1$s</string>
+    <string name="live_chat_reply_gone">رسالة لم تعد هنا</string>
+    <string name="live_chat_reply_cancel">إلغاء الردّ</string>
+    <string name="live_chat_answers_me">ردّ عليك</string>
+    <string name="live_chat_names_me">إشارة إليك</string>
+    <string name="live_chat_name">اذكر %1$s</string>
+    <!-- Said once on a phone, in the list, the first time an open chat is seen on it (L4a). -->
+    <string name="live_chat_hint">اضغط مطولًا على رسالة لتردّ عليها.</string>
+    <!-- Under the field of one who wrote more at once than the live takes (K6). No countdown. -->
+    <string name="live_chat_too_soon">تمهّل قليلًا</string>
     <!-- Ours: the chat is not built yet, and the page says so -->
 
     <!-- The reciter away, and back (L6b; the answers' point 13) -->
@@ -132,6 +153,7 @@
 
     <!-- Everyone in the live (L3c) -->
     <string name="live_people_title">في البث</string>
+    <string name="live_people_stage">على المنصة</string>
     <string name="live_people_count">%1$s من %2$s</string>
     <string name="live_people_reciting">أثناء التلاوة يُسمع القارئ وحده.</string>
     <!-- Ours: how a screen reader hears a microphone's mark -->
@@ -139,7 +161,6 @@
     <string name="live_mic_closed">الميكروفون مغلق</string>
     <!-- Ours: a person on the stage who has chosen no name -->
     <string name="live_person_unnamed">بلا اسم</string>
-    <string name="live_people_close">إغلاق</string>
 
     <!-- The hand (L3g). The two lines and «ألغِ» are the board's and the answers'; what a screen reader hears is ours -->
     <string name="live_hand">اطلب الانضمام</string>

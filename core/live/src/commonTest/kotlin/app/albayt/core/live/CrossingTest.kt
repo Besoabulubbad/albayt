@@ -29,11 +29,13 @@ class CrossingTest {
         StageAsk.ComeDown, StageAsk.OpenMic, StageAsk.CloseMic, StageAsk.Mute(person), StageAsk.TakeDown(person),
         StageAsk.Remove(person),
         ChatAsk.OpenChat, ChatAsk.CloseChat, ChatAsk.Write(message, "السلام عليكم"), ChatAsk.DeleteMessage(message),
+        ChatAsk.Write(message, "@سارة نعم", replyTo = MessageId("asked"), mentions = listOf(Mention(person, 0, 5))),
         ChatAsk.StopWriting(person), ChatAsk.Block(person),
         PlaceAsk.MovePlace(FIRST_AYAH), PlaceAsk.ShowAyah(OTHER_AYAH), PlaceAsk.AskAbout(FIRST_AYAH, SUBJECT),
         PlaceAsk.TakeBackQuestion(FIRST_AYAH, SUBJECT), PlaceAsk.Nudge(FIRST_AYAH), PlaceAsk.Nudge(FIRST_AYAH, 3),
         PlaceAsk.TakeBackNudge,
-    ) + reports.flatMap { listOf(ChatAsk.Report(it), ChatAsk.TakeBackReport(it), ChatAsk.Keep(it)) }
+    ) + reports.flatMap { listOf(ChatAsk.Report(it), ChatAsk.TakeBackReport(it), ChatAsk.Keep(it)) } +
+        listOf(Reaction.Like, Reaction.Dislike, null).map { ChatAsk.React(message, it) }
 
     private val notices: List<Notice> = listOf(
         Notice.AboutToBegin, Notice.Began, Notice.CalledOff, Notice.ReciterIsAway, Notice.ReciterIsBack,
@@ -128,6 +130,10 @@ class CrossingTest {
             nudges = mapOf(person to Nudge(FIRST_AYAH, 2, START, takenBack = true)),
         )
         assertEquals(more, liveStateFrom(more.asTree().sent()))
+        // A place that was heard has nobody's name, and a live from before the count has none.
+        val heard = more.copy(place = SetPlace(OTHER_AYAH, by = null, at = START), placeCount = 3)
+        assertEquals(heard, liveStateFrom(heard.asTree().sent()))
+        assertEquals(heard.copy(placeCount = 0), liveStateFrom((heard.asTree() - "placeCount").sent()))
     }
 
     @Test
@@ -170,6 +176,57 @@ class CrossingTest {
         assertEquals(view.copy(moderators = emptySet()), liveViewFrom(older.sent()))
         // An app that does not know a field passes over it, as today's passes over this one.
         assertEquals(view, liveViewFrom((view.asTree() + ("later" to listOf("anything"))).sent()))
+    }
+
+    @Test
+    fun `an answer and a name cross whole and a side from before them is read as one that has neither`() {
+        val named = Mention(Others.speaker.id, 0, 5)
+        val answer = MessageId("answer")
+        val live = Worlds.onBreak
+            .go(Kind.Listener.asker, ChatAsk.Write(answer, "@سارة نعم", Others.plain, listOf(named)))
+        val view = live.seenBy(Kind.Listener.asker)
+        val read = assertNotNull(liveViewFrom(view.asTree().sent()))
+        assertTrue(read.replies)
+        assertEquals(
+            Others.plain to listOf(named),
+            read.messages.first { it.id == answer }.let { it.replyTo to it.mentions },
+        )
+        assertEquals(live, liveStateFrom(live.asTree().sent()))
+
+        // A service older than the app says nothing of them, and an app older than the service does not ask.
+        @Suppress("UNCHECKED_CAST")
+        val messages = (view.asTree()["messages"] as List<Tree>).map { it - "replyTo" - "mentions" }
+        val older = assertNotNull(liveViewFrom((view.asTree() - "replies" + ("messages" to messages)).sent()))
+        assertFalse(older.replies)
+        assertEquals(view.messages.map { it.copy(replyTo = null, mentions = emptyList()) }, older.messages)
+        val ask = ChatAsk.Write(answer, "@سارة نعم", Others.plain, listOf(named))
+        assertEquals(ChatAsk.Write(answer, "@سارة نعم"), askFrom((ask.asTree() - "replyTo" - "mentions").sent()))
+        // A name that is no name is no ask at all.
+        val broken = ask.asTree() + ("mentions" to listOf(mapOf("person" to "p", "start" to "0", "length" to 5)))
+        assertNull(askFrom(broken.sent()))
+    }
+
+    @Test
+    fun `a service from before the likes is read as one where nobody liked and that does not know them`() {
+        val view = Worlds.onBreak.seenBy(Kind.Moderator.asker)
+        assertTrue(view.reactions && view.messages.any { it.likes > 0 && it.dislikes != null })
+        @Suppress("UNCHECKED_CAST")
+        val messages = (view.asTree()["messages"] as List<Tree>).map { it - "likes" - "mine" - "dislikes" }
+        val older = view.asTree() - "reactions" + ("messages" to messages)
+        val read = assertNotNull(liveViewFrom(older.sent()))
+        assertFalse(read.reactions)
+        assertEquals(view.messages.map { it.copy(likes = 0, mine = null, dislikes = null) }, read.messages)
+        // And a live it kept before them is read with nobody in either.
+        @Suppress("UNCHECKED_CAST")
+        val chat = Worlds.onBreak.asTree()["chat"] as Tree
+
+        @Suppress("UNCHECKED_CAST")
+        val kept = (chat["messages"] as List<Tree>).map { it - "likes" - "dislikes" }
+        val live = assertNotNull(
+            liveStateFrom((Worlds.onBreak.asTree() + ("chat" to chat + ("messages" to kept))).sent()),
+        )
+        assertTrue(live.chat.messages.all { it.likes.isEmpty() && it.dislikes.isEmpty() })
+        assertEquals(Worlds.onBreak.chat.messages.map { it.text }, live.chat.messages.map { it.text })
     }
 
     @Test

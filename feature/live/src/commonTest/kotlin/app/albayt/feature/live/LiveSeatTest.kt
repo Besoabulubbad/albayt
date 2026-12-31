@@ -3,6 +3,7 @@ package app.albayt.feature.live
 import androidx.lifecycle.ViewModelStore
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.domain.LivePortions
 import app.albayt.core.domain.LiveSound
 import app.albayt.core.domain.LiveVerses
 import app.albayt.core.domain.MicrophoneOpening
@@ -105,9 +106,11 @@ class LiveSeatTest {
             phone.schedule,
             phone.session,
             verses,
+            LivePortions(PagedQuran(), PagedQuran()),
             beside(phone.lives, sound, phone.session, dispatchers),
             sound,
             WhatTakesAMicrophone(calls, network),
+            network,
             ChatMemory(),
             HouseClock(house),
             MutableSharedFlow(),

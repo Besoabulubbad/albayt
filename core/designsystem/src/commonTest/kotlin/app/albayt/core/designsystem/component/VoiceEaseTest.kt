@@ -8,16 +8,17 @@ import kotlin.test.assertTrue
 class VoiceEaseTest {
 
     @Test
-    fun it_rises_with_a_voice_at_once_and_falls_after_it_slowly() {
+    fun it_is_up_with_a_voice_within_one_beat_and_down_after_it_over_the_slow_time() {
         val ease = VoiceEase()
-        val up = List(4) { ease.next(1f) }
-        assertTrue(up[0] >= 0.5f, "half of the way in the first step: $up")
-        assertTrue(up[2] >= 0.9f, "nine tenths of it in three steps, 120 ms: $up")
+        assertEquals(1f, ease.next(1f), "up at once (K7)")
 
-        val down = List(60) { ease.next(0f) }
-        assertTrue(down[5] >= 0.4f, "a breath of a quarter of a second leaves it up: ${down[5]}")
+        // `slow` is 320 ms: eight beats of 40.
+        val down = List(8) { ease.next(0f) }
+        assertTrue(down.first() >= 0.6f, "the first beat of a fall leaves most of it: $down")
+        // The standard easing does most of its way early; what is left at the end is too small to draw.
+        assertTrue(down.take(6).all { it > 0f }, "it is still there after 240 ms: $down")
         assertTrue(down.zipWithNext().all { (a, b) -> b <= a }, "it only goes down: $down")
-        assertEquals(0f, down.last(), "and is gone in the end")
+        assertEquals(0f, down.last(), "and is gone when the slow time is over")
         assertTrue(ease.isAt(0f), "at rest: another step would change nothing")
     }
 
@@ -25,8 +26,23 @@ class VoiceEaseTest {
     fun a_long_note_holds_although_its_loudness_trembles() {
         val ease = VoiceEase(0.8f)
         // A recitation's held note: its measure swings by a third from one step to the next.
-        val drawn = List(50) { step -> ease.next(if (step % 3 == 0) 0.5f else 0.8f) }.drop(5)
-        assertTrue(drawn.max() - drawn.min() <= 0.05f, "it stays within a twentieth: ${drawn.min()} to ${drawn.max()}")
+        val drawn = List(50) { step -> ease.next(if (step % 3 == 0) 0.5f else 0.8f) }
+        assertTrue(drawn.min() >= 0.7f, "one low beat takes a tenth of it at most: ${drawn.min()}")
+        assertEquals(0.8f, drawn.max(), "and it is back with the note in the next")
+    }
+
+    @Test
+    fun a_voice_that_grows_louder_ends_a_fall_and_one_that_goes_lower_still_is_followed_down() {
+        val ease = VoiceEase(1f)
+        ease.next(0f)
+        val after = ease.next(0f)
+        assertEquals(0.9f, ease.next(0.9f), "louder than what is drawn: up at once")
+        assertTrue(after < 0.9f)
+
+        // The fall begins again from where it is, for all of its time.
+        val down = List(8) { step -> ease.next(if (step < 3) 0.5f else 0.2f) }
+        assertTrue(down.zipWithNext().all { (a, b) -> b <= a }, "never up on the way: $down")
+        assertEquals(0.2f, down.last())
     }
 
     @Test

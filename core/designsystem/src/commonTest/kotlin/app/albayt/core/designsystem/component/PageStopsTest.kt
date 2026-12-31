@@ -108,5 +108,16 @@ class PageStopsTest {
         assertEquals("مرجع، تفاصيل، أول ثان", spokenVerse(listOf("مرجع", "تفاصيل"), listOf("أول", "ثان")))
         assertEquals("تفاصيل، أول ثان", spokenVerse(listOf(null, "تفاصيل"), listOf("أول", "ثان")))
         assertEquals("أول ثان", spokenVerse(listOf(null), listOf("أول", "ثان")))
+        assertEquals("مرجع، أول ثان، خاتمة", spokenVerse(listOf("مرجع"), listOf("أول", "ثان"), after = "خاتمة"))
+    }
+
+    @Test
+    fun a_stop_says_its_name_what_opens_the_ayah_its_words_and_what_closes_it_in_that_order() {
+        val ayah = PrintedAyah(AyahKey(2, 26), "اسم", opens = "فاتحة", closes = "خاتمة")
+        val plain = PrintedAyah(AyahKey(2, 27), "اسم آخر")
+        val stops = pageStops(
+            listOf(line(word(1, ayah), word(2, ayah, mark = true), word(3, plain), word(4, plain, mark = true))),
+        )
+        assertEquals(listOf("اسم، فاتحة، كلمة 1، خاتمة", "اسم آخر، كلمة 3"), stops.map { it.spoken })
     }
 }

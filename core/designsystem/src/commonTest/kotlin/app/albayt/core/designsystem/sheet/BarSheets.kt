@@ -33,6 +33,7 @@ import app.albayt.core.testing.SnapshotScreen
 internal val barSnapshots = listOf(
     SnapshotCase("playerBar", fullMatrix = true, screen = SnapshotScreen.Page) { PlayerBarSheet() },
     SnapshotCase("playerBarLoading") { PlayerBarLoadingSheet() },
+    SnapshotCase("playerBarFailed", fullMatrix = true, screen = SnapshotScreen.Page) { PlayerBarFailedSheet() },
     SnapshotCase("reader", fullMatrix = true) { ReaderSheet() },
     SnapshotCase("ayahBar", fullMatrix = true) { AyahBarSheet() },
 ) + keepSnapshots
@@ -81,6 +82,21 @@ private fun PlayerBarSheet() = Column {
 private fun PlayerBarLoadingSheet() = Column {
     val loading = player("البقرة ١٥٢", playing = true, RepeatMode.Off, "١×", loading = true)
     PlayerBar(loading, playerActions, playerLabels, reducedMotion = true)
+}
+
+/**
+ * A sound that failed (the design's answers of 30 December 2026): why stands under the title, in the reciter's
+ * place, and the button is play. The second is the longest sentence a cause has, to show that it is not cut.
+ */
+@Composable
+private fun PlayerBarFailedSheet() = Column {
+    val failed = player("البقرة ١٥٢", playing = false, RepeatMode.Off, "١×")
+    PlayerBar(failed.copy(problem = "انقطع الاتصال ، فتوقفت التلاوة."), playerActions, playerLabels)
+    PlayerBar(
+        failed.copy(problem = "ملف التلاوة على هاتفك تالف ، احذفه ونزّله من جديد."),
+        playerActions,
+        playerLabels,
+    )
 }
 
 @Composable

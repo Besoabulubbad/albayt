@@ -13,14 +13,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -137,8 +140,10 @@ class ListenerChatScreenTest {
         show(aBreakWith(theChat()))
         act("سارة ، خيارات الرسالة").performClick()
         assertEquals(chat(ChatIntent.OpenMenu(MessageId("2"))), asked.last())
-        becomes(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, listOf(ChatAct.Report, ChatAct.Block)))))
-        see("يصل بلاغك للمشرفين.")
+        becomes(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, forAListener))))
+        see("يصل بلاغك للمشرفين.", "يصل للمشرفين وحدهم ، ولا يراه غيرهم.")
+        compose.onNode(hasText("لم يعجبني", substring = true) and button).performClick()
+        assertEquals(chat(ChatIntent.Do(ChatAct.Dislike)), asked.last())
         compose.onNode(hasText("احجب", substring = true) and button).performClick()
         assertEquals(chat(ChatIntent.Do(ChatAct.Block)), asked.last())
 
@@ -148,6 +153,111 @@ class ListenerChatScreenTest {
         becomes(aBreakWith(theChat()).copy(person = PersonMenu(sara, listOf(ChatAct.Report, ChatAct.Block))))
         compose.onNode(hasText("بلّغ", substring = true) and button).performClick()
         assertEquals<LiveIntent>(LiveIntent.Report, asked.last())
+    }
+
+    @Test
+    fun a_messages_menu_has_the_message_at_its_head_and_the_answer_first_and_alone() {
+        show(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, forAListener))))
+        // The person sees what they act on: whose it is and its words, heard as the sheet's heading.
+        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        val head = compose.onNode(hasContentDescription("سارة ، ${sarasMessage.text}") and heading).getBoundsInRoot()
+        val reply = compose.onNode(hasText("ردّ") and button).getBoundsInRoot()
+        val next = compose.onNode(hasText("لم يعجبني", substring = true) and button).getBoundsInRoot()
+        assertTrue(head.bottom <= reply.top && reply.bottom < next.top, "the head, «ردّ», then the others apart")
+        gone("تُحذف كل الرسائل عند نهاية البث.")
+
+        // One's own: «ردّ», «احذف», and that every message goes at the live's end.
+        val own = ChatMenu(sarasMessage.copy(mine = true), listOf(ChatAct.Reply, ChatAct.Delete))
+        becomes(aBreakWith(theChat().copy(menu = own)))
+        see("تُحذف كل الرسائل عند نهاية البث.")
+        compose.onNode(hasText("احذف") and button).performClick()
+        assertEquals(chat(ChatIntent.Do(ChatAct.Delete)), asked.last())
+
+        // A visitor answers nothing: their menu has no «ردّ».
+        val visitors = ChatMenu(sarasMessage, listOf(ChatAct.Dislike, ChatAct.Report, ChatAct.Block))
+        becomes(aBreakWith(theChat().copy(writing = Writing.NeedsAccount, menu = visitors)))
+        assertEquals(0, compose.onAllNodes(hasText("ردّ") and button).fetchSemanticsNodes().size)
+        compose.onNode(hasText("بلّغ", substring = true) and button).assertIsDisplayed()
+    }
+
+    @Test
+    fun a_screen_reader_does_what_a_messages_menu_holds_by_the_messages_own_actions() {
+        val lines = theChat().lines.map {
+            if ((it as? ChatLine.Message)?.id?.value == "2") it.copy(acts = forAListener) else it
+        }
+        show(aBreakWith(theChat().copy(lines = lines)))
+        val offered = compose.onNode(hasContentDescription("سارة ، ٨:٢٤", substring = true) and hasAnyCustomAction)
+            .fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("ردّ", "لم يعجبني", "بلّغ", "احجب"), offered.map { it.label })
+        offered[2].action()
+        assertEquals(chat(ChatIntent.DoWith(MessageId("2"), ChatAct.Report)), asked.last())
+    }
+
+    private val hasAnyCustomAction = SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)
+
+    @Test
+    fun the_list_says_once_how_a_message_is_answered_and_one_who_floods_is_told_to_slow_down() {
+        val lines = theChat().lines.let { it.take(2) + ChatLine.Hint + it.drop(2) }
+        show(aBreakWith(theChat().copy(lines = lines)))
+        see("اضغط مطولًا على رسالة لتردّ عليها.")
+        gone("تمهّل قليلًا")
+
+        becomes(aBreakWith(theChat().copy(draft = "شكرًا", typed = 5, tooSoon = true)))
+        see("تمهّل قليلًا")
+        gone("اضغط مطولًا")
+        // The words are in the field, and the button sends nothing.
+        compose.onNode(hasContentDescription("أرسل الرسالة") and button).assertIsNotEnabled()
+        becomes(aBreakWith(theChat().copy(draft = "شكرًا", typed = 5)))
+        gone("تمهّل قليلًا")
+        act("أرسل الرسالة").performClick()
+        assertEquals(chat(ChatIntent.Send), asked.last())
+    }
+
+    @Test
+    fun the_hand_of_a_message_likes_it_and_says_how_many_did() {
+        show(aBreakWith(theChat()))
+        // Nobody's yet: the hand alone. One's own: said so, with how many.
+        act("مريم عبد الرحمن ، أعجبني").performClick()
+        assertEquals(chat(ChatIntent.Like(MessageId("5"))), asked.last())
+        compose.onNode(hasContentDescription("سارة ، أعجبني") and hasStateDescription("أعجبك") and hasText("٣"))
+            .performClick()
+        assertEquals(chat(ChatIntent.Like(MessageId("2"))), asked.last())
+        compose.onNode(hasContentDescription("ليلى ، أعجبني") and hasText("١٢")).assertIsDisplayed()
+        // A listener is told of nobody how many did not like their words.
+        gone("لم يعجب ٢")
+
+        becomes(aBreakWith(theChat()).copy(said = LiveSaid.InChat(ChatSaid.Disliked)))
+        see("وصل رأيك للمشرفين.")
+        becomes(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, listOf(ChatAct.UndoDislike)))))
+        compose.onNode(hasText("تراجع عن «لم يعجبني»") and button).performClick()
+        assertEquals(chat(ChatIntent.Do(ChatAct.UndoDislike)), asked.last())
+    }
+
+    @Test
+    fun an_answer_begins_from_the_menu_stands_over_the_field_and_is_let_go_and_a_name_is_chosen_there() {
+        show(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, forAListener))))
+        compose.onNode(hasText("ردّ") and button).performClick()
+        assertEquals(chat(ChatIntent.Do(ChatAct.Reply)), asked.last())
+        val answering = theChat().copy(
+            lines = theChat().lines + anAnswer,
+            draft = "شكرًا @",
+            typed = 7,
+            replyingTo = Quoted(sarasMessage.id, sarasMessage.by, sarasMessage.text),
+            names = listOf(Writer(PersonId("3"), "يوسف", null)),
+        )
+        becomes(aBreakWith(answering))
+        // What is answered is over the field, and never on it; its ✕ lets it go.
+        val over = compose.onNode(hasContentDescription("ردّ على سارة ، ${sarasMessage.text}")).getBoundsInRoot()
+        assertTrue(over.bottom <= field.getBoundsInRoot().top, "$over, over ${field.getBoundsInRoot()}")
+        act("إلغاء الردّ").performClick()
+        assertEquals(chat(ChatIntent.CancelReply), asked.last())
+        act("اذكر يوسف").performClick()
+        assertEquals(chat(ChatIntent.Name(PersonId("3"))), asked.last())
+        // In the list, an answer has what it answers over it, to be pressed.
+        compose.onNode(hasContentDescription("ردّ على سارة: ${sarasMessage.text}") and button).assertExists()
+        // Nothing stands over the field of one who answers nobody and names nobody.
+        becomes(aBreakWith(theChat()))
+        gone("ردّ على سارة", "اذكر يوسف")
     }
 
     @Test

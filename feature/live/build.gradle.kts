@@ -36,3 +36,11 @@ kotlin {
 compose.resources {
     packageOfResClass = "app.albayt.feature.live.resources"
 }
+
+// What tooling/face/film.sh asks for: the folder, the pictures, the moments and the page fonts. Read here, so that no
+// kept configuration answers with an earlier run's.
+tasks.withType<Test>().configureEach {
+    listOf("FILMS", "FILM", "FILM_AT", "QPC_WOFF_DIR").forEach {
+        environment(it, providers.environmentVariable(it).orElse("").get())
+    }
+}

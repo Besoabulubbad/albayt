@@ -6,6 +6,8 @@ For Claude Code. This file replaces BRIEF-v9. It says what the app is, who uses 
 
 Written 22 December 2026. Updated 23 December, final (rounds 1 to 3, the moon page, sizes and the tests, profile pictures): the answers to Claude Code's 29 points are drawn and written in; status of every part (section 0), قُرآن as a research place with a compact search, the daily reading moved to later, the live's server on the team's MacBook for now, the logo (the lit door), speakers (the strip).
 
+Updated 30 December (rounds 4 and 5): the chat's reply, names and likes; «في البث», the voice, cuts and returns; **«تلاوة اليوم» is designed and is to build** (T0 to T7); the main page of two places; the required update's other states; the play button while it loads; the launcher icon inside its safe circle. The changes are listed in section 12.
+
 ## 0. Status: what to build, what to keep for later
 
 The board shows the same thing with a tag on every screen: a black «Build now», or a dashed «Later, not final» on a faded screen.
@@ -14,34 +16,33 @@ The board shows the same thing with a tag on every screen: a black «Build now»
 
 | Part | Codes | Notes |
 |---|---|---|
-| Main page | H1, H1b, H1c | The head names the month: «الليلة ١٥ من رجب» |
-| قُرآن | Q1, Q1b, Q1c, Q6, Q6b, Q6c, Q7, Q2, Q3, Q3b, Q3c, Q3d, Q4, Q4b, Q8, Q8L, Q5, Q10, Q10b, Q9, E1, E2 | Section 5. Listening stays. Q8L: «دراسة» closed |
-| ذِكر: the page and the radio | W2, W2b, W2c, W2d, W2e, X1, E3, R1, R2, R3 | For now the تلاوة اليوم card is a placeholder, as drawn in W2c (section 6) |
-| The live, listener | L3a, L3c to L3j, L4a to L4e, L5, L6, L6a to L6d, X2, L7 | |
+| Main page | H1, H1b, H1c | Two places since 25 December: قُرآن and ذِكر. The head names the month: «الليلة ١٥ من رجب» |
+| قُرآن | Q1, Q1b, Q1c, Q6, Q6b, Q6c, Q7, Q2, Q3, Q3b, Q3c, Q3d, Q4, Q4b, Q4c, Q8, Q8L, Q5, Q10, Q10b, Q9, E1, E2 | Section 5. Listening stays. Q8L: «دراسة» closed |
+| ذِكر: the page and the radio | W2, W2b, W2c, W2d, W2e, X1, E3, R1, R2, R3 | The تلاوة اليوم card is built; W2c shows its states (section 6.1) |
+| تلاوة اليوم | T0, T1, T2, T3, T4, T4b, T5, T6, T7 | Designed on 30 December. Three recitations a day, a hizb at each, an alarm like the clock's. Section 6.1 |
+| The live, listener | L3a, L3c to L3k, L4a to L4i, L5, L6, L6a to L6e, X2, L7 | Round 5: an answer inside a message, names, «أعجبني», the menu by a long press, «في البث» in two parts, the line of a cut |
 | The live, moderator | M1, M2, M2b, M3, M3b, M4, M5, M6, M7, M8 | |
-| The live, reciter on the phone | S0, S1, S2, S2b, S2c, S3, S3b, S3c, S3d, S4, S5, S6, S6b, S7 | |
+| The live, reciter on the phone | S0, S1, S2, S2b, S2c, S3, S3b, S3c, S3d, S3e, S3f, S4, S5, S6, S6b, S7 | |
 | حسابي | A1, A1b, A1c, A1d, A2, A3, U7, U8, A4, A4b, A5, A6, A6b, A7, A8, A9, E4 | Feedback and its panel are new. A4b: the name people see. A1c, A1d: profile pictures. U7, U8: the update row in الإعدادات |
 | The owner's page | O1, O2, O3, O3b, O4, O4b, O4c, O5, O6, O7, O8 | Roles, what is open, subjects, stations, the announcement. Round 2 |
-| Lines on the main page | H1d, H1e, H1f, U1 to U6 | A part opened, a role given, the line that says counting is on, the update and its notification |
+| Lines on the main page | H1e, H1f, U1 to U6, U4b, U4c | A part opened, a role given, the line that says counting is on, the update and its notification |
 | The moon | H4, H4b, H4c, H5, H6, H7, H8, H9, H10 | The full page, designed on 23 Dec. Dark only. Section 8c |
 | Sizes | Z1 to Z10 | Not new screens: how the screens behave on a phone on its side, a tablet, at large text and at 320 dp. Section 8d |
 | The printed shape | Q6r, Q8r, Q9r, L3ar, L4ar | Pictures of five screens made with the real page fonts. Nothing to build; they show the look to reach |
-| Measures and states | K1 to K5 | Not screens: the pressed, focused and disabled states, the shadows, the lines, the corners, the Mushaf page's colours and the surah band, the text styles. Section 10 |
+| Measures and states | K1 to K7 | Not screens: the pressed, focused and disabled states, the shadows, the lines, the corners, the Mushaf page's colours and the surah band, the text styles. Section 10 |
 | Logo, icons, splash, store | I1 to I4 | The lit door. Files in `brand/` |
-| Widgets, lock screen, shortcuts, notifications | G1 to G4, N1 | Only قُرآن, the radio, the moon and the live. The daily reading's widget, reminder and shortcut are later |
+| Widgets, lock screen, shortcuts, notifications | G1 to G4, N1 | Only قُرآن, the radio, the moon and the live. The daily reading's widget and shortcut are later; its notifications are T6 |
 
 ### Later: designed but not final, do not build yet
 
 | Part | Codes | What hangs on it |
 |---|---|---|
 | The reciter on desktop | D1, D2 | Built after mobile, for Mac and Windows. Its design is not final |
-| The daily reading (تلاوة اليوم) | T1, T2, T3, T4 | The numbers on its card in ذِكر, the «تلاوة اليوم» widget and lock-screen ring, its two reminders, its shortcut, «وردي» in حسابي, the thin progress line in the reader |
-
-We are still working on it. Do not build these screens and do not store reading progress. Leave the slot for the card in ذِكر so it can be filled later without moving anything.
+| A part opened for one person | H1d | Kept for the first part that is drawn closed again. Nothing on the main page is closed now |
 
 ### Later: not designed yet
 
-- ضِياء and فُرقان. Build only their locked rows on the main page.
+- ضِياء and فُرقان. They are not on the main page (the owner, 25 December).
 - Hidden until decided: TikTok, and «الموضوعات» (until a source is named).
 - First launch. The app opens on the main page.
 
@@ -63,14 +64,14 @@ We are still working on it. Do not build these screens and do not store reading 
 
 ## 1. The product
 
-البيت is a calm app built around the Quran. It has four places:
+البيت is a calm app built around the Quran. It has four places; two of them are on the main page today:
 
 | Place | What it is | State |
 |---|---|---|
 | قُرآن | The Mushaf as a place to read and research: index, search, the page, study | Build now |
-| ذِكر | A Quran radio and live recitation. The daily reading comes later | Build now, without the daily reading |
-| ضِياء | Study room, part one | Locked, shows «قريبًا» |
-| فُرقان | Study room, part two | Locked, shows «قريبًا» |
+| ذِكر | A Quran radio, live recitation, and the daily reading | Build now |
+| ضِياء | Study room, part one | Not on the main page since 25 December; not designed |
+| فُرقان | Study room, part two | Not on the main page since 25 December; not designed |
 
 Plus القمر (the moon page) and حسابي (the account).
 
@@ -111,9 +112,8 @@ One app for everyone. A role adds a few tools; it never opens a different app.
 No tab bar. The app opens on the main page (H1):
 
 - Head: the moon with tonight's night of the month (opens H4), «البيت», and حسابي as initials (signed out: «دخول»).
-- قُرآن as one centred square. Then ذِكر, ضِياء, فُرقان as rows. Each is an icon in a circle and a name. Nothing else.
+- قُرآن as one centred square, then ذِكر as one row: two places since 25 December. Each is an icon in a circle and a name. Nothing else. The room under the head is shared, two parts over the pair and three under it.
 - When a live is on, the ذِكر row shows «مباشر» with the on-air dot and a stronger outline (H1b).
-- ضِياء and فُرقان show a lock; a tap says «قريبًا».
 - While the radio plays, a mini player docks at the bottom of every screen.
 
 Back always walks out the way you came in. Notifications, widgets and shortcuts open the right place directly.
@@ -183,15 +183,22 @@ Back always walks out the way you came in. Notifications, widgets and shortcuts 
 
 ## 6. ذِكر
 
-One page (W2) with two cards side by side, then the live. The page and the radio are final. The daily reading is not. Without a connection the page says so in place (E3).
+One page (W2) with two cards side by side, then the live. Without a connection the page says so in place (E3); the reading's card works all the same.
 
-### 6.1 تلاوة اليوم (T1 to T4): LATER, not final
+### 6.1 تلاوة اليوم (W2c, T0 to T7)
 
-**Do not build this yet.** It is on the board, faded, so the direction is known. We are still working on it and it will change.
+**Build now** (designed on 30 December, by the owner's word). The exact rules are in DESIGN-ANSWERS, round 5, Part C.
 
-- For now, the تلاوة اليوم card keeps its place and size, shows its title and «قريبًا» in place of the hizb and the dots, and a tap does nothing. This is drawn in W2c. W2 and W2b show the card as it will be later.
-- Do not store reading progress, do not schedule its reminders, do not ship its widget or shortcut.
-- The current direction, for context only: a daily portion that follows each person (quarter hizb, half hizb, hizb, juz), by default the hizb that today's live recites; a ring of dots, one per page; quiet progress through the whole Quran; never counting missed days.
+- **Three recitations a day:** «الفجر», «الصباح», «المساء». Each has its time, filled from the sun over the person's city (the moon page's city): the first light, a little after sunrise, sunset. The times follow the sun day by day. A time set by hand stays, with one press back to the sun's. Without a city, three fixed times. Any of the three can be turned off, and more can be added.
+- **The measure is the hizb:** one at each recitation, from where the person stopped, in the Mushaf's order, and round again after the sixtieth. The app recommends two a day in one sentence, once (T0). It never counts a missed day, shows no streak, and says nothing when a recitation was not read.
+- **Each recitation calls** as nothing, a notification, or an alarm like the clock's. All three begin as a notification.
+- **The card (W2, W2c):** the hizb in hand, how far, the next recitation and its time. One button.
+- **The page (T1):** the ring of dots, one for each page; «تابع من الصفحة ٢٥»; today's recitations; the khatma's quiet line; the way to the settings. **The first opening (T0)** comes once.
+- **In the Mushaf (T2):** a mode of its own, with the reading's bar: how much of the hizb is left, and «توقّف هنا». A page counts when it is turned. The place (the hizb, the page, what was read) is kept on the phone alone.
+- **Done (T3):** «أتممت الحزب ٣», what comes next, and «اقرأ من الحزب ٤ الآن» for whoever reads on.
+- **The settings (T4, T4b):** «أوقات التلاوة». The recitations as a clock lists its alarms, the alarm's sound and its «بعد عشر دقائق», the place, the city.
+- **The alarm's page (T5):** over a locked phone, always dark. The recitation, the time, the sun against the horizon, the hizb and where it begins. Three answers: «اقرأ الآن», «بعد عشر دقائق», «ليس الآن».
+- **Outside the app (T6, T7):** the quiet notification, the alarm's own with the same three answers, and the two leaves, each asked when it is needed.
 
 ### 6.2 الإذاعة (R1 to R3)
 
@@ -205,8 +212,8 @@ One page (W2) with two cards side by side, then the live. The page and the radio
 
 ### 6.3 The live card
 
-- While a live is on: the reciter, how many are listening, the title, one line, and «انضم للبث». TikTok is hidden for now.
-- **Listening without joining (W2d, W2e).** Beside «انضم للبث» the card has «استمع», which plays the live's sound right there: no wheel, no chat, no hand. The person can leave the page or the app. They count as a listener. The card then offers «أوقف» and «افتح البث», and the dock on every other screen shows the live with stop.
+- While a live is on: the reciter as «القارئ: » and the name, how many are listening, the title, one line, and «ادخل البث». TikTok is hidden for now.
+- **Listening without entering (W2d, W2e).** Beside «ادخل البث» the card has «استمع», which plays the live's sound right there: no wheel, no chat, no hand. The person can leave the page or the app. They count as a listener. The card then offers «أوقف» and «افتح البث», and the dock on every other screen shows the live with stop.
 - Otherwise: the next live with «ذكّرني», then the week. The first «ذكّرني» shows a small sheet before the system's question (X1).
 - A live's time is one moment, shown in each phone's own clock. No city is named.
 
@@ -269,13 +276,14 @@ There are no tabs in the live. The pill in the top bar says the state: «مبا�
 ### 7.6 The break (listener, استراحة)
 
 - The wheel is replaced by one ayah: the one the reciter chose, or the last one recited. It does not scroll (L4a).
-- The chat is under it when the reciter has turned it on: initials, name, a role tag for moderators, the time. No photos, no reactions. When it is off: «المحادثة مغلقة الآن» (L4d).
+- The chat is under it when the reciter has turned it on: a picture or a letter, the name, a role tag for whoever runs the live, the time. No photos. When it is off: «المحادثة مغلقة الآن» (L4d).
+- **Round 5.** A message may answer another: what it answers stands inside it, in one box with the answered person's picture, their name and one line of their words; a press goes to that message, which is marked for 1.6 seconds (L4a, L4i). A person is named after «@», from a short list over the field (L4h). «أعجبني» is the hand at a message's end with its count; «لم يعجبني» is in the menu, and its count is for those who run the live alone. A message for this person has a yellow tag: «ردّ عليك» or «إشارة إليك». All the pieces and their states are on K6.
 - No waiting between messages. The longest message is 300 characters, with a counter from 250. Links are plain text and cannot be tapped.
-- Every message ends with ⋮ (L4e). A member can «بلّغ» (one tap) and «احجب». Three reports hide a message for everyone until a moderator looks.
+- A long press on a message opens its menu, and so does the ⋮ at its end (L4e, L4f): «ردّ» first, then «لم يعجبني», «بلّغ» (one tap) and «احجب». On one's own: «ردّ» and «احذف». Three reports hide a message for everyone until a moderator looks.
 - With the keyboard open (L4b): the speakers shrink to one line and the ayah to two lines beside its chip; the chat keeps the rest.
 - When the reciter presses play: the chat closes, every microphone mutes, and everyone returns to the wheel.
 
-**Other moments (L6 to L7).** Joining shows the screen at once with grey blocks. A lost connection turns the pill grey and retries. A person who is muted, stopped from writing or removed is always told in one line. In the background the live keeps playing with a notification that has mute and leave.
+**Other moments (L6 to L7).** Joining shows the screen at once with grey blocks. A lost connection turns the pill grey, says so in a tinted line under the bar for as long as it lasts, and retries; the return is one dark line over the foot (L6a, L6e). A person who is muted, stopped from writing or removed is always told in one line. In the background the live keeps playing with a notification that has mute and leave.
 
 ### 7.7 The moderator
 
@@ -428,7 +436,7 @@ The rules are in `DESIGN-ANSWERS-v10.md`, "Sizes". In short:
 | Widget القمر (small, medium) | Tonight's phase, the night of the month with its name, and when the moon rises and sets; always dark; opens H4 | Build now |
 | Widget تلاوة اليوم (small) | The ring of dots; a tap opens T1 | Later |
 | Lock screen (iOS) | The radio, and قُرآن with «ابحث في القرآن»; drawn in white, tinted by the system. The daily reading's ring is later | Build now, without the ring |
-| Notifications | A live started («انضم»); the reminder asked for before a live; the reciter showing an ayah the person asked about; a new version of the app (U6); the moon's three reminders (H4c). Quiet by default. The channels by name: «بدء البث», «آية سألتَ عنها», «القمر», «تحديثات البيت», «إعلانات البيت», «التشغيل». The daily reading's two reminders are later | Build now, without the daily reading |
+| Notifications | A live started («انضم»); the reminder asked for before a live; the reciter showing an ayah the person asked about; a new version of the app (U6); the moon's three reminders (H4c). Quiet by default. The channels by name: «بدء البث», «آية سألتَ عنها», «القمر», «تحديثات البيت», «إعلانات البيت», «التشغيل». Round 5: the reading's two, the quiet one and the alarm's own, with the channels «تلاوة اليوم» and «منبّه التلاوة» (T6) | Build now |
 | The live in the background (L7) | One notification and lock-screen control: the live's title, its state and the ayah, with «اكتم الصوت» and «غادر» | Build now |
 | Radio in the notification and lock screen | Title is the surah on air, one stop button, «على الهواء» | Build now |
 | Shortcuts (long press) | ابحث في القرآن, الفهرس, إذاعة القرآن. «تلاوة اليوم» is later | Build now |
@@ -474,6 +482,7 @@ Widgets refresh on events (a station change, sunset, moonrise), not on a timer.
 - Tap targets 48, and two targets never share their 48. Icons 14, 16, 18, 20, 22 and 28, stroke 1.75.
 - Verses outside the page: sizes as parts of P (the page's letter size), the gap between words 0.14, line height 1.9, a verse from page 1 at 4/3. In `tokens.json` under `verseSize`.
 - Profile pictures have their own six tones for each theme, in `tokens.json` as the six `avatar` colours.
+- Round 5 added, in groups that were already there: the text style `clock` (56, for the alarm's page); the measures `avatarMini` 20, `alarmButton` 56, `sunDisc` 48, `voiceRing` 4, `voiceBar` 16, `voiceBarRest` 3; five numbers of the chat and one of the live.
 - Motion only to explain where something went. Respect reduced motion.
 
 `tokens.json` in this package holds these values for both themes, with spacing, line widths, the components' measures, motion, elevation, the Mushaf page's light and dark colours, and verse sizes. `tests/tokens_check.py` measures the board and fails when a value on it has no name in that file, so the two cannot drift. `ICONS.md` lists every icon. `COPY.md` lists the words on each screen, taken from the board. For a component's size, read `measure` in `tokens.json` first, then the CSS inside `board/index.html` for anything it does not name. `DESIGN-SYSTEM.md` from v9 is older than this brief and is not in the package. If two files disagree, the board and this file win.
@@ -484,24 +493,35 @@ Codes match the board. Every screen exists in light and dark.
 
 | Area | Codes |
 |---|---|
-| Main page | H1, H1b (a live is on), H1c (signed out), H1d (a part opened), H1e (given a role), H1f (counting is on), U1 to U5 (the update), U6 (its notification) |
+| Main page | H1, H1b (a live is on), H1c (signed out), H1d (a part opened), H1e (given a role), H1f (counting is on), U1 to U5 (the update), U4b, U4c (the required update's other states), U6 (its notification) |
 | The moon | H4 (tonight), H4b (the city), H4c (reminders), H5 (the month), H6 (the next crescent), H7 (where it is now), H8 (with the sun), H9 (why it changes), H10 (notable moments) |
-| قُرآن | Q1, Q1b, Q1c (index tabs); Q6, Q6b, Q6c (search); Q2 (قراءة), Q3, Q3b, Q3c, Q3d (the ayah bar), Q4, Q4b (listening), Q8 (دراسة), Q5 (settings), Q10, Q10b (downloads), Q7 (advanced search), Q9 (collections), E1, E2 (states) |
-| ذِكر | W2, W2b, W2c (what to build for now), W2d, W2e (listening to the live without joining), X1 (notification permission), E3 (offline); R1 to R3 (radio); T1 to T4 (daily reading, later) |
-| Live, listener | L3a (reading), L3c (everyone), L3d (scrolled), L3e (ask), L3f (sent), L3g (join request), L3h (unsure), L3i, L3j (chat while reciting), L4a (break), L4b (keyboard), L4c (on the stage), L4d (chat off), L4e (a message's menu), L5 (ended), L6, L6a (joining, lost), L6b (reciter away), L6c, L6d (stopped, removed), X2 (microphone permission), L7 (background) |
+| قُرآن | Q1, Q1b, Q1c (index tabs); Q6, Q6b, Q6c (search); Q2 (قراءة), Q3, Q3b, Q3c, Q3d (the ayah bar), Q4, Q4b, Q4c (listening, and the button while it loads), Q8 (دراسة), Q5 (settings), Q10, Q10b (downloads), Q7 (advanced search), Q9 (collections), E1, E2 (states) |
+| ذِكر | W2, W2b, W2c (the reading's card in its states), W2d, W2e (listening to the live without entering), X1 (notification permission), E3 (offline); R1 to R3 (radio) |
+| تلاوة اليوم | T0 (the first opening), T1 (the page), T2 (in the Mushaf), T3 (done), T4, T4b (the settings, one recitation), T5 (the alarm's page), T6 (notifications), T7 (the leaves) |
+| Live, listener | L3a (reading), L3c, L3k («في البث»), L3d (scrolled), L3e (ask), L3f (sent), L3g (join request), L3h (unsure), L3i, L3j (chat while reciting), L4a (break), L4b (keyboard), L4c (on the stage), L4d (chat off), L4e, L4f (a message's menu), L4g (writing an answer), L4h (naming), L4i (brought to the answered message), L5 (ended), L6, L6a, L6e (joining, lost, back), L6b (reciter away), L6c, L6d (stopped, removed), X2 (microphone permission), L7 (background) |
 | Live, moderator | M1 (reading), M2, M2b (nudge), M3, M3b, M4 (tracking), M5 (stage), M6 (chat), M7 (reports), M8 (reciter away) |
-| Live, reciter, phone | S0 (ذِكر for a reciter), S1 (new live), S2, S2b, S2c (check), S3, S3b, S3c, S3d (reciting), S4 (break, page), S5 (room), S6, S6b (questions), S7 (end) |
+| Live, reciter, phone | S0 (ذِكر for a reciter), S1 (new live), S2, S2b, S2c (check), S3, S3b, S3c, S3d (reciting), S3e, S3f (cut off, heard again), S4 (break, page), S5 (room), S6, S6b (questions), S7 (end) |
 | Live, reciter, desktop (later) | D1 (reciting), D2 (break) |
 | حسابي | A1, A1b, A1c (your picture), A1d (pictures in a live), A2, A3, U7 and U8 (the update row), A4, A4b, A5, A6, A6b, A7, A8, A9, E4 |
 | The owner's page | O1, O2, O3, O3b, O4, O4b, O4c, O5, O6, O7, O8 |
 | Sizes | Z1 to Z5 (the phone on its side), Z6 (a tablet), Z7 to Z9 (text at 200%), Z10 (320 dp) |
 | The printed shape | Q6r, Q8r, Q9r, L3ar, L4ar (pictures) |
-| Measures and states | K1, K2 (states), K3 (shadows, lines, corners), K4 (the Mushaf page's colours, the surah band), K5 (text styles, icon sizes) |
+| Measures and states | K1, K2 (states), K3 (shadows, lines, corners), K4 (the Mushaf page's colours, the surah band), K5 (text styles, icon sizes), K6 (the chat's pieces), K7 (the voice is seen) |
 | Outside the app | I1 to I4, G1 to G4, N1 |
 
 Each screen also needs its loading, empty, error and offline states in the same language; the pattern is drawn in E1 to E4. Offline: قُرآن and المرجعيات work; the radio and the live say they need a connection.
 
 ## 12. Changed
+
+**30 December, rounds 4 and 5**
+
+- **The chat.** A long press opens a message's menu, with «ردّ» first; the ⋮ stays. An answer carries what it answers inside it. Names from a short list after «@». «أعجبني» on the row, «لم يعجبني» in the menu. Two yellow tags for the person holding the phone.
+- **The live's page.** «في البث» says what is recited, then who is heard. A cut is a tinted line that stays; a return is a dark line that passes. The dock of a live ends its sound at its end.
+- **«تلاوة اليوم» is designed and to build** (6.1). The «قريبًا» card is gone.
+- **The main page has two places.** ضِياء and فُرقان are not on it.
+- **Round 4.** The required update while it downloads and when it stops (U4b, U4c). The play button while it loads (Q4c). The launcher icon and the splash mark redrawn inside the safe circle: they were outside it, and the board's caption was wrong.
+- **Words.** «ادخل البث» where the board said «انضم للبث». «القارئ: » and the name. No tag follows a person's gender.
+- **Files.** New names in `tokens.json`, all inside groups the generator already reads. Nine icons in `ICONS.md`. The token check holds 80 pins and looks for the 39 values the generator's tests expect today.
 
 **23 December, round 3, point 4: the theme**
 
@@ -559,13 +579,12 @@ Each screen also needs its loading, empty, error and offline states in the same 
 
 ## 13. Open questions
 
-1. The pictures: with eyes or without. Drawn without; the owner chooses.
-2. The moon page's sentences and the limits behind «قد لا تراه العين»: drafts for the owner.
-3. Page 2's scale in the real fonts: not in the kit; measure it.
-4. Does Tilawa run on iOS, and later on the reciter's desktop? If not, which device listens.
-5. The voice server: confirm the choice (7.12), and where it moves after testing on the MacBook.
-6. The radio from Firebase: the shape of the value and who updates it. Engineering's to design.
-7. The daily reading: its final design (T1 to T4).
-8. First launch has one step only, the name people see (A4b). Anything more is not designed.
-9. ضِياء and فُرقان: content and design.
-10. The desktop console (D1, D2).
+1. For the owner, eight choices of round 5, each drawn with a pick so nothing waits: DESIGN-ANSWERS, "Still open".
+2. Page 2's scale in the real fonts: not in the kit; measure it.
+3. Does Tilawa run on iOS, and later on the reciter's desktop? If not, which device listens.
+4. The voice server: confirm the choice (7.12), and where it moves after testing on the MacBook.
+5. The radio from Firebase: the shape of the value and who updates it. Engineering's to design.
+6. First launch has one step only, the name people see (A4b). Anything more is not designed.
+7. ضِياء and فُرقان: content and design.
+8. The desktop console (D1, D2).
+9. The «تلاوة اليوم» widget and shortcut follow the card in the next round.

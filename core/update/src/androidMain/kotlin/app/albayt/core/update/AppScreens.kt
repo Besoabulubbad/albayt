@@ -16,10 +16,15 @@ import androidx.core.util.Consumer
  *
  * The person coming back to a screen may have changed what the phone lets the app do, in its settings or in a
  * question of its own: what the update says of the phone is read again ([resumed]).
+ *
+ * The person leaving the app's last screen is told too ([left]), so that a download they started is taken up by the
+ * notification (design v10, the answers to round 4, point 8). A turn of the phone stops the screen and starts it
+ * again at once: nobody left, and nothing is told.
  */
 internal class AppScreens(
     private val notifications: UpdateNotifications,
     private val resumed: () -> Unit = {},
+    private val left: () -> Unit = {},
     private val askInstall: () -> Unit,
 ) : Application.ActivityLifecycleCallbacks {
 
@@ -48,7 +53,9 @@ internal class AppScreens(
 
     override fun onActivityStopped(activity: Activity) {
         started--
-        if (started <= 0) notifications.appLeft()
+        if (started > 0) return
+        notifications.appLeft()
+        if (!activity.isChangingConfigurations) left()
     }
 
     override fun onActivityResumed(activity: Activity) = resumed()

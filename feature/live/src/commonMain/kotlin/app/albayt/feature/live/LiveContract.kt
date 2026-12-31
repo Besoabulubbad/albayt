@@ -4,10 +4,12 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.LiveSound
 import app.albayt.core.domain.LiveVerse
+import app.albayt.core.domain.PortionInMushaf
 import app.albayt.core.domain.SoundState
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
+import app.albayt.core.live.PlaceHead
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.SubjectId
 import app.albayt.core.model.PageFont
@@ -42,33 +44,6 @@ enum class FixedWhy {
 
     /** It is another ayah than that place: the reciter chose it («اختارها القارئ»). */
     Chosen,
-}
-
-/**
- * What the wheel's head says of the place: the five values the tracking's rules give a listener
- * (docs/specs/tracking-rules.md, "What a listener is shown"), by the same names, so that the head of what a phone is
- * sent fits here as it is when the live's rules carry it (the map of stage 5, point 48b).
- *
- * Today a phone is sent an ayah and no head, and a place is only ever set by a person: the page takes [ByHand].
- */
-enum class PlaceHead {
-    /** «يستمع ليجد الموضع»: the engine is listened to and has said nothing sure yet. */
-    Finding,
-
-    /** «يتبع القارئ»: the last thing that happened is a lock the rules took, or a person's act. */
-    Following,
-
-    /** «نتأكد من الموضع»: the engine said something the rules did not take; the place is where it was last sure. */
-    Unsure,
-
-    /** «التتبّع متوقف ، آخر آية»: the engine lost the place, or has said nothing for too long. */
-    Stopped,
-
-    /**
-     * The place is set by hand. The board does not draw it, and what the head says is the screen's: «يتبع القارئ»
-     * over a place a person set (the map's point 47), and «نتأكد من الموضع» while nobody has set one.
-     */
-    ByHand,
 }
 
 /** What the page shows of the Quran, by what the service sent and what the phone could read of it. */
@@ -133,25 +108,35 @@ sealed interface LivePage {
 
     /**
      * «تعذّر الدخول»: no answer came in ten seconds ([problem] is null), or the request failed with a cause, which
-     * is said in its own line.
+     * is said in its own line. With [waits] the phone says that it has no connection, and the page says that it goes
+     * on by itself when one is back.
      */
-    data class NotEntered(val problem: Problem?) : LivePage
+    data class NotEntered(val problem: Problem?, val waits: Boolean = false) : LivePage
 
     /** The live has not begun: it is to come, or with [soon] about to begin. The page enters it when it begins. */
     data class NotBegun(val soon: Boolean) : LivePage
 
     /**
      * In the live (L3a, L4a, L6b). With [returning] the phone lost its connection and is trying again: the live is
-     * shown as it was last seen, held (L6a). Without [isInside] it was heard beside the app until now, and the service
+     * shown as it was last seen, held (L6a); and while the phone itself says it has no connection ([waits]) nothing is
+     * tried until it has one. Without [isInside] it was heard beside the app until now, and the service
      * has not said yet that it is inside: the live is shown as it is, and its buttons are off.
      */
-    data class OnAir(val live: OnAirLive, val returning: Boolean = false, val isInside: Boolean = true) : LivePage {
+    data class OnAir(
+        val live: OnAirLive,
+        val returning: Boolean = false,
+        val isInside: Boolean = true,
+        val waits: Boolean = false,
+    ) : LivePage {
         /** What is pressed here is asked of the live now. */
         val takesPresses: Boolean get() = isInside && !returning
     }
 
-    /** «تعذّر الاتصال»: the phone stopped trying. Entering again is the way back. */
-    data class ConnectionLost(val cause: Cause) : LivePage
+    /**
+     * «تعذّر الاتصال»: the phone stopped trying. Entering again is the way back, and the page takes it by itself
+     * when the phone's connection is back: with [waits] the phone says that it has none, and the page says so.
+     */
+    data class ConnectionLost(val cause: Cause, val waits: Boolean = false) : LivePage
 
     /** «انتهى البث» (L5). [reason] is null where the service did not say how it ended. */
     data class Ended(val reason: EndReason?) : LivePage
@@ -205,6 +190,8 @@ data class LiveUiState(
     val person: PersonMenu? = null,
     val tools: ToolsAre? = null,
     val said: LiveSaid? = null,
+    /** What the live recites, as it is in the Mushaf; null until it is read, and for one that names no ayah. */
+    val portion: PortionInMushaf? = null,
 ) : UiState {
     /**
      * Whether this person has a chat before them: it is on, or it was closed over words they had not sent, which stay

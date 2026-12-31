@@ -2,6 +2,7 @@ package app.albayt.core.accounts
 
 import app.albayt.core.common.Cause
 import app.albayt.core.live.Ask
+import app.albayt.core.live.Ayah
 import app.albayt.core.live.ChatAsk
 import app.albayt.core.live.DeviceId
 import app.albayt.core.live.EndReason
@@ -18,6 +19,7 @@ import app.albayt.core.live.StateAsk
 import app.albayt.core.live.SubjectId
 import app.albayt.core.live.Way
 import app.albayt.core.live.crossing.asTree
+import app.albayt.core.live.crossing.ayahFrom
 import app.albayt.core.live.crossing.liveViewFrom
 import app.albayt.core.live.crossing.noticeFrom
 import app.albayt.core.live.ended
@@ -41,9 +43,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -90,6 +95,9 @@ internal interface LivesNews {
  * - **The chat comes a part at a time** ([HeldChat]) from a service that keeps it apart from the live: this phone says
  *   how far it has read. At the room's word it asks for the chat alone, and the service answers with the live where
  *   more than the chat moved. From an older service the chat stands in each cut, whole, as before.
+ * - **The ayah that was heard is not the service's to send.** The Mac says it in the live's room ([voice]), to every
+ *   phone at once, and it stands before the service's place until a person puts another ([HeardPlace]). A phone in no
+ *   room is given it with the service's answer that nothing is newer.
  * - **A connection that is lost** is found at the next asking, or at once where the phone itself says that it has none
  *   ([lookNow]). It is tried again at once, and is then [LiveLink.Returning] with the live as it was
  *   last seen, until the rules' thirty seconds have passed: [LiveLink.Lost]. A service that let the phone go
@@ -121,9 +129,17 @@ internal class LivesOnFirebase(
         val live: LiveId,
         var held: SeenLive,
         var asked: Long,
-        now: ComparableTimeMark,
+        clock: TimeSource.WithComparableMarks,
         blocked: () -> Set<PersonId>,
     ) {
+        private val now = clock.markNow()
+
+        /** Where the Mac heard the reciter, if it hears him. [held] is the service's own word and does not have it. */
+        val place = HeardPlace(clock)
+
+        /** The live as it is shown: as it is held, at the place this phone was told last. */
+        fun shown(): SeenLive = place.into(held)
+
         val number: Long get() = held.view.revision
 
         /** Its chat, where the service sends it apart from the live; null for a service that does not. */
@@ -165,6 +181,7 @@ internal class LivesOnFirebase(
         var missed = 0
         var missedLately = 0
         var watching: Job? = null
+        var placing: Job? = null
 
         /**
          * The faces of whomever a notice named to this phone in this live. One answer brings each, it may be one that
@@ -202,9 +219,13 @@ internal class LivesOnFirebase(
             val moderators: Set<PersonId>,
         ) : Got
 
-        class Same(override val number: Long) : Got
+        /** Nothing is newer than this phone holds. The place moves without a number, and comes with it: [place]. */
+        class Same(override val number: Long, val place: Put?) : Got
         class Over(override val number: Long, val reason: EndReason, val at: Moment) : Got
     }
+
+    /** The place as the service has it: an ayah, on so many places put by a person. */
+    private data class Put(val ayah: Ayah, val count: Int)
 
     private val gate = Mutex()
 
@@ -378,16 +399,17 @@ internal class LivesOnFirebase(
     }
 
     private fun began(live: LiveId, got: Got.Cut, order: Long): LiveView {
-        val mine = Following(live, got.seen, order, clock.markNow(), blocked)
+        val mine = Following(live, got.seen, order, clock, blocked)
         mine.readsOf(got.chat)
         mine.held = withTheChat(mine, got.seen, got.seen)
         mine.every = got.every
         mine.apartEvery = got.apart
         mine.meets(got)
         following = mine
-        shown.value = LiveLink.In(mine.held)
+        shown.value = LiveLink.In(mine.shown())
         got.told.forEach { (_, notice) -> toldHere.tryEmit(notice) }
         mine.watching = scope.launch { watch(mine) }
+        mine.placing = scope.launch { followThePlace(mine) }
         return mine.held.view
     }
 
@@ -414,7 +436,7 @@ internal class LivesOnFirebase(
             mine.meets(got)
         }
         val now = mine.held.view
-        shown.value = LiveLink.In(mine.held)
+        shown.value = LiveLink.In(mine.shown())
         // After the live it came with, which has the face of whomever a notice names.
         if (got is Got.Cut) told(mine, got)
         // That it is over is all the service says of a live that is over: the notice of it is said here.
@@ -440,9 +462,13 @@ internal class LivesOnFirebase(
                 withTheChat(mine, had.inTheChat(got), had)
             }
             is Got.Over -> if (newer) had.copy(view = had.view.ended(got.reason, got.at, got.number)) else had
-            is Got.Same -> had
+            is Got.Same -> got.place?.takeIf { got.number == mine.number }?.let { had.at(it) } ?: had
         }
     }
+
+    /** The live at [put], which moved since without a number. An older count is a person's word before the last. */
+    private fun SeenLive.at(put: Put): SeenLive =
+        if (put.count < view.placeCount) this else copy(view = view.copy(place = put.ayah, placeCount = put.count))
 
     /** The live as it is held, when an answer that is not newer had messages all the same: their writers' [faces]. */
     private fun SeenLive.with(faces: Map<PersonId, Face>): SeenLive = copy(faces = faces + this.faces)
@@ -483,8 +509,44 @@ internal class LivesOnFirebase(
         following = null
         shown.value = link
         mine?.watching?.cancel()
+        mine?.placing?.cancel()
         news.moved()
     }
+
+    // The place that is heard: it moves in the live's room, with nothing asked of the service.
+
+    /**
+     * The live is shown again at each ayah the Mac says; and once more when it has said nothing for as long as the
+     * rules wait, counted from his play when that came later.
+     */
+    private suspend fun followThePlace(mine: Following) {
+        val recites = shown.map { it.seen?.view?.phase == Phase.Reciting }.distinctUntilChanged()
+        val heard = voice.map { it.roomOf(mine.live)?.now?.heard }.distinctUntilChanged()
+        combine(heard, recites) { said, _ -> said }.collectLatest { said ->
+            said?.let { placed(mine) { place.told(it) } }
+            mine.place.silentIn()?.let { left ->
+                delay(left)
+                placed(mine)
+            }
+        }
+    }
+
+    private suspend fun placed(mine: Following, first: Following.() -> Unit = {}) = gate.withLock {
+        mine.first()
+        if (following !== mine) return@withLock
+        when (shown.value) {
+            is LiveLink.In -> shown.value = LiveLink.In(mine.shown())
+            is LiveLink.Returning -> shown.value = LiveLink.Returning(mine.shown())
+            else -> Unit
+        }
+    }
+
+    private val LiveLink.seen: SeenLive?
+        get() = when (this) {
+            is LiveLink.In -> seen
+            is LiveLink.Returning -> seen
+            LiveLink.Out, is LiveLink.Joining, is LiveLink.Lost -> null
+        }
 
     // The watch: when to ask again though nobody asked.
 
@@ -619,7 +681,7 @@ internal class LivesOnFirebase(
         mine.missedLately += 1
         when {
             since.elapsedNow() >= GIVES_UP -> stop(LiveLink.Lost(mine.live, cause))
-            mine.missed > 1 -> shown.value = LiveLink.Returning(mine.held)
+            mine.missed > 1 -> shown.value = LiveLink.Returning(mine.shown())
         }
     }
 
@@ -630,10 +692,17 @@ internal class LivesOnFirebase(
         val over = given["over"] as? JsonObject
         return when {
             over != null -> over(number, over)
-            (given["same"] as? JsonPrimitive)?.booleanOrNull == true -> Got.Same(number)
+            (given["same"] as? JsonPrimitive)?.booleanOrNull == true -> Got.Same(number, put(given))
             "view" !in given -> chat(number, given)
             else -> cut(given)
         }
+    }
+
+    /** The place that came with "nothing is newer". A service older than the app sends none. */
+    private fun put(given: JsonObject): Put? {
+        val ayah = (given["place"] as? JsonObject)?.let { ayahFrom(it.asTree()) }
+        val count = given.whole("placeCount")
+        return if (ayah == null || count == null) null else Put(ayah, count)
     }
 
     private fun chat(number: Long, given: JsonObject): Got.Chat? {

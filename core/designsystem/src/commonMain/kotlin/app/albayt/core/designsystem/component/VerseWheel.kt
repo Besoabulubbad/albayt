@@ -37,11 +37,13 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.IntrinsicMeasurable
@@ -128,9 +130,9 @@ class WheelHead(val state: String, val look: WheelLook, val place: String? = nul
 class WheelWords(val next: String, val previous: String, val pick: String)
 
 /**
- * A word of the reciter's ayah, for whoever may nudge him at one (M2, M2b): [marked] is its place in the ayah, from
- * the first, and has the wavy line under it. While the band holds that ayah a press on a word of it is [onPress] with
- * the word's place, and a press beside every word is [onPress] with none.
+ * A word of the ayah the wheel holds, for whoever may nudge the reciter at one (M2, M2b): [marked] is its place in the
+ * ayah, from the first, and has the wavy line under it. While that ayah rests in the band a press on a word of it is
+ * [onPress] with the word's place, and a press beside every word is [onPress] with none.
  *
  * A screen reader has no word to press: it is offered the mark on the word after by name ([next]), and no mark
  * ([none]); and it hears [state] of the band, which says the word that is marked.
@@ -160,7 +162,8 @@ class WheelWord(
  *   room the band leaves, and from large text (150%) the far one is not drawn; [short] draws neither the one before
  *   nor the far one (Z3).
  * - **The reciter's ayah keeps its mark** while the person browses, [here] («القارئ هنا») with the four bars, on `bg`.
- * - **[word]:** a word of the reciter's ayah may be pressed, and is marked, for whoever runs the live (M2b).
+ * - **[word]:** a word of the ayah the wheel holds, the reciter's or the one it was rolled to, may be pressed, and is
+ *   marked, for whoever runs the live (M2b).
  * - **[back]:** the dark pill over the wheel's foot («عُد مع القارئ ، الآية ١٥٢»), while the person browses.
  * - **[loudness]:** how loud the reciter's voice is as it is heard (0 to 1): the bars of the head and of his mark
  *   live with it. Without it they stand as the board draws them.
@@ -230,7 +233,7 @@ fun VerseWheel(
             if (still || rememberStands(wheel, book)) {
                 val press = onHeld?.let { rememberChoosing(wheel, words, stands) }
                 WheelBeside(wheel, book.sizes, here?.let { ReciterMark(it, loudness) }, press)
-                WheelBand(wheel, press, word?.let { ReciterWord(reciter, it) }) { theirs && wheel.at != reciter }
+                WheelBand(wheel, press, word?.let { BandWord(browsed ?: reciter, it) }) { theirs && wheel.at != reciter }
                 BandGoesOn(wheel)
             }
         }
@@ -572,6 +575,7 @@ private fun WheelBeside(wheel: VerseWheelState, sizes: WheelSizes, here: Reciter
 private fun Beside(side: Side, wheel: VerseWheelState, showsFar: Boolean, here: ReciterMark?, press: Choosing?) {
     val colors = AppTheme.colors
     val look = remember(colors.textMuted) { VerseLook(colors.textMuted) }
+    val trail = remember(colors.surface) { Trail(colors.surface) }
     val beside = { wheel.now()?.beside(wheel.place + side.away, side.over) }
     val there by remember(side, wheel) { derivedStateOf { wheel.verse(side.away) != null } }
     val hisAyah by remember(side, wheel) {
@@ -590,7 +594,7 @@ private fun Beside(side: Side, wheel: VerseWheelState, showsFar: Boolean, here: 
     Layout(
         content = {
             val shown = { beside()?.lines?.takeIf { it > 0 }?.let { wheel.verse(side.away)?.cut(it, side.over) } }
-            VerseLinesOf(look, seen, shown) { beside()?.cut }
+            VerseLinesOf(look, trail, seen, shown) { beside()?.cut }
             if (mark != null) HereMark(mark)
         },
         modifier = does
@@ -619,11 +623,12 @@ private fun VerseWheelState.spoken(away: Int): String? = book?.run { run.at(plac
 
 /**
  * The lines of a verse that are [shown], drawn as they were laid out, and [cut] of them while the wheel rolls between
- * two rests that do not show as many.
+ * two rests that do not show as many. Where it has more lines than are shown, it [trail]s off toward them.
  */
 @Composable
 private fun VerseLinesOf(
     look: VerseLook,
+    trail: Trail,
     seen: Boolean,
     shown: () -> PlacedVerse?,
     cut: () -> Float?,
@@ -632,8 +637,10 @@ private fun VerseLinesOf(
         modifier = Modifier
             .drawBehind {
                 val verse = shown() ?: return@drawBehind
-                val part = cut() ?: return@drawBehind draw(verse, look)
-                clipRect(bottom = size.height * part) { draw(verse, look) }
+                clipRect(bottom = size.height * (cut() ?: 1f)) {
+                    draw(verse, look)
+                    with(trail) { over(verse) }
+                }
             }
             .then(if (seen) toldToProbe(shown) else Modifier),
         measurePolicy = MeasurePolicy { _, limits -> layout(limits.maxWidth, shown()?.height ?: 0) {} },
@@ -641,11 +648,46 @@ private fun VerseLinesOf(
 }
 
 /**
+ * How an ayah beside the band says that it goes on: the line at the edge where its other lines are left out fades
+ * into the [card] it stands on, from nothing a quarter into the line ([TRAIL_BEGINS]) to [TRAILS_TO] at the cut.
+ * An ayah whose first lines stand under the band would else read on into the first lines of the next as one
+ * passage, which is not the Quran's text; one that is shown whole ends in its own mark and is not touched. The veil
+ * is the card's own colour drawn over the words, so it costs a rectangle and no layer, and rolls with its ayah.
+ */
+private class Trail(private val card: Color) {
+    private var line = 0f
+    private var toTheCut: Brush? = null
+    private var fromTheCut: Brush? = null
+
+    fun DrawScope.over(verse: PlacedVerse) {
+        val lifted = verse.lifted ?: return
+        if (verse.line != line) {
+            line = verse.line
+            val clear = card.copy(alpha = 0f)
+            val veiled = card.copy(alpha = TRAILS_TO)
+            val begins = line * TRAIL_BEGINS
+            toTheCut = Brush.verticalGradient(listOf(clear, veiled), startY = begins, endY = line)
+            fromTheCut = Brush.verticalGradient(listOf(veiled, clear), startY = 0f, endY = line - begins)
+        }
+        // Its last lines are shown: the cut is over them. Its first: under them.
+        val over = lifted > 0f
+        val brush = (if (over) fromTheCut else toTheCut) ?: return
+        translate(top = if (over) 0f else size.height - line) { drawRect(brush, size = DrawnSize(size.width, line)) }
+    }
+}
+
+/** How much of the card's colour stands over the words at the edge where an ayah beside the band is cut. */
+private const val TRAILS_TO = 0.8f
+
+/** How far into the edge line the fade begins, from its near side: the heads of its letters stay as they are. */
+private const val TRAIL_BEGINS = 0.25f
+
+/**
  * The band: the ayah the wheel holds, whole, or two on their way through it. The box grows and shrinks from the one's
  * size to the other's as they pass.
  */
 @Composable
-private fun WheelBand(wheel: VerseWheelState, press: Choosing?, word: ReciterWord?, browses: () -> Boolean) {
+private fun WheelBand(wheel: VerseWheelState, press: Choosing?, word: BandWord?, browses: () -> Boolean) {
     val colors = AppTheme.colors
     val look = remember(colors.text) { VerseLook(colors.text) }
     Layout(
@@ -727,7 +769,7 @@ private fun DrawScope.bandOutline(now: WheelNow, color: Color) {
 
 /** The ayah [away] from the one the wheel stands on, whole, at the band's size, drawn as it was laid out. */
 @Composable
-private fun BandVerse(wheel: VerseWheelState, away: Int, look: VerseLook, word: ReciterWord?) {
+private fun BandVerse(wheel: VerseWheelState, away: Int, look: VerseLook, word: BandWord?) {
     val verse = { wheel.verse(away)?.band }
     val accent = AppTheme.colors.accentInk
     // The words around the marked one: its own line's, and the next one's.
@@ -746,7 +788,7 @@ private fun BandVerse(wheel: VerseWheelState, away: Int, look: VerseLook, word: 
 
 /** What a screen reader hears of the band, in its place: the ayah in it, and the two moves by name. */
 @Composable
-private fun BandSaid(wheel: VerseWheelState, press: Choosing?, word: ReciterWord?) {
+private fun BandSaid(wheel: VerseWheelState, press: Choosing?, word: BandWord?) {
     val words = press?.words
     val pad = with(LocalDensity.current) { Space.s10.toPx() }
     val now by rememberUpdatedState(word)
@@ -758,7 +800,7 @@ private fun BandSaid(wheel: VerseWheelState, press: Choosing?, word: ReciterWord
     Box(
         pressed.semantics {
             contentDescription = wheel.spoken(wheel.at - wheel.place).orEmpty()
-            word?.of?.state?.takeIf { wheel.at == word.reciter }?.let { stateDescription = it }
+            word?.of?.state?.takeIf { wheel.at == word.held }?.let { stateDescription = it }
             val moves = if (press == null || words == null) {
                 emptyList()
             } else {
@@ -779,28 +821,28 @@ private fun BandSaid(wheel: VerseWheelState, press: Choosing?, word: ReciterWord
     )
 }
 
-/** The word of the ayah at [reciter] that is marked or pressed, as the band has it. */
-private class ReciterWord(val reciter: Int, val of: WheelWord) {
+/** The word that is marked or pressed of the ayah at [held], which is the one the wheel was last told to hold. */
+private class BandWord(val held: Int, val of: WheelWord) {
     private fun words(wheel: VerseWheelState): List<QuranWord> =
-        wheel.book?.run?.at(reciter)?.words.orEmpty().filter { !it.isAyahEnd }
+        wheel.book?.run?.at(held)?.words.orEmpty().filter { !it.isAyahEnd }
 
-    /** Which of the drawn words of the ayah at [at] is marked: none of any ayah but the reciter's. */
-    fun markedIn(wheel: VerseWheelState, at: Int): Int? = of.marked?.takeIf { at == reciter }
+    /** Which of the drawn words of the ayah at [at] is marked: none of any ayah but the held one. */
+    fun markedIn(wheel: VerseWheelState, at: Int): Int? = of.marked?.takeIf { at == held }
         ?.let { marked -> words(wheel).indexOfFirst { it.position == marked } }?.takeIf { it >= 0 }
 
     /** A press [at] a place in the band, from the verse's own right to left edge and the band's top. */
     fun pressed(wheel: VerseWheelState, at: Offset) {
         val now = wheel.now()
         val onPress = of.onPress ?: return
-        if (now == null || !now.isAtRest || wheel.place != reciter) return
-        val top = now.inBand(reciter, wheel.scrolled) ?: return
+        if (now == null || !now.isAtRest || wheel.place != held) return
+        val top = now.inBand(held, wheel.scrolled) ?: return
         val drawn = wheel.verse(0)?.band?.wordAt(Offset(at.x, at.y - (top - now.bandTop)))
         onPress(drawn?.let { words(wheel).getOrNull(it) }?.position)
     }
 
-    /** What a screen reader is offered on the band while it holds the reciter's ayah: the next word, and none. */
+    /** What a screen reader is offered on the band while the held ayah is in it: the next word, and none. */
     fun offered(wheel: VerseWheelState): List<CustomAccessibilityAction> {
-        val onPress = of.onPress?.takeIf { wheel.at == reciter } ?: return emptyList()
+        val onPress = of.onPress?.takeIf { wheel.at == held } ?: return emptyList()
         val places = words(wheel).map { it.position }
         val next = places.getOrNull(places.indexOf(of.marked) + 1)
         return listOfNotNull(

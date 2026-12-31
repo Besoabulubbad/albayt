@@ -2,8 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Approximate location only, for moon and sun times on the device (docs/specs/screens.md §12). -->
+    <!-- Approximate location only, for moon and sun times on the device (docs/specs/screens.md §12). A city is chosen
+         from the app's own list without it, so a store must not keep the app from a device that has none. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
     <!-- The exact Mushaf page fonts are downloaded once (ADR 0013, 0016); mobile data only if the reader allows it. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -61,6 +65,24 @@
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- The page of an alarm that rings (ADR 0062): asked for by the ringing notification, over a locked screen.
+             It is not opened from outside the app, and stays out of the list of recent apps. -->
+        <activity
+            android:name=".AlarmActivity"
+            android:directBootAware="true"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:process=":alarm"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Bayt">
+            <intent-filter>
+                <action android:name="app.albayt.alarm.SHOW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 

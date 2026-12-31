@@ -76,4 +76,6 @@ export type Told =
   | { kind: "enter"; server: string; pass: string }
   /** The one person whose microphone it takes, by their name in the room; null for nobody. */
   | { kind: "listen"; to: string | null }
+  /** A person put the place: the engine begins anew with the same reciter, and knows nothing of what it heard. */
+  | { kind: "again" }
   | { kind: "leave" };

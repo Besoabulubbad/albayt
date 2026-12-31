@@ -12,6 +12,7 @@ import app.albayt.core.live.Moment
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Portion
+import app.albayt.core.live.Reaction
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.SubjectId
 import app.albayt.core.model.AyahKey
@@ -125,6 +126,11 @@ internal val reciteSnapshots = listOf(
     SnapshotCase("recite_chatSheetOff") { Sheet(ChatIs()) },
     // What came of it is said over the sheet.
     SnapshotCase("recite_chatStopped") { Sheet(aChat(), ReciteSaid.DoneInChat(ChatAct.StopWriting, "سارة")) },
+    // An answer and a name, as he reads them; and he answers one himself.
+    SnapshotCase("recite_roomChatAnswers", fullMatrix = true) {
+        val chat = aChat().let { it.copy(lines = it.lines + anAnswer, draft = "", typed = 0) }
+        Room(inTheRoom(), chat = chat.copy(replyingTo = anAnswer.quote))
+    },
     SnapshotCase("recite_chatMenu", fullMatrix = true) { Room(inTheRoom(), chat = aChat().copy(menu = aMenu)) },
     SnapshotCase("recite_chatRemove") {
         Room(inTheRoom(), chat = aChat().copy(menu = aMenu.copy(removing = true)))
@@ -303,10 +309,12 @@ private fun Live(
 internal fun aChat() = ChatIs(
     isOpen = true,
     lines = listOf(
-        said("1", "ليلى", 33, "بدأت الاستراحة. اكتبوا أسئلتكم عن آيات اليوم.", LivePart.Moderator),
-        said("2", "سارة", 25, "هل الصبر في الآية ١٥٣ عام في كل أمر؟"),
-        said("3", "يوسف", null, "أسمعكم بوضوح من ماليزيا."),
-        said("4", "أحمد", 12, "أجيب عن أسئلة الآية ١٥٣ الآن.", LivePart.Reciter).copy(mine = true),
+        said("1", "ليلى", 33, "بدأت الاستراحة. اكتبوا أسئلتكم عن آيات اليوم.", LivePart.Moderator).copy(likes = 12),
+        said("2", "سارة", 25, "هل الصبر في الآية ١٥٣ عام في كل أمر؟").copy(likes = 3, reaction = Reaction.Like),
+        // How many did not like it is his to know, who runs the live.
+        said("3", "يوسف", null, "أسمعكم بوضوح من ماليزيا.").copy(dislikes = 2),
+        said("4", "أحمد", 12, "أجيب عن أسئلة الآية ١٥٣ الآن.", LivePart.Reciter)
+            .copy(mine = true, likes = 5, mayReact = false),
         said("5", "مريم عبد الرحمن", 22, "جزاكم الله خيرًا"),
     ),
     draft = "نقرأ الآية ثم",
@@ -314,11 +322,23 @@ internal fun aChat() = ChatIs(
     writing = Writing.Open,
 )
 
+/** An answer to Sara, that names who answered her before. */
+internal val anAnswer = said("6", "يوسف", null, "وهو في الآية ١٥٥ كذلك ، كما قال @أحمد").copy(
+    quote = Quoted(MessageId("2"), Writer(PersonId("2"), "سارة", 25), "هل الصبر في الآية ١٥٣ عام في كل أمر؟"),
+    names = listOf(32..36),
+)
+
 private fun said(id: String, name: String, picture: Int?, text: String, part: LivePart? = null) =
-    ChatLine.Message(MessageId(id), Writer(PersonId(id), name, picture, part), text, Moment(73_440_000))
+    ChatLine.Message(
+        MessageId(id),
+        Writer(PersonId(id), name, picture, part),
+        text,
+        Moment(73_440_000),
+        mayReact = true,
+    )
 
 private val aMenu =
-    ChatMenu(said("2", "سارة", 25, ""), listOf(ChatAct.Delete, ChatAct.StopWriting, ChatAct.Remove))
+    ChatMenu(said("2", "سارة", 25, ""), listOf(ChatAct.Reply, ChatAct.Delete, ChatAct.StopWriting, ChatAct.Remove))
 
 /** The chat's sheet over the page he recites from. */
 @Composable

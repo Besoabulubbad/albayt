@@ -46,6 +46,8 @@ import app.albayt.core.designsystem.component.AyahBar
 import app.albayt.core.designsystem.component.AyahBarAction
 import app.albayt.core.designsystem.component.AyahBarPopup
 import app.albayt.core.designsystem.component.BarGround
+import app.albayt.core.designsystem.component.BarWords
+import app.albayt.core.designsystem.component.BarsOfAFittedPage
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.EmptyState
@@ -82,6 +84,7 @@ import app.albayt.core.ui.PageFonts
 import app.albayt.core.ui.PageLights
 import app.albayt.core.ui.PageTouch
 import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.said
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_back
 import app.albayt.feature.mushaf.resources.reader_bookmark
@@ -207,6 +210,28 @@ private fun SettingsSheets(
 }
 
 /**
+ * What stands between the page and its page bar. The player bar stands on the paper: the page's side too. While the
+ * radio plays its dock has that slot, and a live's while one is heard (one sound: never two of them). The daily
+ * reading's foot has it only while no sound holds it (ADR 0062).
+ */
+@Composable
+private fun FootSlot(
+    state: MushafUiState,
+    format: AppFormatter,
+    onIntent: (MushafIntent) -> Unit,
+    reducedMotion: Boolean,
+) {
+    val radio = state.radio
+    val live = state.live
+    when {
+        state.playback.active -> OnPaper { Player(state, format, onIntent, reducedMotion) }
+        radio != null -> OnPaper { RadioDock(radio, onIntent, reducedMotion) }
+        live != null -> OnPaper { LiveDock(live, format, onIntent, reducedMotion) }
+        state.daily != null -> OnPaper { DailyDock(state.daily, format, onIntent) }
+    }
+}
+
+/**
  * The top bar, the pages and the page bar. The top bar lies over a room of its own at the top, which stays when the
  * bar is hidden: the page is fitted once and never moves. On a wide screen (a phone on its side) the page fills the
  * width and is scrolled, from under that room, and the page bar follows the last line.
@@ -233,31 +258,29 @@ private fun Reader(
         ) {
             Column(Modifier.fillMaxSize()) {
                 if (!wide) Spacer(Modifier.height(ReaderTopBarHeight))
+                // Upright, the page is fitted to its height, and the bars around it give way to it at large text.
+                state.daily?.let { BarsOfAFittedPage(fitted = !wide) { OnPaper { DailyEndLine(it, format) } } }
                 if (opening != null) {
                     Box(Modifier.weight(1f)) {
                         val number = @Composable { MushafPageNumber(state.current ?: opening, format, margin) }
                         val scrolled = if (wide) ScrolledPage(top = ReaderTopBarHeight, foot = number) else null
                         Pages(state, opening, format, onIntent, PageShape(margin, scrolled))
                     }
-                    // The player bar stands on the paper, between the page and its page bar: the page's side too.
-                    // While the radio plays its dock has that slot, and a live's while one is heard (one sound:
-                    // never two of them).
-                    val radio = state.radio
-                    val live = state.live
-                    when {
-                        state.playback.active -> OnPaper { Player(state, format, onIntent, reducedMotion) }
-                        radio != null -> OnPaper { RadioDock(radio, onIntent, reducedMotion) }
-                        live != null -> OnPaper { LiveDock(live, format, onIntent, reducedMotion) }
+                    BarsOfAFittedPage(fitted = !wide) {
+                        FootSlot(state, format, onIntent, reducedMotion)
+                        if (!wide) MushafPageNumber(state.current ?: opening, format, margin)
+                        FontsLine(state, format)
                     }
-                    if (!wide) MushafPageNumber(state.current ?: opening, format, margin)
-                    FontsLine(state, format)
                 } else if (state.failed) {
                     Failed(state.current ?: 1, onIntent)
                 }
             }
             // The bar's controls are on the paper, so their focus ring takes the page's side.
             HidingBar(state.barShown, Modifier.onFocusChanged { barFocused = it.hasFocus }, reducedMotion) {
-                OnPaper { TopBar(onIntent) }
+                // In the daily reading's mode the bar is the reading's own (T2).
+                BarsOfAFittedPage(fitted = !wide) {
+                    OnPaper { state.daily?.let { DailyTopBar(it, format, onIntent) } ?: TopBar(onIntent) }
+                }
             }
         }
     }
@@ -442,7 +465,9 @@ private fun Page(
     onSelectionBounds: (Rect?) -> Unit,
 ) {
     val loaded = (state.pages[number] as? ScreenState.Content)?.data.takeUnless { waits }
-    val head = @Composable { MushafPageHead(loaded, format, shape.margin) }
+    val head = @Composable {
+        BarsOfAFittedPage(fitted = shape.scrolled == null) { MushafPageHead(loaded, format, shape.margin) }
+    }
     val scrolled = shape.scrolled?.headed(head)
     Column(Modifier.fillMaxSize()) {
         // The board's page keeps this much of its paper above its line.
@@ -473,7 +498,11 @@ private fun PageBody(
                 page = page.data,
                 fonts = PageFonts(state.fonts[number], state.fonts[MushafViewModel.BASMALA_PAGE], state.surahNames),
                 // The ayah being recited is lit, or the one on air; with no sound, the verse a jump landed on.
-                lights = PageLights(recited = state.lit, selected = { state.selection?.contains(it) == true }),
+                lights = PageLights(
+                    recited = state.lit,
+                    selected = { state.selection?.contains(it) == true },
+                    heard = state.heard,
+                ),
                 touch = PageTouch(
                     onTap = { line, word -> onIntent(MushafIntent.TapWord(number, line, word)) },
                     onLongPress = { line, word -> onIntent(MushafIntent.LongPressWord(number, line, word)) },
@@ -494,16 +523,18 @@ private fun FontsLine(state: MushafUiState, format: AppFormatter) {
     val progress = state.fontsProgress ?: return
     val current = state.current ?: return
     if (!progress.running || state.fonts[current] is PageFont.Exact) return
-    BasicText(
-        stringResource(
-            Res.string.reader_fonts_progress,
-            format.digits(progress.present),
-            format.digits(progress.total),
-        ),
-        // On the paper, like the page bar over it: the page's quiet colour.
-        style = AppTheme.text.caption.copy(color = AppTheme.page.muted, textAlign = TextAlign.Center),
-        modifier = Modifier.fillMaxWidth().padding(bottom = Space.s4),
-    )
+    BarWords(listOf(AppTheme.text.caption), Modifier.fillMaxWidth(), below = Space.s4) {
+        BasicText(
+            stringResource(
+                Res.string.reader_fonts_progress,
+                format.digits(progress.present),
+                format.digits(progress.total),
+            ),
+            // On the paper, like the page bar over it: the page's quiet colour.
+            style = AppTheme.text.caption.copy(color = AppTheme.page.muted, textAlign = TextAlign.Center),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 /** The one-time question on mobile data (ADR 0013): the size, then «نزّل الآن» or «على Wi-Fi فقط». */
@@ -573,6 +604,7 @@ private fun Player(
             },
             speed = stringResource(speed),
             loading = playback.loading,
+            problem = playback.failure?.said(),
         ),
         actions = PlayerBarActions(
             onPlayPause = { control(PlayerControl.PlayPause) },

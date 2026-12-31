@@ -10,7 +10,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -29,8 +29,10 @@ import app.albayt.core.platform.EarlyVersions
 import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.UpdateFailure
+import app.albayt.core.platform.UpdateNotices
 import app.albayt.core.platform.UpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -292,13 +294,72 @@ class UpdateJourneyTest {
         gone("نخبرك بتحديثات البيت")
     }
 
+    // «تحديثات البيت», the switch in الإعدادات (the answers, round 4, point 6)
+
+    @Test
+    fun the_switch_in_the_settings_asks_first_and_says_so_where_the_phone_refuses() {
+        notificationsAllowed(false)
+        open(UpdateState.UpToDate)
+        tap("حسابي")
+        tap("الإعدادات")
+        see("إشعار حين يتوفر إصدار جديد ، وحين يكتمل تحديثه.")
+        val row = hasText("تحديثات البيت")
+        // The phone does not let the app notify, and nobody asked it to: off, with nothing said.
+        compose.onNode(row and hasStateDescription("مغلق")).assertExists()
+        gone("الإشعارات متوقفة في إعدادات الهاتف.")
+
+        // Turned on without the leave: the sheet asks before the phone does, and «ليس الآن» leaves it off.
+        tap("تحديثات البيت")
+        see("نخبرك بتحديثات البيت")
+        tap("ليس الآن")
+        gone("نخبرك بتحديثات البيت")
+        compose.onNode(row and hasStateDescription("مغلق")).assertExists()
+
+        // «اسمح» keeps the choice and opens the phone's own question.
+        tap("تحديثات البيت")
+        tap("اسمح")
+        gone("نخبرك بتحديثات البيت")
+        until { shadowOf(compose.activity).lastRequestedPermission != null }
+        val asked = shadowOf(compose.activity).lastRequestedPermission.requestedPermissions.toList()
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), asked)
+        // The phone has not said yes: the row says that it refuses, with the way to its settings.
+        see("الإشعارات متوقفة في إعدادات الهاتف.")
+        see("افتح الإعدادات")
+    }
+
+    @Test
+    fun turned_off_in_the_settings_the_app_tells_of_no_update_by_itself() {
+        notificationsAllowed(true)
+        open(UpdateState.UpToDate)
+        // What the update's notifications read before they say anything by themselves.
+        val notices = GlobalContext.get().get<UpdateNotices>()
+        assertEquals(true, runBlocking { notices.wanted().first() }, "told until the person turns it off")
+        tap("حسابي")
+        tap("الإعدادات")
+        val row = hasText("تحديثات البيت")
+        // الإعدادات is not drawn in the moment of the press that opens it: its row is waited for. Once drawn it is on
+        // from its first frame, since the phone's leave is read as the page is made and a choice not yet read counts
+        // as on (`UpdateNoticesRow`).
+        until { compose.onAllNodes(row and hasStateDescription("مفعّل")).fetchSemanticsNodes().size == 1 }
+
+        tap("تحديثات البيت")
+        until { !runBlocking { notices.wanted().first() } }
+        until { compose.onAllNodes(row and hasStateDescription("مغلق")).fetchSemanticsNodes().size == 1 }
+        gone("نخبرك بتحديثات البيت")
+
+        // On again, where the phone allows it, asks nothing.
+        tap("تحديثات البيت")
+        until { runBlocking { notices.wanted().first() } }
+        gone("نخبرك بتحديثات البيت")
+    }
+
     private fun notificationsAllowed(allowed: Boolean) {
         val manager = RuntimeEnvironment.getApplication().getSystemService(NotificationManager::class.java)
         shadowOf(manager).setNotificationsEnabled(allowed)
     }
 
     @Test
-    fun a_stopped_update_says_why_and_tries_again() {
+    fun a_stopped_update_says_why_and_offers_the_way_on_that_can_help() {
         open(UpdateState.Failed(release, required = false, UpdateFailure.NoSpace))
         see("تعذّر التحديث")
         see("لا مساحة كافية على هاتفك.")
@@ -308,6 +369,30 @@ class UpdateJourneyTest {
         see("الملف لم يجتز الفحص ، سننزّله من جديد.")
         updater.state.value = UpdateState.Failed(release, required = false, UpdateFailure.NoConnection)
         see("لا اتصال الآن.")
+        // The place that answered with a refusal: the phone's connection is not said to be at fault.
+        updater.state.value = UpdateState.Failed(release, required = false, UpdateFailure.Service)
+        see("الخدمة لا تستجيب الآن ، حاول بعد قليل.")
+        gone("لا اتصال الآن.")
+        tap("أعد المحاولة")
+        until { updater.downloads == 2 }
+
+        // An install the phone blocked says so, and its button installs again: the file is here, and fetching it
+        // again cannot change what the phone allows.
+        updater.state.value = UpdateState.Failed(release, required = false, UpdateFailure.Blocked)
+        see("تعذّر التحديث")
+        see("لم يسمح هاتفك بتثبيت التحديث.")
+        gone("أعد المحاولة")
+        updater.installs = InstallStart.Started
+        tap("ثبّت")
+        assertEquals(1, updater.installCalls)
+        // The same in الإعدادات.
+        tap("حسابي")
+        tap("الإعدادات")
+        see("لم يسمح هاتفك بتثبيت التحديث.")
+        gone("أعد المحاولة")
+        tap("ثبّت")
+        until { updater.installCalls == 2 }
+        assertEquals(2, updater.downloads, "nothing more was fetched")
     }
 
     @Test
@@ -405,10 +490,20 @@ class UpdateJourneyTest {
         updater.state.value = UpdateState.Failed(release, required = true, UpdateFailure.NoConnection)
         see("لا اتصال الآن.")
         tap("أعد المحاولة")
+        until { updater.downloads == 2 }
         updater.state.value = UpdateState.Ready(release, required = true)
         updater.installs = InstallStart.Started
         tap("ثبّت")
         assertEquals(1, updater.installCalls)
+        gone("قُرآن")
+
+        // The phone blocked it: the page says so, and offers to install again, never to fetch again.
+        updater.state.value = UpdateState.Failed(release, required = true, UpdateFailure.Blocked)
+        see("لم يسمح هاتفك بتثبيت التحديث.")
+        gone("أعد المحاولة")
+        tap("ثبّت")
+        until { updater.installCalls == 2 }
+        assertEquals(2, updater.downloads, "nothing more was fetched")
         gone("قُرآن")
 
         // Installed: the app runs the new version, and the lock is gone.

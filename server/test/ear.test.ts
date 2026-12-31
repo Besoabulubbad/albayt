@@ -29,6 +29,17 @@ test("where anybody else may be heard it is a break: nobody is taken, whoever ca
   assert.deepEqual(whomToHear(room(["a guest", "another"])), { kind: "break" });
 });
 
+test("a break in which he gave nobody the microphone is one by the service's word on him, and by nobody else's", () => {
+  const him = (set?: { reciting: boolean } | null, maySpeak = true): InRoom => ({ name: "him", maySpeak, recites: true, set });
+  const guest: InRoom = { name: "a guest", maySpeak: true, recites: false, set: { reciting: true } };
+  assert.deepEqual(whomToHear([him({ reciting: true })]), { kind: "take", name: "him" });
+  assert.deepEqual(whomToHear([him({ reciting: false })]), { kind: "break" });
+  assert.deepEqual(whomToHear([him(null)]), { kind: "take", name: "him" }, "a service that does not say it yet");
+  assert.deepEqual(whomToHear([him({ reciting: true }, false)]), { kind: "wait" });
+  assert.deepEqual(whomToHear([guest, him({ reciting: true })]), { kind: "break" }, "until the guest's leave is gone");
+  assert.deepEqual(whomToHear([guest]), { kind: "break" }, "the word makes nobody the reciter");
+});
+
 test("the ear can say a few words and numbers, and a line of anything else is dropped", () => {
   const report = { kind: "heard", sound: 4400, behind: 0, state: "locked", places: [77, 1, 2, 0.93] };
   assert.deepEqual(saidBy(JSON.stringify(report)), report);

@@ -1,38 +1,39 @@
 package app.albayt.core.designsystem.component
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -42,13 +43,14 @@ import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
+import app.albayt.core.designsystem.tokens.BoardTimes
 import app.albayt.core.designsystem.tokens.Elevations
-import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration
 
 /**
  * What is said in the chat of a live, the newest last (the board's `.msg` and `.sysl`; L4a, L3j, S3d, S5): a list that
@@ -58,7 +60,16 @@ import org.jetbrains.compose.resources.stringResource
  *   has scrolled up stays at the message they read, whatever comes or goes, and [toTheEnd] stands over the list's end
  *   with how many came since: a press goes there. What they send themselves takes them there too.
  * - **The keyboard takes from its top,** and never from the newest message.
- * - A press on a message's ⋮ is [onMenu], and on what tries a message again [onAgain], each with the message's key.
+ * - A press on a message's ⋮ is [onMenu], on what tries a message again [onAgain], and on its «أعجبني» [onLike], each
+ *   with the message's key.
+ * - A press on what a message answers ([ChatQuote]) goes to that message, which stands on the accent's tint for
+ *   1.6 seconds (`chat.answeredShownMs`, L4i); the tint goes over the last 400 ms of them, and at once where motion
+ *   is reduced. Its reader is then further up, as after a scroll of their own, and the pill at the list's end is the
+ *   way back.
+ * - **It does not move under a finger** (L4e): while one is on a message, or a message's menu is open ([held]),
+ *   what arrives waits under the pill.
+ * - What a screen reader does with a message by one of its own actions is [onAct], with the message's key and the
+ *   action's.
  *
  * It shows what it is given: who may write and what is hidden are the service's.
  */
@@ -69,13 +80,32 @@ fun ChatList(
     onAgain: (String) -> Unit,
     toTheEnd: @Composable (came: Int) -> String,
     modifier: Modifier = Modifier,
+    onLike: (String) -> Unit = {},
+    held: Boolean = false,
+    onAct: (message: String, act: String) -> Unit = { _, _ -> },
 ) {
     val list = rememberLazyListState()
     val place = remember(list) { ReadingPlace(list) }
     val scope = rememberCoroutineScope()
     val still = LocalReducedMotion.current
+    val now by rememberUpdatedState(entries)
+    // The message a press on its answer brought the reader to, for as long as it is marked.
+    var shown by remember { mutableStateOf<String?>(null) }
+    val toAnswered: (String) -> Unit = { key ->
+        val at = now.asReversed().indexOfFirst { it.key == key }
+        if (at >= 0) {
+            scope.launch {
+                if (still) list.scrollToItem(at) else list.animateScrollToItem(at)
+                place.rests()
+                shown = key
+                delay(shownFor(still))
+                if (shown == key) shown = null
+            }
+        }
+    }
+    var fingers by remember { mutableIntStateOf(0) }
     // Told before the list is laid out with what came: so it is followed at once, and nothing is seen to jump.
-    SideEffect { place.comes(entries) }
+    SideEffect { place.comes(entries, waits = held || fingers > 0) }
     LaunchedEffect(place) { snapshotFlow { list.isScrollInProgress }.collect { if (!it) place.rests() } }
     Box(modifier) {
         LazyColumn(
@@ -87,14 +117,31 @@ fun ChatList(
         ) {
             items(entries.asReversed(), key = { it.key }, contentType = { it is ChatEntry.Message }) { entry ->
                 when (entry) {
-                    is ChatEntry.Message -> ChatMessage(entry, { onMenu(entry.key) }, { onAgain(entry.key) })
+                    is ChatEntry.Message -> {
+                        val tint by tintOf(shown == entry.key, still)
+                        val presses = remember(entry.key) {
+                            MessagePresses(
+                                menu = { onMenu(entry.key) },
+                                again = { onAgain(entry.key) },
+                                like = { onLike(entry.key) },
+                                quote = toAnswered,
+                                act = { onAct(entry.key, it) },
+                                finger = { on -> fingers = (fingers + if (on) 1 else -1).coerceAtLeast(0) },
+                            )
+                        }
+                        ChatMessage(entry, shown = { tint }, presses)
+                    }
                     is ChatEntry.Line -> SystemLine(entry.words)
                 }
             }
         }
         if (!place.follows) {
             ToTheEnd(toTheEnd(place.cameSince(entries)), Modifier.align(Alignment.BottomCenter)) {
-                scope.launch { if (still) list.scrollToItem(0) else list.animateScrollToItem(0) }
+                scope.launch {
+                    if (still) list.scrollToItem(0) else list.animateScrollToItem(0)
+                    // Told here too: a list that is set at its end at once never says that it moved.
+                    place.rests()
+                }
             }
         }
     }
@@ -118,15 +165,25 @@ private class ReadingPlace(private val list: LazyListState) {
         follows = isAtEnd
     }
 
-    /** The list holds [entries] now. */
-    fun comes(entries: List<ChatEntry>) {
+    /** The list holds [entries] now. [waits]: a finger is on a message, or its menu is open, and nothing moves. */
+    fun comes(entries: List<ChatEntry>, waits: Boolean = false) {
         val last = entries.lastOrNull()
         val sentHere = (last as? ChatEntry.Message)?.mine == true
         // A list that is being moved is let be: where it comes to rest says whether it is followed.
-        val goesThere = sentHere || follows && !list.isScrollInProgress
-        if (newest != null && last?.key != newest && goesThere) {
-            list.requestScrollToItem(0)
-            follows = true
+        val goesThere = sentHere || follows && !list.isScrollInProgress && !waits
+        if (newest != null && last?.key != newest) {
+            if (goesThere) {
+                list.requestScrollToItem(0)
+                follows = true
+            } else if (waits) {
+                // What came waits under the pill, counted from what was there before it: the list is held at the
+                // message that was its last, which a list at its end would otherwise leave for the new one.
+                val came = entries.size - 1 - entries.indexOfLast { it.key == newest }
+                if (follows && came in 1 until entries.size) {
+                    list.requestScrollToItem(list.firstVisibleItemIndex + came, list.firstVisibleItemScrollOffset)
+                }
+                follows = false
+            }
         }
         if (follows) left = entries.mapTo(HashSet()) { it.key }
         newest = last?.key
@@ -154,87 +211,6 @@ private fun ToTheEnd(words: String, modifier: Modifier, onClick: () -> Unit) {
             BasicText(words, style = AppTheme.text.label.copy(color = colors.bg))
             Icon(AppIcon.Expand, contentDescription = null, tint = colors.bg, size = Size.iconSmall)
         }
-    }
-}
-
-/**
- * One message (`.msg`): the writer's circle of 32; their name in `label`, the tag of one who runs the live and the
- * time in `caption`; under them the words in `field`, whole; and the ⋮ at the end, 48 to touch. 16 from the sides, 8
- * above and below. A message whose menu is open stands on `surface` (`.selm`, M6).
- *
- * - **The words are the person's own,** in the app's font, whatever they hold: nothing in them is drawn as a verse and
- *   no address can be pressed. Words of the other direction run their own way and stand at the same side.
- * - **One that was not sent** says so under its words, with the way on.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ChatMessage(message: ChatEntry.Message, onMenu: () -> Unit, onAgain: () -> Unit) {
-    val colors = AppTheme.colors
-    val text = AppTheme.text
-    val role = message.role?.let { stringResource(it.word) }
-    val said = listOfNotNull(message.name, role, message.time, message.words, message.state)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .then(if (message.marked) Modifier.background(colors.surface) else Modifier)
-            .padding(start = Space.screenGutter),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Row(
-                Modifier
-                    .clearAndSetSemantics { contentDescription = said.joinToString(META_SEPARATOR) }
-                    .padding(vertical = Space.s8),
-                horizontalArrangement = Arrangement.spacedBy(Space.s10),
-            ) {
-                PersonCircle(message.name, picture = message.picture, size = PersonCircleSize.Small)
-                Column(Modifier.weight(1f)) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(Space.s6),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        BasicText(message.name, style = text.label.copy(color = colors.text))
-                        if (message.role != null) RoleTag(message.role)
-                        BasicText(message.time, style = text.caption.copy(color = colors.textMuted))
-                    }
-                    val arrived = !message.onItsWay && message.notSent == null
-                    BasicText(
-                        message.words,
-                        style = text.field.copy(color = if (arrived) colors.text else colors.textMuted)
-                            .inItsDirection(message.words),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-            if (message.notSent != null) NotSent(message.notSent, message.again, onAgain)
-        }
-        if (message.menu != null) {
-            Box(
-                Modifier
-                    .size(Size.tapTarget)
-                    .semantics { contentDescription = message.name + META_SEPARATOR + message.menu }
-                    .tappable(CircleShape, Role.Button, onMenu),
-                Alignment.Center,
-            ) { Icon(AppIcon.Menu, contentDescription = null, tint = colors.textMuted, size = Size.iconSmall) }
-        } else {
-            Box(Modifier.size(Space.screenGutter))
-        }
-    }
-}
-
-/** Why a message did not arrive, under its words, and what tries it again. */
-@Composable
-private fun NotSent(why: String, again: String?, onAgain: () -> Unit) = Column(
-    // In line with the words over it: past the circle and what parts them.
-    Modifier.padding(start = Measure.avatarSmall + Space.s10, bottom = Space.s4),
-) {
-    val colors = AppTheme.colors
-    BasicText(why, style = AppTheme.text.caption.copy(color = colors.danger))
-    // Words that are pressed, in line with those over them: a button would stand further in.
-    if (again != null) {
-        Box(
-            Modifier.heightIn(min = Size.tapTarget).tappable(RoundedCornerShape(Radius.small), Role.Button, onAgain),
-            Alignment.Center,
-        ) { BasicText(again, style = AppTheme.text.label.copy(color = colors.accentInk)) }
     }
 }
 
@@ -277,3 +253,17 @@ fun ChatNone(title: String, text: String, modifier: Modifier = Modifier) = Colum
     )
     BasicText(text, style = AppTheme.text.meta.copy(color = colors.textMuted, textAlign = TextAlign.Center))
 }
+
+/** How much of its tint a message that was brought to has: there at once, and going slowly unless nothing moves. */
+@Composable
+private fun tintOf(shown: Boolean, still: Boolean): State<Float> = animateFloatAsState(
+    targetValue = if (shown) 1f else 0f,
+    animationSpec = if (shown || still) snap() else tween(FADE),
+)
+
+/** How long a message stands whole in its tint: its going takes the last part of its time, unless nothing moves. */
+private fun shownFor(still: Boolean): Duration =
+    if (still) BoardTimes.answeredShown else BoardTimes.answeredShown - BoardTimes.answeredFade
+
+/** How long the tint of a message that was brought to takes to go. */
+private val FADE: Int = BoardTimes.answeredFade.inWholeMilliseconds.toInt()

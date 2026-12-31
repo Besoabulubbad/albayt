@@ -18,4 +18,8 @@
     <string name="mushaf_ayahs_other">%1$s آية</string>
     <!-- An ayah of the page, read out before its words -->
     <string name="mushaf_ayah_said">%1$s ، الآية %2$s</string>
+    <!-- What a screen reader is told with an ayah of the page (the design's answers, round 4, point 7) -->
+    <string name="mushaf_recited_now">تُتلى الآن</string>
+    <string name="mushaf_quarter_starts">بداية ربع حزب</string>
+    <string name="mushaf_sajda_place">موضع سجدة</string>
 </resources>

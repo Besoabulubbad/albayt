@@ -3,6 +3,7 @@ package app.albayt.core.voice
 import android.content.Context
 import android.util.Log
 import app.albayt.core.common.Connections
+import app.albayt.core.live.PlaceWord
 import app.albayt.core.realtime.LEVELS_EVERY
 import io.livekit.android.LiveKit
 import io.livekit.android.events.DisconnectReason
@@ -21,6 +22,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -28,9 +30,14 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -72,6 +79,7 @@ internal class LiveKitEngine(private val context: Context) : VoiceEngine {
         // Listening begins before the room is asked for, so that nothing it says on the way in is missed.
         scope.launch(start = CoroutineStart.UNDISPATCHED) { room.events.collect { on(it) } }
         scope.launch(start = CoroutineStart.UNDISPATCHED) { followTheLeave() }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { followThePlace() }
         return try {
             room.connect(url = address.url, token = word, options = VoiceSettings.entering(address))
             inRoom = true
@@ -104,6 +112,20 @@ internal class LiveKitEngine(private val context: Context) : VoiceEngine {
     private suspend fun followTheLeave() = room.localParticipant::permissions.flow.filterNotNull().collect {
         said.trySend(EngineEvent.Leave(maySend(it)))
     }
+
+    /**
+     * The ayah that was heard, which the reciter carries in the room, himself or as this phone sees him
+     * (docs/specs/realtime.md, "The wheel that follows him"). Followed by its value, as the leave is and for the same
+     * reason: a phone that comes in is told at once what stands, and the library drops the event of it. Nobody else
+     * carries the word, and none who does could have written it: only the voice server's key can.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun followThePlace() = room::remoteParticipants.flow
+        .map { others -> others.values + room.localParticipant }
+        .flatMapLatest { people -> people.map { person -> person::attributes.flow }.merge() }
+        .mapNotNull { carried -> carried[PlaceWord.HEARD] }
+        .distinctUntilChanged()
+        .collect { said.trySend(EngineEvent.Heard(it)) }
 
     /**
      * A joining that did not get in, said in the phone's own log by its kind: the error's class and the server's

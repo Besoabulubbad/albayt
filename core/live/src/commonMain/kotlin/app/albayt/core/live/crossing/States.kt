@@ -42,6 +42,7 @@ fun LiveState.asTree(): Tree = plan.asTree() + mapOf(
     "removed" to removed.map { it.value },
     "chat" to chat.asTree(),
     "place" to place?.asTree(),
+    "placeCount" to placeCount,
     "chosen" to chosen?.asTree(),
     "shown" to shown?.asTree(),
     "everShown" to everShown.map { it.asTree() },
@@ -85,6 +86,8 @@ fun liveStateFrom(kept: Tree): LiveState? = readOrNull {
         removed = kept.texts("removed").map(::PersonId).toSet(),
         chat = kept.tree("chat").chat(),
         place = kept.maybe("place") { tree(it).setPlace() },
+        // A live that began under a service older than this has none.
+        placeCount = kept.maybe("placeCount") { whole(it) } ?: 0,
         chosen = kept.maybe("chosen") { tree(it).setPlace() },
         shown = kept.maybe("shown") { tree(it).setPlace() },
         everShown = kept.ayat("everShown").toSet(),
@@ -127,9 +130,9 @@ private fun Tree.present(): Present = Present(
     },
 )
 
-private fun SetPlace.asTree(): Tree = mapOf("ayah" to ayah.asTree(), "by" to by.value, "at" to at.ms)
+private fun SetPlace.asTree(): Tree = mapOf("ayah" to ayah.asTree(), "by" to by?.value, "at" to at.ms)
 
-private fun Tree.setPlace() = SetPlace(ayah("ayah"), person("by"), moment("at"))
+private fun Tree.setPlace() = SetPlace(ayah("ayah"), maybe("by") { person(it) }, moment("at"))
 
 private fun Chat.asTree(): Tree = mapOf(
     "open" to open,
@@ -140,6 +143,10 @@ private fun Chat.asTree(): Tree = mapOf(
             "text" to it.text,
             "at" to it.at.ms,
             "reports" to it.reports.asTree(),
+            "likes" to it.likes.map { person -> person.value },
+            "dislikes" to it.dislikes.map { person -> person.value },
+            "replyTo" to it.replyTo?.value,
+            "mentions" to it.mentions.map { mention -> mention.asTree() },
         )
     },
     "stopped" to stopped.map { it.value },
@@ -156,6 +163,11 @@ private fun Tree.chat() = Chat(
             it.text("text"),
             it.moment("at"),
             it.tree("reports").reports(),
+            // A message kept from before «أعجبني» says nothing of it.
+            it.maybe("likes") { field -> texts(field) }.orEmpty().mapTo(LinkedHashSet(), ::PersonId),
+            it.maybe("dislikes") { field -> texts(field) }.orEmpty().mapTo(LinkedHashSet(), ::PersonId),
+            it.maybe("replyTo") { field -> MessageId(id(field)) },
+            it.mentions(),
         )
     },
     stopped = texts("stopped").map(::PersonId).toSet(),

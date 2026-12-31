@@ -225,6 +225,23 @@ class WhatWeKeepViewModelTest {
         assertFalse(viewModel.state.value.counts)
     }
 
+    // ---- The public privacy page
+
+    @Test
+    fun the_row_of_the_public_page_opens_it_and_a_phone_that_opens_no_page_is_remembered() = runAppTest {
+        val viewModel = viewModel()
+        viewModel.effects.test {
+            viewModel.onIntent(WhatWeKeepIntent.OpenPage)
+            assertEquals(WhatWeKeepEffect.OpenPage("https://besoabulubbad.github.io/albayt/privacy/"), awaitItem())
+            assertFalse(viewModel.state.value.pageUnopened)
+            viewModel.onIntent(WhatWeKeepIntent.PageUnopened)
+            assertTrue(viewModel.state.value.pageUnopened)
+            // The row is still there to press: a browser may have been put on the phone since.
+            viewModel.onIntent(WhatWeKeepIntent.OpenPage)
+            assertEquals(WhatWeKeepEffect.OpenPage(PRIVACY_PAGE), awaitItem())
+        }
+    }
+
     @Test
     fun back_goes_back() = runAppTest {
         val viewModel = viewModel()

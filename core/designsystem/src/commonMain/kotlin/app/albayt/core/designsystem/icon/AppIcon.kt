@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.resources.Res
+import app.albayt.core.designsystem.resources.ic_alarm_clock
 import app.albayt.core.designsystem.resources.ic_arrow_right
 import app.albayt.core.designsystem.resources.ic_ban
 import app.albayt.core.designsystem.resources.ic_bell
@@ -47,6 +48,7 @@ import app.albayt.core.designsystem.resources.ic_log_out
 import app.albayt.core.designsystem.resources.ic_map_pin
 import app.albayt.core.designsystem.resources.ic_message_circle
 import app.albayt.core.designsystem.resources.ic_message_circle_question
+import app.albayt.core.designsystem.resources.ic_message_square_off
 import app.albayt.core.designsystem.resources.ic_mic
 import app.albayt.core.designsystem.resources.ic_mic_off
 import app.albayt.core.designsystem.resources.ic_minus
@@ -58,6 +60,7 @@ import app.albayt.core.designsystem.resources.ic_pointer
 import app.albayt.core.designsystem.resources.ic_radio
 import app.albayt.core.designsystem.resources.ic_repeat
 import app.albayt.core.designsystem.resources.ic_repeat_1
+import app.albayt.core.designsystem.resources.ic_reply
 import app.albayt.core.designsystem.resources.ic_scale
 import app.albayt.core.designsystem.resources.ic_search
 import app.albayt.core.designsystem.resources.ic_send
@@ -69,11 +72,18 @@ import app.albayt.core.designsystem.resources.ic_skip_forward
 import app.albayt.core.designsystem.resources.ic_sliders_horizontal
 import app.albayt.core.designsystem.resources.ic_square
 import app.albayt.core.designsystem.resources.ic_sun
+import app.albayt.core.designsystem.resources.ic_sun_dawn
+import app.albayt.core.designsystem.resources.ic_sun_evening
+import app.albayt.core.designsystem.resources.ic_sun_morning
 import app.albayt.core.designsystem.resources.ic_target
+import app.albayt.core.designsystem.resources.ic_thumbs_down
+import app.albayt.core.designsystem.resources.ic_thumbs_up
+import app.albayt.core.designsystem.resources.ic_thumbs_up_filled
 import app.albayt.core.designsystem.resources.ic_timer
 import app.albayt.core.designsystem.resources.ic_trash_2
 import app.albayt.core.designsystem.resources.ic_user
 import app.albayt.core.designsystem.resources.ic_users
+import app.albayt.core.designsystem.resources.ic_volume_2
 import app.albayt.core.designsystem.resources.ic_x
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -134,6 +144,12 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     SleepTimer(Res.drawable.ic_timer),
     Download(Res.drawable.ic_download),
     DailyReading(Res.drawable.ic_sun), // «تلاوة اليوم»: its card on the ذِكر page (W2c)
+    SunDawn(Res.drawable.ic_sun_dawn), // «الفجر»: the sun under the horizon, its light over it. Never mirrored
+    SunMorning(Res.drawable.ic_sun_morning), // «الصباح»: the sun just over the horizon
+    SunEvening(Res.drawable.ic_sun_evening), // «المساء»: the sun touching the horizon
+    Alarm(Res.drawable.ic_alarm_clock), // a recitation that calls as an alarm, and the alarm's own settings (T1, T4)
+    AlarmSound(Res.drawable.ic_volume_2), // the alarm's sound (T4): drawn as the board draws it, never mirrored
+    Adjust(Res.drawable.ic_sliders_horizontal), // the settings of one thing: «أوقات التلاوة» (T1, T3)
 
     // Asking, the chat and its reports (the live, stage 5)
     Ask(Res.drawable.ic_message_circle_question),
@@ -141,6 +157,11 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Block(Res.drawable.ic_ban), // see no more of a person's messages (L4e)
     Nudge(Res.drawable.ic_pointer), // a moderator tells the reciter of a mistake (M1, M2)
     Report(Res.drawable.ic_flag),
+    Reply(Res.drawable.ic_reply, drawnFor = LayoutDirection.Ltr), // «ردّ»: it turns back the way the words came from
+    Like(Res.drawable.ic_thumbs_up), // «أعجبني», of a message of the chat
+    Liked(Res.drawable.ic_thumbs_up_filled), // the same once it is one's own: drawn filled, so not by colour alone
+    Dislike(Res.drawable.ic_thumbs_down), // «لم يعجبني», in a message's menu
+    ChatOff(Res.drawable.ic_message_square_off), // stop a person's writing until the live ends (M6)
     MicOpen(Res.drawable.ic_mic), // a person's microphone is open: the mark on their circle (L3c, S5)
     MicClosed(Res.drawable.ic_mic_off), // and closed
     Listeners(Res.drawable.ic_users), // how many are listening: the live's card (W2), and the stage

@@ -21,6 +21,9 @@
  *   (`heard/{…}`), written again each time it asks. One that was silent too long has dropped, at the moment it was
  *   next due; the rules do the rest. So a renewal writes nothing to the live, and fifty phones do not wait for
  *   each other.
+ * - **The ayah that was heard is kept without a number.** The Mac that hears the reciter tells every phone of the room
+ *   itself, and this service beside them ([placeHeard]): the live's place moves, its number does not, and nobody asks
+ *   for it. A phone that is in no room is given it with the answer that nothing is newer.
  * - **Time is told to a live by whoever asks of it,** before anything else, and by `tick` when nobody does.
  * - **The voice server follows the live.** What the rules say must be done there before a request is granted (a room
  *   made, a microphone given, taken or closed, a person put out) is ordered and answered first, and the request
@@ -30,6 +33,7 @@
  *   in a break that waits for him, ends by the rules' own time when nobody attends it, and is his again only once
  *   the voice server is there, which makes its room again.
  */
+import { isDeepStrictEqual } from "node:util";
 import { FieldValue } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/v2";
 import type { DocumentReference, DocumentSnapshot, Firestore, QueryDocumentSnapshot, Transaction } from "firebase-admin/firestore";
@@ -416,7 +420,11 @@ function keep(
   const told = [...lately, ...inside].slice(-MOST_TOLD);
   const subjects = subjectsOf(before);
   const kept = { before, moved, now, faces, told, ...subjects, changed };
-  if (!changed) return { ...kept, line: null };
+  if (!changed) {
+    // An ayah that was heard moves the place alone, and the live's number not with it.
+    if (before.kept !== null && !isDeepStrictEqual(now.place, before.live.place)) tx.update(onAir(db, id), { place: now.place });
+    return { ...kept, line: null };
+  }
   const [card, was] = [rules.planOfLive(now), rules.planOfLive(before.live)];
   const happened: Happened = { ...kept, line: { was, moved: scheduleMoved(was, card) } };
   if (now.phase === "Ended") {
@@ -499,7 +507,15 @@ async function followed(house: House, id: string, step: Happened, at: number): P
       }),
     );
   }
-  if (step.changed && running(now.phase)) work.push(say(house, id, numberOf(now.number)));
+  if (step.changed && running(now.phase)) {
+    const { set } = rules.placeWords(now);
+    // What he carries of the place is told when a person put it, and when the break begins and ends.
+    // One that begins has nobody in its room yet: he brings it with his pass.
+    const put = (now.placeCount ?? 0) !== (before.live.placeCount ?? 0);
+    const turns = (now.phase === "Reciting") !== (before.live.phase === "Reciting");
+    const moves = before.kept !== null && (put || turns);
+    work.push(say(house, id, numberOf(now.number), moves ? { person: now.reciter, place: set } : undefined));
+  }
   // The end is kept by now. Deleted twice, its phones are gone.
   if (now.phase === "Ended") liveHere.delete(id);
   if (now.phase === "Ended" && before.kept !== null) {
@@ -705,7 +721,7 @@ const newerOf = (value: unknown): number | null => {
 // A message: the chat's own requests, which never touch the live's record.
 
 /** The rules' requests about one message, which name it. A report of a person names none, and is the live's. */
-const OF_A_MESSAGE = ["Write", "DeleteMessage", "Report", "TakeBackReport", "Keep"];
+const OF_A_MESSAGE = ["Write", "DeleteMessage", "Report", "TakeBackReport", "Keep", "React"];
 
 function messageOf(what: Record<string, unknown>): string | null {
   if (!OF_A_MESSAGE.includes(what.ask as string) || what.message === undefined || what.message === null) return null;
@@ -900,13 +916,24 @@ export async function seeLive(house: House, by: string, asked: Record<string, un
     const number = numberOf(live.number, chat.count);
     const same = newer === number;
     backIn = await stillHere(db, id, live, by, phone, at, !same);
-    if (same) return done({ number, same: true, ...every(live, by) });
+    // The ayah that was heard since goes with it: the number does not rise for one.
+    if (same) return done({ number, same: true, ...rules.placeShown(live), ...every(live, by) });
   } else if (!live.removed.includes(by)) {
     // Whoever only listened from the card is in no chat that is kept after a live: for them it is over.
     return live.phase === "AfterChat" ? overAnswer(live) : refused("NotInTheLive");
   }
   const role = live.people[by]?.role ?? (await accountOf(house, by)).role;
   return cut(house, { id: by, role, phone, face: { name: null, picture: null } }, now, newer, at, reading, chat, backIn);
+}
+
+/**
+ * The Mac that hears the reciter of [id] took [ayah] for his place, standing on [count] places put by a person; or,
+ * with no ayah, asks how the live stands. It is answered with what the reciter is to carry of the place, by which it
+ * puts right what an order that was lost left in the room; or with null for a live that does not run.
+ */
+export async function placeHeard(house: House, id: string, count: number, ayah: string | null, at: number): Promise<string | null> {
+  const step = await move(house, id, at, (live, holders, silent) => rules.onAirHeard(live, holders, silent, count, ayah, at));
+  return step === null || isOver(step) || !running(step.now.phase) ? null : rules.placeWords(step.now).set;
 }
 
 /** The lives as this server last read them, for the phones that ask of the chat alone. */

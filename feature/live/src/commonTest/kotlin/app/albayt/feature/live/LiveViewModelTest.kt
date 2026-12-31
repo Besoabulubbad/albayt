@@ -8,6 +8,8 @@ import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.common.TryAgain
+import app.albayt.core.domain.LivePortions
 import app.albayt.core.domain.LiveSound
 import app.albayt.core.domain.LiveTurn
 import app.albayt.core.domain.LiveVerses
@@ -22,6 +24,7 @@ import app.albayt.core.live.LiveId
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceAsk
+import app.albayt.core.live.Portion
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.StageAsk
 import app.albayt.core.model.AyahKey
@@ -59,6 +62,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -84,6 +88,9 @@ class LiveViewModelTest {
     private val sound = FakeLiveSound(SoundState.NotBuilt)
     private val pages = ViewModelStore()
 
+    /** The phone's own word on its connection, which a test turns with the connection or apart from it. */
+    private val network = FakeNetworkInfo()
+
     /** The minute's beat, which a test gives by hand: a page that kept time by itself would never let a test end. */
     private val beats = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private var opened = 0
@@ -99,10 +106,12 @@ class LiveViewModelTest {
         val ofPage = VerseFonts { page -> fonts.getOrPut(page) { MutableStateFlow(PageFont.Fallback) } }
         val verses = LiveVerses(quran, ofPage, dispatchers)
         val beside = beside(lives, hears, on.session, dispatchers)
-        val taken = WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo())
+        val taken = WhatTakesAMicrophone(FakePhoneCalls(), network)
         val clock = HouseClock(house)
+        val portions = LivePortions(quran, PagedQuran())
         return LiveViewModel(
-            of, lives, on.schedule, on.session, verses, beside, hears, taken, ChatMemory(), clock, beats,
+            of, lives, on.schedule, on.session, verses, portions, beside, hears, taken, network, ChatMemory(), clock,
+            beats,
         ).also {
             pages.put("live-${opened++}", it)
             runCurrent()
@@ -393,6 +402,37 @@ class LiveViewModelTest {
         assertEquals(AyahKey(2, 143), page.at.reciter.key)
     }
 
+    // ---- What is recited
+
+    @Test
+    fun what_the_live_recites_is_found_in_the_mushaf_for_the_page_to_say() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+
+        val recited = assertNotNull(page.state.value.portion, "the scripted live recites the third hizb")
+        assertEquals(Portion.Hizb(3), recited.portion)
+        assertEquals(AyahKey(2, 142), recited.from.key)
+        assertEquals(AyahKey(2, 202), recited.to.key)
+        assertEquals("البقرة", recited.from.surahName)
+
+        // It is the live's own, and stays as the place moves.
+        to(LiveScript.PLACE_MOVES)
+        assertEquals(recited, page.state.value.portion)
+    }
+
+    @Test
+    fun a_portion_that_cannot_be_read_is_not_said_and_is_looked_for_again() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        quran.broken = true
+        val page = page(dispatchers)
+        assertNull(page.state.value.portion, "nothing is said of a portion that was not read")
+        assertEquals(Phase.Reciting, page.onAir.live.phase, "and the live is as it was")
+
+        quran.broken = false
+        to(LiveScript.PLACE_MOVES)
+        assertEquals(AyahKey(2, 142), assertNotNull(page.state.value.portion).from.key)
+    }
+
     @Test
     fun the_person_moves_the_wheel_and_it_holds_their_ayah_with_the_reciters_marked() = runAppTest { dispatchers ->
         to(LiveScript.PLACE_SET)
@@ -647,6 +687,32 @@ class LiveViewModelTest {
 
     // ---- The phone's own connection
 
+    /** L6a's two sentences: that the app is trying again, and that it waits while the phone has no connection. */
+    @Test
+    fun a_cut_knows_whether_the_phone_itself_has_no_connection() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+        assertFalse(page.onAir.waits)
+
+        phone.dropConnection()
+        runCurrent()
+        assertTrue(page.onAir.returning)
+        assertFalse(page.onAir.waits, "the phone says it is connected: the app is trying")
+
+        network.connected.value = false
+        runCurrent()
+        assertTrue(page.onAir.returning && page.onAir.waits, "the phone has none: it waits for one")
+
+        network.connected.value = true
+        runCurrent()
+        assertFalse(page.onAir.waits)
+
+        phone.comeBack()
+        runCurrent()
+        assertFalse(page.onAir.returning || page.onAir.waits)
+        assertEquals(LiveSaid.Returned, page.state.value.said)
+    }
+
     @Test
     fun a_lost_connection_holds_the_live_as_it_was_and_the_return_is_said() = runAppTest { dispatchers ->
         to(LiveScript.PLACE_SET)
@@ -780,6 +846,149 @@ class LiveViewModelTest {
         page.onIntent(LiveIntent.HearAgain)
         runCurrent()
         assertEquals(1, sound.joined.size)
+    }
+
+    /** The phone loses its connection, as it says itself and as the live finds: both go together on a real phone. */
+    private suspend fun cut() {
+        network.connected.value = false
+        phone.dropConnection()
+    }
+
+    private suspend fun TestScope.mended() {
+        phone.comeBack()
+        network.connected.value = true
+        runCurrent()
+    }
+
+    @Test
+    fun a_phone_that_stopped_trying_enters_again_by_itself_when_its_connection_is_back() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        sound.joins = SoundState.On()
+        val page = page(dispatchers)
+        page.onIntent(LiveIntent.Shown)
+        cut()
+        house.pass(31.seconds)
+        runCurrent()
+        assertEquals(
+            LivePage.ConnectionLost(Cause.Lost, waits = true),
+            page.state.value.page,
+            "it says that it goes on by itself, since the phone has no connection",
+        )
+
+        mended()
+        assertIs<LivePage.OnAir>(page.state.value.page, "with no press")
+        assertEquals(2, sound.joined.size, "and its sound with it")
+        assertNull(page.state.value.said, "entering anew is not a return")
+    }
+
+    @Test
+    fun a_connection_the_phone_calls_back_before_a_request_gets_through_is_tried_again() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+        page.onIntent(LiveIntent.Shown)
+        cut()
+        house.pass(31.seconds)
+        runCurrent()
+
+        // The phone's word comes first: the first asking still finds no way through.
+        network.connected.value = true
+        runCurrent()
+        assertIs<LivePage.Entering>(page.state.value.page, "it does not say that it failed: it is trying")
+        phone.comeBack()
+        pass(TryAgain.FIRST_WAIT)
+        assertIs<LivePage.OnAir>(page.state.value.page)
+    }
+
+    @Test
+    fun a_connection_that_is_back_in_word_only_ends_in_the_cause_and_the_button() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+        page.onIntent(LiveIntent.Shown)
+        cut()
+        house.pass(31.seconds)
+        runCurrent()
+
+        network.connected.value = true
+        pass(TryAgain.FIRST_WAIT * 4)
+        assertEquals(
+            LivePage.NotEntered(Problem.of(Cause.Offline)),
+            page.state.value.page,
+            "after its three tries it says so, and does not ask in a loop",
+        )
+        phone.comeBack()
+        pass(1.seconds * 60)
+        assertIs<LivePage.NotEntered>(page.state.value.page, "nothing asks again until the phone or the person says")
+        page.onIntent(LiveIntent.Retry)
+        runCurrent()
+        assertIs<LivePage.OnAir>(page.state.value.page)
+    }
+
+    @Test
+    fun a_page_that_is_not_on_screen_waits_until_it_is_and_then_enters() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        sound.joins = SoundState.On()
+        val page = page(dispatchers)
+        page.onIntent(LiveIntent.Shown)
+        cut()
+        house.pass(31.seconds)
+        runCurrent()
+        page.onIntent(LiveIntent.Hidden)
+
+        mended()
+        assertEquals(
+            LivePage.ConnectionLost(Cause.Lost),
+            page.state.value.page,
+            "no sound begins in a pocket; it no longer says that it waits for a connection",
+        )
+        assertEquals(1, sound.joined.size)
+        page.onIntent(LiveIntent.Shown)
+        runCurrent()
+        assertIs<LivePage.OnAir>(page.state.value.page)
+    }
+
+    @Test
+    fun a_page_that_could_not_enter_without_a_connection_enters_when_there_is_one() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        cut()
+        val page = page(dispatchers)
+        page.onIntent(LiveIntent.Shown)
+        runCurrent()
+        assertEquals(LivePage.NotEntered(Problem.of(Cause.Offline), waits = true), page.state.value.page)
+
+        mended()
+        assertIs<LivePage.OnAir>(page.state.value.page)
+    }
+
+    @Test
+    fun what_only_a_person_can_mend_is_not_asked_again_by_the_connection() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        house.failWith(Cause.Service)
+        val page = page(dispatchers)
+        page.onIntent(LiveIntent.Shown)
+        runCurrent()
+        val said = page.state.value.page
+        assertEquals(LivePage.NotEntered(Problem.of(Cause.Service)), said)
+
+        network.connected.value = false
+        runCurrent()
+        assertEquals(LivePage.NotEntered(Problem.of(Cause.Service), waits = true), page.state.value.page)
+        network.connected.value = true
+        runCurrent()
+        assertEquals(said, page.state.value.page, "a service that does not answer is not the connection's to mend")
+    }
+
+    @Test
+    fun a_live_that_ended_while_the_phone_was_away_is_said_so_on_its_return() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+        page.onIntent(LiveIntent.Shown)
+        cut()
+        house.pass(31.seconds)
+        runCurrent()
+        to(LiveScript.ENDS)
+
+        mended()
+        assertIs<LivePage.Ended>(page.state.value.page)
     }
 
     @Test

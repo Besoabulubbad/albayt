@@ -1,0 +1,61 @@
+# The iPhone app on one of GitHub's Macs: its tests without the pictures, and the app built by Xcode. By hand only.
+# The weekly check on the developer's Mac is the one the work follows (tooling/check/weekly.sh), and it alone compares
+# the pictures, which take a fast machine. GitHub's Macs are few: on 27 and 28 December 2026 eleven runs found none free.
+# From stage 7 of docs/plan.md it runs with every pull request that touches what the iPhone app is built from.
+name: iPhone
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    name: iOS framework and app (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      # The Kotlin/Native toolchain and its caches are most of a cold run. They are kept also when the run fails:
+      # `actions/cache` keeps nothing then, and every run of a bad week began from nothing.
+      - name: The Kotlin/Native toolchain, as it was kept
+        id: konan
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: The iPhone's tests, and the app
+        run: tooling/check/weekly.sh -PiphonePictures=false -I tooling/check/anew.init.gradle
+
+      - name: What Xcode said
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: xcodebuild
+          path: build/weekly-xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Keep the Kotlin/Native toolchain
+        uses: actions/cache/save@v6
+        if: always() && steps.konan.outputs.cache-hit != 'true'
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan.outputs.cache-primary-key }}

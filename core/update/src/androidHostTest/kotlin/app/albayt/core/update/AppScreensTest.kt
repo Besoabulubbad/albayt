@@ -15,6 +15,7 @@ import app.albayt.core.testing.runAppTest
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.datetime.TimeZone
@@ -32,6 +33,8 @@ import java.nio.file.Files
 import java.security.MessageDigest
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -157,15 +160,24 @@ class AppScreensTest {
         lowestAllowed = 0,
     )
 
-    private fun file(dispatchers: TestDispatcherProvider) =
-        PhoneAppFile(HttpClient(MockEngine { respond(app) }), folder, { true }, dispatchers) { Long.MAX_VALUE }
+    /** The published file's place. It answers once [held] lets it: a test may keep a download under way. */
+    private fun file(dispatchers: TestDispatcherProvider, held: suspend () -> Unit = {}): PhoneAppFile {
+        val place = MockEngine {
+            held()
+            respond(app)
+        }
+        return PhoneAppFile(HttpClient(place), folder, { true }, dispatchers) { Long.MAX_VALUE }
+    }
 
     /** The app as it starts: the cycle with nothing done yet, and everything the update does outside its screens. */
-    private fun TestScope.started(dispatchers: TestDispatcherProvider): SelfUpdates {
+    private fun TestScope.started(
+        dispatchers: TestDispatcherProvider,
+        file: PhoneAppFile = file(dispatchers),
+    ): SelfUpdates {
         val ports = UpdatePorts(
             feed = { null },
             memory = FileUpdateMemory(folder, dispatchers),
-            file = file(dispatchers),
+            file = file,
             installer = NoInstaller(),
         )
         val updates = SelfUpdates(AppVersion(1000, "0.1.0"), ports, backgroundScope, Clock, android = 36)
@@ -220,6 +232,128 @@ class AppScreensTest {
         testScheduler.runCurrent()
         assertEquals("تحديث البيت جاهز", shown.allNotifications.single().title())
         assertTrue(shadowOf(service.get()).isStoppedBySelf)
+    }
+
+    // A download the person started, when they leave the app (the answers to round 4, point 8).
+
+    @Test
+    fun leaving_the_last_screen_is_told_once_and_a_turn_of_the_phone_is_not() {
+        var left = 0
+        val watched = AppScreens(notifications, left = { left++ }) {}
+        context.registerActivityLifecycleCallbacks(watched)
+        try {
+            val first = Robolectric.buildActivity(Screen::class.java).setup()
+            val second = Robolectric.buildActivity(Screen::class.java).setup()
+            first.pause().stop()
+            assertEquals(0, left, "another of its screens is still there")
+            // Turning the phone stops the one screen left and starts it again at once: nobody left.
+            second.recreate()
+            assertEquals(0, left)
+            assertTrue(notifications.inFront.value)
+            second.pause().stop()
+            assertEquals(1, left)
+            assertFalse(notifications.inFront.value)
+        } finally {
+            context.unregisterActivityLifecycleCallbacks(watched)
+        }
+    }
+
+    @Test
+    fun a_download_under_way_when_the_person_leaves_is_taken_up_by_the_notification_to_its_end() =
+        runAppTest { dispatchers ->
+            FileUpdateMemory(folder, dispatchers).remember(published)
+            val arrives = CompletableDeferred<Unit>()
+            val updates = started(dispatchers, file(dispatchers) { arrives.await() })
+            val screen = Robolectric.buildActivity(Screen::class.java).setup()
+            updates.check()
+            // «حدّث» in the app: the file begins to come, and nothing is shown or started while the person is here.
+            updates.download()
+            testScheduler.runCurrent()
+            assertIs<UpdateState.Downloading>(updates.state.value)
+            assertTrue(shown.allNotifications.isEmpty())
+            assertNull(shadowOf(context).peekNextStartedService())
+
+            // The person leaves. Android is asked for the service behind the notification's «حدّث», and starts it.
+            screen.pause().stop()
+            val asked = shadowOf(context).nextStartedService
+            assertEquals(UpdateDownloadService::class.java.name, asked?.component?.className)
+            val service = Robolectric.buildService(UpdateDownloadService::class.java, asked).create().startCommand(0, 1)
+            testScheduler.runCurrent()
+            assertEquals("يُنزَّل تحديث البيت", shown.allNotifications.single().title())
+            assertTrue(shown.allNotifications.single().ongoing())
+            assertIs<UpdateState.Downloading>(updates.state.value, "the same download, from where it was")
+
+            // The file arrives and passes its checks with the app off the screen: the notification says so.
+            arrives.complete(Unit)
+            updates.state.first { it is UpdateState.Ready }
+            testScheduler.runCurrent()
+            assertEquals("تحديث البيت جاهز", shown.allNotifications.single().title())
+            assertEquals(listOf("ثبّت"), shown.allNotifications.single().buttons())
+            assertTrue(shadowOf(service.get()).isStoppedBySelf)
+
+            // It goes when the app is opened, where the main page's line says the same.
+            Robolectric.buildActivity(Screen::class.java).setup()
+            assertTrue(shown.allNotifications.isEmpty())
+        }
+
+    @Test
+    fun a_download_left_opened_and_left_again_is_taken_up_again() = runAppTest { dispatchers ->
+        FileUpdateMemory(folder, dispatchers).remember(published)
+        val arrives = CompletableDeferred<Unit>()
+        val updates = started(dispatchers, file(dispatchers) { arrives.await() })
+        val screen = Robolectric.buildActivity(Screen::class.java).setup()
+        updates.check()
+        updates.download()
+        testScheduler.runCurrent()
+
+        // Left: taken up.
+        screen.pause().stop()
+        val first = shadowOf(context).nextStartedService
+        val service = Robolectric.buildService(UpdateDownloadService::class.java, first).create().startCommand(0, 1)
+        testScheduler.runCurrent()
+        assertEquals("يُنزَّل تحديث البيت", shown.allNotifications.single().title())
+
+        // Opened while the file still comes: the notification goes, the service ends, and the download goes on.
+        // (Robolectric's restart starts the screen as well; a start after it would count the screen twice.)
+        screen.restart().resume()
+        assertTrue(notifications.inFront.value)
+        testScheduler.runCurrent()
+        assertTrue(shown.allNotifications.isEmpty())
+        assertTrue(shadowOf(service.get()).isStoppedBySelf)
+        assertIs<UpdateState.Downloading>(updates.state.value)
+
+        // Left again: asked for again, and it follows the same download to its end.
+        screen.pause().stop()
+        val second = shadowOf(context).nextStartedService
+        assertEquals(UpdateDownloadService::class.java.name, second?.component?.className)
+        Robolectric.buildService(UpdateDownloadService::class.java, second).create().startCommand(0, 1)
+        testScheduler.runCurrent()
+        assertEquals("يُنزَّل تحديث البيت", shown.allNotifications.single().title())
+        arrives.complete(Unit)
+        updates.state.first { it is UpdateState.Ready }
+        testScheduler.runCurrent()
+        assertEquals("تحديث البيت جاهز", shown.allNotifications.single().title())
+    }
+
+    @Test
+    fun leaving_with_a_version_only_on_offer_or_a_file_that_is_ready_starts_nothing() = runAppTest { dispatchers ->
+        FileUpdateMemory(folder, dispatchers).remember(published)
+        val updates = started(dispatchers)
+        val screen = Robolectric.buildActivity(Screen::class.java).setup()
+        updates.check()
+        assertIs<UpdateState.Available>(updates.state.value)
+        screen.pause().stop()
+        assertNull(shadowOf(context).peekNextStartedService(), "a version on offer is told of as before")
+
+        // Robolectric's restart starts the screen as well; a start after it would count the screen twice, and the
+        // leaving below would then not be seen at all.
+        screen.restart().resume()
+        assertTrue(notifications.inFront.value)
+        updates.download()
+        updates.state.first { it is UpdateState.Ready }
+        screen.pause().stop()
+        assertFalse(notifications.inFront.value, "the leaving was seen")
+        assertNull(shadowOf(context).peekNextStartedService(), "a file that is here needs nobody to keep it coming")
     }
 
     private inner class NoInstaller : Installer {

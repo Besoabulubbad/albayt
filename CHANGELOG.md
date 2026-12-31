@@ -4,6 +4,109 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.25.5** (31 December 2026, for early versions).
+
+Three faults mended. Each was found by trying the app as it is used, or by a check that failed once and was not let pass.
+
+- **A recitation asked for on a slow connection stays at its ayah** ([listening](docs/specs/screens/listening.md), "A sound that fails"). On Android the wait for a sound's file ended after twenty seconds whatever the player said; on an emulator with its connection slowed, the page then went to the surah's first ayah. The file is now waited for as long as the player says it is fetching it, and anything the person presses ends the wait. Tried again the same way: the place stayed at its ayah, and the line said «لا اتصال الآن.» there when the player gave up.
+- **An update that stops says its true cause** ([the shell](docs/specs/screens/shell.md), "Two reasons more"). A place that refuses the file was said as «لا اتصال الآن.» on a phone that is connected: it is «الخدمة لا تستجيب الآن ، حاول بعد قليل.». An install the phone blocked said nothing: it is «لم يسمح هاتفك بتثبيت التحديث.» with «ثبّت». A file Android will not put in the app's place was fetched again to end the same way: it is kept, and said as what the app did not expect.
+- **A reciter who opens the app while their live is on air always has the line back to it** ([ذِكر](docs/specs/screens/dhikr.md), under the reciter's line). The page of lives read the schedule in two places, and the older reading could end last and stay, without «بثك مباشر الآن» until the next minute's asking. Found by a check that hung once; a new test lets the readings end in every order.
+- **Not tried on a real phone yet:** none of the three. A file that opens after a long wait and then plays was not seen: the emulator's slowed connection delivered nothing in the end. None of the update's three new ends can be produced on a device at will; tests plant each. The iPhone's player still waits twenty seconds at most.
+
+**Version 0.25.4** (31 December 2026, for early versions).
+
+One more of the designer's answers to round 4 ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)), and a fault of 0.25.3 mended.
+
+- **The update's notification takes up a download when the person leaves the app** ([the shell](docs/specs/screens/shell.md), "A download that is under way"). A download the person started goes on with the app off the screen: the notification shows its percent, then «تحديث البيت جاهز» with «ثبّت», or «تعذّر تحديث البيت» with its cause. It goes when the app is opened, where the main page's line says the same. Tried on an emulator with Android 17.
+- **A recitation that cannot begin for want of a connection stays at its ayah** ([listening](docs/specs/screens/listening.md), "A sound that fails"). 0.25.3 said «لا اتصال الآن.» and went to the surah's first ayah, and play pressed again after a lost connection began from there. Found by trying 0.25.3 on an emulator with its network cut; tried again with the change: it stops at its ayah, says why, and goes on from that ayah when the connection is back.
+- **Not tried on a real phone yet:** neither of the two. A phone maker's own rules for work in the background are not Android's. The iPhone's pictures wait for the weekly run.
+
+**Version 0.25.3** (31 December 2026, for early versions).
+
+Three more of the designer's short answers ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)).
+
+- **A recitation whose sound fails stays where it stopped, and says why** ([listening](docs/specs/screens/listening.md), "A sound that fails"). The dock, and the player bar in the Mushaf, stay and say the cause in their second line: no connection, a connection lost, a service that does not answer, a recitation no longer at its source, or a file kept on the phone that is damaged. The button is play, and it goes on from the ayah where the sound stopped. «الاستماع غير متاح بعد» is gone from the app.
+- **A line that offers «أعد المحاولة» waits** ([ذِكر](docs/specs/screens/dhikr.md), "How long the line stays"). On ذِكر the line that a reminder was not kept stays until it is pressed, until the page is left, or until the schedule says nothing is left to mend. Its lines with nothing to press go by themselves after six seconds.
+- **The radio's time left moves under its label** where the two no longer share a line, in the radio's settings.
+- **Not built with it:** the count of a failed sound by its cause (the tracking plan's owner reads it first), and a damaged file is not yet said on its row in «التنزيلات».
+- **Not tried on a real phone yet:** none of the three, and a failed sound was not heard with its connection cut. The iPhone's pictures wait for the weekly run.
+
+**Version 0.25.2** (31 December 2026, for early versions).
+
+What the designer's answers to round 4 still asked of pages that are built ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)), and four of the short answers.
+
+- **«تحديثات البيت» in الإعدادات** ([the account's pages](docs/specs/screens/account.md)). A switch under the update's row says whether the app tells of a new version and of a finished update by itself. Turned on where the phone has not given its leave, it brings the sheet that asks first; where the phone refuses, the row says so and leads to the phone's settings. Turned off, the app tells of neither. A download the person started keeps its own notification.
+- **Around the Mushaf's page, large text no longer makes the page smaller** ([the reader](docs/specs/screens/reader.md), "Large text around the page"). Where the page is fitted to its height, every bar around it is as tall as at 100%, and its words grow only as far as that height holds, to 130% at most; every button keeps its whole target. The page's letters are the same size at 100%, 130% and 200%. This was the page check's last known fault: a whole run now finds none on any of the 604 pages.
+- **What a screen reader is told on the Mushaf's page** ([testing the Quran](docs/testing/quran.md), "Screen readers"). The pause marks are passed over; an ayah the print opens with the quarter's sign says «بداية ربع حزب» after its name, and one it closes with the prostration's sign says «موضع سجدة» after its words; the ayah that is heard says «تُتلى الآن» first, and never by itself. Proven on every word and on all 604 pages. The verse data and what is drawn are as they were. Not heard with TalkBack on a phone yet.
+- **The Moon's words where the sky gives nothing.** The month, the moon with the sun and the next crescent say why they are empty where the sun does not set, and a dash in the card of three is heard as «لا شروق اليوم».
+- **Short answers.** A phone with no Google Play services is told so in the sign-in sheet. A failed page's way back is a button of words under the outlined one. A failure that belongs to no page is the dark line with its mark, for six seconds.
+- **Found in the verse data, and left for the general supervisor:** the print writes the quarter's sign at الحجر 49, and the table of quarters the app reads has that quarter at الحجر 50, the one place of the 240 where they differ.
+- **Not tried on a real phone yet,** and the iPhone's pictures wait for the weekly run.
+
+**Version 0.25.1** (31 December 2026, for early versions; 0.25.0 is left free for a version for everyone).
+
+The designer's answers to round 5 came on 30 December 2026 ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)): everything built that month without a drawing was drawn, and this version is those drawings built.
+
+- **«تلاوة اليوم» as drawn** ([its page](docs/specs/screens/daily-reading.md)). The card on ذِكر says the hizb in hand and the next recitation. The first opening shows the three recitations with their times and one «ابدأ». The day has a ring of page marks around the hizb. The Mushaf has the reading's own two bars and closes when a hizb is finished, with «أتممت الحزب ٣» and «اقرأ من الحزب ٤ الآن». The times are a page of their own, «أوقات التلاوة», also reached from الإعدادات; a recitation's time is set on the phone's own clock. The alarm's page is always dark, with the sun against the horizon.
+- **The chat of a live as drawn** ([the live's page](docs/specs/screens/live.md), "The chat"). A long press on a message opens its menu, one sheet with the message at its head and «ردّ» first and alone; the ⋮ opens the same. What a message answers is one box inside it, with the answered person's picture, and the same box stands over the field while a person answers. A press on it leads to the answered message, which is marked for a moment. A name is chosen from a short list over the field. The chat says once how a message is answered, and tells one who writes too fast to slow down, with their words back in the field.
+- **The live's page as drawn.** «في البث» says what is recited as a row, then who is on the stage, three by three, and how many listen at its foot. A connection that is cut is said on the tint for as long as it lasts, and no longer covers the hand and the question; the return is the dark line over the foot, for the reciter too, whose bar keeps its state and its clock in sight. The ring and the bars of a voice rise at once and fall gently.
+- **The recited verse keeps its place through a cut** (the general supervisor's rule of 30 December 2026). The drawing puts the cut's line under the bar and moves the page down; while the live is recited the line has the stage's strip's room instead, and nothing moves.
+- **The main page** has its two doors a little above the middle, in the thumb's reach.
+- **The app's icon and the opening mark** are redrawn inside Android's safe circle.
+- **Left to the general supervisor, and built as the designer chose until they say otherwise:** the ⋮ kept beside the long press; «لم يعجبني» counted only for those who run the live; one hizb to a recitation, with «اقرأ من الحزب ٤ الآن»; no line tying the hizb to the live; the page named «أوقات التلاوة»; all three recitations beginning as a notification; the alarm's page always dark; the main page's doors above the middle.
+- **Where the app keeps its own:** «الصباح» is twenty minutes after sunrise, the Mushaf's light page is the cream chosen on 30 December 2026, and a notification is heard.
+- **Not tried on a real phone yet,** and the iPhone's pictures wait for the weekly run.
+
+**Version 0.24.1** (30 December 2026, for early versions).
+
+- **«تلاوة اليوم» opens** (the general supervisor, 30 December 2026; [ADR 0062](docs/adr/0062-the-daily-reading-three-times-a-day-with-an-alarm.md), [its page](docs/specs/screens/daily-reading.md)). Its card on ذِكر is a button now, and behind it is a page of its own: the hizb in hand and where the person stopped, «ابدأ» or «تابع من الصفحة», the day's recitations with their times, and the whole reading as sixty hizbs.
+- **Three recitations a day, «الفجر», «الصباح» and «المساء»,** a hizb at each. Their times follow the sun over the city of the Moon's page (before the light, a little after sunrise, at sunset) and move with it day by day; a time set by hand stays until «عُد إلى وقت الشمس». A person may add times of their own, six in all, and turn any off. «حزبان في اليوم: تختم القرآن في شهر.» is said once, with «لا نعدّ الأيام التي فاتتك.»; nothing is counted against anybody.
+- **Each recitation calls as the person chose:** not at all, with a notification that is heard, or with an alarm. The alarm is the app's own, set as the phone's next alarm: at its minute it lights a locked and sleeping phone with a page of its own (the sun where it stands, the time, the hizb and the page it goes on from) and sounds until it is answered: «اقرأ الآن», «بعد عشر دقائق», «ليس الآن». Nothing calls before the first «ابدأ».
+- **The Mushaf has a mode for it.** A bar under the page says «الحزب ٣ ، الصفحة ٤ من ١٠»; a page is counted when it is turned; «توقّف هنا» keeps the place, and the last page has «أتممت الحزب». Wherever the person stopped is where every door opens again: the card, the page, a notification, the alarm.
+- **Kept on the phone only,** and said in «ما نحفظه عنك» and on the privacy page: the place, the times, what was read today. Nothing of it is counted or sent.
+- **A real alarm was fired on an emulator before this version,** its clock moved through a whole day: on a locked, sleeping phone at its minute; each of the three answers; with the app open, in the background and ended; over a phone in use; unanswered (quiet at five minutes); found late (twenty minutes: silent; five: it rings); after an update of the app and after a restart. The day was filmed. Four faults were found that no test had shown, and mended: «اقرأ الآن» on a locked phone opened nothing; a press that reached an ended app opened the main page; the notification came silent; an unanswered alarm could ring minutes past its five.
+- **One fault found and owed:** after a restart, the alarms return when the phone is first unlocked, not before ("Owed", below).
+- **The iPhone** has the page, the times and the mode in the Mushaf, and no call of either kind yet: the iPhone app does not remind at all so far.
+
+**Version 0.23.3** (30 December 2026, for early versions).
+
+- **The Mushaf's light page is the cream of الفاتحة's page** (the general supervisor, 30 December 2026: "in quran light mode, I need to change the background color similar to الفاتحة yellowish"): every light page now has the paper that is inside the frame of the first two. The dark page is as it was.
+- **Sent without the version's check and without the update's trial,** on the general supervisor's word for this one change ("No need to test just change it and send the update"). The pages' pictures were recorded again right after it and looked at: 331 of them changed, in the reader, the reciter's page and the design system, by the paper alone.
+
+**Version 0.23.2** (30 December 2026, for early versions).
+
+- **A long press on a message of the chat opens what may be done with it,** «ردّ» first (the general supervisor, 30 December 2026, of the reply of 0.23.1: "not nice and obvious and hard. It should be long press and easy to tell whom replying to whom"). The ⋮ stays for whoever looks for it.
+- **What a message answers stands inside it,** under its writer's name: the mark of an answer, the answered person's name and one line of their words.
+- **The reply's final look is asked of the designer** (round 5, handed to the general supervisor the same day, with everything else the app has that the board does not draw).
+- **The live's functions were deployed to the real project** on 30 December 2026, on the general supervisor's word, so what 0.23.1 brought to the chat (an answer, a name, «أعجبني», «لم يعجبني») now shows.
+
+**Version 0.23.1** (30 December 2026, for early versions; 0.23.0 is left free for a version for everyone).
+
+- **A message of the chat answers another** (the owner, 30 December 2026: "You did not add reply to a message in the chat with mentions"). «ردّ» is the first row of a message's ⋮; the answered words stand over the answer, and a press on them goes to that message.
+- **A person is named after «@»,** chosen from a row over the field, and marked in the message. A message that answers this person or names them says so beside its time. No notice and no sound follow.
+- **«أعجبني» at a message's end,** with how many said it; **«لم يعجبني» in its ⋮,** which reaches those who run the live alone. Nobody is told who said either.
+- **«في البث» says who is heard, in words,** and what is recited («الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢»).
+- **A listener's page comes back by itself** after its network was cut, and an ayah that was cut says so.
+- **The chat follows again** after a press to its end, and the reciter's room keeps its place.
+
+*Waits for the service:* an answer, a name, «أعجبني» and «لم يعجبني» show once the live's functions are deployed to the real project, which is the general supervisor's word to give. Until then the app shows none of the four, and everything else is as before.
+
+**Version 0.22.1** (28 December 2026, for early versions; 0.22.0 is left free for a version for everyone).
+
+- **The ayah follows the reciter by itself** (the owner, 28 December 2026: "I would like to give it to me on an update ready to use"). A program on the machine that holds the voice server hears the reciter, and every phone in the live moves from ayah to ayah with the recitation. On the reciter's own phone the page goes with it, and turns by itself.
+- **A person's word stands.** An ayah pressed by the reciter or a moderator is on every phone at once, nothing heard before it undoes it, and the following goes on from there. When the program loses the place, the last sure ayah stays and the page says so. In a break nothing moves.
+- **It is on where that program was started** ([ADR 0060](docs/adr/0060-the-recitation-followed-by-tilawa-on-the-mac.md), for the owner's own lives), and the place is moved by hand everywhere else. Nothing of a voice is written down: the program keeps which ayah it took, when, and which ayahs were put by hand.
+- **A live is heard beside the rest of the app** ([live-heard-beside.md](docs/specs/live-heard-beside.md)): from its card on ذِكر with «استمع», or by going back from its page. A line at the foot of the other pages says the ayah and stops it.
+- **Whoever spoke in a break hears the recitation from its first word.** Until now they missed its first two seconds, while their phone came back as a listener's.
+- **A voice server that stops and starts in the middle of a live** gives its people their room back by itself.
+
+**Version 0.21.2** (28 December 2026, for early versions).
+
+- **The live has its sound in early versions** (the owner, 28 December 2026: "send the version online man I want to update other phones and test"; [ADR 0059](docs/adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md), amended). Until now each phone was given it by a cable. It is heard on the Wi-Fi of the house the voice server is in; elsewhere the page says that the sound could not be reached.
+- **A listener's phone is told of a break by the sound's own room.** A phone without the sound is in no room and asks every ten seconds, so what the reciter did showed late on it (the owner, the same day: "it take long itme to change").
+- **The file is larger,** 34 MB where 0.21.0 was 11: it holds the voice library for both kinds of processor.
+- **A version for everyone has none of it,** and is made apart from the early one ([release.md](docs/guides/release.md#a-version-with-the-live-of-one-house)).
+
 **Version 0.21.0** (28 December 2026, for early versions).
 
 - **An open page follows the lives at once.** A live that is set, changed, begun or ended is on ذِكر and on the main page of whoever has them open, without leaving and coming back. The service sends one empty word that something changed, and the phone asks for the schedule (ADR 0054, amended). Until now it took up to a minute.
@@ -261,6 +364,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 
 What a version left for a later one, once it was paid. The words are those written at the time.
 
+- **Every page of the app is drawn on the iPhone as it is today** (28 December 2026): 928 pictures, 488 of them of states that had none there and 52 drawn again. Each was measured against Android's picture of the same state, and the least alike were looked at side by side: other line breaks, nothing cut and nothing out of its place. From now on the iPhone draws each state once ([the working rhythm](docs/guides/working-rhythm.md#pictures-in-the-repository)).
 - **The picture check is exact on the recording Mac since 0.10.0;** on any other machine, and for the iPhone's pictures, it still lets half a percent pass. Before that: **the picture check let a small change pass** (half a percent of a picture's pixels, which is more than a changed line of words). Found on 24 December; until it is tightened, every change that could touch a picture is recorded, measured against the kept one and looked at.
 - Paid with the rules for sizes: the Moon pages on a phone on its side, owed since 0.1.9, 0.2.0 and 0.3.0. Each of the seven pages and tonight's two sheets is pictured in its column at 800 by 360, at 100, 130 and 200%, and on a tablet at 800 by 1140; the drawings keep the column's width and the pages scroll.
 - Paid with 0.1.3: the iPhone screenshots of الإعدادات with the switch (42 changed, 6 new), and the scripted trial's step for Play Protect's scan, which ran with the 0.1.3 file.
@@ -274,6 +378,9 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 28 Dec 2026 | Two faults of a live's chat, found by testing the pages as a phone runs them. With less motion asked for, a press on «آخر الرسائل» led to the newest message and its button stayed, and the chat no longer followed. And the reciter's room lost its place by 25 dp when the keyboard came up at once | #441 |
+| 28 Dec 2026 | The project swept: 22 libraries nothing used, the parts and the module no page used any more, two pages that had ended, words that no longer matched the app in some thirty others | #438 |
+| 28 Dec 2026 | GitHub's failure mails ended, and what had caused them mended: a small fault of the live's microphone, seen only on a slower machine, and names of tests the iPhone's compiler refuses. GitHub checks on Sundays and when asked | #437 |
 | 26 Dec 2026 | **Version 0.17.0 published** to early versions: a phone is told of its person's account | tag `v0.17.0`, #347 |
 | 26 Dec 2026 | The public pages published: what «البيت» is, privacy, deleting an account (https://besoabulubbad.github.io/albayt/) | #335, #346 |
 | 26 Dec 2026 | **Version 0.16.0 published** to early versions: «إدارة البيت» for real, «اطلب أن تتلو», no riwayah named, the notice after an update | tag `v0.16.0`, #341 to #344 |

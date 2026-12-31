@@ -18,7 +18,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.DpRect
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.model.TextForm
 import org.junit.Rule
 import org.junit.Test
@@ -93,7 +94,7 @@ class IndexTest {
         assertEquals(head, bounds(HEAD), "the head stays")
         assertEquals(0, compose.onAllNodesWithText(FIELD).fetchSemanticsNodes().size, "the field went with the list")
         val tabs = bounds(TABS.first())
-        assertEquals(TopBarMinHeight.value, tabs.top, HAIR, "the tabs stopped right under the head")
+        assertEquals(Measure.topBar.value, tabs.top, HAIR, "the tabs stopped right under the head")
         assertTrue(bounds("سطر ${ROWS.last()}").top >= tabs.bottom - HAIR, "the rows pass under the tabs")
     }
 

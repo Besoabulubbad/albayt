@@ -22,6 +22,7 @@ import app.albayt.core.live.Notice
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceAsk
+import app.albayt.core.live.PlaceHead
 import app.albayt.core.live.Portion
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.Refusal
@@ -132,6 +133,13 @@ class ReciteViewModel(
 
     /** The live as it was last sent, and whether the phone was then trying to return to it. */
     private var view: LiveView? = null
+
+    /** Whether the Mac hears him and moves the place, or his own presses do. */
+    private var head = PlaceHead.ByHand
+
+    /** Runs for as long as a nudge stands whatever the place does, and whether he read on from it meanwhile. */
+    private var nudgeIsFresh: Job? = null
+    private var readOn = false
     private var returning = false
 
     /** When this live went on air by the phone's own clock, as near as the service's word lets it be told. */
@@ -222,7 +230,7 @@ class ReciteViewModel(
             ReciteIntent.ShowIt -> pressed()?.let { ayah -> ask(PlaceAsk.ShowAyah(ayah)) { willShow(ayah) } }
             is ReciteIntent.GoTo -> goTo(intent.place)
             is ReciteIntent.Under -> setState { copy(subject = intent.subject) }
-            ReciteIntent.NudgeSeen -> setState { copy(nudge = null) }
+            ReciteIntent.NudgeSeen -> nudgeGoes()
             ReciteIntent.OpenChat -> openChat()
             ReciteIntent.CloseChat -> setState { copy(chatSheet = false) }
             is ReciteIntent.InChat -> chat.does(intent.does)
@@ -371,6 +379,7 @@ class ReciteViewModel(
         numbers = view.numbers
         val before = this.view
         this.view = view
+        this.head = seen.head
         this.returning = returning
         setState { copy(title = view.title) }
         when {
@@ -745,18 +754,39 @@ class ReciteViewModel(
             is Notice.Nudged -> if (on?.reciting == true) {
                 val faces = (lives.state.value as? LiveLink.In)?.seen?.faces.orEmpty()
                 val at = AyahKey(notice.ayah.surah, notice.ayah.ayah)
+                nudgeGoes()
                 setState { copy(nudge = HisNudge(at, notice.word, notice.by, faces[notice.by]?.name)) }
+                nudgeIsFresh = launch {
+                    delay(NUDGE_STANDS)
+                    if (readOn) nudgeGoes()
+                }
                 sendEffect(ReciteEffect.Nudged)
             }
-            is Notice.NudgeTakenBack -> setState { if (nudge?.by == notice.by) copy(nudge = null) else this }
+            is Notice.NudgeTakenBack -> if (currentState.nudge?.by == notice.by) nudgeGoes()
             else -> Unit
         }
     }
 
-    /** "Simply reading on clears it" (S3c); and in a break there is nothing to go back over. */
+    /**
+     * "Simply reading on clears it" (S3c); and in a break there is nothing to go back over. The place moves by itself
+     * where the Mac hears him, and may do so in the second the nudge came: it stands for [NUDGE_STANDS] at least,
+     * unless he presses another ayah himself ([isAt]). To come back to the ayah he was nudged at is not reading on.
+     */
     private fun nudgeStandsIn(now: LiveView) {
-        val readsOn = view?.place != now.place || now.phase != Phase.Reciting
-        if (readsOn && currentState.nudge != null) setState { copy(nudge = null) }
+        val nudge = currentState.nudge ?: return
+        when {
+            now.phase != Phase.Reciting -> nudgeGoes()
+            view?.place == now.place -> Unit
+            now.place?.let { AyahKey(it.surah, it.ayah) } == nudge.ayah -> readOn = false
+            nudgeIsFresh?.isActive == true -> readOn = true
+            else -> nudgeGoes()
+        }
+    }
+
+    private fun nudgeGoes() {
+        nudgeIsFresh?.cancel()
+        readOn = false
+        if (currentState.nudge != null) setState { copy(nudge = null) }
     }
 
     // The chat.
@@ -777,7 +807,7 @@ class ReciteViewModel(
             is ChatSaid.NotDone -> say(ReciteSaid.NotDone(said.problem))
             is ChatSaid.Done -> say(ReciteSaid.DoneInChat(said.act, said.writer.name))
             // Whoever runs the live is offered what those who report are not.
-            is ChatSaid.ReportSent -> Unit
+            is ChatSaid.ReportSent, ChatSaid.Disliked -> Unit
         }
     }
 
@@ -948,8 +978,9 @@ class ReciteViewModel(
     /** He is at [ayah], on the page he is looking at: the place moves there, and the page does not. */
     private fun isAt(ayah: Ayah) {
         press(null)
+        if (currentState.nudge?.ayah != AyahKey(ayah.surah, ayah.ayah)) nudgeGoes()
         followed = ayah
-        going.to(ayah, from = view?.place)
+        going.to(ayah, from = view?.place, followed = head != PlaceHead.ByHand)
     }
 
     private fun ayahAt(page: Int, line: Int, word: Int): Ayah? {
@@ -1007,6 +1038,9 @@ class ReciteViewModel(
         /** The voice server refuses a pass for about two seconds after it took someone's leave (ADR 0058). */
         private val SOUND_AGAIN_AFTER = 2.seconds
         private const val SOUND_TRIES = 3
+
+        /** A nudge stands for this long at least, wherever the place goes by itself meanwhile. */
+        private val NUDGE_STANDS = 10.seconds
 
         /** What the live could not be told of his microphone is told again after this. */
         private val TELL_AGAIN_AFTER = 5.seconds

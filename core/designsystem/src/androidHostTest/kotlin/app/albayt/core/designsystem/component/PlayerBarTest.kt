@@ -4,15 +4,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -71,15 +75,80 @@ class PlayerBarTest {
     )
 
     /** The longest speed there is, so the widest the speed's control can ask to be. */
-    private fun state(title: String = TITLE) =
-        PlayerBarState(title, RECITER, playing = true, RepeatMode.Off, speed = LONGEST_SPEED)
+    private fun state(title: String = TITLE, problem: String? = null) =
+        PlayerBarState(title, RECITER, playing = true, RepeatMode.Off, speed = LONGEST_SPEED, problem = problem)
 
     /** The text size the bar is shown at: changed, the same bar is laid out again. */
     private var scale by mutableFloatStateOf(1f)
 
-    private fun show(textScale: Float = 1f, title: String = TITLE) {
+    private fun show(textScale: Float = 1f, title: String = TITLE, problem: String? = null) {
         scale = textScale
-        compose.setContent { Scaled(scale) { AppTheme { PlayerBar(state(title), actions, labels) } } }
+        compose.setContent { Scaled(scale) { AppTheme { PlayerBar(state(title, problem), actions, labels) } } }
+    }
+
+    /** [why] as the text engine laid it out. */
+    private fun laidOut(why: String): TextLayoutResult {
+        val layout = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(why).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+        return layout.single()
+    }
+
+    /**
+     * Nothing of it is cut: no line ends in an ellipsis, none is left out below, and the last line ends where the
+     * words end. (The widths of this result are not asked: it is laid out anew for the question, at the widest the
+     * words were allowed, so a line of Arabic stands further right in it than it is drawn.)
+     */
+    private fun TextLayoutResult.isWhole(): Boolean = !didOverflowHeight &&
+        (0 until lineCount).none { isLineEllipsized(it) } &&
+        getLineEnd(lineCount - 1) == layoutInput.text.length
+
+    /** The design's answers of 30 December 2026, "A failure in the dock and in the player bar". */
+    @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
+    fun a_sound_that_failed_says_why_under_the_title_whole_and_every_target_holds_on_the_narrowest_phone() {
+        show(problem = WHY)
+        listOf(1f, 1.3f, 2f).forEach { size ->
+            scale = size
+            compose.waitForIdle()
+            compose.onAllNodesWithText(RECITER).assertCountEquals(0)
+            val title = compose.onNodeWithText(TITLE).place()
+            val why = compose.onNodeWithText(WHY).place()
+            assertTrue(why.top >= title.bottom - HAIR, "at $size why is under the title: $title $why")
+            val laid = laidOut(WHY)
+            assertTrue(laid.isWhole(), "at $size why leaves its room: ${laid.size}, ${laid.lineCount} lines")
+            assertTrue(why.left >= close().place().right - HAIR, "at $size why runs under the close")
+            assertWholeTargetsThatShareWithNone()
+        }
+        assertEquals(
+            LiveRegionMode.Polite,
+            compose.onNodeWithText(WHY).fetchSemanticsNode().config.getOrNull(SemanticsProperties.LiveRegion),
+            "it is said by itself when it comes",
+        )
+    }
+
+    /** The page over the bar does not move when a sound fails: a sentence of one line takes no more height. */
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h640dp-xxhdpi")
+    fun a_bar_that_says_why_in_one_line_is_as_tall_as_it_was() {
+        var why by mutableStateOf<String?>(null)
+        compose.setContent { AppTheme { PlayerBar(state(problem = why), actions, labels) } }
+        val before = compose.onRoot().place().height
+        why = LOST
+        compose.waitForIdle()
+        assertEquals(1, laidOut(LOST).lineCount)
+        assertEquals(before, compose.onRoot().place().height, "the bar's height with the line")
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w844dp-h390dp-land-xxhdpi")
+    fun on_one_row_a_sound_that_failed_says_why_under_the_title_too() {
+        show(problem = WHY)
+        compose.onAllNodesWithText(RECITER).assertCountEquals(0)
+        val title = compose.onNodeWithText(TITLE).place()
+        val why = compose.onNodeWithText(WHY).place()
+        assertTrue(why.top >= title.bottom - HAIR, "why is under the title: $title $why")
+        assertTrue(laidOut(WHY).isWhole())
+        assertWholeTargetsThatShareWithNone()
     }
 
     @Composable
@@ -262,6 +331,11 @@ class PlayerBarTest {
         /** A caption longer than any the app has, so that the line cannot hold it: the bar takes any words. */
         const val TOO_LONG_TITLE = "البقرة ١٥٢ ، آل عمران ٢٠٠ ، المؤمنون ١١٨"
         const val RECITER = "علي جابر"
+
+        const val LOST = "انقطع الاتصال ، فتوقفت التلاوة."
+
+        /** The longest sentence a cause has. */
+        const val WHY = "ملف التلاوة على هاتفك تالف ، احذفه ونزّله من جديد."
         const val LONGEST_SPEED = "١٫٢٥×"
         const val PAUSE = "أوقف"
         const val PREVIOUS = "الآية السابقة"

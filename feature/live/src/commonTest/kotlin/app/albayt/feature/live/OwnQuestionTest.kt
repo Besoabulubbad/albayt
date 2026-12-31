@@ -3,6 +3,7 @@ package app.albayt.feature.live
 import androidx.lifecycle.ViewModelStore
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.domain.LivePortions
 import app.albayt.core.domain.LiveVerses
 import app.albayt.core.domain.VerseFonts
 import app.albayt.core.live.Ask
@@ -78,9 +79,11 @@ class OwnQuestionTest {
             phone.schedule,
             phone.session,
             verses,
+            LivePortions(PagedQuran(), PagedQuran()),
             beside(phone.lives, sound, phone.session, dispatchers),
             sound,
             WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo()),
+            FakeNetworkInfo(),
             ChatMemory(),
             HouseClock(house),
             MutableSharedFlow(),

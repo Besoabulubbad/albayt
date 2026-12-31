@@ -14,16 +14,23 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -61,6 +68,9 @@ class ChatPiecesTest {
     private var room by mutableStateOf(400.dp)
     private val menus = mutableListOf<String>()
     private val again = mutableListOf<String>()
+    private val liked = mutableListOf<String>()
+    private val acted = mutableListOf<String>()
+    private var menuOpen by mutableStateOf(false)
 
     private fun said(numbers: IntRange): List<ChatEntry> = numbers.map { message("$it") }
 
@@ -86,7 +96,15 @@ class ChatPiecesTest {
         compose.setContent {
             AppTheme(reducedMotion = true) {
                 Box(Modifier.size(390.dp, room)) {
-                    ChatList(entries, { menus += it }, { again += it }, { came -> "end $came" })
+                    ChatList(
+                        entries,
+                        { menus += it },
+                        { again += it },
+                        { came -> "end $came" },
+                        onLike = { liked += it },
+                        held = menuOpen,
+                        onAct = { message, act -> acted += "$message $act" },
+                    )
                 }
             }
         }
@@ -210,6 +228,204 @@ class ChatPiecesTest {
     }
 
     @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun the_hand_of_a_message_is_pressed_by_its_key_says_whose_and_how_many_and_only_shows_where_it_may_not_be() {
+        val like = ChatLike("أعجبني")
+        entries = listOf(
+            message("1").copy(like = like),
+            message("2").copy(like = like.copy(count = "٣", mine = true, state = "أعجبك")),
+            message("3").copy(like = like.copy(count = "٧", pressable = false)),
+            message("4"),
+        )
+        show()
+        val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+        val first = compose.onNode(hasContentDescription("سارة ، أعجبني") and button)
+        first.performClick()
+        assertEquals(listOf("1"), liked)
+        val target = first.fetchSemanticsNode().size
+        val least = with(compose.density) { 48.dp.roundToPx() }
+        assertTrue(target.width >= least && target.height >= least, "48 to touch: $target")
+
+        // One's own says so in words, with how many; a press takes it back.
+        val mine = compose.onNode(hasContentDescription("عمر ، أعجبني") and hasStateDescription("أعجبك") and button)
+        mine.assert(hasText("٣"))
+        mine.performClick()
+        assertEquals(listOf("1", "2"), liked)
+
+        // Where it may not be pressed it shows how many, and is no button; with nobody's and no leave, nothing.
+        compose.onNode(hasContentDescription("عمر ، أعجبني") and hasText("٧") and !button).assertExists()
+        assertEquals(
+            3,
+            compose.onAllNodes(hasContentDescription("أعجبني", substring = true)).fetchSemanticsNodes().size,
+        )
+        assertEquals(emptyList(), menus)
+    }
+
+    @Test
+    fun what_a_message_answers_stands_inside_it_and_a_press_brings_its_reader_to_it() {
+        val answer = ChatQuote(words = "رسالة 2", said = "ردّ على عمر: رسالة 2", name = "عمر", key = "2")
+        val gone = ChatQuote(words = "رسالة لم تعد هنا", said = "رسالة لم تعد هنا")
+        entries = said(1..28) + message("29").copy(quote = gone) +
+            message("30").copy(quote = answer, call = "ردّ عليك", names = listOf(0..4))
+        show()
+        assertTrue(!sees("2"))
+        // It is a thing of its own to a screen reader, inside the message, and 48 to touch.
+        val quote = compose.onNode(hasContentDescription("ردّ على عمر: رسالة 2") and button)
+        val least = with(compose.density) { 48.dp.roundToPx() }
+        assertTrue(quote.fetchSemanticsNode().size.height >= least, "48 to touch")
+        // That it is said to this person is heard with the message.
+        compose.onNode(hasContentDescription("عمر ، ٨:٢٥ ، ردّ عليك ، رسالة 30")).assertExists()
+        // One that is here no more says so, and is not pressed.
+        compose.onNode(hasContentDescription("رسالة لم تعد هنا") and !button).assertExists()
+        quote.performClick()
+        compose.waitForIdle()
+        assertTrue(sees("2"), "its reader is brought to what was answered")
+        assertEquals(emptyList(), menus)
+    }
+
+    @Test
+    fun a_long_press_on_a_message_is_its_menu_and_a_short_one_is_nothing() {
+        entries = said(1..3) + message("4").copy(menu = null)
+        show()
+        val third = compose.onNode(hasContentDescription(said("3")))
+        third.performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList(), menus, "a press alone does nothing")
+        third.performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertEquals(listOf("3"), menus)
+        // A screen reader is offered the same, by the menu's own name.
+        val offered = third.fetchSemanticsNode().config[SemanticsActions.OnLongClick]
+        assertEquals("خيارات الرسالة", offered.label)
+        // A message nothing may be done with answers no long press.
+        val fourth = compose.onNode(hasContentDescription(said("4")))
+        fourth.performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertEquals(listOf("3"), menus)
+        assertTrue(SemanticsActions.OnLongClick !in fourth.fetchSemanticsNode().config)
+    }
+
+    @Test
+    fun while_a_messages_menu_is_open_the_list_does_not_move_and_what_comes_waits_under_the_pill() {
+        show()
+        menuOpen = true
+        compose.waitForIdle()
+        comes(message("31"), message("32"))
+        assertTrue(sees("30") && !sees("32"), "the list stays under the finger")
+        assertTrue(pill("end 2"), "what came waits under the pill, counted")
+        // The menu closes: the reader is where they were, and the pill is the way down.
+        menuOpen = false
+        compose.waitForIdle()
+        assertTrue(sees("30") && !sees("32"))
+        compose.onNodeWithText("end 2").performClick()
+        compose.waitForIdle()
+        assertTrue(sees("32"))
+        // What this person sends takes them to it, whatever is open.
+        menuOpen = true
+        compose.waitForIdle()
+        comes(message("33", mine = true))
+        assertTrue(sees("33"))
+    }
+
+    @Test
+    fun a_screen_reader_is_given_what_the_menu_holds_as_the_messages_own_actions() {
+        val acts = listOf(ChatActSaid("reply", "ردّ"), ChatActSaid("report", "بلّغ"))
+        entries = said(1..2) + message("3").copy(acts = acts)
+        show()
+        val offered = compose.onNode(hasContentDescription(said("3"))).fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions]
+        assertEquals(listOf("ردّ", "بلّغ"), offered.map { it.label })
+        offered.last().action()
+        assertEquals(listOf("3 report"), acted)
+        // A message with nothing to do has none.
+        val second = compose.onNode(hasContentDescription(said("2"))).fetchSemanticsNode()
+        assertTrue(SemanticsActions.CustomActions !in second.config)
+    }
+
+    @Test
+    fun the_people_a_name_may_be_are_a_list_of_rows_each_with_the_whole_name_and_the_tag_of_who_runs_the_live() {
+        val picked = mutableListOf<String>()
+        val long = "عبد الرحمن عبد العزيز السالم"
+        compose.setContent {
+            AppTheme {
+                ChatNames(
+                    listOf(
+                        ChatName("1", "ليلى", "اذكر ليلى", 33, PersonRole.Moderator),
+                        ChatName("2", long, "اذكر $long"),
+                    ) + (3..8).map { ChatName("$it", "اسم $it", "اذكر اسم $it") },
+                    { picked += it },
+                )
+            }
+        }
+        val least = with(compose.density) { 48.dp.roundToPx() }
+        val first = compose.onNode(hasContentDescription("اذكر ليلى") and button)
+        val second = compose.onNode(hasContentDescription("اذكر $long") and button)
+        assertTrue(first.fetchSemanticsNode().size.height >= least, "rows of 48")
+        // One under the other, each the list's whole width.
+        assertTrue(second.fetchSemanticsNode().positionInRoot.y >= first.fetchSemanticsNode().positionInRoot.y + least)
+        assertEquals(first.fetchSemanticsNode().size.width, second.fetchSemanticsNode().size.width)
+        // Four are seen at once, and the rest scroll.
+        val list = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        assertEquals(least * 4, list.fetchSemanticsNode().size.height)
+        compose.onNode(hasContentDescription("اذكر اسم 8")).performScrollTo().performClick()
+        second.performScrollTo().performClick()
+        assertEquals(listOf("8", "2"), picked)
+    }
+
+    @Test
+    fun over_the_field_an_answer_is_let_go_and_a_name_is_chosen_and_the_field_is_written_in_at_once() {
+        var words by mutableStateOf("شكرًا @ع")
+        var answered by mutableStateOf<String?>(null)
+        val picked = mutableListOf<String>()
+        compose.setContent {
+            AppTheme {
+                Column {
+                    ChatField(
+                        value = words,
+                        onValueChange = { words = it },
+                        placeholder = "اكتب للجميع",
+                        send = "أرسل",
+                        onSend = {},
+                        focus = answered,
+                        above = {
+                            val letGo = { answered = null }
+                            answered?.let { ChatReplying("سارة", "ردّ على سارة", it, "إلغاء الردّ", letGo) }
+                            ChatNames(
+                                listOf(ChatName("omar", "عمر", "اذكر عمر"), ChatName("ali", "علي", "اذكر علي", 12)),
+                                { picked += it },
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        val field = compose.onNode(hasSetTextAction())
+        field.assertIsNotFocused()
+        val least = with(compose.density) { 48.dp.roundToPx() }
+        val name = compose.onNode(hasContentDescription("اذكر عمر") and button)
+        assertTrue(name.fetchSemanticsNode().size.let { it.width >= least && it.height >= least }, "48 to touch")
+        name.performClick()
+        assertEquals(listOf("omar"), picked)
+
+        // A message is chosen to be answered: the field is written in without a press on it.
+        answered = "كيف الصوت؟"
+        compose.waitForIdle()
+        field.assertIsFocused()
+        compose.onNode(hasContentDescription("ردّ على سارة ، كيف الصوت؟")).assertExists()
+        // The name that was chosen comes into the words from outside: the caret is after it, and typing goes on.
+        words = "شكرًا @عمر "
+        compose.waitForIdle()
+        field.performTextInput("نعم")
+        assertEquals("شكرًا @عمر نعم", words)
+        val cancel = compose.onNode(hasContentDescription("إلغاء الردّ") and button)
+        assertTrue(cancel.fetchSemanticsNode().size.let { it.width >= least && it.height >= least }, "48 to touch")
+        cancel.performClick()
+        compose.waitForIdle()
+        assertNull(answered)
+        assertTrue(!pill("ردّ على سارة"))
+        assertEquals("شكرًا @عمر نعم", words, "the words stay")
+    }
+
     @Test
     fun the_field_sends_by_its_button_by_the_phones_key_and_by_a_keyboards_and_never_what_it_may_not() {
         var words by mutableStateOf("")

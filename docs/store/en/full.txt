@@ -1,0 +1,36 @@
+A calm home for the Quran and remembrance. Non-profit, with no advertising, and it asks for no account.
+
+The app's pages are in Arabic.
+
+The Mushaf
+• The page as it was printed, in its own letters and lines, on a phone and on a tablet, by day and by night.
+• The pages are downloaded once, when the app is first opened. After that you read with no connection.
+• Open them by surah, by juz, by number, or from your bookmarks.
+
+Searching the Quran
+• It runs on your phone, with no connection, and what you search for does not leave it.
+• By the word as you type it, by all its forms, or by its root.
+• The results are whole ayahs in the letters of the Mushaf, with the word lit in its place.
+• In the advanced search: a phrase or separate words, in one surah, juz or hizb, leaving out what you do not want, and matching the vowel marks.
+• Type a surah and an ayah, or a page's number, and it opens.
+
+Listening
+• Press an ayah and the recitation begins from it, by Ali Jaber.
+• Each ayah is lit as it is recited, and the page turns with it.
+• Repeat an ayah or a surah, change the speed, set a sleep timer.
+• Download the surahs you want, to hear them with no connection. The recitation goes on when you leave the app.
+
+The radio
+• It recites the Quran from beginning to end, and everyone hears the same moment. From it you open the surah being recited now, in the Mushaf.
+
+The moon
+• Tonight's moon, its night of the month, and when it rises and sets in your city. Your phone works it out, and reminds you of the crescent and the full moon if you ask it to. Months are named by their order in the year, not by the Hijri calendar.
+
+What is yours
+• Your bookmarks, your notes and your collections stay on your phone and do not reach us.
+• We count what is used in the app, as anonymous counts, to improve it, and one switch in the settings stops it. No name, no city, and nothing about what you read or hear.
+
+The code is public, so that anyone can read it and check that the app does what it says.
+
+Privacy: https://besoabulubbad.github.io/albayt/en/privacy/
+The code: https://github.com/Besoabulubbad/albayt

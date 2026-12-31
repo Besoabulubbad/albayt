@@ -189,7 +189,8 @@ class MoonPagesViewModelTest {
         choice.choose(amman)
         val polar = month(dispatchers, BoardCalendar(countable = { false }))
         testScheduler.advanceUntilIdle()
-        assertEquals(MoonMonthUiState(unavailable = true), polar.state.value)
+        // With a city the page knows why, and says so (round 4, point 10); without one it does not.
+        assertEquals(MoonMonthUiState(unavailable = true, noNights = true), polar.state.value)
     }
 
     @Test
@@ -253,7 +254,7 @@ class MoonPagesViewModelTest {
         val calendar = BoardCalendar(countable = { false })
         val page = crescentPage(dispatchers, calendar)
         testScheduler.advanceUntilIdle()
-        assertEquals(MoonCrescentUiState(unavailable = true, remind = false), page.state.value)
+        assertEquals(MoonCrescentUiState(unavailable = true, noNights = true, remind = false), page.state.value)
     }
 
     // ---- Notable moments
@@ -363,7 +364,7 @@ class MoonPagesViewModelTest {
         val getSun = GetMoonWithSun(BoardStars(countable = false), polar, BoardCalendar(), clock)
         val page = MoonSunViewModel(getSun, choice, dispatchers)
         testScheduler.advanceUntilIdle()
-        assertEquals(MoonSunUiState(unavailable = true), page.state.value)
+        assertEquals(MoonSunUiState(unavailable = true, noNights = true), page.state.value)
     }
 
     @Test

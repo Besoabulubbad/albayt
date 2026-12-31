@@ -5,10 +5,12 @@ import app.albayt.core.analytics.Setting
 import app.albayt.core.analytics.SettingValue
 import app.albayt.core.common.AppClock
 import app.albayt.core.domain.AppSettings
+import app.albayt.core.domain.DailyReadingStore
 import app.albayt.core.domain.DeviceRadioChoices
 import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.navigation.BlockedKey
+import app.albayt.core.navigation.DailyTimesKey
 import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.HouseRequestsKey
@@ -71,6 +73,7 @@ class SettingsViewModel(
     private val requests: RecitingRequests,
     notices: Notices,
     own: OwnAccount = NoService.account,
+    daily: DailyReadingStore? = null,
 ) : ScreenViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(
     SettingsUiState(
         update = UpdateRow(updates.running, updates.supported),
@@ -87,17 +90,18 @@ class SettingsViewModel(
         launch {
             combine(
                 settings.look,
-                settings.earlyVersions,
+                combine(settings.earlyVersions, settings.updateNotices, ::Pair),
                 month.count,
                 moonReminders.choices,
                 combine(radio.sleepTimer, radio.autoplay, ::Pair),
-            ) { look, early, count, asked, (timer, autoplay) ->
+            ) { look, (early, notices), count, asked, (timer, autoplay) ->
                 // A reminder of the moon is one of its three kinds, or the bell of a notable moment.
                 val reminding = asked.kinds.isNotEmpty() || asked.moments.isNotEmpty()
                 val read: SettingsUiState.() -> SettingsUiState = {
                     copy(
                         look = look,
                         earlyVersions = early,
+                        updateNotices = notices,
                         textForm = look.textForm,
                         monthCount = count,
                         moonReminders = reminding.takeIf { reminders.supported },
@@ -109,6 +113,10 @@ class SettingsViewModel(
             }.collect { setState(it) }
         }
         launch { own.state.collect { state -> setState { copy(blocked = blockedOf(state)) } } }
+        // The row «تلاوة اليوم» names the recitations that are on.
+        daily?.let { store ->
+            launch { store.times.collect { times -> setState { copy(dailyTimes = times.filter { it.on }) } } }
+        }
         // The privacy row's line follows who is there; while a sign-in is under way it stays as it was.
         launch {
             session.state.collect { state ->
@@ -159,6 +167,7 @@ class SettingsViewModel(
             SettingsIntent.OpenTextForm -> sendEffect(SettingsEffect.Open(SettingsTextFormKey))
             SettingsIntent.OpenMoon -> sendEffect(SettingsEffect.Open(SettingsMoonKey))
             SettingsIntent.OpenRadio -> sendEffect(SettingsEffect.Open(RadioSettingsKey))
+            SettingsIntent.OpenDaily -> sendEffect(SettingsEffect.Open(DailyTimesKey))
             SettingsIntent.OpenNews -> openNews()
             SettingsIntent.OpenWhatWeKeep -> sendEffect(SettingsEffect.Open(WhatWeKeepKey))
             SettingsIntent.OpenBlocked -> sendEffect(SettingsEffect.Open(BlockedKey))
@@ -175,6 +184,15 @@ class SettingsViewModel(
                     updates.check()
                 }
             }
+            is SettingsIntent.ChooseUpdateNotices ->
+                // Turned on while the phone does not let the app notify: the sheet asks first, and keeps it.
+                if (intent.on && !intent.phoneAllows) {
+                    sendEffect(SettingsEffect.AskNotifyLeave)
+                } else {
+                    write { settings.setUpdateNotices(intent.on) }
+                }
+            SettingsIntent.AllowUpdateNotices -> write { settings.setUpdateNotices(true) }
+            SettingsIntent.OpenNotifySettings -> sendEffect(SettingsEffect.OpenNotifySettings)
             SettingsIntent.Download -> sendEffect(SettingsEffect.Download)
             SettingsIntent.Install -> sendEffect(SettingsEffect.Install)
         }

@@ -63,6 +63,22 @@ class AppSettings(private val preferences: PreferencesRepository) {
     suspend fun setUpdateLeaveAsked() = preferences.put(UPDATE_LEAVE_ASKED, ON)
 
     /**
+     * «تحديثات البيت», the switch in الإعدادات (the answers, round 4, point 6): whether the person wants to be told
+     * of a new version and of an update that is done. Null until they choose: the app then tells them wherever the
+     * phone lets it, as it did before the switch. Off is theirs, and the app tells of nothing by itself; on is
+     * theirs too, and is how the page knows that a phone which refuses was asked to tell.
+     */
+    val updateNotices: Flow<Boolean?> = preferences.observe(UPDATE_NOTICES).map { kept ->
+        when (kept) {
+            ON -> true
+            OFF -> false
+            else -> null
+        }
+    }
+
+    suspend fun setUpdateNotices(on: Boolean) = preferences.put(UPDATE_NOTICES, if (on) ON else OFF)
+
+    /**
      * Whether the app has, by itself, asked for leave to notify of what happens to the person's account (ADR 0054).
      * It asks once, when the first request to recite is sent, which is the first thing an answer comes to; after
      * that the leave is asked for only where the person presses «اسمح».
@@ -70,6 +86,14 @@ class AppSettings(private val preferences: PreferencesRepository) {
     val accountLeaveAsked: Flow<Boolean> = preferences.observe(ACCOUNT_LEAVE_ASKED).map { it == ON }
 
     suspend fun setAccountLeaveAsked() = preferences.put(ACCOUNT_LEAVE_ASKED, ON)
+
+    /**
+     * Whether this phone has said, once, how a message of a live's chat is answered («اضغط مطولًا على رسالة لتردّ
+     * عليها.», design v10 L4a): the first time a person sees an open chat on it, and never again.
+     */
+    val replyHintShown: Flow<Boolean> = preferences.observe(REPLY_HINT_SHOWN).map { it == ON }
+
+    suspend fun setReplyHintShown() = preferences.put(REPLY_HINT_SHOWN, ON)
 
     suspend fun setAppearance(appearance: Appearance) = preferences.put(APPEARANCE, appearance.name)
 
@@ -88,7 +112,10 @@ class AppSettings(private val preferences: PreferencesRepository) {
         const val TEXT_FORM = "app.textForm"
         const val EARLY_VERSIONS = "app.earlyVersions"
         const val UPDATE_LEAVE_ASKED = "app.updateLeaveAsked"
+        const val UPDATE_NOTICES = "app.updateNotices"
         const val ACCOUNT_LEAVE_ASKED = "app.accountLeaveAsked"
+        const val REPLY_HINT_SHOWN = "app.replyHintShown"
         const val ON = "on"
+        const val OFF = "off"
     }
 }

@@ -140,13 +140,14 @@ interface LiveSound {
 
     /**
      * Opens this phone's microphone and sends it, where the voice server lets this phone speak ([SoundState.On]'s
-     * `maySpeak`). The phone's own leave is asked for by the page, not here.
+     * `maySpeak`). The phone's own leave is asked for by the page, not here. By the time it is answered, [state] says
+     * what came of it.
      */
     suspend fun openMicrophone(): MicrophoneOpening
 
     /**
      * Closes this phone's microphone, also one that is still opening: nothing is sent, and the phone's microphone is
-     * let go. Safe to ask twice.
+     * let go. Safe to ask twice. By the time this returns, [state] says that it is closed.
      */
     suspend fun closeMicrophone()
 }

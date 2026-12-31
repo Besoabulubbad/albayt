@@ -11,17 +11,18 @@ import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.StandInPhone
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 
 /**
  * A moderator's nudge as the reciter has it (design v10 S3c; docs/specs/screens/live.md, "A nudge from a moderator"),
@@ -93,13 +94,49 @@ class ReciteNudgeTest : ReciterInABreak() {
         assertEquals(3, nudged)
     }
 
-    /** A place a moderator moves for him is reading on too: the ayah he was nudged at is behind. */
+    /**
+     * The place moves by itself where the Mac hears him, and a moderator may move it: that is reading on too, but the
+     * nudge stands for ten seconds, or it could go before he looked.
+     */
     @Test
-    fun it_goes_as_the_place_is_moved_by_somebody_else() = runAppTest { dispatchers ->
+    fun it_stands_for_ten_seconds_where_the_place_moves_without_his_press() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        val khalid = comes(Cast.moderator)
+        nudges(khalid, word = 2)
+        advanceTimeBy(1.seconds)
+        asks(khalid, PlaceAsk.MovePlace(NEXT))
+        advanceTimeBy(8.seconds)
+        assertEquals(KEY, page.nudge?.ayah)
+        advanceTimeBy(2.seconds)
+        assertNull(page.nudge)
+    }
+
+    @Test
+    fun back_at_its_ayah_it_stays_and_after_ten_seconds_goes_as_he_reads_on() = runAppTest { dispatchers ->
         val page = reciting(dispatchers)
         val khalid = comes(Cast.moderator)
         nudges(khalid, word = 2)
         asks(khalid, PlaceAsk.MovePlace(NEXT))
+        asks(khalid, PlaceAsk.MovePlace(HERE))
+        advanceTimeBy(11.seconds)
+        assertEquals(KEY, page.nudge?.ayah, "he went back over it: he has not read on")
+        asks(khalid, PlaceAsk.MovePlace(NEXT))
+        assertNull(page.nudge)
+    }
+
+    /** The next one has its own ten seconds, whatever is left of the first one's. */
+    @Test
+    fun a_second_nudge_stands_for_its_own_ten_seconds() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        val khalid = comes(Cast.moderator)
+        val huda = comes(Cast.otherModerator)
+        nudges(khalid, word = 2)
+        advanceTimeBy(8.seconds)
+        nudges(huda, word = 1)
+        asks(khalid, PlaceAsk.MovePlace(NEXT))
+        advanceTimeBy(8.seconds)
+        assertEquals("هدى", page.nudge?.name)
+        advanceTimeBy(3.seconds)
         assertNull(page.nudge)
     }
 

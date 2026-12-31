@@ -12,6 +12,7 @@ import app.albayt.core.live.LiveView
 import app.albayt.core.live.Notice
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.PlaceAsk
+import app.albayt.core.live.PlaceHead
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Role
@@ -31,14 +32,6 @@ import app.albayt.core.testing.FakePhoneCalls
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.albayt.feature.live.LiveSaid.Pressed
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.testTimeSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -50,6 +43,17 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.testTimeSource
 
 /**
  * What a moderator does in a live from the listener's page (design v10 M1, M2, M2b, M5; docs/specs/screens/live.md,
@@ -73,6 +77,7 @@ class OwnToolsTest {
         dispatchers: TestDispatcherProvider,
         who: CastMember? = Cast.moderator,
         at: Ayah = HERE,
+        lives: Lives = phone.lives,
     ): LiveViewModel {
         reciter.signInAs(Cast.reciter)
         backgroundScope.launch {
@@ -86,11 +91,11 @@ class OwnToolsTest {
         val sound = FakeLiveSound()
         val page = LiveViewModel(
             live,
-            phone.lives,
+            lives,
             phone.schedule,
             phone.session,
             verses,
-            beside(phone.lives, sound, phone.session, dispatchers),
+            beside(lives, sound, phone.session, dispatchers),
             sound,
             WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo()),
             ChatMemory(),
@@ -241,6 +246,35 @@ class OwnToolsTest {
         assertEquals(Ayah(2, 144), reciter.sees().place)
     }
 
+    /**
+     * The Mac that hears him comes to the very ayah of their last press before it was told: it is told all the same,
+     * since only a person's word holds the place against what is heard late.
+     */
+    @Test
+    fun where_the_mac_follows_a_step_is_told_whatever_ayah_it_comes_to_meanwhile() = runAppTest { dispatchers ->
+        val asked = ArrayList<Ask>()
+        val followed = object : Lives by phone.lives {
+            override val state = phone.lives.state.map { link ->
+                if (link is LiveLink.In) link.copy(seen = link.seen.copy(head = PlaceHead.Following)) else link
+            }.stateIn(backgroundScope, SharingStarted.Eagerly, phone.lives.state.value)
+
+            override suspend fun ask(live: LiveId, ask: Ask): Answer<Unit> {
+                asked += ask
+                return phone.lives.ask(live, ask)
+            }
+        }
+        val page = page(dispatchers, lives = followed)
+        house.slow = 1.seconds
+        does(page, ToolIntent.On)
+        does(page, ToolIntent.On)
+        house.slow = Duration.ZERO
+        does(reciter, PlaceAsk.MovePlace(Ayah(2, 144)))
+        pass(1.seconds)
+        pass(1.seconds)
+        assertEquals(listOf<Ask>(PlaceAsk.MovePlace(NEXT), PlaceAsk.MovePlace(Ayah(2, 144))), asked)
+        assertEquals(Ayah(2, 144), reciter.sees().place)
+    }
+
     // The nudge.
 
     @Test
@@ -272,29 +306,80 @@ class OwnToolsTest {
     }
 
     @Test
-    fun the_mark_goes_by_a_second_press_by_a_press_elsewhere_by_the_next_ayah_and_by_a_break() =
-        runAppTest { dispatchers ->
-            val page = page(dispatchers)
-            val word = MarkedWord(HERE, 2)
-            does(page, ToolIntent.Mark(word))
-            does(page, ToolIntent.Mark(word))
-            assertNull(page.tools.marked)
-            does(page, ToolIntent.Mark(word))
-            does(page, ToolIntent.LetGo)
-            assertNull(page.tools.marked)
-            does(page, ToolIntent.Mark(word))
-            does(reciter, PlaceAsk.MovePlace(NEXT))
-            assertNull(page.tools.marked)
-            // A press that landed on the ayah as it left the recitation marks nothing of the next.
-            does(page, ToolIntent.Mark(word))
-            assertNull(page.tools.marked)
-            does(page, ToolIntent.Mark(MarkedWord(NEXT, 1)))
-            does(reciter, StateAsk.StartBreak)
-            assertNull(page.tools.marked)
-            assertFalse(page.tools.nudges || page.tools.goesBack || page.tools.goesOn, "nothing is recited in a break")
-            does(page, ToolIntent.Nudge)
-            assertEquals(emptyList(), toldHim)
-        }
+    fun the_mark_goes_by_a_second_press_by_a_press_elsewhere_by_a_step_and_by_a_break() = runAppTest { dispatchers ->
+        val page = page(dispatchers)
+        val word = MarkedWord(HERE, 2)
+        does(page, ToolIntent.Mark(word))
+        does(page, ToolIntent.Mark(word))
+        assertNull(page.tools.marked)
+        does(page, ToolIntent.Mark(word))
+        does(page, ToolIntent.LetGo)
+        assertNull(page.tools.marked)
+        does(page, ToolIntent.Mark(word))
+        does(page, ToolIntent.On)
+        assertNull(page.tools.marked)
+        // A press that landed on the ayah as it left the wheel marks nothing of the next.
+        does(page, ToolIntent.Mark(word))
+        assertNull(page.tools.marked)
+        does(page, ToolIntent.Mark(MarkedWord(NEXT, 1)))
+        assertEquals(MarkedWord(NEXT, 1), page.tools.marked)
+        does(reciter, StateAsk.StartBreak)
+        assertNull(page.tools.marked)
+        assertFalse(page.tools.nudges || page.tools.goesBack || page.tools.goesOn, "nothing is recited in a break")
+        does(page, ToolIntent.Nudge)
+        assertEquals(emptyList(), toldHim)
+    }
+
+    /** The recitation goes on by itself between the mark and the nudge: the word is still the one that was meant. */
+    @Test
+    fun a_mark_holds_the_wheel_on_its_ayah_as_he_reads_on_and_the_nudge_is_there() = runAppTest { dispatchers ->
+        val page = page(dispatchers)
+        does(page, ToolIntent.Mark(MarkedWord(HERE, 2)))
+        does(reciter, PlaceAsk.MovePlace(NEXT))
+        assertEquals(HERE.ayah to NEXT.ayah, page.at.band.key.ayah to page.at.reciter.key.ayah)
+        assertEquals(MarkedWord(HERE, 2), page.tools.marked)
+        // He goes back over it, and on again: the wheel is still theirs.
+        does(reciter, PlaceAsk.MovePlace(HERE))
+        does(reciter, PlaceAsk.MovePlace(NEXT))
+        assertEquals(MarkedWord(HERE, 2), page.tools.marked)
+        does(page, ToolIntent.Nudge)
+        assertEquals(listOf<Notice>(Notice.Nudged(HERE, 2, Cast.moderator.id)), toldHim)
+        assertNull(page.tools.marked)
+        assertEquals(HERE to 2, assertIs<LiveSaid.Nudged>(page.said).let { it.ayah to it.word })
+    }
+
+    @Test
+    fun the_wheel_goes_on_twenty_seconds_after_a_mark_and_the_mark_goes_with_its_ayah() = runAppTest { dispatchers ->
+        val page = page(dispatchers)
+        does(page, ToolIntent.Mark(MarkedWord(HERE, 2)))
+        does(reciter, PlaceAsk.MovePlace(NEXT))
+        pass(19.seconds)
+        assertEquals(MarkedWord(HERE, 2), page.tools.marked)
+        pass(1.seconds)
+        assertNull(page.tools.marked)
+        assertEquals(NEXT.ayah, page.at.band.key.ayah)
+        does(page, ToolIntent.Nudge)
+        assertEquals(listOf<Notice>(Notice.Nudged(NEXT, null, Cast.moderator.id)), toldHim)
+    }
+
+    /** A mistake is heard as the wheel has gone on already: they roll back to it, and mark it there. */
+    @Test
+    fun a_word_of_the_ayah_they_rolled_to_can_be_marked_and_rolling_on_takes_it_away() = runAppTest { dispatchers ->
+        val page = page(dispatchers)
+        does(reciter, PlaceAsk.MovePlace(NEXT))
+        val before = page.at.band.place - 1
+        does(page, LiveIntent.Browse(before, moving = false))
+        does(page, ToolIntent.Mark(MarkedWord(NEXT, 1)))
+        assertNull(page.tools.marked, "that ayah is not in the band")
+        does(page, ToolIntent.Mark(MarkedWord(HERE, 3)))
+        assertEquals(MarkedWord(HERE, 3), page.tools.marked)
+        does(page, LiveIntent.Browse(before - 1, moving = true))
+        assertNull(page.tools.marked)
+        does(page, LiveIntent.Browse(before, moving = false))
+        does(page, ToolIntent.Mark(MarkedWord(HERE, 3)))
+        does(page, ToolIntent.Nudge)
+        assertEquals(listOf<Notice>(Notice.Nudged(HERE, 3, Cast.moderator.id)), toldHim)
+    }
 
     @Test
     fun one_nudge_in_ten_seconds_is_said_and_the_next_goes_when_they_are_over() = runAppTest { dispatchers ->

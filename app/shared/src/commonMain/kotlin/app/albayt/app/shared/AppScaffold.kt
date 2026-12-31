@@ -85,14 +85,18 @@ import app.albayt.core.navigation.PageMeta
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.StackNavigator
 import app.albayt.core.navigation.appSavedStateConfiguration
+import app.albayt.core.platform.Alarms
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.MotionSettings
 import app.albayt.core.platform.ReminderOpened
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.realtime.House
+import app.albayt.core.ui.said
 import app.albayt.feature.account.UpdateActions
 import app.albayt.feature.account.accountEntries
+import app.albayt.feature.dhikr.DailyCallKeeper
+import app.albayt.feature.dhikr.DailyCallSync
 import app.albayt.feature.dhikr.dhikrEntries
 import app.albayt.feature.home.homeEntries
 import app.albayt.feature.live.liveEntries
@@ -217,7 +221,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
                     stack.toList()
                 }
             }
-            appEntries(navigator, line, UpdateActions(download, install), openRadio)
+            appEntries(navigator, line, UpdateActions(download, install, fetch::ask), openRadio)
         },
     )
 
@@ -309,12 +313,23 @@ private fun OpenFromNotifications(navigator: StackNavigator, stack: List<NavKey>
         AppEntry.reached()
     }
     MoonReminderKeeper()
+    DailyCallKeeper()
+    val alarms = koinInject<Alarms>()
+    val dailyCalls = koinInject<DailyCallSync>()
+    val scope = rememberCoroutineScope()
     ReminderOpened { channel ->
         val onTheMoon = navigator.top is MoonPageKey
-        if (channel == MOON_REMINDERS && !onTheMoon) {
-            views.through(Entry.Notification) {
+        when {
+            channel == MOON_REMINDERS && !onTheMoon -> views.through(Entry.Notification) {
                 navigator.goTo(MoonKey)
                 stack.toList()
+            }
+            // A call of the daily reading, the quiet line or an alarm's «اقرأ الآن», opens the Mushaf at the
+            // person's place in the reading's mode, over the reading's page: Back from the Mushaf is that page
+            // (ADR 0062; the board's T5 and T6). An alarm is quiet first, and the quiet line leaves the phone.
+            channel == DailyCallSync.DAILY || channel == Alarms.READ_NOW -> {
+                if (channel == Alarms.READ_NOW) alarms.stop()
+                scope.launch { dailyCalls.read(navigator.top)?.forEach(navigator::goTo) }
             }
         }
     }
@@ -392,6 +407,9 @@ private fun groundOf(reading: Boolean, night: Boolean): Color = when {
  * reader's player bar does, and with that the dock goes; the player's own side counts the stop, once
  * (`ListeningCounts`). It shows while a recitation is under way, playing or paused. The radio takes the same slot
  * with its own dock, and so does a live ([SoundDock]); only one sound plays at a time.
+ *
+ * A recitation whose sound failed stays where it stopped, and the second line says why for as long as the dock
+ * stays (docs/specs/screens/listening.md, "A sound that fails"). Play goes on from that ayah.
  */
 @Composable
 internal fun RecitationDock(navigator: Navigator, stack: List<NavKey>, views: ScreenViews) {
@@ -408,6 +426,7 @@ internal fun RecitationDock(navigator: Navigator, stack: List<NavKey>, views: Sc
     Dock(
         title = stringResource(Res.string.shell_dock_ayah, name, format.digits(current.ayah)),
         line = stringResource(Res.string.shell_dock_recitation),
+        problem = playback.failure?.said(),
         playing = playback.playing,
         loading = playback.loading,
         reducedMotion = koinInject<MotionSettings>().reduceMotion,

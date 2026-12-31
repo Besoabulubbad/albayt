@@ -43,6 +43,7 @@ class LiveTableTest {
         RaiseHand, TakeBackHand, Accept, Decline, ComeDown, OpenMic, CloseMic, Mute, TakeDown, Remove,
         OpenChat, CloseChat, Write, DeleteMessage, StopWriting,
         ReportMessage, ReportPerson, TakeBackMessageReport, TakeBackPersonReport, KeepMessage, KeepPerson, Block,
+        React,
         MovePlace, ShowAyah, AskAbout, TakeBackQuestion, Nudge, TakeBackNudge,
     }
 
@@ -90,6 +91,7 @@ class LiveTableTest {
         is ChatAsk.TakeBackReport -> ask.about.name(Name.TakeBackMessageReport, Name.TakeBackPersonReport)
         is ChatAsk.Keep -> ask.about.name(Name.KeepMessage, Name.KeepPerson)
         is ChatAsk.Block -> Name.Block
+        is ChatAsk.React -> Name.React
     }
 
     private fun Reported.name(aMessage: Name, aPerson: Name): Name = when (this) {
@@ -119,7 +121,7 @@ class LiveTableTest {
         ChatAsk.TakeBackReport(Reported.AMessage(Others.reported)),
         ChatAsk.TakeBackReport(Reported.APerson(Others.writer.id)),
         ChatAsk.Keep(Reported.AMessage(Others.reported)), ChatAsk.Keep(Reported.APerson(Others.writer.id)),
-        ChatAsk.Block(Others.writer.id),
+        ChatAsk.Block(Others.writer.id), ChatAsk.React(Others.plain, Reaction.Like),
         PlaceAsk.MovePlace(OTHER_AYAH), PlaceAsk.ShowAyah(OTHER_AYAH), PlaceAsk.AskAbout(OTHER_AYAH, SUBJECT),
         PlaceAsk.TakeBackQuestion(OTHER_AYAH, SUBJECT), PlaceAsk.Nudge(OTHER_AYAH), PlaceAsk.TakeBackNudge,
     )
@@ -152,7 +154,7 @@ class LiveTableTest {
     private val keptChatAsks = setOf(
         Name.OpenChat, Name.CloseChat, Name.Write, Name.DeleteMessage, Name.StopWriting, Name.ReportMessage,
         Name.ReportPerson, Name.TakeBackMessageReport, Name.TakeBackPersonReport, Name.KeepMessage, Name.KeepPerson,
-        Name.Block, Name.Remove,
+        Name.Block, Name.Remove, Name.React,
     )
 
     /** What the reciter and a moderator may do to a person or a message, and nobody else. */
@@ -271,6 +273,10 @@ class LiveTableTest {
         row(Name.Write, running + AfterChat, anyoneInside - Stopped)
         row(Name.Write, running + AfterChat, setOf(Stopped), Refusal.StoppedFromWriting)
         row(Name.Write, withReciter + AfterChat, reciters)
+        // «أعجبني» and «لم يعجبني» are for whoever may write: one who was stopped is silent there too.
+        row(Name.React, running + AfterChat, anyoneInside - Stopped)
+        row(Name.React, running + AfterChat, setOf(Stopped), Refusal.StoppedFromWriting)
+        row(Name.React, withReciter + AfterChat, reciters)
         val forAnyone = setOf(Name.ReportMessage, Name.ReportPerson, Name.Block)
         row(forAnyone, running + AfterChat, anyoneInside)
         row(forAnyone, withReciter + AfterChat, reciters)

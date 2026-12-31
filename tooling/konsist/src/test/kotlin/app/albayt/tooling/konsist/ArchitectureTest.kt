@@ -445,6 +445,30 @@ class ArchitectureTest {
             }
     }
 
+    /** Found only by the iPhone's own check until 28 December 2026: names with a comma had broken it for two days. */
+    @Test
+    fun `a test the iphone runs too has a name its compiler takes`() {
+        scope.files
+            .filter { file -> SHARED_TESTS.any { it in file.path } }
+            .flatMap { it.functions() }
+            .assertFalse(
+                additionalMessage = "Kotlin/Native refuses each of $REFUSED_IN_A_NAME in a name.",
+            ) { function -> function.name.any { it in REFUSED_IN_A_NAME } }
+    }
+
+    /**
+     * What a page starts by itself waits its turn on a phone, and so it does under the newer Compose test rule. Under
+     * the older one it ran at once, which hid two faults until 28 December 2026. The suite that draws the pictures is
+     * still on it (docs/guides/working-rhythm.md, "Pictures in the repository").
+     */
+    @Test
+    fun `a page is tested as a phone runs it`() {
+        val older = scope.files
+            .filter { file -> file.imports.any { it.name == OLDER_RULE } }
+            .map { it.name }
+        assertEquals(listOf("ScreenshotSuite"), older)
+    }
+
     private fun ownFeature(path: String): String = path.substringAfter("/feature/").substringBefore("/")
 
     /** The file's text without its comments: a rule about code is not broken by a sentence that names it. */
@@ -453,6 +477,7 @@ class ArchitectureTest {
 
     private companion object {
         const val FEATURE_PACKAGE = "app.albayt.feature"
+        const val OLDER_RULE = "androidx.compose.ui.test.junit4.createComposeRule"
         const val STAND_IN = "app.albayt.core.realtime.standin."
         val STAND_IN_BINDERS = listOf("/core/realtime/")
         val PRODUCT_ROOTS = listOf("/app/", "/core/", "/feature/")
@@ -473,6 +498,10 @@ class ArchitectureTest {
 
         /** A call of any of Compose's fields: `BasicTextField(`, `BasicSecureTextField(`, Material's. */
         val FIELD = Regex("""\b(Basic|BasicSecure|Outlined|Secure|OutlinedSecure)?TextField\(""")
+        val SHARED_TESTS = listOf("/commonTest/", "/iosTest/")
+
+        /** `NativeIdentifierChecker` in Kotlin's compiler. */
+        const val REFUSED_IN_A_NAME = """.;,()[]{}/<>:\$&~*?#|§%@"""
         val TEST_SOURCES = listOf("/commonTest/", "/androidHostTest/", "/androidDeviceTest/", "/iosTest/", "/test/")
         val MATERIAL_PACKAGES = listOf("androidx.compose.material3", "androidx.compose.material.")
         const val ACCOUNTS = "app.albayt.core.accounts."

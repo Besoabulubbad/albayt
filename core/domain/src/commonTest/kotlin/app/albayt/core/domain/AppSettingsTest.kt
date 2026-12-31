@@ -78,6 +78,15 @@ class AppSettingsTest {
     }
 
     @Test
+    fun whether_to_be_told_of_updates_is_nobodys_choice_until_the_person_makes_it_and_then_it_is_kept() = runTest {
+        assertEquals(null, settings.updateNotices.first(), "never chosen: the app follows the phone's own leave")
+        settings.setUpdateNotices(false)
+        assertEquals(false, AppSettings(preferences).updateNotices.first())
+        settings.setUpdateNotices(true)
+        assertEquals(true, AppSettings(preferences).updateNotices.first())
+    }
+
+    @Test
     fun the_leave_to_notify_of_the_account_is_asked_for_once_of_its_own_and_that_is_kept() = runTest {
         settings.setUpdateLeaveAsked()
         assertEquals(false, settings.accountLeaveAsked.first(), "asked for the update is not asked for the account")

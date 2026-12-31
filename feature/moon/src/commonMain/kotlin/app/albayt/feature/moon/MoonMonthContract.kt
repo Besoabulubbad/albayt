@@ -12,7 +12,8 @@ import app.albayt.core.ui.UiState
  * - [selected] is the place in the month of the night whose card is shown: tonight in the month now, the first
  *   night in any other.
  * - [unavailable] is true where the month cannot be counted for the city (no city, or days without a sunset): the
- *   page then holds only its bar and the way back.
+ *   page then holds only its bar and the way back, and with a city ([noNights]) the one sentence that says why
+ *   (round 4, point 10).
  * - How the month is counted is the month's own ([MoonMonth.count]): the row «بداية الشهر» says it, and opens the
  *   page where it is chosen. The month is counted again when the choice changes.
  */
@@ -20,6 +21,7 @@ data class MoonMonthUiState(
     val month: MoonMonth? = null,
     val selected: Int = 0,
     val unavailable: Boolean = false,
+    val noNights: Boolean = false,
 ) : UiState
 
 sealed interface MoonMonthIntent : UiIntent {

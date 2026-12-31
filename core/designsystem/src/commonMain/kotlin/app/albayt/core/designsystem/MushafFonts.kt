@@ -7,6 +7,7 @@ import app.albayt.core.designsystem.component.PrintedAyah
 import app.albayt.core.designsystem.component.PrintedWord
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PageFont
+import app.albayt.core.model.QuranMarks
 import app.albayt.core.model.QuranWord
 import app.albayt.core.model.SurahNameFont
 import app.albayt.core.model.drawnWith
@@ -15,11 +16,13 @@ import kotlinx.coroutines.CoroutineDispatcher
 /**
  * This word for a printed page drawn in [font]: drawn with its code in the page's own font, or with its letters in
  * Digital Khatt, and read out as its letters whichever draws it, as part of [ayah]. The end mark of an ayah is drawn
- * and not read: the ayah's name says its number. The one place where a word of the verse data becomes what a page
- * draws, so that a code never reaches a screen reader.
+ * and not read: the ayah's name says its number. The pause marks and the signs of a quarter and of a prostration
+ * are drawn and passed over when it is read ([QuranMarks.spoken]); the ayah's name and its last words say the two
+ * signs. The one place where a word of the verse data becomes what a page draws, so that a code never reaches a
+ * screen reader.
  */
 fun QuranWord.printed(font: PageFont, ayah: PrintedAyah? = null): PrintedWord =
-    PrintedWord(drawn = drawnWith(font), spoken = text.takeUnless { isAyahEnd }, ayah = ayah)
+    PrintedWord(drawn = drawnWith(font), spoken = text.takeUnless { isAyahEnd }?.let(QuranMarks::spoken), ayah = ayah)
 
 /**
  * The printed line's width in ems of the page's letters, for `PrintedPage`: a full line's, or inside the frame of

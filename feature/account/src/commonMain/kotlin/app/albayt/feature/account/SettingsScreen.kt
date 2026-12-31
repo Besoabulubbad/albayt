@@ -21,6 +21,9 @@ import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.domain.DailyKind
+import app.albayt.core.domain.DailyRules
+import app.albayt.core.domain.DailyTime
 import app.albayt.core.domain.Look
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
@@ -29,6 +32,7 @@ import app.albayt.core.model.SleepTimer
 import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
+import app.albayt.core.ui.NamedLine
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.lines
 import app.albayt.core.ui.pluralString
@@ -49,9 +53,14 @@ import app.albayt.feature.account.resources.house_roles_about
 import app.albayt.feature.account.resources.house_title
 import app.albayt.feature.account.resources.keep_title
 import app.albayt.feature.account.resources.settings_appearance
+import app.albayt.feature.account.resources.settings_daily
 import app.albayt.feature.account.resources.settings_form
 import app.albayt.feature.account.resources.settings_keep_about
 import app.albayt.feature.account.resources.settings_keep_about_account
+import app.albayt.feature.account.resources.settings_line_daily_dawn
+import app.albayt.feature.account.resources.settings_line_daily_evening
+import app.albayt.feature.account.resources.settings_line_daily_morning
+import app.albayt.feature.account.resources.settings_line_daily_off
 import app.albayt.feature.account.resources.settings_line_month
 import app.albayt.feature.account.resources.settings_line_radio_autoplay_off
 import app.albayt.feature.account.resources.settings_line_radio_autoplay_on
@@ -87,12 +96,17 @@ import app.albayt.feature.account.resources.update_current
 import app.albayt.feature.account.resources.update_downloading
 import app.albayt.feature.account.resources.update_downloading_text
 import app.albayt.feature.account.resources.update_failed
+import app.albayt.feature.account.resources.update_from_store
 import app.albayt.feature.account.resources.update_install
 import app.albayt.feature.account.resources.update_installing
 import app.albayt.feature.account.resources.update_last_check
 import app.albayt.feature.account.resources.update_megabytes
 import app.albayt.feature.account.resources.update_no_connection
 import app.albayt.feature.account.resources.update_no_space
+import app.albayt.feature.account.resources.update_notices
+import app.albayt.feature.account.resources.update_notices_open_settings
+import app.albayt.feature.account.resources.update_notices_refused
+import app.albayt.feature.account.resources.update_notices_text
 import app.albayt.feature.account.resources.update_now
 import app.albayt.feature.account.resources.update_ready
 import app.albayt.feature.account.resources.update_ready_text
@@ -131,6 +145,7 @@ fun SettingsScreen(
     onIntent: (SettingsIntent) -> Unit,
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
+    phoneNotifies: Boolean = true,
 ) {
     Column(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
         TopBar(
@@ -157,6 +172,10 @@ fun SettingsScreen(
                 PlaceRow(Res.string.settings_radio, radioLine(state.radioTimer, state.radioAutoplay), AppIcon.OnAir) {
                     onIntent(SettingsIntent.OpenRadio)
                 }
+                Divider()
+                PlaceRow(Res.string.settings_daily, dailyLine(state.dailyTimes), AppIcon.DailyReading) {
+                    onIntent(SettingsIntent.OpenDaily)
+                }
                 // The account's notices, for a signed-in person where the service tells phones (ADR 0054).
                 state.news?.let { news ->
                     Divider()
@@ -182,6 +201,8 @@ fun SettingsScreen(
                 UpdateRowItem(state.update, onIntent, reducedMotion)
                 WhatItBringsRow(state.update)
                 if (state.update.selfUpdating) {
+                    Divider()
+                    UpdateNoticesRow(state.updateNotices, phoneNotifies, onIntent)
                     Divider()
                     EarlyVersionsRow(state.earlyVersions, onIntent)
                 }
@@ -270,6 +291,25 @@ private fun moonLine(count: MonthCount, reminders: Boolean?): String {
     }
 }
 
+/** «الفجر ، الصباح ، المساء»: the recitations that are on, one the person added by its time; or that none is. */
+@Composable
+private fun dailyLine(times: List<DailyTime>): String {
+    val format = formatter()
+    if (times.isEmpty()) return stringResource(Res.string.settings_line_daily_off)
+    return format.parts(
+        times.map { time ->
+            when (time.kind) {
+                DailyKind.Dawn -> stringResource(Res.string.settings_line_daily_dawn)
+                DailyKind.Morning -> stringResource(Res.string.settings_line_daily_morning)
+                DailyKind.Evening -> stringResource(Res.string.settings_line_daily_evening)
+                DailyKind.Own -> (time.own ?: DailyRules.OFFERED).let {
+                    format.clock(it / DailyRules.MINUTES_IN_AN_HOUR, it % DailyRules.MINUTES_IN_AN_HOUR)
+                }
+            }
+        },
+    )
+}
+
 /**
  * «مؤقت النوم مطفأ ، لا تبدأ عند فتح ذِكر»: the radio's two choices as its own settings keep them (R3). The timer is
  * said by its choice, with the minute written whole («مؤقت النوم ٣٠ دقيقة», «مؤقت النوم ساعة»): the time left on one
@@ -298,8 +338,9 @@ private fun UpdateRowItem(row: UpdateRow, onIntent: (SettingsIntent) -> Unit, re
     val running = stringResource(Res.string.update_version, format.version(row.running.name))
     val update = row.update
     when {
-        // A copy that its store updates shows the version it is, and nothing to press.
-        !row.selfUpdating -> ListRow(stringResource(Res.string.update_current), subtitle = running, icon = AppIcon.Done)
+        // A copy that its store updates says which version it is and who brings it the next, with nothing to press. It
+        // asked nobody whether it is the newest, so it does not say that it is.
+        !row.selfUpdating -> ListRow(title = running, subtitle = stringResource(Res.string.update_from_store))
         update is UpdateState.Found -> FoundRow(update, row, onIntent, reducedMotion)
         row.checking -> ListRow(
             title = stringResource(Res.string.update_checking),
@@ -326,6 +367,38 @@ private fun WhatItBringsRow(row: UpdateRow) {
     if (!row.selfUpdating || notes.isEmpty()) return
     Divider()
     ListRow(title = stringResource(Res.string.update_brings), subtitle = notes)
+}
+
+/**
+ * «تحديثات البيت» (the answers, round 4, point 6): whether the app tells of a new version and of an update that is
+ * done. It is on while the person has not turned it off and the phone lets the app notify. Turned on without that
+ * leave, it brings the sheet that asks before the phone does. Where the person turned it on and the phone refuses,
+ * the row says so, with the way to the phone's settings in the switch's place: the switch could not be on there.
+ */
+@Composable
+private fun UpdateNoticesRow(choice: Boolean?, phoneNotifies: Boolean, onIntent: (SettingsIntent) -> Unit) {
+    val title = stringResource(Res.string.update_notices)
+    if (choice == true && !phoneNotifies) {
+        ListRow(
+            title = title,
+            subtitle = stringResource(Res.string.update_notices_refused),
+            trailing = RowTrailing.Button(
+                stringResource(Res.string.update_notices_open_settings),
+                { onIntent(SettingsIntent.OpenNotifySettings) },
+            ),
+        )
+    } else {
+        ListRow(
+            title = title,
+            subtitle = stringResource(Res.string.update_notices_text),
+            trailing = RowTrailing.Toggle(
+                checked = choice != false && phoneNotifies,
+                onCheckedChange = { onIntent(SettingsIntent.ChooseUpdateNotices(it, phoneNotifies)) },
+                onLabel = stringResource(Res.string.settings_on),
+                offLabel = stringResource(Res.string.settings_off),
+            ),
+        )
+    }
 }
 
 @Composable
@@ -397,15 +470,19 @@ private fun FoundRow(
                     UpdateFailure.NoConnection -> Res.string.update_no_connection
                     UpdateFailure.NoSpace -> Res.string.update_no_space
                     UpdateFailure.BadFile -> Res.string.update_bad_file
-                    // From the shared words of a failure; the three above join them with the update's own version.
+                    // From the shared words of a failure; the three above are the design's own (U5).
+                    UpdateFailure.Service -> Cause.Service.lines().line
+                    UpdateFailure.Blocked -> NamedLine.InstallRefused.lines.line
                     UpdateFailure.Unexpected -> Cause.Unexpected.lines().line
                 },
             ),
             icon = AppIcon.Warning,
-            trailing = RowTrailing.Button(
-                stringResource(Res.string.update_retry),
-                { onIntent(SettingsIntent.Download) },
-            ),
+            // An install the phone blocked has its file: the way on is to install, never to fetch again.
+            trailing = if (found.failure == UpdateFailure.Blocked) {
+                RowTrailing.Button(stringResource(Res.string.update_install), { onIntent(SettingsIntent.Install) })
+            } else {
+                RowTrailing.Button(stringResource(Res.string.update_retry), { onIntent(SettingsIntent.Download) })
+            },
         )
     }
 }

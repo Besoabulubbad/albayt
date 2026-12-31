@@ -211,6 +211,9 @@ class SelfUpdates(
         return when (fetched) {
             Fetched.NoConnection -> failed(release, UpdateFailure.NoConnection)
             Fetched.NoSpace -> failed(release, UpdateFailure.NoSpace)
+            Fetched.Service -> failed(release, UpdateFailure.Service)
+            Fetched.NotTheFile -> failed(release, UpdateFailure.BadFile)
+            Fetched.NotWritten -> failed(release, UpdateFailure.Unexpected)
             // The file is here: it is offered only if it is the published one, signed by us.
             Fetched.Whole -> when {
                 file.check(release) -> UpdateState.Ready(release, required(release))
@@ -220,9 +223,10 @@ class SelfUpdates(
     }
 
     override fun install(): InstallStart {
-        val ready = current.value as? UpdateState.Ready ?: return InstallStart.NotReady
+        val release = toInstall() ?: return InstallStart.NotReady
         if (!installer.allowed()) return InstallStart.NeedsPermission
-        val release = ready.release
+        // An install the phone blocked is tried again as any other: the line says what is under way.
+        current.value = UpdateState.Ready(release, required(release))
         // «ثبّت» again starts over: a question the person left unanswered is taken back first.
         handOver?.cancel()
         // Said at once, before Android has done anything: the screens answer the press without waiting for it, and
@@ -235,10 +239,10 @@ class SelfUpdates(
                 when (installer.install(release)) {
                     InstallEnd.Declined -> Unit
                     InstallEnd.NoSpace -> if (shows(release)) current.value = failed(release, UpdateFailure.NoSpace)
-                    InstallEnd.Refused -> {
-                        file.clear(keep = null)
-                        if (shows(release)) current.value = failed(release, UpdateFailure.BadFile)
-                    }
+                    InstallEnd.Blocked -> if (shows(release)) current.value = failed(release, UpdateFailure.Blocked)
+                    // The file is the published one and stays: fetching it again would end the same way.
+                    InstallEnd.Refused ->
+                        if (shows(release)) current.value = failed(release, UpdateFailure.Unexpected)
                 }
             } finally {
                 // Unless a newer «ثبّت» has taken this one's place, the hand-over is over.
@@ -248,6 +252,16 @@ class SelfUpdates(
         handOver = mine
         mine.start()
         return InstallStart.Started
+    }
+
+    /**
+     * The version whose checked file is here to be installed: the one that is ready, or the one whose install the
+     * phone blocked, whose file was kept for this.
+     */
+    private fun toInstall(): AppRelease? = when (val found = current.value) {
+        is UpdateState.Ready -> found.release
+        is UpdateState.Failed -> found.release.takeIf { found.failure == UpdateFailure.Blocked }
+        else -> null
     }
 
     override fun openInstallPermission() = installer.openPermission()
@@ -281,7 +295,7 @@ class SelfUpdates(
     fun askInstall() {
         scope.launch {
             restore()
-            if (current.value is UpdateState.Ready) wanted.value = true
+            if (toInstall() != null) wanted.value = true
         }
     }
 

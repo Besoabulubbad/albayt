@@ -8,6 +8,8 @@ import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.ChosenMoment
+import app.albayt.core.domain.DailyReadingStore
+import app.albayt.core.domain.DailyRules
 import app.albayt.core.domain.DeviceRadioChoices
 import app.albayt.core.domain.Look
 import app.albayt.core.domain.MonthCountChoice
@@ -17,6 +19,7 @@ import app.albayt.core.live.Role
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.TextForm
+import app.albayt.core.navigation.DailyTimesKey
 import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.HouseRequestsKey
@@ -107,6 +110,7 @@ class SettingsViewModelTest {
         house,
         requests,
         notices,
+        daily = DailyReadingStore(preferences),
     )
 
     // ---- The privacy row's line follows who is there
@@ -395,6 +399,28 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun the_daily_readings_row_names_the_recitations_that_are_on_and_opens_their_page() = runAppTest {
+        val reading = DailyReadingStore(preferences)
+        val viewModel = viewModel()
+        testScheduler.runCurrent()
+        assertEquals(DailyRules.standing.map { it.id }, viewModel.state.value.dailyTimes.map { it.id })
+
+        reading.update { kept -> kept.copy(times = kept.times.map { it.copy(on = it.id != DailyRules.MORNING) }) }
+        testScheduler.runCurrent()
+        assertEquals(listOf(DailyRules.DAWN, DailyRules.EVENING), viewModel.state.value.dailyTimes.map { it.id })
+
+        reading.update { kept -> kept.copy(times = kept.times.map { it.copy(on = false) }) }
+        testScheduler.runCurrent()
+        assertEquals(emptyList(), viewModel.state.value.dailyTimes)
+
+        viewModel.effects.test {
+            viewModel.onIntent(SettingsIntent.OpenDaily)
+            assertEquals(SettingsEffect.Open(DailyTimesKey), awaitItem())
+        }
+        assertTrue(sent.events.isEmpty(), "nothing of the reading is counted")
+    }
+
+    @Test
     fun the_radios_row_says_its_timer_and_whether_it_starts_with_dhikr_as_the_radios_settings_keep_them() =
         runAppTest {
             // The radio's own settings are what changes them: its sheet writes through these.
@@ -514,6 +540,46 @@ class SettingsViewModelTest {
         assertNull(again.state.value.look, "the switch is drawn once, with the rest")
         testScheduler.runCurrent()
         assertEquals(true, again.state.value.earlyVersions)
+    }
+
+    @Test
+    fun being_told_of_updates_is_kept_as_chosen_and_asks_first_where_the_phone_does_not_allow_it() = runAppTest {
+        val viewModel = viewModel()
+        testScheduler.runCurrent()
+        assertNull(viewModel.state.value.updateNotices, "nobody chose yet: the switch follows the phone")
+
+        // Off is kept at once, whatever the phone says.
+        viewModel.onIntent(SettingsIntent.ChooseUpdateNotices(on = false, phoneAllows = true))
+        testScheduler.runCurrent()
+        assertEquals(false, viewModel.state.value.updateNotices)
+
+        viewModel.effects.test {
+            // On, while the phone does not let the app notify: the sheet asks first, and nothing is kept yet.
+            viewModel.onIntent(SettingsIntent.ChooseUpdateNotices(on = true, phoneAllows = false))
+            assertEquals(SettingsEffect.AskNotifyLeave, awaitItem())
+            testScheduler.runCurrent()
+            assertEquals(false, viewModel.state.value.updateNotices)
+
+            // «اسمح» keeps it; the phone's question is the shell's to open.
+            viewModel.onIntent(SettingsIntent.AllowUpdateNotices)
+            testScheduler.runCurrent()
+            assertEquals(true, viewModel.state.value.updateNotices)
+
+            // Where the phone still refuses, the row's button leads to its settings.
+            viewModel.onIntent(SettingsIntent.OpenNotifySettings)
+            assertEquals(SettingsEffect.OpenNotifySettings, awaitItem())
+        }
+
+        // On, where the phone allows it, asks nothing.
+        viewModel.onIntent(SettingsIntent.ChooseUpdateNotices(on = false, phoneAllows = true))
+        viewModel.onIntent(SettingsIntent.ChooseUpdateNotices(on = true, phoneAllows = true))
+        testScheduler.runCurrent()
+        assertEquals(true, viewModel.state.value.updateNotices)
+        // Another start of the app finds what was chosen, and nothing of it is counted.
+        val again = viewModel()
+        testScheduler.runCurrent()
+        assertEquals(true, again.state.value.updateNotices)
+        assertTrue(sent.events.isEmpty(), sent.events.toString())
     }
 
     @Test

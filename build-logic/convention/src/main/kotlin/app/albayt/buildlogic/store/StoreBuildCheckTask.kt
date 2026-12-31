@@ -59,7 +59,8 @@ abstract class StoreBuildCheckTask : DefaultTask() {
         report.get().asFile.writeText(summary + "\n")
         if (problems.isNotEmpty()) {
             throw GradleException(
-                "The store build must not update itself (ADR 0010) or hold the voice library (ADR 0058):\n  " +
+                "The store build must not update itself (ADR 0010), nor hold the voice (ADR 0058) or a sign-in " +
+                    "(ADR 0061):\n  " +
                     problems.joinToString("\n  "),
             )
         }

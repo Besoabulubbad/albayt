@@ -1,6 +1,6 @@
 # Publishing a version
 
-How a version of the app that is handed out as a file reaches people (ADR 0010, ADR 0041). The store builds and the iPhone app are not published this way.
+How a version of the app that is handed out as a file reaches people (ADR 0010, ADR 0041). The store's version has [a guide of its own](google-play.md), and the iPhone app is not published yet.
 
 ## In short
 
@@ -79,7 +79,7 @@ git tag -a v0.21.2 -m "صوت البث في النسخ المبكرة" -m "live:
 
 - **The address** is the repository's secret `ALBAYT_VOICE_SERVER` (`ws://…:7880`). A tag that asks for the live fails without it. When the machine's address on the network changes, the secret changes and a new version is made.
 - **Its small file says `"earlyOnly":true`,** and `promote.sh` refuses to make such a version the newest for everyone.
-- **The version with the live always has the higher number.** A phone on early versions asks both places and takes the newer version, so one without the live and with a higher number would take the live off it. For a version for everyone, two tags are put on the same commit: the one for everyone, then the one with the live above it (`v0.22.0`, `v0.22.1`). Both are tried, and the one with the live is promoted first. `promote.sh` refuses the other order.
+- **The version with the live always has the higher number.** A phone on early versions asks both places and takes the newer version, so one without the live and with a higher number would take the live off it. For a version for everyone, two tags are put on the same commit: the one for everyone, then the one with the live above it (`v0.22.0`, `v0.22.1`). Both are tried, and the one with the live is promoted first. `promote.sh` refuses the other order. The store's version is made from the same commit and takes everyone's number ([google-play.md](google-play.md#a-later-version)).
 - **The file is larger** by the voice library, 34 MB where the other is 11 ([ADR 0058](../adr/0058-the-voice-server-and-its-library.md)).
 
 ## The trial

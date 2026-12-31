@@ -1,7 +1,8 @@
 /**
  * The program that hears the reciter, beside the voice server (docs/specs/realtime.md; ADR 0060, which is proposed).
- * It is a trial's: it tells nobody but the window it runs in. The service, the phones and the room learn nothing of
- * it, and a live goes on as it would without it.
+ * It is a trial's. It tells the window it runs in, and nobody else: the service, the phones and the room learn nothing
+ * of it, and a live goes on as it would without it. With `--wheel` it also tells the phones of the live, by one word it
+ * writes on the reciter in the room (`ear/wheel.ts`), and then every wheel follows him.
  *
  * It is two. **This one has the voice server's key and hears nothing:** it finds the live's room, says whom the ear
  * may take (`ear/who.ts`), and gives what the ear reports to the app's own rules (`:server:rules`). **The ear
@@ -10,22 +11,26 @@
  *
  * `server/follow.sh` starts it, both parts under the system's own lock (`server/ear/lock.sb`): neither may write a
  * file, or reach anything but the voice server. With `--times FILE` the script opens that one file before the lock and
- * hands it to this part alone, which writes down the places the ear reported and their times.
+ * hands it to this part alone, which writes down what the rules were told and what they told the wheels: places and
+ * their times (`ear/record.ts` reads it).
  */
 import { type ChildProcess, spawn } from "node:child_process";
 import { writeSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
-import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-import { Follow } from "../tracking/albayt-tracking.mjs";
+import type { Follow } from "../tracking/albayt-tracking.mjs";
 import { earPass } from "./ear/pass.ts";
-import { type Mushaf, type Span, portionOf } from "./ear/portion.ts";
+import { type Span, portionOf } from "./ear/portion.ts";
+import { quranIn } from "./ear/quran.ts";
+import { type Rule, ayahWord, headOf } from "./ear/record.ts";
 import { type Said, type Told, saidBy } from "./ear/report.ts";
 import { type Whom, whomToHear } from "./ear/who.ts";
+import { type Him, Wheel } from "./ear/wheel.ts";
 import { type Shown, awayLine, breakLine, clock, differs, lineOf } from "./ear/window.ts";
-import { VoiceServer } from "./voice-server.ts";
+import { type PlaceSet, placeHeard, placeSet, portionTyped } from "./ear/words.ts";
+import { type InRoom, VoiceServer } from "./voice-server.ts";
 
 const need = (name: string): string => {
   const value = process.env[name]?.trim();
@@ -46,13 +51,12 @@ const own = need("EAR");
 const voice = new VoiceServer(`http://127.0.0.1:${port}`, key, Date.now);
 
 // The Quran's own counts and the surahs' names, from the verse data the app is built with.
-const quran = new DatabaseSync(need("QURAN_DB"), { readOnly: true });
-const surahs = quran.prepare("SELECT name, ayahs FROM surah ORDER BY number").all() as { name: string; ayahs: number }[];
-const words = quran.prepare("SELECT SUM(is_end = 0) AS words FROM word GROUP BY surah, ayah ORDER BY surah, ayah").all() as { words: number }[];
-const quarters = quran.prepare("SELECT surah, ayah FROM quarter ORDER BY number").all() as Mushaf["quarters"];
-quran.close();
+const quran = quranIn(need("QURAN_DB"));
+const { surahs, quarters } = quran;
 const names = surahs.map(({ name }) => name);
-const newFollow = (): Follow => new Follow(surahs.map(({ ayahs }) => ayahs), words.map((ayah) => ayah.words), Date.now());
+/** A run of words did not pass, so it is on only where it was asked for by name (docs/research/verse-tracking.md). */
+const rule: Rule = process.env.RUN === "yes" ? "run" : "today";
+const newFollow = (): Follow => quran.follow(rule === "run", Date.now());
 
 // The window.
 
@@ -105,8 +109,8 @@ const saidOnce = (words: string): void => {
 
 const TIMES = 3;
 const kept = process.env.TIMES === "yes";
-const row = (...parts: (string | number)[]): void => void (kept && writeSync(TIMES, `${parts.join("\t")}\n`));
-if (kept) row("# milliseconds", "of sound", "behind", "state", "surah:ayah:word:confidence");
+const row = (what: string, ...parts: (string | number)[]): void => void (kept && writeSync(TIMES, `${[Date.now(), what, ...parts].join("\t")}\n`));
+if (kept) writeSync(TIMES, `${headOf(rule)}\n`);
 
 // The live.
 
@@ -121,10 +125,21 @@ interface Live {
    * more person, who would keep an abandoned room open, or, gone again before the reciter came, have it closed on him.
    */
   inside: boolean;
+  /** The reciter in the room now, once the service said who he is; and what it last said of the place. */
+  him: Him | null;
+  set: PlaceSet | null;
+  /** The portion he announced was read, or one was typed in this live, which wins. */
+  held: boolean;
+  wheel: Wheel | null;
+  /** The last word of the service that was written down. */
+  written: string | null;
 }
 let live: Live | null = null;
-/** The portion the person at the Mac typed. It holds until another is. */
+/** The portion the person at the Mac typed. It holds until another is, in every live whose reciter announced none. */
 let portion: Span = [];
+const wheels = process.env.WHEEL === "yes";
+/** The ear died in this live, and the one after it has not begun yet. */
+let earless = false;
 
 function show(answer: string): void {
   if (live === null) return;
@@ -134,8 +149,15 @@ function show(answer: string): void {
   if (now.head === "Following" && now.confidence === null) now.confidence = shown?.confidence ?? null;
   live.shown = now;
   if (live.whom !== "take") return;
+  turns(live);
   if (differs(shown, now)) window.recitation(lineOf(now, names));
   else window.again(lineOf(now, names));
+}
+
+/** The wheel of every phone, where it is switched on: what a listener may be shown, on the count of the service's. */
+function turns({ wheel, him, set, shown }: Live): void {
+  if (wheel === null || him === null || set === null || shown === null) return;
+  wheel.shows(him, { count: set.count, ayah: shown.ayah, head: earless ? "Stopped" : shown.head });
 }
 
 function heard(said: Said): void {
@@ -158,15 +180,17 @@ function heard(said: Said): void {
       if (live !== null) live.inside = false;
       return;
     case "began":
+      earless = false;
       if (live === null) return;
       if (said.behind > 0) window.say(`The ear was ${(said.behind / 1000).toFixed(1)} seconds behind. It let go of them and hears from now.`);
+      row("began", said.behind);
       return show(live.follow.begins(Date.now()));
     case "sound":
       if (live !== null && live.whom === "take") window.say(said.arrives ? "His voice arrives." : "No sound from him: his microphone is closed, or his phone is away.");
       return;
     case "heard":
       if (live === null || live.whom !== "take") return;
-      row(Date.now(), said.sound, said.behind, said.state, placesOf(said.places));
+      row("heard", said.sound, said.behind, said.state, placesOf(said.places));
       return show(live.follow.hears(said.state, said.places, Date.now()));
     case "failed":
       saidOnce(said.part === "engine" ? "The engine failed. Another ear is started." : "The ear could not enter the live. Trying again.");
@@ -213,6 +237,8 @@ function startTheEar(): void {
     ear = null;
     ready = false;
     if (live !== null) live.inside = false;
+    earless = live !== null;
+    if (live?.whom === "take") turns(live);
     saidOnce("The ear ended. The live goes on without it, and another is started.");
     setTimeout(startTheEar, wait);
     wait = Math.min(wait * 2, LONGEST_WAIT_MS);
@@ -225,12 +251,16 @@ function enter(live: Live): void {
   tell({ kind: "enter", server: `ws://127.0.0.1:${port}`, pass: earPass(live.room, key) });
 }
 
+/** How long the last word may take: whoever pressed Ctrl-C is waiting. */
+const LAST_WORD_MS = 1000;
+
 function end(code: number): void {
   if (ending) return;
   ending = true;
   ear?.kill();
   process.stdout.write("\n");
-  process.exit(code);
+  // Whoever ends it wants the wheel by hand; that it was ended is not a tracking that stopped.
+  void Promise.race([live?.wheel?.ends(), new Promise((over) => setTimeout(over, LAST_WORD_MS))]).finally(() => process.exit(code));
 }
 process.on("SIGINT", () => end(0));
 process.on("SIGTERM", () => end(0));
@@ -255,19 +285,73 @@ async function look(): Promise<void> {
     }
   }
   if (live === null && newest !== undefined) {
-    live = { room: newest.name, follow: newFollow(), whom: "wait", taken: null, shown: null, inside: false };
-    live.follow.holdsTo(portion, Date.now());
+    const wheel = wheels ? new Wheel(newest.name, turnedTo) : null;
+    const none = { whom: "wait", taken: null, shown: null, inside: false, him: null, set: null, held: false, written: null } as const;
+    live = { ...none, room: newest.name, follow: newFollow(), wheel };
+    row("live");
+    holdsTo(live, portion);
     window.say(`A live. Waiting for its reciter.${portion.length === 0 ? ` ${ASKS}` : ` It is held to ${asTyped(portion)}, as before.`}`);
   }
   if (live === null) return;
   const people = await voice.people(live.room);
   if (people === null || live === null) return;
-  follows(live, whomToHear(people));
+  const said = people.map((one) => ({ ...one, set: one.recites ? placeSet(one.words.set) : null }));
+  const him = said.find(({ recites }) => recites);
+  if (him !== undefined) announced(live, him);
+  const put = him === undefined || him.set === null ? null : putAnew(live, him, him.set);
+  // Put in the moments before a break, the place is there before the break holds it; and after one, once he recites.
+  if (put !== null && live.whom === "take") puts(live, put);
+  follows(live, whomToHear(said));
+  if (put !== null && live.set !== put) puts(live, put);
   if (ready && live.taken !== null && !live.inside) enter(live);
   if (live.inside && people.length === 0) {
     live.inside = false;
     tell({ kind: "leave" });
   }
+}
+
+/** The word for every wheel, and once the voice server took it, what they were told. */
+async function turnedTo(room: string, who: string, word: string): Promise<boolean> {
+  const taken = await voice.write(room, who, "heard", word);
+  if (taken) row("said", ...word.split(" ").slice(0, 3));
+  return taken;
+}
+
+function holdsTo(live: Live, span: Span): void {
+  row("held", span.length === 0 ? "-" : asTyped(span));
+  live.follow.holdsTo(span, Date.now());
+}
+
+/** The portion he announced, once in a live. What is typed in it still wins. */
+function announced(live: Live, { words }: InRoom): void {
+  const typed = live.held ? null : portionTyped(words.portion);
+  const span = typed === null ? null : portionOf(typed, { surahs, quarters });
+  if (span === null) return;
+  live.held = true;
+  holdsTo(live, span);
+  window.say(`He announced ${asTyped(span as number[])}, and it is held to that.`);
+}
+
+/** Who the reciter is now; and what the service says of the place, when a person put it since. */
+function putAnew(live: Live, { name, coming, words }: InRoom, set: PlaceSet): PlaceSet | null {
+  live.him = { name, coming };
+  const word = `${set.count}\t${ayahWord(set.ayah)}\t${set.reciting ? "reciting" : "break"}`;
+  if (word !== live.written) row("set", word);
+  live.written = word;
+  if (live.set !== null && set.count <= live.set.count) return null;
+  // Met in the middle of a live, on the same count: what this program itself heard before it was started again.
+  const mine = live.set === null ? placeHeard(words.heard) : null;
+  return mine !== null && mine.count === set.count && mine.ayah !== null ? { ...set, ayah: mine.ayah } : set;
+}
+
+/** A person's word: the wheel is where they put it, and the engine begins anew from there. */
+function puts(live: Live, set: PlaceSet): void {
+  live.set = set;
+  if (set.ayah === null) return turns(live);
+  row("put", ayahWord(set.ayah));
+  const answer = live.follow.puts(...set.ayah, Date.now());
+  tell({ kind: "again" });
+  show(answer);
 }
 
 /** An engine that has said nothing for long is known to be quiet by the clock alone. */
@@ -282,11 +366,13 @@ function follows(live: Live, whom: Whom): void {
   const taken = whom.kind === "take" ? whom.name : null;
   if (taken !== live.taken) {
     live.taken = taken;
+    row("recites", taken !== null ? "yes" : "no");
     const answer = live.follow.recites(taken !== null, Date.now());
     tell({ kind: "listen", to: taken });
     if (taken !== null) window.say("The reciter is in. The ear goes in to him, unseen, and nothing of his voice is kept.");
     else show(answer);
   }
+  if (whom.kind !== "take") live.wheel?.rests();
   if (whom.kind === before) return;
   const shown = live.shown ?? { head: "Finding", ayah: null, confidence: null, maybe: [], outside: null };
   if (whom.kind === "break") window.recitation(breakLine(shown, names));
@@ -302,11 +388,14 @@ createInterface({ input: process.stdin }).on("line", (typed) => {
   const span = portionOf(typed, { surahs, quarters });
   if (span === null) return window.say("That is no portion of the Quran as I read it. For example: 67, or 67:1-15, or juz 29, or hizb 57.");
   portion = span;
-  live?.follow.holdsTo(span, Date.now());
+  if (live !== null) {
+    live.held = true;
+    holdsTo(live, span);
+  }
   window.say(span.length === 0 ? "Held to nothing: the whole Quran." : `Held to ${asTyped(span)}. What he quotes from elsewhere is named, and moves nothing.`);
 });
 
-window.say(`Hears a live's reciter and says the ayah here, and nowhere else. Ctrl-C ends it.${!kept ? "" : " The places and their times are written down, and nothing else."}`);
+window.say(`Hears a live's reciter and says the ayah here, ${wheels ? "and on the wheel of every phone in the live" : "and nowhere else"}. Ctrl-C ends it.${rule === "run" ? " It also follows a run of words none of which is sure (--run), a rule that did not pass its trial." : ""}${!kept ? "" : " The places and their times are written down, and nothing else."}`);
 startTheEar();
 for (;;) {
   await look();

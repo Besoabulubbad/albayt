@@ -107,11 +107,86 @@ class PhoneAppFileTest {
     }
 
     @Test
-    fun a_part_the_place_cannot_go_on_from_is_dropped() = runAppTest { dispatchers ->
-        File(folder, "albayt-1001.apk.part").writeBytes(ByteArray(50_000))
-        val file = file(dispatchers) { respond("", HttpStatusCode.RequestedRangeNotSatisfiable) }
-        assertEquals(Fetched.NoConnection, file.fetch(release) {})
-        assertFalse(File(folder, "albayt-1001.apk.part").exists())
+    fun a_part_the_place_cannot_go_on_from_is_dropped_and_the_file_is_fetched_whole() = runAppTest { dispatchers ->
+        File(folder, "albayt-1001.apk.part").writeBytes(ByteArray(50_000) { 7 })
+        val file = file(dispatchers) { request ->
+            if (request.headers[HttpHeaders.Range] == null) {
+                respond(app, HttpStatusCode.OK)
+            } else {
+                respond("", HttpStatusCode.RequestedRangeNotSatisfiable)
+            }
+        }
+        assertEquals(Fetched.Whole, file.fetch(release) {})
+        assertEquals(listOf("bytes=50000-", null), asked, "asked again for the whole file, once, by itself")
+        assertTrue(file.check(release), "the bytes that did not fit are not part of the file")
+    }
+
+    @Test
+    fun a_place_that_refuses_even_the_whole_file_is_the_one_at_fault_and_is_not_asked_without_end() =
+        runAppTest { dispatchers ->
+            File(folder, "albayt-1001.apk.part").writeBytes(ByteArray(50_000))
+            val file = file(dispatchers) { respond("", HttpStatusCode.RequestedRangeNotSatisfiable) }
+            assertEquals(Fetched.Service, file.fetch(release) {})
+            assertEquals(listOf("bytes=50000-", null), asked)
+            assertFalse(File(folder, "albayt-1001.apk.part").exists())
+        }
+
+    @Test
+    fun a_place_that_answers_with_a_refusal_or_an_error_is_not_said_to_be_no_connection() = runAppTest { dispatchers ->
+        val refusals = listOf(
+            HttpStatusCode.NotFound,
+            HttpStatusCode.Forbidden,
+            HttpStatusCode.TooManyRequests,
+            HttpStatusCode.InternalServerError,
+            HttpStatusCode.ServiceUnavailable,
+        )
+        for (status in refusals) {
+            asked.clear()
+            File(folder, "albayt-1001.apk.part").writeBytes(app.copyOf(50_000))
+            val file = file(dispatchers) { respond("", status) }
+            assertEquals(Fetched.Service, file.fetch(release) {}, "$status")
+            assertEquals(listOf<String?>("bytes=50000-"), asked, "$status: asked once")
+            assertEquals(50_000L, File(folder, "albayt-1001.apk.part").length(), "$status: what was here stays")
+        }
+    }
+
+    @Test
+    fun what_was_kept_through_a_refusal_is_gone_on_from_when_the_place_is_well_again() = runAppTest { dispatchers ->
+        var well = false
+        val file = file(dispatchers) { request ->
+            if (well) range(app, request) else respond("", HttpStatusCode.ServiceUnavailable)
+        }
+        File(folder, "albayt-1001.apk.part").writeBytes(app.copyOf(50_000))
+        assertEquals(Fetched.Service, file.fetch(release) {})
+        well = true
+        assertEquals(Fetched.Whole, file.fetch(release) {})
+        assertTrue(file.check(release))
+    }
+
+    @Test
+    fun more_bytes_than_were_published_is_not_the_file_and_nothing_of_it_stays() = runAppTest { dispatchers ->
+        val file = file(dispatchers, whole(app + ByteArray(200_000)))
+        assertEquals(Fetched.NotTheFile, file.fetch(release) {})
+        assertEquals(emptyList(), folder.list()?.toList(), "nothing of it is left")
+    }
+
+    @Test
+    fun a_write_that_fails_on_a_phone_with_room_is_not_said_to_be_the_connection_or_the_room() =
+        runAppTest { dispatchers ->
+            // Nothing can be written where the part should be.
+            File(folder, "albayt-1001.apk.part").mkdirs()
+            val file = file(dispatchers, whole(app))
+            assertEquals(Fetched.NotWritten, file.fetch(release) {})
+        }
+
+    @Test
+    fun a_write_that_fails_on_a_phone_that_filled_meanwhile_is_no_room() = runAppTest { dispatchers ->
+        File(folder, "albayt-1001.apk.part").mkdirs()
+        val file = file(dispatchers) {
+            free = 0
+            respond(app, HttpStatusCode.OK)
+        }
+        assertEquals(Fetched.NoSpace, file.fetch(release) {})
     }
 
     @Test

@@ -7,7 +7,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -58,7 +58,11 @@ class MoonJourneyTest {
         override fun now(): Instant = Instant.parse("2026-12-23T18:41:00Z")
     }
 
-    /** What the app last asked the phone to remind of: the phone's alarms are not part of this walk. */
+    /**
+     * What the app last asked the phone to remind of for the moon: the phone's alarms are not part of this walk.
+     * Each kind of reminder is replaced apart on a phone, so what the daily reading sets (nothing, before its
+     * beginning) is not the moon's and is left out here.
+     */
     private val set = object : Reminders {
         override val supported = true
 
@@ -67,6 +71,7 @@ class MoonJourneyTest {
         @Volatile var all: List<Reminder> = emptyList()
 
         override fun replace(channel: ReminderChannel, reminders: List<Reminder>) {
+            if (channel.id != MOON) return
             this.channel = channel
             all = reminders
         }
@@ -581,6 +586,7 @@ class MoonJourneyTest {
     }
 
     private companion object {
+        const val MOON = "moon"
         const val QURAN = "قُرآن"
         const val CHOOSE = "اختر مدينتك لترى الشروق والغروب"
 

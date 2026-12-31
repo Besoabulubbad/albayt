@@ -4,13 +4,13 @@
 
 <div dir="rtl">
 
-**منصة غير ربحية للقرآن الكريم ، بالعربية أولًا.** مصحف يُقرأ كما طُبع ، ومحرك بحث في نصه يعمل على الهاتف بلا اتصال ، وإذاعة ، وبث مباشر يُبنى الآن ليجتمع الناس فيه على تلاوة واحدة. بلا إعلانات ، ولا يُطلب حساب للقراءة.
+**منصة غير ربحية للقرآن الكريم ، بالعربية أولًا.** مصحف يُقرأ كما طُبع ، ومحرك بحث في نصه يعمل على الهاتف بلا اتصال ، وإذاعة ، وبث مباشر يُجرَّب الآن ليجتمع الناس فيه على تلاوة واحدة. بلا إعلانات ، ولا يُطلب حساب للقراءة.
 
 [نزّله لأندرويد](https://github.com/Besoabulubbad/albayt/releases/latest) ، [أين وصل العمل](STATUS.md) ، [صفحات البيت](https://besoabulubbad.github.io/albayt/)
 
 </div>
 
-**Albayt** (البيت, "the house") is a non-profit platform for the Quran, in Arabic first. It is four things: the Mushaf as it was printed, a search engine over its text that runs on the phone with no connection, a radio, and a live room, being built now, where people gather around one recitation. It carries no advertising, and reading asks for no account.
+**Albayt** (البيت, "the house") is a non-profit platform for the Quran, in Arabic first. It is four things: the Mushaf as it was printed, a search engine over its text that runs on the phone with no connection, a radio, and a live room, on trial now, where people gather around one recitation. It carries no advertising, and reading asks for no account.
 
 [Download for Android](https://github.com/Besoabulubbad/albayt/releases/latest) | [Where the work stands](STATUS.md) | [The plan](docs/plan.md)
 
@@ -37,10 +37,14 @@
 
 The engine is the core of the work. It is one library in shared code that holds the text, the printed page and the forms of every word, and answers questions about them.
 
+<p align="center">
 <picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme:dark)" srcset="docs/face/find-still-dark.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/face/find-still.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/face/find-dark.webp">
-  <img src="docs/face/find.webp" alt="A word looked for, in three screens. As it is typed: the ayahs that hold it, whole, with the word lit. The advanced search: as written, every form or the root; the phrase, all the words or any of them; the whole Quran, a surah, a juz or a hizb; words to leave out; vowel marks to match. Then the page of the Mushaf, open at that ayah.">
+  <img src="docs/face/find.webp" width="440" alt="Searching on two phones side by side, moving. On one, a word is typed letter by letter, and the ayahs that hold it come with every letter, whole, with the word lit; one is pressed, and the page of the Mushaf opens at it. On the other, the advanced search: a word is looked for by its root, and every word that comes from it is found.">
 </picture>
+</p>
 
 How it is made:
 
@@ -53,6 +57,22 @@ How it is made:
 - **Its rules come first.** They are [written down](docs/specs/search-rules.md), and the code follows them.
 - **It is proven, not sampled.** Every change is run over the whole Quran against a second implementation written from the same rules.
 - **It shows an ayah as it was printed,** in the page's own letters, and always whole.
+
+## Listening
+
+An ayah is pressed, and the recitation begins from it. Each is lit as it is recited, and the page turns with it. The radio recites the Quran from its beginning to its end, and whoever opens it hears what everyone else is hearing.
+
+<p align="center">
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme:dark)" srcset="docs/face/listen-still-dark.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/face/listen-still.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/face/listen-dark.webp">
+  <img src="docs/face/listen.webp" width="440" alt="Listening on two phones side by side, moving. On one, an ayah of سورة الرحمن is pressed on the page of the Mushaf, the recitation begins, and each ayah is lit in its turn. On the other, the radio is played, and the page it is reciting is opened, with the ayah on the air lit.">
+</picture>
+</p>
+
+- **It ends where it is asked to:** at the end of the surah, of the hizb or of its quarter, or after a time.
+- **The radio has no station behind it.** Every phone works out from the clock which ayah is on the air, so it costs nothing to keep on.
 
 ## The live
 
@@ -80,7 +100,21 @@ One recites, and only the reciter is heard. The others follow on their own phone
 - **Who may speak is held by the server.** The service decides it and the voice server keeps to it, so a changed app that goes on sending is not heard.
 - **Nothing is recorded,** and what is written in a live is deleted with it.
 - **The voice server is ours to run,** on open software, with no fee for each minute or each listener.
+- **The ayah follows the reciter by itself.** A program beside the voice server hears the recitation and moves every phone with it, and keeps nothing of the voice. When it is not sure it waits, and a person's hand is always above it.
 - **Where it stands:** on trial. It is used today between phones in one house, and of the published versions only the early ones have it. Raising a hand, questions about an ayah and the conversation are in it; the moderator's tools are being built.
+
+## The moon
+
+The moon over a chosen city, as it is tonight: when it rises and sets, where to look for it, and why it changes. The month is counted by the moon itself. All of it is worked out on the phone, with no connection.
+
+<p align="center">
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme:dark)" srcset="docs/face/moon-still-dark.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/face/moon-still.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/face/moon-dark.webp">
+  <img src="docs/face/moon.webp" width="440" alt="The moon on two phones side by side, moving. On one, tonight's moon over مكة المكرمة, and then why it changes: the moon, the earth and the light of the sun, seen from above. On the other, the nights of the month, each with its own moon, pressed one after another.">
+</picture>
+</p>
 
 ## Ease
 
@@ -133,8 +167,8 @@ Read further: [the architecture](docs/architecture/overview.md), [the modules](d
 | The radio | Published |
 | The moon | Published |
 | Accounts and roles | On trial, in early versions |
-| The live | Being built; used in one house |
-| The app following the reciter by itself | Being tried |
+| The live | On trial, in early versions; used in one house |
+| The ayah following the reciter by itself | On trial with it |
 | The iPhone app | Built from the same code; not published |
 | Google Play | Being prepared |
 

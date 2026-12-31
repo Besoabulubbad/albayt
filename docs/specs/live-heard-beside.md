@@ -69,7 +69,7 @@ Every other sound of the app goes on after its page, so this one does too. The w
 - **The button of a headset or a car** silences and gives back. It never leaves a live.
 - **A headset pulled out** silences it: a live does not come out of the phone's own speaker by itself. **A call** silences it while it lasts, and gives back what it silenced; never what the person had silenced. Another app's sound that stays silences it; a direction read aloud only lowers it.
 - **The reciter's own** says the live's title and «ميكروفونك مفتوح» or «ميكروفونك مغلق», with no button. A press on a lock screen must not take a reciter off the air.
-- **The app swiped away** leaves the live within a second, as it does today.
+- **The app swiped away** is silent within a second and leaves the live. Whoever else is in it sees them gone within three.
 
 ## One sound
 

@@ -50,6 +50,8 @@ export class Journal {
 export interface Hands {
   /** Carries an order out on the voice server: whether it was done. */
   carryOut(order: Order): Promise<boolean>;
+  /** Told of an order that was not carried out, by its age or by the voice server. */
+  missed?(order: Order): void;
 }
 
 export class Orders {
@@ -93,6 +95,7 @@ export class Orders {
     this.journal.begin(number);
     const answer = await this.judge(order);
     this.journal.end(number, answer);
+    if (order !== null && answer !== "Done") this.hands.missed?.(order);
     this.said(`${order?.kind ?? "an order that is none"}: ${answer}, ${Math.round(performance.now() - began)} ms`);
     return answer;
   }

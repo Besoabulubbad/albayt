@@ -5,6 +5,7 @@
 // under screenshots/<androidHostTest|iosSimulatorArm64>/ (separate directories also stop the two finalizers racing).
 import app.albayt.buildlogic.libs
 import app.albayt.buildlogic.library
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
 
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
@@ -44,4 +45,9 @@ dependencies {
             because("matches Espresso 3.7.0")
         }
     }
+}
+
+// The iPhone's pictures take a fast machine: `-PiphonePictures=false` runs its other tests alone (iphone.yml).
+if (providers.gradleProperty("iphonePictures").orNull == "false") {
+    tasks.withType<KotlinNativeTest>().configureEach { filter.excludeTestsMatching("*ScreenshotsIos*") }
 }

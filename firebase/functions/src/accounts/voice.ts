@@ -5,6 +5,7 @@
  * reciter has its room made with his pass, where the voice server has forgotten it (`onair.ts`, `roomForItsReciter`);
  * and his pass alone says that he is the reciter (`token.ts`, `RECITER`).
  */
+import { logger } from "firebase-functions/v2";
 import { type AccountRecord, type Answer, type House, Failed, accountOf, done, refused } from "./house.js";
 import { roomForItsReciter } from "./onair.js";
 import * as rules from "./rules.js";
@@ -36,9 +37,25 @@ export async function pass(
   if (refusal !== null) return refused(refusal);
   const recites = rules.isReciter(state, holder);
   const nowS = Math.floor(at / 1000);
-  const token = signed(claims(key(), live, by, recites ? "recites" : "listens", nowS), key().secret);
+  const carries = recites ? placeOf(kept.data() as rules.WholeLive) : undefined;
+  const token = signed(claims(key(), live, by, recites ? "recites" : "listens", nowS, carries), key().secret);
   if (recites) await roomForItsReciter(house, live, holder);
   return done({ pass: token, room: live, until: (nowS + PASS_LIVES_S) * 1000 });
+}
+
+/**
+ * What the reciter of [live] carries in its room: his portion, and the ayah a person put (docs/specs/realtime.md, "The
+ * wheel that follows him"). The voice never depends on it (ADR 0060): where it cannot be said he is given his pass
+ * without it, and the wheel is by hand.
+ */
+function placeOf(live: rules.WholeLive): Record<string, string> | undefined {
+  try {
+    return rules.placeWords(live);
+  } catch {
+    // Fixed words: no room, no person, nothing of what the live holds.
+    logger.error("voicePass", { ask: "live", failed: "no place" });
+    return undefined;
+  }
 }
 
 /** The room a request to recite is heard in (ADR 0054): one for each request, named by whose it is. */

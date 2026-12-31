@@ -26,14 +26,17 @@ test("a listener's pass says outright that it may not publish, and lasts ten min
 });
 
 test("only the pass that can do nothing but listen is dated ahead of its moment, and none is good for longer by it", () => {
-  const made = (what: PassFor) => {
-    const { nbf, exp } = claims(key, "room", "person", what, 1_800_000_000) as { nbf: number; exp: number };
+  const made = (what: PassFor, carries?: Record<string, string>) => {
+    const { nbf, exp } = claims(key, "room", "person", what, 1_800_000_000, carries) as { nbf: number; exp: number };
     return [nbf - 1_800_000_000, exp - 1_800_000_000];
   };
   assert.deepEqual(made("listens"), [LISTENS_AHEAD_S, PASS_LIVES_S]);
   // What the taking of a leave has to refuse is dated by the moment it was made.
   assert.deepEqual(made("speaks"), [0, PASS_LIVES_S]);
   assert.deepEqual(made("recites"), [0, PASS_LIVES_S]);
+  // Nor does what a person carries change it.
+  assert.deepEqual(made("recites", { set: "8 67:5 reciting 214" }), [0, PASS_LIVES_S]);
+  assert.deepEqual(made("listens", { set: "8 67:5 reciting 214" }), [LISTENS_AHEAD_S, PASS_LIVES_S]);
 });
 
 test("leave to speak is the microphone alone, and never data", () => {
@@ -45,9 +48,9 @@ test("leave to speak is the microphone alone, and never data", () => {
   }
 });
 
-test("the reciter's pass alone says who he is, in one word, and no pass lets a phone change what is said of its person", () => {
-  const saidBy = (what: PassFor) => {
-    const { video, ...made } = claims(key, "room", "person", what, 1) as { video: Record<string, unknown> } & Record<string, unknown>;
+test("the reciter's pass alone says who he is, in one word, and where his live's place stands, in two; no pass lets a phone change what is said of its person", () => {
+  const saidBy = (what: PassFor, carries?: Record<string, string>) => {
+    const { video, ...made } = claims(key, "room", "person", what, 1, carries) as { video: Record<string, unknown> } & Record<string, unknown>;
     assert.equal(video.canUpdateOwnMetadata, false, what);
     const { iss: _key, sub: _name, nbf: _from, exp: _until, ...said } = made;
     return said;
@@ -55,6 +58,8 @@ test("the reciter's pass alone says who he is, in one word, and no pass lets a p
   assert.deepEqual(saidBy("listens"), {});
   assert.deepEqual(saidBy("speaks"), {}, "nor is anybody in the room of a request a live's reciter");
   assert.deepEqual(saidBy("recites"), { metadata: RECITER });
+  const place = { portion: "Surah 67", set: "8 67:5 reciting 214" };
+  assert.deepEqual(saidBy("recites", place), { metadata: RECITER, attributes: place });
 });
 
 test("who a person is to the voice server is not their id, and differs from room to room", () => {

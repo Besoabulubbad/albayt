@@ -149,6 +149,7 @@ albayt:
     allowedFiles:
       - 'AppScaffold.kt'
       - 'KeyboardRoom.kt'
+      - 'AlarmScreen.kt' # the alarm's page is a window of its own, over a locked phone (ADR 0062)
   NoQuranTextInCode:
     active: true
     includes: ['**/core/**', '**/feature/**', '**/app/**']

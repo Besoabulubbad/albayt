@@ -4,9 +4,13 @@ import app.albayt.core.live.Ayah
 import app.albayt.core.live.Portion
 import app.albayt.core.tracking.Candidate
 import app.albayt.core.tracking.EngineState
+import app.albayt.core.tracking.Head
 import app.albayt.core.tracking.Hearing
+import app.albayt.core.tracking.ListenerSees
 import app.albayt.core.tracking.Mode
+import app.albayt.core.tracking.Place
 import app.albayt.core.tracking.QuranShape
+import app.albayt.core.tracking.RunNumbers
 import app.albayt.core.tracking.TrackingNumbers
 import app.albayt.core.tracking.TrackingRange
 import java.io.File
@@ -33,6 +37,16 @@ fun recited(file: File): List<Recited> = file.readLines().filter { it.isNotBlank
     .filter { it[AYAH] > 0 }
     .map { Recited(Ayah(it[0].toInt(), it[AYAH].toInt()), it[FROM], it[TO]) }
 
+/** What a phone wrote down of its wheel: the moment in the recitation, the ayah or `-`, and what the head said. */
+fun wheel(file: File): List<Change> = listOf(Change(Long.MIN_VALUE, ListenerSees(null, Head.ByHand))) +
+    file.readLines().filter { it.isNotBlank() }.map { line ->
+        val (at, ayah, head) = line.split('\t')
+        val place = ayah.takeIf { it != "-" }?.split(':')?.map(String::toInt)?.let { (surah, number) ->
+            Place(Ayah(surah, number))
+        }
+        Change(at.toLong(), ListenerSees(place, Head.valueOf(head)))
+    }
+
 /** The words of one surah with the moment each began, from lines of ayah, word, from and to. */
 fun said(file: File, surah: Int): List<Said> = file.takeIf { it.exists() }?.readLines().orEmpty()
     .filter { it.isNotBlank() }.map { line -> line.split('\t').map(String::toLong) }
@@ -55,7 +69,8 @@ fun rangeOf(file: File, recited: List<Recited>): TrackingRange {
 
 /**
  * Numbers written as `ahead,back,confidence,jump confidence,jump locks,quiet seconds`, and after them, when a new ayah
- * is to need more than the next word, `new ayah's locks,new ayah's confidence`.
+ * is to need more than the next word, `new ayah's locks,new ayah's confidence`, and after those, when words that read
+ * on are to be proof, `a run's least confidence,words of the ayah,more than elsewhere`.
  */
 fun numbers(written: String): TrackingNumbers {
     val part = written.split(',').map(String::toDouble).iterator()
@@ -66,10 +81,14 @@ fun numbers(written: String): TrackingNumbers {
         jumpConfidence = part.next(),
         jumpLocks = part.next().toInt(),
         quietAfter = part.next().seconds,
+        // Nobody corrects a recording: there is no person's word to read on from.
+        readsInASecond = 0.0,
         lateWithin = 0,
     )
     if (!part.hasNext()) return numbers
-    return numbers.copy(newAyahLocks = part.next().toInt(), newAyahConfidence = part.next())
+    val sure = numbers.copy(newAyahLocks = part.next().toInt(), newAyahConfidence = part.next())
+    if (!part.hasNext()) return sure
+    return sure.copy(run = RunNumbers(part.next(), words = part.next().toInt(), elsewhere = part.next().toInt()))
 }
 
 /** One recording: what the engine reported of it, and what was recited in it. */
@@ -86,9 +105,13 @@ private class Marked(val name: String, val marks: Marks, val words: List<Long>)
 /**
  * `COUNTS EVENTS TRUTH MODE START NUMBERS...`: marks every recording that has a file in both folders, once for each
  * set of numbers. START is `named` (the reciter named his first ayah) or `alone`. One set prints a line for each
- * recording and then the whole; several print the whole of each.
+ * recording and then the whole; several print the whole of each, and beside each the same ayahs as the first set shows:
+ * within how long nine in ten of those are marked, and how many of them come later than they did with the first.
+ *
+ * `phones TRUTH SHOWN...`: marks what each phone of a trial's live wrote down (`tooling/voice-trial/recited.ts`).
  */
 fun main(args: Array<String>) {
+    if (args[0] == "phones") return phones(recited(File(args[1])), args.drop(2).map(::File))
     val quran = Counts(File(args[0]))
     val mode = Mode.valueOf(args[MODE])
     val named = args[START] == "named"
@@ -101,12 +124,21 @@ fun main(args: Array<String>) {
             Recording(events.nameWithoutExtension, reports(events), recited, words, rangeOf(truth, recited))
         }
     println(HEAD)
+    var first: List<Marked>? = null
     sets.forEach { set ->
         val each = recordings.map { it.marked(numbers(set), mode, named, quran) }
         if (sets.size == 1) each.forEach { println(line(it.name, listOf(it))) }
-        println(line("ALL $set", each))
+        println(line("ALL $set", each) + "\t" + besideTheFirst(first ?: each, each))
+        first = first ?: each
         if (sets.size == 1) each.forEach { faults(it.name, it.marks) }
     }
+}
+
+private fun phones(recited: List<Recited>, files: List<File>) {
+    println(HEAD)
+    val each = files.map { Marked(it.nameWithoutExtension, marks(recited, wheel(it)), words = emptyList()) }
+    each.forEach { println(line(it.name, listOf(it))) }
+    each.forEach { faults(it.name, it.marks) }
 }
 
 private fun Recording.marked(numbers: TrackingNumbers, mode: Mode, named: Boolean, quran: QuranShape): Marked {
@@ -123,6 +155,14 @@ private fun faults(name: String, marks: Marks) {
     if (marks.neverShown.isNotEmpty()) {
         println("# $name never shown: ${marks.neverShown.joinToString(" ") { "${it.surah}:${it.ayah}" }}")
     }
+}
+
+/** Of the ayahs [first] shows, and not of those that only [each] does: else what is shown late hides what is not. */
+private fun besideTheFirst(first: List<Marked>, each: List<Marked>): String {
+    val both = first.flatMap { it.marks.came }.zip(each.flatMap { it.marks.came })
+        .mapNotNull { (then, now) -> if (then == null || now == null) null else then to now }
+    val nine = "%.1f".format(Locale.ROOT, both.map { it.second }.sorted().part(NINE_TENTHS))
+    return "$nine\t${both.count { (then, now) -> now > then }}"
 }
 
 private fun line(name: String, each: List<Marked>): String {
@@ -169,4 +209,5 @@ private const val PERCENT = 100.0
 private const val HALF = 0.5
 private const val NINE_TENTHS = 0.9
 private const val HEAD = "recording\trecited s\twrong s/h\tlongest wrong\tright %\tlate %\theld %\tnothing %\t" +
-    "ayah half\tayah 9/10\tword half\tword 9/10\tfirst 9/10\tjump 9/10\tfalse jumps\tnever shown\tayahs shown"
+    "ayah half\tayah 9/10\tword half\tword 9/10\tfirst 9/10\tjump 9/10\tfalse jumps\tnever shown\tayahs shown\t" +
+    "ayah 9/10 of the first's\tlater than the first's"

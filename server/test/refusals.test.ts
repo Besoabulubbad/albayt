@@ -39,7 +39,7 @@ function program(kept: string): Refusals {
   const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return new Refusals(new VoiceServer(address, { name: "a-name", secret: "a-word" }, () => Date.now()), kept);
 }
-const order = (kind: OrderKind, who: string | null, room = "r"): Order => ({ kind, room, who, word: null, at: AT * 1000 });
+const order = (kind: OrderKind, who: string | null, room = "r"): Order => ({ kind, room, who, word: null, place: null, at: AT * 1000 });
 
 before(() => new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve)));
 beforeEach(() => {

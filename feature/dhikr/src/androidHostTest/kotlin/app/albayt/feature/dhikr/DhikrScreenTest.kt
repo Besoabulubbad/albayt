@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -21,8 +20,9 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.domain.DailyDay
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,7 +48,7 @@ import kotlin.test.assertTrue
 /**
  * The ذِكر page (design v10 W2c; docs/specs/screens.md, "ذِكر"), read and pressed as a screen reader and a finger
  * do: what the top bar and each card say, what the radio's card says in each state of the radio, which part of it
- * asks for what, that «قريبًا» is said by «تلاوة اليوم» alone, and that the radio's card is reached at every size of
+ * asks for what, what the card «تلاوة اليوم» says and opens, and that the radio's card is reached at every size of
  * text and on a phone on its side.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -61,6 +62,7 @@ class DhikrScreenTest {
     private val sent = mutableListOf<DhikrIntent>()
     private var state by mutableStateOf(DhikrUiState())
     private var textScale by mutableStateOf(1f)
+    private var daily by mutableStateOf<DailyDay?>(day(read = 3))
 
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
     private val quiet = SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)
@@ -76,13 +78,27 @@ class DhikrScreenTest {
 
     private fun show(radio: RadioAir = RadioAir.Stopped) {
         state = DhikrUiState(radio)
-        compose.setContent { Scaled { AppTheme { DhikrScreen(state, { sent += it }, still = true) } } }
+        compose.setContent {
+            Scaled {
+                AppTheme {
+                    DhikrScreen(
+                        state,
+                        { sent += it },
+                        still = true,
+                        daily = daily,
+                        nextDaily = daily?.upcoming(dailyAt(12)),
+                    )
+                }
+            }
+        }
         compose.waitForIdle()
     }
 
     private fun radioCard() = compose.onNode(hasText(RADIO) and hasText(STATION) and button)
 
-    private fun dailyCard() = compose.onNode(hasText(DAILY) and hasText(SOON))
+    /** Once the reading is begun the card is heard as one sentence, which begins with its title. */
+    private fun dailyCard() =
+        compose.onNode((hasText(DAILY) or hasContentDescription(DAILY, substring = true)) and button)
 
     private fun dial(label: String = PLAY) = compose.onNodeWithContentDescription(label)
 
@@ -200,13 +216,27 @@ class DhikrScreenTest {
     }
 
     @Test
-    fun the_daily_readings_card_is_read_as_one_says_soon_and_is_not_a_button() {
+    fun the_daily_readings_card_is_one_button_that_says_the_hizb_how_far_and_what_comes_next_and_opens_its_page() {
         show()
         dailyCard().assertExists()
-        dailyCard().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
-        dailyCard().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+        dailyCard().assert(
+            hasContentDescription("تلاوة اليوم ، الحزب ٣ ، ٣ من ١٠ صفحات ، التلاوة القادمة المساء ، ٥:٥٠ م"),
+        )
         dailyCard().performTouchInput { click() }
-        assertEquals(emptyList(), sent, "a tap on it does nothing")
+        assertEquals(listOf<DhikrIntent>(DhikrIntent.OpenDaily), sent)
+    }
+
+    @Test
+    fun before_the_beginning_the_card_says_what_the_reading_is_and_unread_it_has_its_title_alone() {
+        daily = day(begun = false)
+        show()
+        dailyCard().assert(hasText("ثلاث تلاوات في اليوم ، حزب في كل تلاوة.") and hasText("ابدأ"))
+        assertEquals(0, says("الحزب"), "no hizb is said before the beginning")
+        daily = null
+        compose.waitForIdle()
+        dailyCard().assertExists()
+        assertEquals(0, says("الحزب"))
+        assertEquals(0, says("ابدأ"))
     }
 
     @Test
@@ -222,15 +252,14 @@ class DhikrScreenTest {
     }
 
     @Test
-    fun soon_is_said_by_the_daily_reading_alone_and_no_line_says_it_whatever_is_pressed() {
+    fun nothing_says_soon_and_no_line_is_said_by_itself_whatever_is_pressed() {
         show()
-        assertEquals(1, says(SOON), "the word of the card that keeps a place, and nowhere else")
+        assertEquals(0, says(SOON), "the daily reading is built: its card keeps no place any more")
         compose.onAllNodes(saidByItself).assertCountEquals(0)
         radioCard().performTouchInput { click(percentOffset(HALF, NEAR_THE_FOOT)) }
         dial().performClick()
         dailyCard().performTouchInput { click() }
         compose.waitForIdle()
-        assertEquals(1, says(SOON))
         compose.onAllNodes(saidByItself).assertCountEquals(0)
     }
 

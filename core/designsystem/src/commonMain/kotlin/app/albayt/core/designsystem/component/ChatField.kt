@@ -12,16 +12,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -57,6 +63,12 @@ import app.albayt.core.designsystem.tokens.TextScales
  * - **Under it,** in `caption`: at the start a [note] («أغلق القارئ المحادثة»), which a screen reader hears when it
  *   comes; at the end the [count], once there is one («٢٨٠ / ٣٠٠»), which it does not.
  *
+ * - **Over it** stands what the page puts there ([above]): the message that is answered ([ChatReplying], L4g), the
+ *   people whose name is being written ([ChatNames], L4h). The hairline over the foot is then over them, and the
+ *   field has no line of its own.
+ * - **It takes the focus** when [focus] becomes another thing that is not nothing (a message chosen to be answered):
+ *   whoever chose it goes on writing, and need not press the field first.
+ *
  * The caller keeps the words to their length and to one paragraph. With [onPress] nothing is typed in it: a press on it
  * opens what must come first (a visitor's way in).
  */
@@ -72,13 +84,16 @@ fun ChatField(
     count: String? = null,
     onPress: (() -> Unit)? = null,
     start: (@Composable () -> Unit)? = null,
+    above: (@Composable () -> Unit)? = null,
+    focus: Any? = null,
 ) = ChatFoot(modifier) {
+    above?.invoke()
     Row(horizontalArrangement = Arrangement.spacedBy(Space.s8), verticalAlignment = Alignment.Bottom) {
         start?.invoke()
         if (onPress != null) {
             Pressed(placeholder, onPress, Modifier.weight(1f))
         } else {
-            Written(value, onValueChange, placeholder, onSend, Modifier.weight(1f))
+            Written(value, onValueChange, placeholder, onSend, focus, Modifier.weight(1f))
         }
         SendButton(send, onSend)
     }
@@ -135,10 +150,18 @@ private fun Written(
     onValueChange: (String) -> Unit,
     placeholder: String,
     onSend: (() -> Unit)?,
+    focus: Any?,
     modifier: Modifier,
 ) {
     val colors = AppTheme.colors
     val interaction = remember { MutableInteractionSource() }
+    val toIt = remember { FocusRequester() }
+    // What it was when the field came is nothing new: a page that is come back to does not raise the keyboard.
+    var known by remember { mutableStateOf(focus) }
+    LaunchedEffect(focus) {
+        if (focus != null && focus != known) toIt.requestFocus()
+        known = focus
+    }
     val focused by interaction.collectIsFocusedAsState()
     val style = AppTheme.text.field
     // As tall as what stands beside it can be touched: so that they share their middle while it is one line.
@@ -154,6 +177,7 @@ private fun Written(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = Measure.button)
+                .focusRequester(toIt)
                 .border(
                     width = if (focused) Border.strong else Border.hairline,
                     color = if (focused) colors.accentInk else colors.line,

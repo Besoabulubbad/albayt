@@ -114,12 +114,14 @@ internal class AndroidInstaller(
 
     private fun end(status: Int): InstallEnd = when (status) {
         PackageInstaller.STATUS_FAILURE_STORAGE -> InstallEnd.NoSpace
+        // A device policy or a service that checks app files stopped it (Android's own words for this answer).
+        PackageInstaller.STATUS_FAILURE_BLOCKED -> InstallEnd.Blocked
         // Not an app file Android can put in this app's place.
         PackageInstaller.STATUS_FAILURE_INVALID,
         PackageInstaller.STATUS_FAILURE_CONFLICT,
         PackageInstaller.STATUS_FAILURE_INCOMPATIBLE,
         -> InstallEnd.Refused
-        // The person said no, or the phone's own rules stopped it: the file is good, and stays.
+        // The person said no, or Android gave up without saying more: the file is good, and stays.
         else -> InstallEnd.Declined
     }
 }

@@ -1,6 +1,6 @@
 # البيت v10: answers to the design requests
 
-For Claude Code. This answers every point of `docs/design-requests.md`, section "v10: questions for the designer (23 December 2026)", with the same numbers. **Round 2** (the owner's page, the update notice, the line about usage data, and two small points) and **round 3** (usage data on by default, the rest of the update's cycle, the real page fonts, and what was found while building the theme) are answered in their own parts near the end. After them come **the moon page**, **sizes, the phone on its side, tablets and large text** with what the tests of 23 December changed, and **profile pictures**. The owner chose each answer on 23 December 2026; where a point needed no choice, the designer decided and says so.
+For Claude Code. This answers every point of `docs/design-requests.md`, section "v10: questions for the designer (23 December 2026)", with the same numbers. **Round 2** (the owner's page, the update notice, the line about usage data, and two small points) and **round 3** (usage data on by default, the rest of the update's cycle, the real page fonts, and what was found while building the theme) are answered in their own parts near the end. **Round 5** (30 December: the chat's reply, names and likes, the live's page, and «تلاوة اليوم») and **round 4** (the ten points that were open, the launcher icon among them) follow round 3, with what engineering decided without asking and left for the designer. After them come **the moon page**, **sizes, the phone on its side, tablets and large text** with what the tests of 23 December changed, and **profile pictures**. The owner chose each answer on 23 December 2026; where a point needed no choice, the designer decided and says so.
 
 **How to use this file**
 
@@ -142,10 +142,10 @@ Each of the three gets a visible way, and its long press is removed.
 
 - **Leaving the stage (L4c):** a small text button «غادر المنصة» beside the microphone. It asks once: «تغادر المنصة؟», «غادر» or «ابقَ». A tap on the microphone only mutes or opens it.
 - **Nudging at a chosen word (M2):** a tap on a word of the ayah being recited marks it, and the button reads «انكز عند هذه الكلمة». A tap elsewhere clears the mark, and the button goes back to «نكز القارئ», which nudges at the word being recited.
-- **Acting on a message (L4a, M6):** a ⋮ at the end of every message, 48 dp to tap.
-  - A member sees: «بلّغ», «احجب [الاسم]».
-  - A moderator sees: «احذف الرسالة», «أوقف كتابته حتى نهاية البث», «أخرجه من البث».
-  - On one's own message: «احذف».
+- **Acting on a message (L4a, M6):** a ⋮ at the end of every message, 48 dp to tap. *Since round 5 a long press on the message opens the same menu (the owner, 30 December), and «ردّ» is its first row. The ⋮ stays, so the act is still not behind a gesture alone.*
+  - A member sees: «ردّ», «لم يعجبني», «بلّغ», «احجب».
+  - Whoever runs the live sees: «ردّ», «احذف الرسالة», «أوقف الكتابة حتى نهاية البث», «أخرِج من البث».
+  - On one's own message: «ردّ», «احذف».
 
 ### 12. Reporting
 
@@ -161,7 +161,7 @@ Each of the three gets a visible way, and its long press is removed.
 
 **Joining.** The live's screen opens at once with its title, and «جارٍ الدخول» where the wheel will be. After 10 seconds without success: «تعذّر الدخول» and «أعد المحاولة».
 
-**A lost connection (listener).** The pill in the top bar turns grey: «انقطع الاتصال ، نعيد المحاولة». The wheel holds and the buttons are off. On return: «عدت إلى البث» for three seconds. After 30 seconds: «تعذّر الاتصال», with «أعد المحاولة» and «اخرج».
+**A lost connection (listener).** The pill in the top bar turns grey, and a tinted line under the bar says «انقطع الاتصال ، نعيد المحاولة.» for as long as the cut lasts (round 5, B3). The wheel holds and the buttons are off. On return: «عدت إلى البث» for three seconds, over the foot. After 30 seconds: «تعذّر الاتصال», with «أعد المحاولة» and «اخرج».
 
 **The stage is full.** The hand still sends the request. The line says «أُرسل طلبك ، المنصة ممتلئة الآن». Moderators see the request marked «المنصة ممتلئة» and can accept it once a seat is free.
 
@@ -355,7 +355,7 @@ Latin text on the board uses the system's own font, so no file. Amiri Quran is a
 | القمر, small | 2 × 2 | The phase and the night of the month |
 | القمر, medium | 4 × 2 | The same. In place of rise and set: «اختر مدينتك في البيت» |
 
-The «تلاوة اليوم» widget is later, with the daily reading.
+The «تلاوة اليوم» widget is later. The reading itself is designed (round 5, Part C); the widget follows its card in the next round.
 
 ### 29. The desktop console
 
@@ -438,7 +438,7 @@ The three states are accepted: **مغلق**, **لأشخاص**, **للجميع**.
   - If the person had chosen «الدراسة مباشرة» and «دراسة» closes, a tap on an ayah opens the ayah tools.
   - Collections, notes, bookmarks and the advanced search stay open. *(Designer's choice: they are not part of «دراسة».)*
 - **When a part opens for a person, nothing tells them.** The lock simply goes.
-- **The main page (H1d):** a part that is open for this person is a row without its lock. Closed, ضِياء and فُرقان keep their lock and «قريبًا», as before.
+- **The main page (H1d):** a part that is open for this person is a row without its lock. *Since 25 December the main page has two places, قُرآن and ذِكر, and no closed row (the owner). H1d is kept for the first part that is drawn closed again.*
 
 ### 3. The rest of the owner's page
 
@@ -744,6 +744,235 @@ All of it is small. The previews are exported again.
 
 ---
 
+## Round 5: answers (30 December 2026)
+
+I read the round 5 file with its pictures, `docs/specs/screens/live.md` (the chat, the voice, the cuts, the question, the hand), `live-heard-beside.md`, the parts of "Decided, not asked" that the file names, and your recorded pictures at 390 and at 320 with 200%. **What you marked as fixed is kept everywhere.** Where the look differs from what is built, the point says "Change". Everything else is confirmed as built, and drawn so the board says the same.
+
+**Change, in short**
+
+1. **The reply.** A long press opens the message's menu. What a message answers moves inside the message, as one box with the answered person's picture. The same box stands over the field. The answered message is marked with the accent's tint, not `surface`.
+2. **Naming.** A short list of people over the field, not a row of chips.
+3. **The two tags for this person** («ردّ عليك», «إشارة إليك») are on the accent itself, not on the tint.
+4. **A listener's cut** is a tinted line under the bar that stays, not a line of confirmation over the foot. **A return** is said over the foot, never on the top bar, for the reciter too.
+5. **«في البث»** says what is recited as a row, then who is heard.
+6. **The main page of two places** shares its room, two parts over the pair and three under.
+7. **«تلاوة اليوم»** is drawn whole: T0 to T7, and the card.
+
+New frames: L3k, L4f, L4g, L4h, L4i, L6e, S3e, S3f, T0, T4b, T5, T6, T7, U4b, U4c, Q4c, K6, K7. Redrawn: H1 and every frame that shows the main page, Z1, W2, W2c, W2d, W2e, L3c, L4a, L4e, L6a, M6, S5, T1, T2, T3, T4, U6, I2, and every chat on the board (the hand of «أعجبني» before the ⋮).
+
+### Part A. The chat of a live
+
+#### A1. Answering a message. Change
+
+**The way in (L4e).** A long press anywhere on a message's row opens its menu. The row is washed from the press until the menu closes (10% of the ink, `share.pressedWash`). While a finger is on a message, or its menu is open, the list does not move: what arrives waits under the pill.
+
+- **What appears is a sheet,** the app's one shape for a menu, not a bar at the message. Its rows need their second lines («يصل للمشرفين وحدهم ، ولا يراه غيرهم.»), and a sheet holds at 320 dp and 200% where an anchored bar does not.
+- **The second way is the ⋮,** which stays at the row's end and opens the same sheet. Round 1, point 11 gave every hidden gesture a visible way, and that still holds. *The owner may choose to drop it: see "Still open".*
+- **No swipe.** The list scrolls under the same finger, the two large chat apps swipe in opposite directions, and a swipe is no use to a screen reader. It can join later without changing a drawing.
+- A screen reader gets the menu's acts as the message's own actions. A mouse opens the menu by its second button.
+- **One line says it, once:** «اضغط مطولًا على رسالة لتردّ عليها.» in the list's small centred style, after «فتح القارئ المحادثة», the first time this person sees an open chat on this phone. Never again.
+
+**What a message answers, inside the list (L4a).** One box, under the writer's name line and over the words.
+
+| | |
+|---|---|
+| Fill and corners | `surface`, corners 12 (`radius.inner`) |
+| Inside | 6 above and below, 10 at the sides. 4 over the box, 2 under it |
+| First line | The reply mark (`reply`, 14, `textMuted`), the answered person's picture or letter at 20 (`measure.avatarMini`, new), their name in `metaStrong`, in `text` |
+| Second line | One line of their words in `meta`, `textMuted`, cut with an ellipsis |
+| To touch | The whole box, 48 high at least. A press goes to the answered message |
+
+One look says who answers whom: the picture and the name are the answered person's, and the box sits inside the answer.
+
+**Over the field (L4g).** The same box, the field's width, with «ردّ على» before the name and a ✕ of 44 beside it (48 to touch, «إلغاء الردّ» to a screen reader). A hairline of `lineSoft` over it; the field under it has no line of its own.
+
+**The answered message, when brought to it (L4i).** The row stands on `accentTint` with corners 12, 4 in from the screen's sides, for 1.6 seconds (`chat.answeredShownMs`). The tint fades out over the last 400 ms (`chat.answeredFadeMs`). With reduced motion it shows and goes with no fade. *Why not `surface`:* grey on a white page is hard to find in a moving list, and the tint is the app's colour for "this one". The way back down is the dark pill over the list's end, as built: «آخر الرسائل», or «٣ رسائل جديدة».
+
+**«ردّ عليك» and «رسالة لم تعد هنا».** The tag stands after the time, as built. It is `captionStrong` on `accent` with `onAccent`, so it is not taken for the tag of a role, which stays on the tint. One tag at most: where a message answers this person and names them, it says «ردّ عليك». A message that is gone is the same box with one muted line, «رسالة لم تعد هنا», the reply mark and no picture. It is not pressed.
+
+**In the reciter's room (S5).** The same pieces, drawn there with an answer in the list and one being written.
+
+#### A2. Naming a person. Change
+
+- **A short list, not chips (L4h).** Rows of 48 (`measure.row`): the picture at 32, the whole name in `label`, and the tag of whoever runs the live at the row's end. A hairline over the list, no shadow. It takes its room from the list of messages, as the keyboard does.
+- It shows as many rows as fit between the page's bar and the field, 4 at most (`chat.namesShown`); the rest of the 8 (`chat.namesOffered`) scroll. Each letter typed after «@» narrows it.
+- **Where fewer than two rows fit** (a phone on its side), it is your row of chips, as built.
+- **A name inside the words:** as built. The accent's tint, the weight of `label`, corners 4, 2 at each side. The sign and the name are one piece and run in the name's own direction, so «@» stays at the name's start in Arabic and in Latin letters.
+- **«إشارة إليك»** is the second of the two tags above. Five names at most in a message (`chat.namesInMessage`).
+
+#### A3. «أعجبني» and «لم يعجبني». Confirmed
+
+- **The hand:** `thumbs-up` at 20 in a target of 48, at the message's end before its ⋮, the count under it in `caption`. Nobody yet: the empty hand and no number, never «٠». One's own: the hand filled, in `accentInk`, the count in `captionStrong`. On one's own message the hand shows the count and is not pressed; with nobody, nothing stands there. Every state is on K6.
+- **Change, at large text:** from 150% the hand and the ⋮ stand under the words, at the row's end, with the count beside the hand, and the words take the row's whole width. Beside the words, two columns of 48 left room for two or three words a line at 200% (the board's test found it in L3j).
+- **«لم يعجبني»** lives in the message's menu and not on the row. I agree with each of your reasons.
+- **Its count is for those who run the live alone.** I looked for a reason to show it to everybody and found none: a number against a person, shown to the room and to its writer, is the guilt the copy rules keep out, and it invites a pile-on in a place of recitation. To a moderator it is useful and light. It stays «لم يعجب ٢» after the message's time, in `caption`, muted (M6, K6).
+
+#### A4. A message's menu
+
+One sheet, opened by the long press and by the ⋮ (L4e, L4f, M6).
+
+- **Its head is the message itself:** a box on `surface` with corners 16, the picture at 20, the name in `metaStrong`, and two lines of the words in `meta`. The person sees what they act on, also when the sheet covers the list.
+- **«ردّ» is first and stands alone,** in a card of its own. The other rows are in a second card, 8 under it.
+- Each row is the app's list row: the icon at 20, the name in `label`, what follows from it in `meta`.
+
+| Whose phone, whose message | The rows, in order |
+|---|---|
+| A listener, their own | «ردّ», «احذف». Under them: «تُحذف كل الرسائل عند نهاية البث.» |
+| A listener, another's | «ردّ», «لم يعجبني», «بلّغ», «احجب» |
+| Whoever runs the live, another's | «ردّ», «احذف الرسالة», «أوقف الكتابة حتى نهاية البث», «أخرِج من البث». Under them the same line |
+
+- After «لم يعجبني» its row reads «تراجع عن «لم يعجبني»». A visitor's menu has no «ردّ».
+- No row is red. Red is for the last press of an act that cannot be taken back: «أخرِج من البث» asks once more, and there its button is `danger`.
+- Icons: `reply`, `thumbs-down`, `flag`, `ban`, `trash-2`, `message-square-off`, `log-out`.
+
+#### A5. The states the board was silent on
+
+I looked at the four. None wants a frame of its own.
+
+- **The chat as a sheet in the recitation** (L3j): the same rows and the same menu.
+- **Stopped from writing** (L6c): as drawn and as built.
+- **Somebody I blocked:** your line of confirmation, as built.
+- **The flood guard:** «تمهّل قليلًا» under the field, in `meta` and muted, with the send button at rest and the words kept in the field. No countdown. It is drawn on K6 with the field's other states.
+
+### Part B. The live's page
+
+#### B1. «في البث» (L3c, L3k)
+
+Drawn in two parts. The words are yours.
+
+- **What is recited:** one list row, the book icon, «الحزب ٣», «البقرة ١٤٢ إلى ٢٠٢».
+- **Who is heard:** «على المنصة» with «٩ من ٩» at the line's end, the rule line under it while he recites («أثناء التلاوة يُسمع القارئ وحده.»), then the nine, three by three.
+- **Heard, three ways at once:** the yellow ring, the yellow microphone on the picture, and «يقرأ الآن» or «يتحدث الآن» under the name in `text`. Everybody else: the grey crossed microphone, and their role or nothing in `textMuted`. An open microphone that is silent is yellow with no ring.
+- **The order is the stage's own and does not change while the sheet is open.** Nobody jumps place when they begin to speak.
+- **How many listen** stands at the sheet's foot, apart: listeners are not on the stage.
+- A role under a name shows where the service sends it; today that is the reciter's.
+
+#### B2. The voice is seen (K7)
+
+- **How far:** the soft ring of `accentTint` grows from nothing to 4 (`measure.voiceRing`) outside the yellow ring. The four bars go from dots of 3 (`measure.voiceBarRest`) through the board's drawing to 16 at the loudest (`measure.voiceBar`). Nothing else moves.
+- **How fast:** up at once, within one beat of 40 ms (`live.voiceBeatMs`). Down over `slow` (320 ms), with the standard easing.
+- **How it rests:** an open, silent microphone keeps its ring and shows the four dots, still. It does not pulse.
+- Reduced motion: as built.
+
+#### B3. Cuts and returns. Change
+
+One grammar for the whole live: **the tint stays while something is wrong, and the dark line passes when it is right again.**
+
+| | The cut | The return |
+|---|---|---|
+| Listener (L6a, L6e) | A tinted line under the bar, for as long as the cut lasts, with your own two sentences: «انقطع الاتصال ، نعيد المحاولة.» while the app tries again, «يُكمل وحده حين يعود الاتصال» while the phone has no connection. The pill is grey, the wheel says «متوقف». | The dark line over the foot, 3 seconds: «عدت إلى البث» |
+| Reciter (S3e, S3f) | The foot itself, tinted, as you built it: the crossed microphone on the accent, «لا يسمعك أحد», why, and «أوقف للاستراحة». The page over it at 55%. | The dark line over the foot, 4 seconds: «يسمعك المستمعون الآن.» |
+
+- **Change for the listener:** the built line of confirmation stood over the hand and the question button, and it is a shape that passes for a state that lasts. The tinted line is the one that already says the reciter is away (L6b), in the same place.
+- **Change for both returns:** over the foot, not on the top bar. The built «عدت إلى البث» of the reciter hid the state and the clock.
+- The reciter's cut stays in the foot and not under the bar: his page never moves.
+
+#### B4. Listening without entering (W2d, W2e). Confirmed
+
+- **The card:** as built. «تستمع الآن ، البقرة ١٥٢» with the voice's bars, or «تستمع الآن ، استراحة»; «أوقف» and «افتح البث»; the reason a live is not heard under the buttons.
+- **The dock:** redrawn as built. The words are the button, the square that ends the sound is at the dock's end, and there is no chevron.
+- The board now says «ادخل البث» where it said «انضم للبث».
+
+#### B5, B6, B7. The hand, the question, the reciter's five. Confirmed
+
+I looked at each picture. All are confirmed as built, and none differs from what I would draw: the hand raised (the filled hand with its check, and the line with «ألغِ»), the sheet before the microphone, the open microphone and the speaking one in the foot, the question's sheet and its line with «تراجع», the reciter's list of questions, and his five screens.
+
+### Part C. «تلاوة اليوم»
+
+Drawn as you fixed it. Amman on the board's day gives the three times: ٦:٠٨ ص, ٧:٤٨ ص, ٥:٣٧ م. The second assumes fifteen minutes after sunrise; that number is yours.
+
+| | Frame | What is drawn |
+|---|---|---|
+| C1 | W2, W2c | The card: the hizb in hand, how far (the count and a dot for each page), the next recitation with its time and the sun's mark. W2c has its five states. |
+| C2 | T1 | The ring of dots, «تابع من الصفحة ٢٥», «تلاوات اليوم», the khatma's line, the way to the settings. |
+| C3 | T0 | The first opening: three times filled, how each calls, the one sentence, «ابدأ». |
+| C4 | T2 | The Mushaf in the reading's mode. |
+| C5 | T3 | «أتممت الحزب ٣», what comes next, «اقرأ من الحزب ٤ الآن». |
+| C6 | T4, T4b | «أوقات التلاوة», and one recitation's own sheet. |
+| C7 | T5 | The alarm's page, at the three times. |
+| C8 | T6 | The quiet notification and the alarm's own. |
+| C9 | T7 | The two leaves. |
+
+**The alarm's page (T5).**
+
+- **Always dark,** also for a person who keeps the app light. A white page at dawn is unkind, and one page serves the three times.
+- **Four things:** «تلاوة اليوم» with the recitation's name, the time, the sun against the horizon, and the hizb with where it begins.
+- **The sun's place is your idea, drawn:** one hairline across the page and a disc of 48 (`measure.sunDisc`) in the accent. Under the line as an outline at «الفجر»; over it and full at «الصباح»; on it at «المساء», the upper half full and the lower half an outline. No glow, no gradient, nothing that moves.
+- **Three answers, each 56 high** (`measure.alarmButton`): «اقرأ الآن» on the accent and the full width; under it, side by side, «بعد عشر دقائق» and «ليس الآن». Nothing to slide and no puzzle. From 150% the lower two stand one over the other.
+- The clock is a text style of its own, `type.clock` (56, weight 500, line height 1.1). It grows to 130% at most.
+- **The name is «تلاوة اليوم» over «الفجر»,** and in the notification «تلاوة اليوم ، الفجر». Not «تلاوة الفجر» alone: a live can carry that very title, and the alarm must never be taken for a live that begins.
+- The sound is one of the phone's own alarm sounds, chosen in the phone's picker where the phone has one, and the phone's default alarm sound where it has none. The app ships no sound, and a recitation of the Quran is never an alarm's sound. It begins low and rises over twenty seconds.
+
+**Your three questions.**
+
+1. **One hizb at each recitation.** A person who wants two at one sitting reads on: T3 offers «اقرأ من الحزب ٤ الآن», and the next recitation begins from wherever they stopped. Nothing to set.
+2. **«بث اليوم يقرأ هذا الحزب» goes.** The reading is the person's own now; that its hizb is the live's would be chance.
+3. **«أوقات التلاوة».** It says what the page holds. «وردي» named a portion the person chose, and the portion is no longer chosen.
+
+**Also decided, for the owner's eye.**
+
+- **All three recitations begin as «إشعار».** An alarm that rings at dawn is chosen, never given.
+- **The one sentence:** «نوصي بتلاوتين في اليوم على الأقل: حزبان جزء ، وجزء كل يوم ختمة كل شهر.» It is on T0 alone.
+- **Nothing marks a recitation that was not read.** Its row is the same before and after its time. T1's rows promise no hizb in advance.
+- **A row «تلاوة اليوم» in الإعدادات,** drawn as your other rows there, leads to T4. Its line is the names of the recitations that are on, «الفجر ، الصباح ، المساء», or «كل التلاوات متوقفة».
+- **Two channels:** «تلاوة اليوم» and «منبّه التلاوة».
+- The «تلاوة اليوم» widget of G1 is from before; it follows the card in the next round.
+
+## Round 4: answers (30 December 2026)
+
+The ten points of "Round 4, open".
+
+1. **After an update is installed.** Confirmed as you decided on 27 December: the app says what is true of the phone in hand, in one of your five sentences. U6 now says «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.» in the ready notification.
+2. **The required update when its download stops.** Confirmed as built, and drawn: U4b (the bar in the button's place and height, «يُنزَّل التحديث ، ٤٠٪») and U4c (the reason in the line's place, «أعد المحاولة»).
+3. **The head's line without a city.** Confirmed as built: the phase's name alone. On H4 the phase's name in the title's place, how much is lit and how far, and the row «اختر مدينتك لترى الشروق والغروب». My note on H4b said the night of the month still shows without a place. That was wrong, since a night begins at a sunset, and the note is corrected.
+4. **The player while it loads.** Confirmed as built, and drawn on Q4c in the three places: a quarter ring in `text`, 2 wide and 2 away from the button, once round in 1.6 seconds; the button already shows the pause; «يُحمَّل الصوت» where a line names what plays, and to a screen reader, once.
+5. **The launcher icon under a round mask.** Redrawn. **This was my mistake:** the board drew the whole 108 grid inside each mask, so the mark looked safe, and its caption said it was. Measured, the threshold line's round ends reached 37.9 from the centre; the safe circle is 33.
+   - `ic_launcher_foreground.xml` and `ic_launcher_monochrome.xml`: the same three paths, in a group with `scaleX` and `scaleY` 0.78 and `translateY` -2.73 (pivot 54, 54). The farthest ink is now 32.0 from the centre.
+   - `splash_mark.xml` has the same fit: Android masks the splash icon to the same circle.
+   - iOS, Google Play and the notification icon keep 0.86. Nothing masks them to a circle.
+   - I2 now draws the Android icons as a launcher shows them, the middle 72 under each mask.
+6. **Where a person allows the update's notification.** Both. Keep what is built: the app asks once, the first time «حدّث» is pressed in the app, with X1's sheet. And add a switch «تحديثات البيت» in the group «التحديث» of الإعدادات, with «إشعار حين يتوفر إصدار جديد ، وحين يكتمل تحديثه.» under it. Turned on without the leave, it brings X1's sheet. Refused in the phone's settings, its line is «الإشعارات متوقفة في إعدادات الهاتف.» with «افتح الإعدادات». Never ask after an install: that question would come from nowhere.
+7. **What a screen reader is told on the Mushaf page.**
+   - **The recited ayah:** «تُتلى الآن» before its name: «تُتلى الآن ، البقرة ، الآية ٢٥٥», then its words. It is said when focus reaches that ayah. It is not announced each time the recitation moves: that would talk over the recitation.
+   - **The ayah a search arrived at:** focus goes to it, and «نتيجة البحث» is said before its name, once.
+   - **Pause marks** are passed over. They guide a reciter's voice; read aloud they break the ayah.
+   - **A sajda** is said after the ayah's words: «موضع سجدة». **A quarter mark** is said before the ayah it stands at: «بداية ربع حزب».
+   - The verse data is not changed: these are the ayah's spoken label.
+8. **A download under way when the person leaves.** Yes, the notification takes it up, in both cases. "Once for each version" is about telling of a version nobody asked for. A download the person started is theirs: while it runs with the app off the screen, the notification shows its percent, then «تحديث البيت جاهز» or «تعذّر تحديث البيت», with no sound. It goes when the app is opened.
+9. **The Mushaf page at large text on a short screen.** The bars give way. Wherever the page is fitted to its height, the reader's bars keep the height they have at 100%, and their words grow only as far as that height holds, in practice to 130% (`textScale.mid`). Every button keeps its 48 and its spoken name. The page never gets fewer pixels than at 100%. *Not scrolling:* a page that scrolls is no longer the printed page seen whole. *Not hiding sooner:* bars that vanish faster for the people who read slowest help nobody.
+10. **The moon page's words.** Confirmed as written, with two changes.
+    - A page that cannot be computed for the city gets one sentence, not an empty page: «لا تغرب الشمس في مدينتك هذه الأيام ، فلا ليلة تُعدّ.»
+    - «—» in the card of three is heard as «لا شروق اليوم» by a screen reader.
+    - The eight phases are now in `COPY.md`.
+
+## What engineering decided without asking: confirmed, and the points left for the designer
+
+Of the entries you named as most worth my eye, I read these in full and confirm each as built: the keyboard and what it does to a page; how one page gives way to the next (the step of 16, `fast` to leave, `base` to arrive); the Mushaf page on an unfolded phone and a tablet (one whole page, as large as the height allows); the words of a failure (nine causes, four buttons); the chat where L4a, L4e, L6c, S3d and S5 are silent. I read the titles of all the others and their text where this round touches them. **I did not read every entry in full,** so silence on an entry is not a confirmation of each line in it.
+
+The entries that end in a question for the designer:
+
+- **The main page of two places.** Drawn (H1 and every frame with the main page, Z1). Upright, the room is shared two parts over the pair and three under it, so the two doors stand a little above the middle, in the thumb's reach; on a small phone the parts shrink to the board's own margins. Nothing is added under the row. On its side: as built.
+- **An ayah beside the wheel's band that is cut.** The fade is as I would draw it, at the strength you built.
+- **«مع» before «القارئ: ».** No. The role, a colon, the name. The board now says so too.
+- **A phone with no Google Play services.** In the sheet «الدخول», in place of the button: «لا دخول من هذا الهاتف: خدمات Google ليست عليه.» with «حسنًا».
+- **«حرف اسمك» while the letter is the choice.** Yes, its circle carries the ring. The ring marks the choice, whatever it is.
+- **A failed page with a second button.** The one that mends is the outlined button. Under it, 8 away, the way back as a button of words (`label`, `accentInk`, 48 to touch). This is your «أعد المحاولة» over «اخرج».
+- **A failure in the dock and in the player bar.** The second line says the cause's sentence, in place of the state, for as long as the dock or the bar stays; its button shows play, which tries again. A press on the words opens the sound's own page.
+- **How long a line with a button stays.** A line of confirmation: 4 seconds, as built (a return to the live keeps its 3). With «تراجع»: 5 (`live.undoSeconds`). With a button that mends («أعد المحاولة»): until it is pressed, the cause ends or the page is left.
+- **A failure that belongs to no page.** The same dark line, with the `alert` icon in place of the check, for 6 seconds. No red.
+- **The radio's sheet with one switch.** Nothing stands in for the three that wait: a sheet is as tall as what it holds. The time left stays at the end of the label's line, as built; where the two no longer share a line it moves under the label, over the segments.
+- **«الإذاعة» in الإعدادات.** As built: the radio's page with its sheet over it.
+
+**Words on the board brought in line with yours:** «ادخل البث»; «القارئ: » and the name; «مشرف» for every moderator; the rows of M6 and L4e, which name the act and not the person. **Not yet:** H1e, M5, M7, Z8, A1, A1b, O3 to O5 and N1 still carry older words that the owner has since changed, and the board's moon is still a flat drawing. The app's words win; the board follows in the next round.
+
+## What changed in the files (30 December)
+
+- **`tokens.json`.** New, all inside groups the generator already reads: `type.clock`; `measure.avatarMini` (20), `alarmButton` (56), `sunDisc` (48), `voiceRing` (4), `voiceBar` (16), `voiceBarRest` (3); `chat.answeredShownMs` (1600), `answeredFadeMs` (400), `namesShown` (4), `namesOffered` (8), `namesInMessage` (5); `live.voiceBeatMs` (40). Nothing was renamed or removed.
+- **`ICONS.md`.** Six from Lucide: `reply`, `thumbs-up`, `thumbs-down`, `message-square-off`, `alarm-clock`, `volume-2`. Three drawn for the app, with their paths: `sun-dawn`, `sun-morning`, `sun-evening` (also in `brand/svg/`).
+- **`COPY.md`.** Every new screen, and a last part with the words of this round that stand on no drawn screen.
+- **`brand/android/res/drawable/`.** `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `splash_mark.xml`.
+- **`tests/`.** `tokens_check.py` now looks for the 39 values your generator's tests expect today (25 before), and holds the new sizes to the board with three more pins (80 in all).
+
 ## The moon page (H4 to H10)
 
 **The owner's choices (23 December).** Keep the computed rule for the first night, and show how long the moon stays after the sun. The months by their known names, with no year. To follow: the month night by night, the next crescent, where the moon is now. To understand: why it changes, and the notable moments. Reminders: the first night, the full moon, eclipses. And, added while it was drawn: **the moon is always shown with the sun and the stars**: where each rises and sets, at what angle, and the autumn nights when the full moon rises as the sun goes down.
@@ -897,7 +1126,7 @@ A person chooses a picture from a set drawn for the app. It is shown wherever th
 
 **Listening to a live without joining it** (owner, 23 December). This is about the live, not the radio; the radio is unchanged.
 
-- The live's card in ذِكر has two buttons: «انضم للبث», which opens the live, and **«استمع»**, which plays the live's sound right there without opening it (W2d).
+- The live's card in ذِكر has two buttons: «ادخل البث» (it read «انضم للبث» until round 5), which opens the live, and **«استمع»**, which plays the live's sound right there without opening it (W2d).
 - Listening only: no wheel, no chat, no hand. The person can leave the page or the app and it keeps playing. It needs no account.
 - **They count as a listener,** the same as someone inside the live.
 - While they listen, the card says «تستمع الآن» with the ayah being recited, and its buttons become «أوقف» and «افتح البث». «افتح البث» opens the live's screen without a gap in the sound.
@@ -906,12 +1135,25 @@ A person chooses a picture from a set drawn for the app. It is shown wherever th
 
 ## Still open
 
-1. **The pictures: with eyes or without.** They are drawn without. The same set with eyes is ready; the owner chooses.
-2. **The moon page's sentences,** and the two limits behind «قد لا تراه العين», are drafts for the owner.
-3. **Page 2's scale** is not in the kit. Measure its end-of-verse mark as page 1's was measured.
-4. **The desktop console** is not final (point 29).
-5. From the brief, still open: whether Tilawa runs on iOS, first launch, ضِياء and فُرقان, the daily reading.
-6. Owed by engineering: the five screens of point 2 from the app itself.
+**For the owner.** Each is drawn with the designer's pick, so nothing waits. Say the letter to change one.
+
+1. **The ⋮ on a message.** *Drawn:* a long press and the ⋮ both open the menu. *Or:* the long press alone, and the rows end with the hand of «أعجبني» only: calmer, and the words get the ⋮'s width.
+2. **How many said «لم يعجبني».** *Drawn:* for those who run the live alone. *Or:* for everybody.
+3. **Two hizbs at one sitting.** *Drawn:* one hizb at each recitation, and «اقرأ من الحزب ٤ الآن» when one is done. *Or:* a setting of one or two for each recitation.
+4. **The line that tied the day's hizb to the live.** *Drawn:* gone. *Or:* kept, on the days the two are the same hizb.
+5. **The name of the reading's settings.** *Drawn:* «أوقات التلاوة». *Or:* «وردي».
+6. **How the three recitations call at first.** *Drawn:* all three as «إشعار». *Or:* «الفجر» as «منبّه» from the start.
+7. **The alarm's page.** *Drawn:* always dark. *Or:* it follows the app's look.
+8. **The main page of two places.** *Drawn:* the pair a little above the middle. *Or:* against the head, as built.
+
+**Settled since 23 December,** and no longer open: the pictures are without eyes, the moon page's sentences are the designer's drafts, and the two limits behind «قد لا تراه العين» stand (the owner handed the three to engineering).
+
+**Still open from before.**
+
+1. **Page 2's scale** is not in the kit. Measure its end-of-verse mark as page 1's was measured.
+2. **The desktop console** is not final (point 29).
+3. From the brief: whether Tilawa runs on iOS, first launch, ضِياء and فُرقان.
+4. The board still carries older words on H1e, M5, M7, Z8, A1, A1b, O3 to O5 and N1, and a flat moon. The app's words win.
 
 ## Where each answer is drawn
 
@@ -932,6 +1174,11 @@ Every screen below is on the board in light and dark, with the "Build now" tag u
 | The printed shape | | Q6r, Q8r, Q9r, L3ar, L4ar: pictures made with the real page fonts |
 | Profile pictures | A1 | A1c (choosing), A1d (in a live) |
 | Measures and states (round 3, point 4) | L6, L6a, S2b, S2c (the disabled button, as built). Small measures on many screens, listed in that point. | K1 and K2 (pressed, focused, disabled), K3 (shadows, lines, corners), K4 (the Mushaf page's colours and the surah band), K5 (text styles and icon sizes) |
-| Later | D1, D2 (the desktop console) | |
+| Round 5, the chat | L4a, L4e, M6, S5, and every chat on the board (the hand before the ⋮) | L4f (one's own menu), L4g (writing an answer), L4h (naming), L4i (brought to the answered message), K6 (the chat's pieces in every state) |
+| Round 5, the live's page | L3c, L6a, W2d, W2e | L3k («في البث» in a break), L6e (the listener is back), S3e and S3f (the reciter cut off, and heard again), K7 (the voice is seen) |
+| Round 5, «تلاوة اليوم» | W2, W2c (the card and its states), T1, T2, T3, T4 | T0 (the first opening), T4b (one recitation), T5 (the alarm's page), T6 (notifications), T7 (the leaves) |
+| Round 4 | U6 (the ready notification's line), I2 (the Android icons under their masks), H4b (its note) | U4b and U4c (the required update, downloading and stopped), Q4c (the play button while it loads) |
+| The main page of two places | H1, H1b, H1c, H1e, H1f, U1, U2, U3, U5, W2e, A4, Z1 | |
+| Later | D1, D2 (the desktop console), H1d (a part opened, until a part is closed again) | |
 
 The dark page of point 8 is the dark twin of every reader screen (Q2, Q3, Q4, S3 and the rest), not a screen of its own.

@@ -1,6 +1,6 @@
 # 0039 — Usage data for design v10: what we measure, and how it becomes decisions
 
-- **Status:** accepted
+- **Status:** accepted, its screens' words amended by [0042](0042-design-v10-final-package.md), and when the lawyer reads by [0061](0061-google-play-first-as-a-closed-test-without-the-live.md)
 - **Date:** 2026-12-23
 - **Deciders:** Mohammad Abu Lubad (owner), the designer, Claude
 - **Tags:** analytics, privacy

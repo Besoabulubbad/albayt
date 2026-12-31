@@ -3,8 +3,11 @@ package app.albayt.feature.live
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
+import app.albayt.core.common.FailedTry
 import app.albayt.core.common.Problem
+import app.albayt.core.common.tryAgain
 import app.albayt.core.domain.LiveBeside
+import app.albayt.core.domain.LivePortions
 import app.albayt.core.domain.LiveSound
 import app.albayt.core.domain.LiveVerse
 import app.albayt.core.domain.LiveVerses
@@ -15,9 +18,12 @@ import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.Notice
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
+import app.albayt.core.live.Portion
+import app.albayt.core.live.Reaction
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Reported
 import app.albayt.core.live.Way
+import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.Lives
@@ -80,9 +86,11 @@ class LiveViewModel(
     private val schedule: Schedule,
     session: Session,
     private val verses: LiveVerses,
+    private val portions: LivePortions,
     beside: LiveBeside,
     private val sound: LiveSound,
     taken: WhatTakesAMicrophone,
+    network: NetworkInfo,
     memory: ChatMemory,
     clock: AppClock,
     /** A beat each time a live that has not begun should be asked about again: each minute, unless a test holds it. */
@@ -113,6 +121,12 @@ class LiveViewModel(
     private var numbers = LiveNumbers()
     private var entering: Job? = null
     private var failures = 0
+
+    /** The phone's word on its connection. A phone that says nothing is taken as connected. */
+    private var online = true
+
+    /** The portion that was last looked up in the Mushaf: a live's portion is read once. */
+    private var portionOf: Portion? = null
     private var soundFailures = 0
 
     /** The address the service last sent, and what was read for it. */
@@ -189,8 +203,13 @@ class LiveViewModel(
             override fun launch(work: suspend () -> Unit): Job = this@LiveViewModel.launch(work = work)
             override fun changed() = toolsAre()
             override fun say(said: LiveSaid) = this@LiveViewModel.say(said)
+            override val inTheBand: Ayah? get() = onTheWheel?.band?.key?.let { Ayah(it.surah, it.ayah) }
             override fun theNudgeIsGone() = setState { if (this.said is LiveSaid.Nudged) copy(said = null) else this }
             override fun backToTheReciter() = follow()
+            override fun holdTheWheel() {
+                onTheWheel?.band?.let { hold(it.place) }
+                returnLater()
+            }
         },
         time,
     )
@@ -226,6 +245,7 @@ class LiveViewModel(
         launch { here.isStopped.collect { closesIfStopped() } }
         launch { session.state.collect { now -> setState { copy(signedIn = now is SessionState.SignedIn) } } }
         launch { sound.state.collect(::heard) }
+        launch { network.connected.collect(::connection) }
         // A service that sends nothing by itself is asked again while the page waits for a live to begin.
         launch { beats.collect { if (currentState.page is LivePage.NotBegun) schedule.refresh() } }
     }
@@ -243,7 +263,7 @@ class LiveViewModel(
             LiveIntent.SaidRead -> setState { copy(said = null) }
             LiveIntent.Shown -> {
                 // While another page stood over this one, that one had the live, or what is beside the app did.
-                if (!here.hasTheLive && !here.isStopped.value) enter()
+                if (!here.hasTheLive && !here.isStopped.value) enter() else entersAgain()
                 if (currentState.sound is SoundState.Failed) hear()
                 // Back from the way in with no account: what waited for one is let go.
                 if (!currentState.signedIn) awaitsAccount = null
@@ -318,20 +338,69 @@ class LiveViewModel(
 
     // Entering.
 
-    private fun enter() {
+    /**
+     * Enters the live. [byItself] is the page entering again when the connection is back: a phone says that it is
+     * connected a moment before a request gets through, so a try that fails for the connection is made again, a few
+     * times and quietly, before the page says that it did not enter.
+     */
+    private fun enter(byItself: Boolean = false) {
         if (entering?.isActive == true) return
         val known = cardOf(schedule.state.value, live)?.phase?.takeIf { it.running }
         setState { copy(page = LivePage.Entering(known), people = false, said = null) }
         // Heard beside the app until now: the live is on this phone already, and is shown as it is.
         (lives.state.value as? LiveLink.In)?.let(::linked)
         entering = launch {
-            when (val answer = withTimeoutOrNull(numbers.joiningGivesUpAfter) { here.enter() }) {
+            val answer = if (byItself) tryAgain(failed = ::failedForTheConnection, work = ::asked) else asked()
+            when (answer) {
                 null -> notEntered(null)
                 is Answer.Done -> entered()
                 is Answer.Refused -> refused(answer.why)
                 is Answer.Failed -> notEntered(Problem.of(answer.cause, again = failures++ > 0))
             }
         }
+    }
+
+    /** One asking to enter: null where no answer came in the rules' ten seconds. */
+    private suspend fun asked(): Answer<Unit, Refusal>? =
+        withTimeoutOrNull(numbers.joiningGivesUpAfter) { here.enter() }
+
+    /** Only a connection that is not there yet is worth a second try here: every other answer is the page's to say. */
+    private fun failedForTheConnection(answer: Answer<Unit, Refusal>?): FailedTry? =
+        (answer as? Answer.Failed)?.cause?.takeIf { it.isOfTheConnection }?.let(::FailedTry)
+
+    /**
+     * The phone says whether it has a connection (docs/specs/errors.md, "Solve it first"). A page that could not
+     * enter, or whose phone stopped trying, says while there is none that it goes on by itself, and enters again
+     * when the connection is back: at once where it is on screen, and when it next is otherwise, so that no sound
+     * begins in a pocket.
+     */
+    private fun connection(now: Boolean) {
+        val back = now && !online
+        online = now
+        if (back && inFront && waitsForAConnection) return enter(byItself = true)
+        setState {
+            when (val page = page) {
+                is LivePage.NotEntered -> copy(page = page.copy(waits = !now))
+                is LivePage.ConnectionLost -> copy(page = page.copy(waits = !now))
+                is LivePage.OnAir -> copy(page = page.copy(waits = !now))
+                else -> this
+            }
+        }
+    }
+
+    /** The page stands where only entering again leads on, and nothing but the connection was in its way. */
+    private val waitsForAConnection: Boolean
+        get() = when (val page = currentState.page) {
+            is LivePage.NotEntered -> page.problem == null || page.problem.cause.isOfTheConnection
+            is LivePage.ConnectionLost -> true
+            else -> false
+        } && !here.isStopped.value
+
+    private val Cause.isOfTheConnection: Boolean get() = this == Cause.Offline || this == Cause.Lost
+
+    /** The page is back on screen: what waited for a connection that is there now enters again. */
+    private fun entersAgain() {
+        if (online && waitsForAConnection) enter(byItself = true)
     }
 
     /** The phone is in the live: what it is sent is in the seam's state. */
@@ -394,7 +463,7 @@ class LiveViewModel(
 
     private fun notEntered(problem: Problem?) {
         // An answer that came after all (the phone got in while the page gave up waiting) is the one that stands.
-        if (currentState.page is LivePage.Entering) setState { copy(page = LivePage.NotEntered(problem)) }
+        if (currentState.page is LivePage.Entering) setState { copy(page = LivePage.NotEntered(problem, !online)) }
     }
 
     /** What the rules said to entering, in that reason's own state. Only the first four can be said to a listener. */
@@ -415,7 +484,7 @@ class LiveViewModel(
     /** Work of this page that failed and that nothing caught, while it was entering: it did not enter. */
     override fun failed(cause: Cause) {
         if (currentState.page !is LivePage.Entering) return super.failed(cause)
-        setState { copy(page = LivePage.NotEntered(Problem.of(cause, again = failures++ > 0))) }
+        setState { copy(page = LivePage.NotEntered(Problem.of(cause, again = failures++ > 0), !online)) }
     }
 
     // What the seam says.
@@ -435,7 +504,7 @@ class LiveViewModel(
     private fun lost(cause: Cause) {
         follow()
         val was = currentState.page
-        val page = if (cause == Cause.Gone) LivePage.Ended(null) else LivePage.ConnectionLost(cause)
+        val page = if (cause == Cause.Gone) LivePage.Ended(null) else LivePage.ConnectionLost(cause, !online)
         setState { copy(page = page, people = false, said = null) }
         seat.gone(lost = cause != Cause.Gone)
         chat.gone(over = cause == Cause.Gone)
@@ -446,6 +515,7 @@ class LiveViewModel(
     private fun seen(seen: SeenLive, returning: Boolean) {
         val view = seen.view
         numbers = view.numbers
+        recites(view.portion)
         room.value = VoicesOfRoom(seen.voices, view.phase, view.reciter)
         me.value = view.me.person.takeIf { view.me.seat != null && !view.me.isReciter }
         val was = currentState.page
@@ -471,6 +541,22 @@ class LiveViewModel(
         soundFollows(was)
     }
 
+    /**
+     * What the live recites is found in the Mushaf, for «في البث» to say it: once for a portion, off the page's way.
+     * One that cannot be read is not said, nothing else waits for it, and it is looked for again with what the live
+     * says next.
+     */
+    private fun recites(portion: Portion) {
+        if (portion == portionOf) return
+        portionOf = portion
+        launch {
+            val read = portions.of(portion) as? AppResult.Success
+            if (portionOf != portion) return@launch
+            if (read == null) portionOf = null
+            setState { copy(portion = read?.value) }
+        }
+    }
+
     /** The live while it runs, on the page as it is now. */
     private fun onAir(seen: SeenLive, returning: Boolean) {
         val view = seen.view
@@ -485,8 +571,9 @@ class LiveViewModel(
             seats = view.numbers.stageSeats,
             chatOpen = view.chatOpen,
             place = shown(view.phase),
+            head = seen.head,
         )
-        val page = LivePage.OnAir(live, returning, isInside = view.me.way == Way.Inside)
+        val page = LivePage.OnAir(live, returning, isInside = view.me.way == Way.Inside, waits = !online)
         setState { copy(title = view.title, page = page, fonts = ahead.fonts) }
     }
 
@@ -539,7 +626,7 @@ class LiveViewModel(
     private fun reciterIsAt(place: Int) {
         reciter = place
         // The recitation came to the ayah the person left the wheel on: they are together again.
-        if (held == place && returning?.isActive == true) {
+        if (held == place && returning?.isActive == true && !tools.marks) {
             returning?.cancel()
             held = null
         }
@@ -584,6 +671,7 @@ class LiveViewModel(
             val page = page as? LivePage.OnAir ?: return@setState this
             copy(page = page.copy(live = page.live.copy(place = shown(page.live.phase))), fonts = ahead.fonts)
         }
+        tools.wheelIsAt(onTheWheel?.band?.key?.let { Ayah(it.surah, it.ayah) })
         // The ayah before and the one after may be on hand now.
         toolsAre()
     }
@@ -591,6 +679,18 @@ class LiveViewModel(
     private fun toolsAre() = setState { copy(tools = this@LiveViewModel.tools.tools) }
 
     // The wheel in the person's hand.
+
+    /** The ayah in the band and the reciter's, while there is a wheel. */
+    private val onTheWheel: PlaceShown.At?
+        get() = (currentState.page as? LivePage.OnAir)?.live?.place as? PlaceShown.At
+
+    /** The wheel is theirs, on the ayah at [place]. */
+    private fun hold(place: Int) {
+        val at = onTheWheel ?: return
+        held = place
+        ahead.keep(reciter = at.reciter.place, wheel = place)
+        redraw()
+    }
 
     /** The person holds the wheel on the ayah at [place], or is still rolling it there. */
     private fun browse(place: Int, moving: Boolean) {
@@ -603,15 +703,14 @@ class LiveViewModel(
             // Left on the reciter's own ayah, it goes with him again.
             follow()
         } else {
-            held = place
-            ahead.keep(reciter = at.reciter.place, wheel = place)
-            redraw()
+            hold(place)
             if (!moving) returnLater()
         }
     }
 
     /** Back with the reciter after the rules' twenty seconds without a touch. */
     private fun returnLater() {
+        returning?.cancel()
         returning = launch {
             delay(numbers.wheelReturnsAfter)
             follow()
@@ -658,6 +757,8 @@ class LiveViewModel(
             when (does.act) {
                 ChatAct.Report -> withAnAccount { chat.report(Reported.AMessage(message.id)) }
                 ChatAct.Block -> withAnAccount { chat.block(message.by) }
+                ChatAct.Dislike -> withAnAccount { chat.react(message.id, Reaction.Dislike) }
+                ChatAct.Reply -> withAnAccount { chat.reply(message.id) }
                 // A visitor is offered nothing else.
                 else -> Unit
             }

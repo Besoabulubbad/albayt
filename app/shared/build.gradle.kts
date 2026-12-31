@@ -52,9 +52,11 @@ kotlin {
             implementation(libs.navigation3.ui)
             implementation(libs.androidx.lifecycle.viewmodelNavigation3)
             implementation(libs.androidx.savedstate) // the back stack's SavedStateConfiguration
+            implementation(libs.navigationevent.compose) // Back on the alarm's page is «ليس الآن»
         }
         androidMain.dependencies {
             api(libs.androidx.work.runtime) // WorkManagerSetup returns WorkManager's Configuration
+            api(libs.androidx.activity) // showRingingAlarm is asked of the alarm's own window, a ComponentActivity
             implementation(libs.androidx.activity.compose) // the window whose bars follow the app's look
             implementation(libs.androidx.core) // WindowCompat
             implementation(libs.kotlinx.coroutines.core)
@@ -72,10 +74,13 @@ kotlin {
             // The reader's journey puts the app behind another and brings it back (the version the constraint below
             // holds the test stack to).
             implementation("androidx.test:core:1.7.0")
+            // The daily reading's journey hands the app a notification's tap, as the phone does.
+            implementation(libs.androidx.testMonitor)
             implementation(libs.androidx.work.testing) // background work is held, not run, while a journey walks
             implementation(libs.kotlinx.datetime) // the Moon's journey holds the clock in a city's own time
             // The dock's journey reads every page of the app from the registry its keys are saved with.
             implementation(libs.kotlinx.serialization.core)
+            implementation(libs.kotlinx.serialization.json) // the main page's pictures read the reciter's own times
             implementation(libs.robolectric)
             implementation(libs.robolectric.annotations)
             implementation(libs.robolectric.shadowsFramework)
@@ -106,6 +111,9 @@ tasks.withType<Test>().configureEach {
     environment("QPC_WOFF_DIR", qpcWoffDir.get())
     inputs.property("surahNamesWoff", surahNamesWoff)
     environment("SURAH_NAMES_WOFF", surahNamesWoff.get())
+    // What tooling/face/film.sh asks for: the folder, the pictures and the moments. Read here, so that no kept
+    // configuration answers with an earlier run's.
+    listOf("FILMS", "FILM", "FILM_AT").forEach { environment(it, providers.environmentVariable(it).orElse("").get()) }
     inputs.property("pageCheck", pageCheck)
     inputs.property("quranJourneys", quranJourneys)
     // The whole run's classes refuse to run without this, so one that slips past the filter below fails loudly.

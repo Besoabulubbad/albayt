@@ -95,7 +95,6 @@
     <string name="reader_speed_125">١٫٢٥×</string>
     <string name="reader_speed_15">١٫٥×</string>
     <string name="reader_speed_075">٠٫٧٥×</string>
-    <string name="reader_listening_unavailable">الاستماع غير متاح بعد</string>
     <!-- The radio's dock in the reader (design answers, "One dock, one sound"): the station is the reciter's name above; the line is the radio's own page's (COPY.md, R1), where %1$s is the surah's name; «أوقف الإذاعة» is what its dial's stop says too. -->
     <string name="reader_radio_now">على الهواء ، الآن: سورة %1$s</string>
     <string name="reader_radio_on_air">على الهواء</string>
@@ -111,4 +110,26 @@
 
     <!-- The way to «التنزيلات», from «إعدادات القراءة» -->
     <string name="reader_downloads">التنزيلات</string>
+
+    <!-- The daily reading's bar in the reader (ADR 0062). %1$s the hizb, then the page counted from its first, and how many it has -->
+    <!-- The reading's top bar (T2): the recitation, then the page of the hizb the person is on and how many it has -->
+    <string name="reader_daily_bar">%1$s ، %2$s من %3$s</string>
+    <string name="reader_daily_dawn">تلاوة الفجر</string>
+    <string name="reader_daily_morning">تلاوة الصباح</string>
+    <string name="reader_daily_evening">تلاوة المساء</string>
+    <string name="reader_daily_own">تلاوة %1$s</string>
+    <string name="reader_daily_any">تلاوة اليوم</string>
+    <string name="reader_daily_whole">المصحف كاملًا</string>
+    <!-- The foot: the hizb, and how many of its pages are left after this one. The noun follows its count. -->
+    <string name="reader_daily_left_few">الحزب %1$s ، بقي %2$s صفحات بعد هذه</string>
+    <string name="reader_daily_left_many">الحزب %1$s ، بقي %2$s صفحة بعد هذه</string>
+    <string name="reader_daily_left_two">الحزب %1$s ، بقيت صفحتان بعد هذه</string>
+    <string name="reader_daily_left_one">الحزب %1$s ، بقيت صفحة بعد هذه</string>
+    <string name="reader_daily_note">تُحسب الصفحة حين تقلبها</string>
+    <string name="reader_daily_stop">توقّف هنا</string>
+    <string name="reader_daily_last">الحزب %1$s ، الصفحة الأخيرة</string>
+    <string name="reader_daily_last_note">اضغط حين تتمّها ، أو اقلب الصفحة</string>
+    <string name="reader_daily_done">أتممت الحزب</string>
+    <!-- A line under the top bar on the hizb's last page -->
+    <string name="reader_daily_end">نهاية الحزب %1$s</string>
 </resources>

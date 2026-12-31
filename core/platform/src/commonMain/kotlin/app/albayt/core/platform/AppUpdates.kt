@@ -1,5 +1,6 @@
 package app.albayt.core.platform
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Instant
@@ -32,6 +33,18 @@ enum class UpdateFailure {
 
     /** «الملف لم يجتز الفحص ، سننزّله من جديد.»: the wrong size, the wrong checksum, or not signed by us. */
     BadFile,
+
+    /**
+     * «الخدمة لا تستجيب الآن ، حاول بعد قليل.»: the place the file is fetched from answered, and its answer was a
+     * refusal or an error. The phone's connection is not at fault, so it is not said to be.
+     */
+    Service,
+
+    /**
+     * «لم يسمح هاتفك بتثبيت التحديث.»: Android said the install was blocked: the phone's own rules, or a service
+     * that guards it. The checked file stays, and the way on is «ثبّت» again, never a new download.
+     */
+    Blocked,
 
     /**
      * «حدث خلل لم نتوقعه.»: the update's own work threw what nothing caught, and the net under it took it
@@ -189,6 +202,15 @@ interface AppUpdates {
  */
 fun interface EarlyVersions {
     suspend fun chosen(): Boolean
+}
+
+/**
+ * Whether the person wants the app to tell them of its updates by itself: «تحديثات البيت» in الإعدادات (the answers,
+ * round 4, point 6). While [wanted] says no, a version the background check finds is not told of, and neither is an
+ * update that is done. A download the person started is theirs: its notification is not this switch's.
+ */
+fun interface UpdateNotices {
+    fun wanted(): Flow<Boolean>
 }
 
 /** A build that does not update itself. */

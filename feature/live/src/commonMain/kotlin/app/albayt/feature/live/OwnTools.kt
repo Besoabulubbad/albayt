@@ -8,17 +8,18 @@ import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceAsk
+import app.albayt.core.live.PlaceHead
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.StageAsk
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.Lives
 import app.albayt.core.realtime.SeenLive
 import app.albayt.feature.live.LiveSaid.Pressed
-import kotlinx.coroutines.Job
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import kotlinx.coroutines.Job
 
 /**
  * What a moderator does in a live from the listener's page (design v10 M1, M2, M2b, M5;
@@ -27,8 +28,9 @@ import kotlin.time.TimeSource
  *
  * - **The place goes by one ayah for each press,** counted from where the last press left it, so that quick presses
  *   are each an ayah; only the last of them is told to the live, as the reciter's own presses are ([GoingTo]).
- * - **A nudge is at the ayah that is recited as they press,** or at the word of it they marked. The mark goes with the
- *   nudge, and with the ayah.
+ * - **A nudge is at the ayah that is recited as they press,** or at the word they marked, of whichever ayah the wheel
+ *   holds: a mistake is often heard as the recitation has gone on already. A mark holds the wheel on its ayah as a
+ *   touch does, and goes with the nudge, and as the wheel leaves that ayah ([wheelIsAt]).
  * - **One nudge in ten seconds.** A press before that is answered here, in a line, and not sent: a button that is off
  *   would not say why.
  * - **«تراجع» is offered for as long as the service takes it,** counted from the press.
@@ -45,6 +47,9 @@ internal class OwnTools(
         /** The place of the ayah that is recited, in the Mushaf's order, where it is on hand. */
         val reciterAt: Int?
 
+        /** The ayah in the wheel's band: the recited one, or the one they rolled it to. */
+        val inTheBand: Ayah?
+
         /** The ayah at [place] in the Mushaf's order, where it is on hand. */
         fun verse(place: Int): Ayah?
         fun launch(work: suspend () -> Unit): Job
@@ -56,6 +61,9 @@ internal class OwnTools(
 
         /** The wheel is the recitation's again: it goes where they move it. */
         fun backToTheReciter()
+
+        /** The wheel stays on the ayah it holds, for as long as after any touch. */
+        fun holdTheWheel()
     }
 
     private var last: SeenLive? = null
@@ -110,9 +118,17 @@ internal class OwnTools(
             going.over()
             goal = null
         }
-        if (marked?.ayah != now.view.place || now.view.phase != Phase.Reciting) marked = null
+        if (now.view.phase != Phase.Reciting) marked = null
         if (now.view.stage.none { it.person == about?.person }) about = null
         page.changed()
+    }
+
+    /** Whether a word is marked: the wheel stays on its ayah then, also where the recitation comes to it. */
+    val marks: Boolean get() = marked != null
+
+    /** The wheel holds [ayah] now: a mark of another goes. */
+    fun wheelIsAt(ayah: Ayah?) {
+        if (marked?.ayah != ayah) marked = null
     }
 
     /** The live is over for this phone, or its person runs it no more. */
@@ -167,17 +183,20 @@ internal class OwnTools(
         marked = null
         goal = from + by
         page.backToTheReciter()
-        going.to(to, last?.view?.place)
+        // Where the Mac hears the reciter, a person's word is told whatever ayah it comes to in this very second.
+        going.to(to, last?.view?.place, followed = last?.head != PlaceHead.ByHand)
     }
 
     // The nudge.
 
     private fun mark(word: MarkedWord) {
-        if (reciting && word.ayah == last?.view?.place) marked = word.takeIf { it != marked }
+        if (!reciting || word.ayah != page.inTheBand) return
+        marked = word.takeIf { it != marked }
+        page.holdTheWheel()
     }
 
     private fun nudge() {
-        val ayah = last?.view?.place?.takeIf { reciting } ?: return
+        val ayah = (marked?.ayah ?: last?.view?.place)?.takeIf { reciting } ?: return
         val before = nudgedAt
         if (before != null && before.elapsedNow() < numbers.nudgeEvery) return page.say(LiveSaid.NudgeTooSoon)
         val word = marked?.word

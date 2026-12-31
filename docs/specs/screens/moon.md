@@ -55,9 +55,10 @@ Built 24 December 2026, as the board draws it, with what is written here on top.
 **Far in the north or the south**
 
 - Where the sun does not set or rise for days, no night can be counted: the title is the phase's name, as without a city.
-- A moon that stays up for days: its rise is «—» and its set is «لا يغرب».
+- A moon that stays up for days: its rise is «—» and its set is «لا يغرب». The dash is a mark for the eye: a screen reader hears the fact as «يشرق ، لا شروق اليوم» (the answers, round 4, point 10), and the highest's, where that has no time either, by the same words after its name.
 - A moon that does not come up within two days: «القمر تحت الأفق الآن», «لا يشرق اليوم», and no card of three.
 - Where nights cannot be counted, the doors to the moon with the sun, to the month and to the next crescent are not shown; why it changes and the notable moments still are.
+- **One of those three pages reached all the same** (it was open when the city changed, or the phone kept it) is not empty: under its bar it says «لا تغرب الشمس في مدينتك هذه الأيام ، فلا ليلة تُعدّ.», in the middle, with nothing to press (round 4, point 10). Without a city nothing is said of the sun: the page has its bar alone, as before.
 - **The keyboard does not take the search away** (mended 25 December 2026, from the owner's phone). A keyboard that opens leaves an upright phone as little room as a phone on its side, so the sheet «مدينتك» turns to its short form the moment its search is pressed. The search keeps its place through that change, with its cursor and what was typed. From 0.9.0 to 0.12.1 it was made anew at that moment, the keyboard closed at once, and on a phone of ordinary height no city's name could be typed. A rule for every sheet and page: a field a person types in never changes its place in the page's make-up when the room changes.
 
 ### How a month is named
@@ -155,7 +156,7 @@ Built 24 December 2026, as the board draws it. Three drawings, each with one sen
 - **To a screen reader** the drawings say nothing and their sentences say it; each row of numbers and each bar is read whole («يشرق من ، القمر ٥٧° ، الشمس ١١٧°», «الليلة ١٥ ، ٦٤ دقيقة»).
 - **At large text** the day's line grows taller with its words, and words that would meet are moved apart.
 - **By day** the page stays on the night that began at the last sunset, as the head of the main page does: its line of a day, its moonrise and its moon's path are that night's, until the next sunset.
-- Where nights cannot be counted the page has nothing to read, and its door is not shown.
+- Where nights cannot be counted the page has nothing to read, and its door is not shown; reached all the same, it says so in one sentence ("Far in the north or the south", above).
 
 ### Why the moon changes (H9)
 
@@ -178,7 +179,18 @@ Built 24 December 2026, as the board draws it; the bell on each row joined with 
 
 - **What is listed,** in time order: the full moons that have a name («بدر الشتاء», «بدر الحصاد»), each year's closest and farthest full moon, the moon near a planet, and eclipses of the sun and the moon. Only what can be seen from the city.
 - **How far ahead:** the coming twelve months, and always the next eclipse of each kind even when it is later.
-- **Each month's dark moon and crescent are not listed** (section 2 below listed them, in November). The month's page and the crescent's page tell them now, and the board's list has neither: twenty-four rows a year would bury what is rare.
+- **What makes each moment** (owner, 26 November and 2 December 2026):
+
+  | Moment | When |
+  |---|---|
+  | بدر الشتاء | the full moon nearest the winter solstice of the place's hemisphere: December in the north, June in the south |
+  | بدر الحصاد | the full moon nearest the autumn equinox of the place's hemisphere |
+  | أقرب بدر ، أبعد بدر | the year's closest and farthest full moon |
+  | القمر قرب كوكب | Venus, Jupiter, Mars, Saturn or Mercury within 3° of the moon, seen from the place, with both above the horizon and the sun at least 6° below it. The night is read every ten minutes, and the closest of those moments is the one shown |
+  | خسوف القمر | partial or total, never penumbral, with the moon above the horizon at some minute of the partial phase |
+  | كسوف الشمس | partial, annular or total, with the sun above the horizon at a contact or at the peak |
+
+- **Each month's dark moon and crescent are not listed** (in November they were agreed to be). The month's page and the crescent's page tell them now, and the board's list has neither: twenty-four rows a year would bury what is rare.
 - **One full moon with two names is one row:** «بدر الشتاء ، وأقرب بدر في السنة».
 - **A moment in the night now** is said to be «الليلة» («الليلة ، يكتمل ٤:٢٨ ص»). Any other is given by its weekday and date, with its year when it is more than half a year away.
 - **Eclipses** say their kind, the hour of their peak and their span. An eclipse of the sun says how much of the disc is covered, from the city. An eclipse of the moon says «والقمر يغرب» when the moon is within 2° of the horizon and sinking as the partial phase ends, and «والقمر يشرق» when it is that low and climbing as it begins.

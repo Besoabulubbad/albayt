@@ -13,10 +13,15 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.AppLanguage
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateFailure
+import app.albayt.core.platform.UpdateNotices
 import app.albayt.core.platform.UpdateState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 
 /**
  * The update's one notification, for a person who is not in the app (ADR 0041; design v10 U6). It tells of a version
@@ -27,15 +32,57 @@ import kotlinx.coroutines.flow.asStateFlow
  * app, where the main page's line carries the update: it goes once the app is on screen, and is not shown while it
  * is, or to a person who does not allow notifications.
  *
+ * What the app says by itself (a version found in the background, an update that is done) is also the person's to
+ * turn off in the app, with «تحديثات البيت» in الإعدادات ([notices]; the answers, round 4, point 6). What a download
+ * they started says of itself is not: it is theirs, and Android wants a running download shown.
+ *
  * One of its states has a channel of its own, «اكتمال تحديث البيت»: the update a person asked for is done, and the
  * app stayed closed. That one comes up over the screen, still without a sound, since it is their way back ([done]).
  */
-internal class UpdateNotifications(private val context: Context) {
+internal class UpdateNotifications(
+    private val context: Context,
+    private val notices: UpdateNotices = UpdateNotices { flowOf(true) },
+) {
 
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val format = AppFormatter(AppLanguage.Arabic)
 
     private val front = MutableStateFlow(false)
+
+    /**
+     * Whether the person wants to be told by the app itself, as last heard. It is written beside the app's settings
+     * each time it changes, in a small file of its own that is read at once: the new version must know it in the
+     * moment Android starts it to say that the update is done, before anything else of the app can be asked.
+     */
+    private val kept by lazy { context.getSharedPreferences(KEPT, Context.MODE_PRIVATE) }
+
+    @Volatile
+    private var known: Boolean? = null
+
+    private val wanted: Boolean
+        get() = known ?: kept.getBoolean(WANTED, true).also { known = it }
+
+    private fun heard(now: Boolean) {
+        if (now == wanted) return
+        known = now
+        kept.edit().putBoolean(WANTED, now).apply()
+    }
+
+    /** Reads the person's choice now, where there is a moment to: the background check, before it tells. */
+    suspend fun heed() = heard(notices.wanted().first())
+
+    /** Follows the person's choice for as long as [scope] lives, so that a switch turned in the app counts at once. */
+    fun follow(scope: CoroutineScope) {
+        scope.launch { notices.wanted().collect(::heard) }
+    }
+
+    /**
+     * A version the background check found, which nobody asked about: told of unless the person turned
+     * «تحديثات البيت» off, and then nothing is shown and nothing that was there is taken away.
+     */
+    fun offer(found: UpdateState.Found) {
+        if (wanted) show(found)
+    }
 
     /** Whether the app is on screen. */
     val inFront: StateFlow<Boolean> = front.asStateFlow()
@@ -125,7 +172,7 @@ internal class UpdateNotifications(private val context: Context) {
     }
 
     /** Whether the notice of a finished update would come up now: the person lets it, by both of its channels. */
-    fun tellsDone(): Boolean = allowed() && on(DONE_CHANNEL)
+    fun tellsDone(): Boolean = wanted && allowed() && on(DONE_CHANNEL)
 
     /**
      * Looks at the notice again, a moment after [done] said it. As Android replaces an app it takes every
@@ -171,7 +218,7 @@ internal class UpdateNotifications(private val context: Context) {
     /** Whether the person lets the app notify, and has not turned «تحديثات البيت» off: that answers for them all. */
     private fun allowed(): Boolean = manager.areNotificationsEnabled() && on(CHANNEL)
 
-    private fun allowed(done: Done): Boolean = if (done.over) tellsDone() else allowed()
+    private fun allowed(done: Done): Boolean = if (done.over) tellsDone() else wanted && allowed()
 
     /** Whether the person has not turned [channel] off; one that was never made is not off. */
     private fun on(channel: String): Boolean =
@@ -210,17 +257,26 @@ internal class UpdateNotifications(private val context: Context) {
         return notification.build()
     }
 
-    /** «تعذّر تحديث البيت», why (one of U5's three, or what the app did not expect), and «أعد المحاولة». */
+    /**
+     * «تعذّر تحديث البيت», why (one of U5's three, or one of the shared causes), and «أعد المحاولة». An install the
+     * phone blocked has its file: its button is «ثبّت», which opens the app as it does on the ready update.
+     */
     private fun stopped(found: UpdateState.Failed): Notification {
         val reason = when (found.failure) {
             UpdateFailure.NoConnection -> R.string.update_no_connection
             UpdateFailure.NoSpace -> R.string.update_no_space
             UpdateFailure.BadFile -> R.string.update_bad_file
+            UpdateFailure.Service -> R.string.update_service
+            UpdateFailure.Blocked -> R.string.update_blocked
             UpdateFailure.Unexpected -> R.string.update_unexpected
         }
-        return resting(R.string.update_failed_title, context.getString(reason))
-            .addAction(action(R.string.update_retry, download()))
-            .build()
+        val notification = resting(R.string.update_failed_title, context.getString(reason))
+        if (found.failure == UpdateFailure.Blocked) {
+            install()?.let { notification.addAction(action(R.string.update_install, it)) }
+        } else {
+            notification.addAction(action(R.string.update_retry, download()))
+        }
+        return notification.build()
     }
 
     /** «يُنزَّل تحديث البيت»: Android is asked not to let it be swiped away while the file comes. */
@@ -285,6 +341,10 @@ internal class UpdateNotifications(private val context: Context) {
         const val EXTRA_DONE = "app.albayt.update.done"
 
         private const val CHANNEL = "updates"
+
+        /** The small file «تحديثات البيت» is written in, and its one word. */
+        private const val KEPT = "update-notices"
+        private const val WANTED = "wanted"
         private const val DONE_CHANNEL = "updates-done"
 
         // Numbers of their own. Android tells two pending intents apart by these, not by what the intents carry:

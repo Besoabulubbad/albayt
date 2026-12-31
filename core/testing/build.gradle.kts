@@ -32,6 +32,9 @@ kotlin {
             implementation(libs.roborazzi)
             implementation(libs.roborazzi.core)
             implementation(libs.differ) // RoborazziOptions.CompareOptions (the screenshot tolerance)
+            // The stage of the main page's moving pictures stands in the app's theme: its language, and its settings.
+            implementation(project(":core:localization"))
+            implementation(project(":core:model"))
             // Registers the test activity for the compose rule under Robolectric; needed at runtime only.
             runtimeOnly(libs.compose.uiTestManifest)
         }

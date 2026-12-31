@@ -1,0 +1,137 @@
+# He recites from the app and the Mac hears him: his own page goes with him, ayah after ayah and over to the next page,
+# with nobody pressing; an ayah he presses is his word, and stands (docs/specs/realtime.md, "The wheel that follows
+# him"): the app's side of a drive with two sides (docs/testing/live.md, layer 5). What the listeners' wheel shows is
+# asked of the other side (scripts/listeners.js).
+#
+# IT NEEDS THE OTHER SIDE ON THIS MAC WITH THE REAL ENGINE AND A RECITATION OF سورة الملك, which are brought by hand and
+# stay outside the repository (tooling/voice-trial/listeners.ts), and a developer's build over the real functions:
+#   ENGINE=<its folder> RECITES=<a wav, one channel, 48,000 a second> RECORD=<a file> VOICE_PORT=17880 \
+#     server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/listeners.ts fatima"
+#   ./gradlew :app:android:installDirectDebug -Palbayt.emulators=fatima -Palbayt.voiceServer=ws://10.0.2.2:17880
+# on an emulator started with `-no-audio -grpc 18556`, whose microphone the recitation is put into. It is run by its
+# name, with the emulator named (ANDROID_SERIAL=emulator-5556). It is tagged `developer`, and `run.sh` with no name
+# leaves such flows out. It takes five minutes: a recitation goes at its own pace.
+#
+# NO NAME OF A DAY, and no hour: the live is set for now.
+appId: app.albayt
+tags:
+  - developer
+env:
+  LISTENERS: http://127.0.0.1:17891
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# The owner of the house signs in, chooses a name the first time, and sets a live of الملك for now.
+- extendedWaitUntil:
+    visible: "دخول"
+    timeout: 120000
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Google"
+- extendedWaitUntil:
+    visible: "اختر اسمًا يراه الناس|حسابي"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "اختر اسمًا يراه الناس"
+    commands:
+      - tapOn: "تابع"
+      - extendedWaitUntil:
+          visible: "حسابي"
+          timeout: 30000
+- back
+- tapOn: "ذِكر"
+- extendedWaitUntil:
+    visible: "بث جديد"
+    timeout: 60000
+- tapOn: "بث جديد"
+- tapOn: "سورة"
+- repeat:
+    while:
+      notVisible: "سورة الملك"
+    commands:
+      - tapOn:
+          text: "السورة التالية"
+          retryTapIfNoChange: false
+          waitToSettleTimeoutMs: 50
+- tapOn: "تلاوة المساء"
+- inputText: "تلاوة الليل"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "التالي: فحص الصوت"
+- tapOn: "التالي: فحص الصوت"
+- tapOn: "ابدأ البث"
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "أغلق الميكروفون"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "موضعك عند المستمعين: الملك ١"
+    timeout: 30000
+
+# Somebody listens, and he recites. From here nobody presses, and his page says where the listeners see him.
+- runScript: { file: scripts/listeners.js, env: { DOES: "/in?n=1" } }
+- runScript: { file: scripts/listeners.js, env: { DOES: "/voice?port=18556" } }
+- extendedWaitUntil:
+    visible: "موضعك عند المستمعين: الملك ٢"
+    timeout: 60000
+- runScript: { file: scripts/listeners.js, env: { DOES: "wheel:67:2" } }
+- takeScreenshot: shots/live-wheel-recite-follows
+- extendedWaitUntil:
+    visible: "موضعك عند المستمعين: الملك ٤"
+    timeout: 60000
+
+# He presses the ayah that comes next while he is still reciting this one. It stands, and he is followed on from it.
+- tapOn: "الملك ، الآية ٥.*"
+- extendedWaitUntil:
+    visible: "موضعك عند المستمعين: الملك ٥"
+    timeout: 5000
+- runScript: { file: scripts/listeners.js, env: { DOES: "wheel:67:5" } }
+- takeScreenshot: shots/live-wheel-recite-pressed
+- extendedWaitUntil:
+    visible: "موضعك عند المستمعين: الملك ٦"
+    timeout: 60000
+
+# Over to the next page, which turns with him.
+- extendedWaitUntil:
+    visible: "موضعك عند المستمعين: الملك ١٣"
+    timeout: 180000
+- assertVisible: "الملك ، الآية ١٣.*"
+- runScript: { file: scripts/listeners.js, env: { DOES: "wheel:67:13" } }
+- takeScreenshot: shots/live-wheel-recite-next-page
+
+# His break: what is said in it moves nothing. His play goes on from it.
+- tapOn: "أوقف للاستراحة"
+- extendedWaitUntil:
+    visible: "مباشر ، استراحة"
+    timeout: 30000
+- runScript: { file: scripts/listeners.js, env: { DOES: "/sound?ms=15000" } }
+- runScript: { file: scripts/listeners.js, env: { DOES: "wheel:67:13" } }
+- takeScreenshot: shots/live-wheel-recite-break
+- tapOn: "أكمل التلاوة"
+- extendedWaitUntil:
+    visible: "أغلق الميكروفون"
+    timeout: 30000
+- runScript: { file: scripts/listeners.js, env: { DOES: "/voice?port=18556&from=178000" } }
+- extendedWaitUntil:
+    visible: "موضعك عند المستمعين: الملك ١[٤-٩]"
+    timeout: 90000
+- takeScreenshot: shots/live-wheel-recite-goes-on
+
+- tapOn: "أنهِ البث"
+- assertVisible: "أنهِ البث؟"
+- tapOn:
+    text: "أنهِ البث"
+    below: "المستمعون"
+- extendedWaitUntil:
+    visible: "انتهى البث"
+    timeout: 30000

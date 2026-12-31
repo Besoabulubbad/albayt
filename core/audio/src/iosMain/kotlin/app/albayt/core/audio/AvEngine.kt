@@ -4,6 +4,7 @@ import app.albayt.core.audio.download.IosRecitationScheduler
 import app.albayt.core.audio.download.IosRecitationStorage
 import app.albayt.core.audio.download.RecitationDownloadScheduler
 import app.albayt.core.audio.download.RecitationStorage
+import app.albayt.core.model.SoundFailure
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
 import kotlinx.coroutines.delay
@@ -23,6 +24,7 @@ import platform.AVFoundation.audioTimePitchAlgorithm
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.currentTime
 import platform.AVFoundation.duration
+import platform.AVFoundation.error
 import platform.AVFoundation.pause
 import platform.AVFoundation.playImmediatelyAtRate
 import platform.AVFoundation.rate
@@ -32,7 +34,9 @@ import platform.AVFoundation.timeControlStatus
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMake
 import platform.CoreMedia.kCMTimeZero
+import platform.Foundation.NSError
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLErrorDomain
 
 /**
  * Plays with AVPlayer under the playback audio session (iOS is built, not distributed: ADR 0010; lock-screen controls
@@ -46,7 +50,7 @@ import platform.Foundation.NSURL
  * | fetching, to play | above 0 | waiting to play | ready or unknown | playing, waiting |
  * | paused, by the person | 0 | paused | ready | not playing |
  * | silenced by a call or another app | 0 | paused | ready | not playing |
- * | gave up on the file | as AVPlayer leaves it | paused | failed | failed, not sounding |
+ * | gave up on the file | as AVPlayer leaves it | paused | failed | failed, not sounding, and why ([whyOf]) |
  *
  * - `timeControlStatus` playing is AVPlayer's word that it "is currently playing media"; only then is sound said.
  * - AVPlayer "automatically pauses playback in response to interruption events" (Apple, "Handling audio
@@ -119,6 +123,7 @@ internal class AvEngine : AudioEngine {
             ended = ended,
             waiting = waiting && !failed,
             failed = failed,
+            why = current.currentItem?.error?.takeIf { failed }?.let(::whyOf),
         )
     }
 
@@ -133,6 +138,14 @@ internal class AvEngine : AudioEngine {
         const val OPEN_POLL_MS = 50L
     }
 }
+
+/**
+ * Why AVPlayer gave up on an item, from the error it keeps. A failure of the connection (the URL loading system's
+ * own errors) is told from the rest, of which nothing could be told the person: the player then says that it does
+ * not know.
+ */
+private fun whyOf(error: NSError): SoundFailure? =
+    if (error.domain == NSURLErrorDomain) SoundFailure.ConnectionLost else null
 
 internal actual val audioEngineModule: Module = module {
     single<AudioEngine> { AvEngine() }

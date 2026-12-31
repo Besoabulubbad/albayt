@@ -20,6 +20,7 @@ class OrdersEdgeTest {
             val one = said[kind.name]
             assertEquals(kind.namesAPerson, one.person.unsafeCast<Boolean>(), kind.name)
             assertEquals(kind.carriesANumber, one.number.unsafeCast<Boolean>(), kind.name)
+            assertEquals(kind.carriesAPlace, one.place.unsafeCast<Boolean>(), kind.name)
             assertEquals(kind.undoneBy?.name, one.undoneBy.unsafeCast<String?>(), kind.name)
         }
         assertContentEquals(VoiceAnswer.entries.map { it.name }.toTypedArray(), voiceAnswers())

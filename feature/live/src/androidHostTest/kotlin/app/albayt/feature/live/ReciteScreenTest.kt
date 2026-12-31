@@ -16,6 +16,8 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -438,6 +440,37 @@ class ReciteScreenTest : ReciteScreenCheck() {
         press(RETRY)
         press("اخرج")
         assertEquals(listOf(ReciteIntent.Return, ReciteIntent.Back), asked)
+    }
+
+    /**
+     * Back while he recites, he is told that he is heard again by the dark line over his foot, for its time (S3f; the
+     * answers, B3): never over the bar, where it hid the state and the clock, and not in the foot as well.
+     */
+    @Test
+    fun his_return_is_said_once_over_his_foot_and_leaves_the_bar_and_the_foot_as_they_are() {
+        show(live(reciting().copy(heardNow = true)).copy(said = ReciteSaid.Returned(inBreak = false)))
+        val heard = compose.onAllNodesWithText("يسمعك المستمعون الآن.").fetchSemanticsNodes()
+        assertEquals(1, heard.size, "it is said once")
+        val line = heard.single().boundsInRoot
+        val bar = compose.onNodeWithText("مباشر ، تلاوة").fetchSemanticsNode().boundsInRoot
+        val button = compose.onNode(hasContentDescription("أوقف للاستراحة") or hasText("أوقف للاستراحة"))
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(bar.bottom <= line.top, "under the bar: $bar, $line")
+        assertTrue(line.bottom <= button.top, "over the foot: $line, $button")
+        gone("عدت إلى البث")
+        // The foot says its own again.
+        see("الميكروفونات مغلقة أثناء التلاوة")
+
+        // While nobody listens it does not say that somebody hears him.
+        state = live(reciting().copy(listeners = 0, heardNow = true)).copy(said = ReciteSaid.Returned(inBreak = false))
+        compose.waitForIdle()
+        see("صوتك يصل إلى البث الآن.")
+        gone("يسمعك المستمعون الآن.")
+
+        // Back with a microphone that is not heard, he is only told that he is back.
+        state = live(reciting(Heard.ClosedByHim)).copy(said = ReciteSaid.Returned(inBreak = false))
+        compose.waitForIdle()
+        see("عدت إلى البث")
     }
 
     @Test

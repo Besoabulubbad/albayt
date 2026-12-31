@@ -58,79 +58,20 @@ internal object KnownFaults {
     private const val PERCENT = 100f
 
     private val table: Map<Pair<Fault, Look>, Set<Int>> = buildMap {
-        // One kind is left, and it is a question for the design, not a mend: at large text the bars above and below
-        // the page grow, the page has less height, and on a screen where the page is fitted to its height the letters
-        // become smaller than they are at 100 %. The page still never follows the text size by itself. The choices are
-        // in docs/design-requests.md.
+        // Nothing is listed since 31 December 2026: a whole run finds no fault on any page, screen, font or text
+        // size, with a recitation under way and without one.
+        //
+        // The last kind went that day. At large text the bars above and below the page grew, the page had less
+        // height, and on a screen where the page is fitted to its height the letters became smaller than they are
+        // at 100 %. The design answered (round 4, point 9): the bars give way, not the page. Around a fitted page
+        // each bar is as tall as at 100 % (`BarsOfAFittedPage`), and the rule that found the fault stays, so the
+        // bars cannot take of the page again unseen.
         //
         // Gone since 24 December 2026, on every page, screen, font and text size: a line wider than its page (a word
         // squeezed or cut), and the page's letters following the text size. The lines are now measured at the size
         // they are drawn in (`PageMeasure.fitting`), and the page's base size no longer takes the text size.
         //
-        // Listed again on 25 December 2026, from a whole run with the player bar of ADR 0051, which is taller on a
-        // phone: more pages with the player open, and the pages' own fonts at 130 % on the owner's phone class.
-        known(
-            """
-            ShrinksWithBars Column Fallback 130: 1-604
-            ShrinksWithBars Column Fallback 200: 1-604
-            ShrinksWithBars Column Fallback 130 playing: 1-604
-            ShrinksWithBars Column Fallback 200 playing: 1-604
-            ShrinksWithBars Column Printed 130: 1-604
-            ShrinksWithBars Column Printed 200: 1-604
-            ShrinksWithBars Column Printed 130 playing: 1-604
-            ShrinksWithBars Column Printed 200 playing: 1-604
-            ShrinksWithBars Narrow Fallback 130: 1, 3-604
-            ShrinksWithBars Narrow Fallback 200: 1-604
-            ShrinksWithBars Narrow Fallback 130 playing: 1-604
-            ShrinksWithBars Narrow Fallback 200 playing: 1-604
-            ShrinksWithBars Narrow Printed 130: 3-604
-            ShrinksWithBars Narrow Printed 200: 3-604
-            ShrinksWithBars Narrow Printed 130 playing: 1-604
-            ShrinksWithBars Narrow Printed 200 playing: 1-604
-            ShrinksWithBars Design Fallback 130: 3, 5, 9-18, 21-26, 28, 31-32, 34, 39-41, 43-49, 53, 55-57,
-                59-61, 63-64, 66-69, 72, 74-76, 79-85, 88-89, 91, 93, 95-99, 101, 105, 108-115, 119-122, 126,
-                133-134, 136-138, 141-142, 144-149, 151, 158-164, 166-168, 170-171, 173, 175-185, 187-188,
-                190-198, 201-202, 204-207, 209-210, 216, 220, 222, 225-226, 229, 231-235, 237-238, 240, 243-244,
-                246, 248, 250, 255, 257-262, 264-265, 268-271, 275-279, 281, 284, 292, 294-296, 305-306, 311,
-                315, 318-320, 322, 324-325, 329-332, 335, 337-339, 341-342, 348, 353, 358, 360-361, 363,
-                365-366, 381-382, 386, 388-390, 393-402, 404, 406-407, 410, 414, 417-418, 421-422, 424-426,
-                428-431, 436, 438, 441-442, 445, 450-451, 462, 465-467, 469-476, 478, 480, 482, 484-485, 488,
-                490, 493-494, 498, 509, 531, 540-541, 547-548, 555, 557, 561, 600, 602-604
-            ShrinksWithBars Design Fallback 200: 3-5, 7-18, 20-26, 28-29, 31-35, 38-49, 51-76, 78-86, 88-89,
-                91-93, 95-102, 104-106, 108-115, 119-122, 124-126, 128, 132-134, 136-149, 151, 153-154, 157-171,
-                173, 175-188, 190-198, 200-210, 212, 215-218, 220, 222-229, 231-238, 240-248, 250, 253-262,
-                264-265, 267-272, 275-282, 284, 287-288, 291-292, 294-296, 298-299, 301-302, 305-307, 310-315,
-                317-320, 322, 324-325, 327-332, 334-339, 341-342, 346-349, 353, 358-366, 370, 372-373, 376,
-                378-379, 381-382, 385-386, 388-408, 410-411, 414-433, 436-438, 440-445, 448-451, 459, 461-478,
-                480, 482-485, 488-494, 496-498, 500, 505-506, 509-510, 512-515, 517, 531, 538, 540-542, 545-548,
-                551, 554-555, 557-558, 561, 564, 571, 573, 580, 598, 600-604
-            ShrinksWithBars Design Fallback 130 playing: 3-155, 157-551, 553-564, 567-569, 571-575, 580-584,
-                586-590, 592-596, 598-604
-            ShrinksWithBars Design Fallback 200 playing: 3-604
-            ShrinksWithBars Design Printed 200 playing: 3-604
-            ShrinksWithBars Owner Fallback 130: 3, 5, 9-18, 21-26, 28, 31-32, 34, 39-41, 43-49, 53, 55-57,
-                59-61, 63-64, 66-69, 72, 74-76, 79-85, 88-89, 91, 93, 95-99, 101, 105, 108-115, 119-122, 126,
-                133-134, 136-138, 141-142, 144-149, 151, 159-164, 166-168, 170-171, 173, 175-185, 187-188,
-                190-198, 201-202, 204-207, 209-210, 216, 220, 222, 225-226, 229, 231-235, 237-238, 240, 243-244,
-                246, 248, 255, 257-262, 264-265, 268-271, 275-279, 281, 284, 288, 292, 294-296, 305-306, 311,
-                315, 318-320, 322, 324-325, 329-332, 335, 337-339, 341-342, 348, 353, 358-361, 363, 365-366,
-                381-382, 386, 388-390, 393-402, 404, 406-408, 410, 414, 417-418, 421-422, 424-426, 428-431, 436,
-                438, 441-442, 445, 450-451, 462, 465-467, 469-476, 478, 480, 482, 484-485, 488, 490, 493-494,
-                498, 509, 531, 540-541, 547-548, 555, 557, 561, 600, 602-604
-            ShrinksWithBars Owner Fallback 200: 3-5, 7-18, 20-26, 28-29, 31-35, 38-49, 51-76, 78-86, 88-89,
-                91-93, 95-102, 104-106, 108-115, 119-122, 124-126, 128, 132-134, 136-149, 151, 153-154, 157-171,
-                173, 175-188, 190-198, 200-212, 215-218, 220, 222-229, 231-238, 240-248, 250, 253-262, 264-273,
-                275-282, 284, 287-288, 291-292, 294-296, 298-302, 305-307, 310-315, 317-320, 322, 324-325,
-                327-332, 334-343, 346-349, 352-353, 358-366, 370, 372-373, 376, 378-379, 381-382, 385-386,
-                388-411, 414-433, 436-438, 440-445, 448-451, 459, 461-478, 480, 482-485, 488-494, 496-498, 500,
-                505-506, 509-510, 512-515, 517, 531, 538, 540-542, 545-548, 551, 553-555, 557-558, 561, 564,
-                571, 573, 580, 598, 600-604
-            ShrinksWithBars Owner Fallback 130 playing: 3-155, 157-564, 567-569, 571-575, 578, 580-584, 586-590,
-                592-596, 598-604
-            ShrinksWithBars Owner Fallback 200 playing: 1, 3-604
-            ShrinksWithBars Owner Printed 130 playing: 3-604
-            ShrinksWithBars Owner Printed 200 playing: 3-604
-            """,
-        )
+        // A fault that comes back is written here as a whole run prints it, between the quotes.
+        known("")
     }
 }

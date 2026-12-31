@@ -17,14 +17,35 @@ Built 24 December 2026, as the board draws them. They replace the bar that held 
 - **The page bar** has «الصفحة ٢٣» at its start and «من ٦٠٤» at its end.
 - **Both lines** are in `caption`, in the page's quiet colour (`mushafPage.muted`).
   - They stand in line with the verse: at the page's own margin, the narrow one or the wider one of «الهوامش».
-  - They follow the text size, as all the app's words do. On the narrowest phone at the largest text, with the wider margin, the longest places do not fit beside the surah: the place then goes under it, still at the line's end. Nothing is cut or broken in its middle.
+  - They follow the text size as far as their line's height holds, to 130% ("Large text around the page", below); on a phone on its side, where the page is scrolled, they follow it whole, as all the app's words do. Where the longest places do not fit beside the surah, the place goes under it, still at the line's end. Nothing is cut or broken in its middle.
 - **The paper around the page** is the board's: 6 above the line over the page, the page's first line straight under that line, and 6 under its last line. It was 8 above and below the page.
 - **On a phone on its side (Z2)** the form is as before: the top bar lies over the top of the page, which is scrolled. The line over the page is the head of what is scrolled, under the bar's room, and the page bar follows the last line. Both stand at that form's margin of 32. How the bar leaves is in the next part.
 - **On a wide screen held upright** (an unfolded phone, a tablet: wider than the app's column of 560, and taller than it is wide) **the page keeps the shape it was printed in and stands in the middle,** as large as its height allows. The line over it and the page bar stand at its own edges; the rest is paper. *What it mends* (27 December 2026): the page was given the whole width, and as its letters are held by the height, its words were drawn apart to reach both edges. On an unfolded phone of 690 by 829 a line stood half as wide again as it is printed.
   - The page does not move sideways when a recitation begins or the radio plays: the player bar takes a little of its height, and the gaps between the words take that.
   - On a phone held upright nothing changed: the page has the width, at the margin the person chose.
-- **The room left to the page.** The top bar no longer grows with the text, since it holds no words. On a screen where the page is fitted to its height, what the bars and lines take is in "The page check" of [the Quran's testing page](../../testing/quran.md).
+- **The room left to the page.** The top bar holds no words and does not grow with the text. Around an upright page nothing else does either: "Large text around the page", below.
+
+### Large text around the page
+
+The design's answer (round 4, point 9; built 31 December 2026): **the bars give way, not the page.**
+
+- **Where:** wherever the page is fitted to its height, which is the reader held upright, on a phone, an unfolded phone and a tablet. On a phone on its side the page is scrolled and loses nothing to a taller bar: there the bars follow the text size whole, as before. A live's reciter scrolls his page too, so his page's lines are not held either.
+- **Every bar is as tall as it is at 100%,** at every text size: the line over the page, the page bar, the player bar, the dock of the radio and of a live, the foot and the top bar of «تلاوة اليوم», «نهاية الحزب ٣», and the line of the fonts' download. So the page has the same room, and its letters the same size, at 100%, 130% and 200%.
+- **Their words grow with the text size as far as that height holds, to 130% at most** (`textScale.mid`). A bar whose height comes from its buttons (the player bar, the two top bars) holds 130% as it is. A bar whose height comes from its words gives of the room over and under them, in the measure the two have: the line over the page has 4 over its words and 2 under them at 100%, and at 130% its words take nearly all of that. The sizes are tried from the largest down, a tenth at a time, and the largest that keeps the height is drawn.
+- **Every button keeps its whole target and its spoken name.** Nothing of a bar hides sooner, and the page does not scroll.
+- **Nothing is cut.** Where words need a line more than the bar has (the foot of «تلاوة اليوم» on the narrowest phone, the place under the surah), the bar is as tall as those lines make it at 100%, and the words are as large as that height holds, which can be less than 130%.
+- **The foot of «تلاوة اليوم» keeps its button beside its words** at every text size here; its going under them from 150% is for a page that scrolls.
+- The design system holds it in one place (`BarsOfAFittedPage`, `BarWords`), and the reader says which bars stand around a fitted page.
+- **Checked by** `FittedBarsTest` (each bar's height at 115, 130, 150 and 200% against 100%, also at 320 of width; the words' size; the buttons' targets; a page that is scrolled; words on two lines), `FittedPageTest` (on a short screen the page's verse stands in the same place and is as large under every foot at every text size), and the page check, which finds no page made smaller by its bars on any of the 604 pages ([the Quran's testing page](../../testing/quran.md), "The page check").
+- **The light page's paper is the cream inside the frame of الفاتحة's page** (`#F8F3E7`; the owner, 30 December 2026: "in quran light mode, I need to change the background color similar to الفاتحة yellowish"), so every light page is of one paper with the first two. The token's paper (`#FBF8F1`) was paler; the design's file is not changed, and the theme takes this one colour from the frame's own (`LightMushafPage` in `core:designsystem`). The dark page is the token's.
 - **Not in this version:** the fonts' progress line moving under the top bar (Q10b, with «التنزيلات»). «لون الصفحة» changes the page's colours alone since «إعدادات القراءة» was built (below).
+
+### Where the reader is
+
+The Mushaf remembers one place, on the phone alone: the last page read, with its first ayah (owner, 26 November 2026). A way in that names no page («افتح المصحف» on an empty shelf) opens there; before anything was read, page 1.
+
+- **Reading moves it:** a page turned to by hand, by a recitation or by the radio.
+- **A jump does not:** a result of the search, a row of the index or a link opens its page, and the place stays where the reading was.
 
 ### The page's letters
 
@@ -33,6 +54,15 @@ The reader and a live's reciter draw a page through the same piece (`MushafPageL
 - **A page is drawn once, in the letters it will keep.** Until the phone has said which font the page has, its own or Digital Khatt, and page 1's where the page has a basmala, the page is its paper, with its line and its number in their places. It takes a moment at most: the font is on the phone, or it is said that it is not.
 - **Its own font is read whole before anything is measured with it.** A font that cannot be read gives Digital Khatt, which draws the words' own letters. A page's codes are never given to another font.
 - **Its font stays on the phone for as long as the app runs** once a page was opened, however many pages are turned after it; the next start keeps the thirty newest. Before 27 December 2026 the thirty newest were all that was ever kept: a page turned back to after a long sitting, and the basmala of a surah thirty pages after the first page opened, came out in the phone's own letters.
+
+### What a screen reader is told on the page
+
+The whole of it, with how it is proven, is in [the Quran's testing page](../../testing/quran.md), "Screen readers". In short (the design's answers, round 4, point 7):
+
+- Each ayah is one stop: its name, then its words. The pause marks are passed over.
+- «تُتلى الآن» comes before the name of the ayah that is heard, a recitation's or the radio's. It is not announced as the recitation moves.
+- «بداية ربع حزب» comes between the name and the words where the print writes the quarter's sign; «موضع سجدة» after the words where it writes the prostration's.
+- **Owed:** «نتيجة البحث» before the name of the ayah a search arrived at, once, with the reader's place moved to it. The reader does not know yet that a jump came from a search.
 
 ### The reader's bars hide by themselves (Q2, Z2)
 
@@ -53,7 +83,8 @@ Built 24 December 2026, by point B.6 of the design's answers. Where that point i
   - a sheet is open;
   - a line of confirmation shows;
   - the page on screen is loading or could not be opened;
-  - TalkBack or VoiceOver is on.
+  - TalkBack or VoiceOver is on;
+  - the reader is in the daily reading's mode: the bar on top is then the reading's own, whose marks show the hizb's pages as they are turned ([daily-reading.md](daily-reading.md), "In the Mushaf").
 
   Each of them also brings a hidden bar back. When the last of them ends the bar is still there, and the 4 seconds start again.
 - **The page never moves.** Neither does the keyboard move it: opened from a search whose keyboard is still closing, left for one that takes it, or under a sheet that is written on, the page is laid out in its whole room from its first frame ([shell.md](shell.md), "The keyboard"). A hidden bar keeps its room: the page is fitted once, with that room counted, and its letters and lines are the same with the bar and without it. The bar fades out and in, in `motion.base`; with reduced motion it goes and comes at once.
@@ -104,7 +135,7 @@ Built 26 December 2026 (stage 4 of [its map](../stage-4-map.md), point 20; the o
   - **It never says an ayah.** The page lights it.
   - **It takes the page's side,** as the player bar does: dark on a dark page, light on a light one, whatever the app's look.
   - **A tap on it beside its two parts does nothing,** as on the player bar: it is not the page's paper.
-  - **It is as wide as the player bar is:** the page's own width, 10 from its sides, also on a phone on its side and on a tablet. It grows with the text size, which the player bar does not: 74 tall at 100%, 83 at 130% and 107 at 200% (measured on the laid-out dock), where the player bar is 98 at every size. The page over it has that much less height while the radio plays.
+  - **It is as wide as the player bar is:** the page's own width, 10 from its sides, also on a phone on its side and on a tablet. Upright it is 74 tall at every text size, and its words grow to 130% inside it ("Large text around the page"); the player bar is 98 at every size. On a phone on its side, where the page is scrolled, it grows with the text: 83 at 130% and 107 at 200%.
   - **It is under every page of the Mushaf,** whichever way the reader was opened: from «افتح السورة التي تُتلى», from the index, from a search.
 - **The ayah on air is lit as a recited ayah is lit:** the same band, behind the ayah's own words in their printed shape, placed by the ayah's words on the page like every lit ayah.
   - **Which ayah.** The one this phone's sound is in, read against the timings the surah's file came with, the same ones a recitation follows. What is recited before a surah's first ayah is lit as its first ayah, as on a recitation.
@@ -164,7 +195,7 @@ Built 24 December 2026, as the board draws them. Selecting is as before: a tap s
 - **A bookmark is apart from the collections.** «علامة» puts the ayah in «العلامات» and nowhere else; taking it off leaves the ayah in every collection it is in. A collection's check does not make an ayah «محفوظة». Ayahs saved by earlier versions are bookmarks.
 - **The line of confirmation is at the foot of the page,** 14 from its sides and 12 over what stands under the page (the page bar, or the player bar while a recitation is under way). It was at the top.
   - «حُفظت في العلامات.» carries «أضف إلى مجموعة» and stays five seconds. From large text the action goes under the words.
-  - Every other line stays four seconds and has nothing to press: «أُزيلت من العلامات.», «نُسخت الآية», «نُسخت الآيات», and the lines about listening and downloads.
+  - Every other line stays four seconds and has nothing to press: «أُزيلت من العلامات.», «نُسخت الآية», «نُسخت الآيات», and the lines about the radio, a live and downloads. A recitation that fails has no such line since 31 December 2026: its player bar stays and says why ([listening.md](listening.md), "A sound that fails").
   - It is on the page, so a sheet covers it: it waits for the sheet to close, and its time starts then.
   - The saved line is about the selected ayahs: it goes when the selection changes or is cleared, so its action never has nothing to act on.
   - The ayah bar keeps clear of it: where the bar would stand at the page's foot (a selection that fills the page), it stands over the line.

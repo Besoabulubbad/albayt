@@ -12,9 +12,9 @@ import app.albayt.core.live.VoiceOrderKind
 private val numbers = VoiceNumbers()
 
 /**
- * Every kind of order by its name: `{"MakeRoom":{"person":false,"number":true,"undoneBy":"CloseRoom"|null},…}`:
- * whether it names one person, whether it carries the number of the live's state, and what is ordered when it got
- * no answer.
+ * Every kind of order by its name: `{"MakeRoom":{"person":false,"number":true,"place":false,"undoneBy":"CloseRoom"|
+ * null},…}`: whether it names one person, whether it carries the number of the live's state, whether it carries what
+ * the service says of the place, and what is ordered when it got no answer.
  */
 @JsExport
 fun voiceOrderKinds(): String {
@@ -23,6 +23,7 @@ fun voiceOrderKinds(): String {
         said[kind.name] = json(
             "person" to kind.namesAPerson,
             "number" to kind.carriesANumber,
+            "place" to kind.carriesAPlace,
             "undoneBy" to kind.undoneBy?.name,
         )
     }

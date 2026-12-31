@@ -40,7 +40,6 @@ enum class Phase {
     ;
 
     val running: Boolean get() = this == Reciting || this == Break || this == ReciterAway
-    val isBreak: Boolean get() = this == Break || this == ReciterAway
 }
 
 /** How a phone is in the live: inside it, or only listening from its card («استمع», W2d). */
@@ -58,17 +57,35 @@ data class Seat(val person: PersonId, val device: DeviceId, val micOpen: Boolean
 /** A raised hand: a request to join the stage. */
 data class Hand(val person: PersonId, val device: DeviceId, val at: Moment)
 
-/** A place in the Quran that someone allowed to set it has set. [by] is never shown to listeners. */
-data class SetPlace(val ayah: Ayah, val by: PersonId, val at: Moment)
+/**
+ * A place in the Quran: one that someone allowed to set it has set, or, with [by] null, one that was heard and that the
+ * tracking's rules took (`:core:tracking`). [by] is never shown to listeners.
+ */
+data class SetPlace(val ayah: Ayah, val by: PersonId?, val at: Moment)
 
-/** A chat message. [reports] holds who reported it and when; nobody is shown them. */
+/**
+ * A chat message. [reports] holds who reported it and when; nobody is shown them. [likes] and [dislikes] hold who
+ * said «أعجبني» and «لم يعجبني» of it: a person is in one of them at most, and nobody is shown who they are.
+ * [replyTo] is the message it answers, which may be in the chat no more; [mentions] are the people it names, each
+ * where their name stands in [text].
+ */
 data class Message(
     val id: MessageId,
     val by: PersonId,
     val text: String,
     val at: Moment,
     val reports: Map<PersonId, Moment> = emptyMap(),
+    val likes: Set<PersonId> = emptySet(),
+    val dislikes: Set<PersonId> = emptySet(),
+    val replyTo: MessageId? = null,
+    val mentions: List<Mention> = emptyList(),
 )
+
+/**
+ * A person named in a message: [length] places of its words from [start], counted as the text's own places are (a
+ * `String`'s, the same on a phone and in the service), the first of them «@».
+ */
+data class Mention(val person: PersonId, val start: Int, val length: Int)
 
 data class Chat(
     val open: Boolean = false,
@@ -106,7 +123,8 @@ enum class EndReason {
 
 /**
  * One live, whole. The service holds it and decides on it; a phone holds a copy to show or hide its controls. What a
- * phone is sent of it is the service's to cut: [Question.by], [Message.reports] and [SetPlace.by] stay there.
+ * phone is sent of it is the service's to cut: [Question.by], [Message.reports], who is in [Message.likes] and
+ * [Message.dislikes], and [SetPlace.by] stay there.
  */
 data class LiveState(
     val id: LiveId,
@@ -132,8 +150,16 @@ data class LiveState(
     val hands: List<Hand> = emptyList(),
     val removed: Set<PersonId> = emptySet(),
     val chat: Chat = Chat(),
-    /** Where the recitation is. Null until someone allowed to set it has: listeners never see a guessed verse. */
+    /**
+     * Where the recitation is: an ayah that someone allowed to has set, or one the tracking's rules took. Null until
+     * there is one: listeners never see a guessed verse.
+     */
     val place: SetPlace? = null,
+    /**
+     * How many times a person has put the place. An ayah that was heard says which count it stands on, so that none
+     * from before a person's word undoes it, however late it arrives.
+     */
+    val placeCount: Int = 0,
     /** The ayah the reciter chose to show while reciting («اعرضها», S3b): the fixed ayah of the next break. */
     val chosen: SetPlace? = null,
     /** The fixed ayah of the break. */
@@ -192,7 +218,7 @@ data class LiveState(
 
     /**
      * The ayah a listener is shown, or null: the fixed ayah in a break, the place while reciting. Either was set by
-     * the reciter or a moderator, or it is nothing.
+     * the reciter or a moderator, or was heard and taken by the tracking's rules, or it is nothing.
      */
     val shownToListeners: Ayah?
         get() = when (phase) {

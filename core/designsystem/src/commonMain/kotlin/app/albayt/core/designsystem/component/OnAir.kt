@@ -99,7 +99,8 @@ fun OnAirPill(label: String, modifier: Modifier = Modifier, still: Boolean = fal
  * one line at four heights. The board draws them still, and so are they at the end of a station that is chosen.
  *
  * With [loudness] they are the voice that is heard (0 to 1, as it was measured; they ease it themselves, [easedVoice]):
- * four dots in silence, the board's own drawing at the middle of a voice, and taller where it is loudest. It is read
+ * four dots of `measure.voiceBarRest` in silence, the board's own drawing at the middle of a voice, and at the loudest
+ * the tallest of them `measure.voiceBar` (K7), which is over their own room: nothing around them moves. It is read
  * where the bars are drawn and nowhere else, so a change of it draws these four again and composes nothing. With
  * reduced motion they are the board's.
  *
@@ -113,8 +114,9 @@ fun OnAirBars(modifier: Modifier = Modifier, loudness: (() -> Float)? = null) {
         val unit = size.height / BARS_BOX
         val round = CornerRadius(BAR_WIDTH / 2 * unit)
         val level = voice?.invoke() ?: MIDDLE_OF_A_VOICE
+        val loudest = Measure.voiceBar.toPx() / unit
         BAR_HEIGHTS.forEachIndexed { index, drawn ->
-            val height = barHeight(drawn, level)
+            val height = barHeight(drawn, level, loudest)
             drawRoundRect(
                 color = accent,
                 topLeft = Offset((BAR_FIRST + index * BAR_PITCH) * unit, (BARS_BOX - height) * unit),
@@ -127,24 +129,21 @@ fun OnAirBars(modifier: Modifier = Modifier, loudness: (() -> Float)? = null) {
 
 /**
  * How tall a bar the board draws [drawn] tall stands at [loudness]: as wide as it is in silence, which is a dot; as
- * drawn at the middle of a voice; and at its loudest most of the way from there to the top of the box, so that the
- * four are bars of a voice still and not one block.
+ * drawn at the middle of a voice; and at its loudest as much taller as takes the tallest of the four to [loudest],
+ * each by its own share, so that the four are bars of a voice still and not one block.
  */
-internal fun barHeight(drawn: Float, loudness: Float): Float {
+internal fun barHeight(drawn: Float, loudness: Float, loudest: Float): Float {
     val level = loudness.coerceIn(0f, 1f)
     val upper = level - MIDDLE_OF_A_VOICE
     return if (upper <= 0f) {
         BAR_WIDTH + (drawn - BAR_WIDTH) * (level / MIDDLE_OF_A_VOICE)
     } else {
-        drawn + (BARS_BOX - drawn) * TOWARDS_THE_TOP * (upper / (1f - MIDDLE_OF_A_VOICE))
+        drawn + drawn * (loudest / BARS_BOX - 1f) * (upper / (1f - MIDDLE_OF_A_VOICE))
     }
 }
 
 /** The loudness at which the bars are the board's drawing of them. */
 private const val MIDDLE_OF_A_VOICE = 0.5f
-
-/** Of the room over a bar as the board draws it, how much the loudest voice takes. */
-private const val TOWARDS_THE_TOP = 0.6f
 
 /** The on-air dot's pulse goes in steps of this, in milliseconds: twelve and a half in a second. */
 private const val PULSE_STEP = 2 * VOICE_BEAT

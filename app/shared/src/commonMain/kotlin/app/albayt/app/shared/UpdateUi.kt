@@ -71,6 +71,7 @@ import app.albayt.core.platform.NotificationPermission
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.platform.rememberNotificationPermission
+import app.albayt.core.ui.NamedLine
 import app.albayt.core.ui.lines
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -134,7 +135,12 @@ internal fun UpdateLine(
             title = stringResource(Res.string.shell_update_failed),
             text = failure(found.failure),
             icon = AppIcon.Warning,
-            action = LineAction(stringResource(Res.string.shell_update_retry), onDownload),
+            // An install the phone blocked has its file: the way on is to install, never to fetch again.
+            action = if (found.failure == UpdateFailure.Blocked) {
+                LineAction(stringResource(Res.string.shell_update_install), onInstall)
+            } else {
+                LineAction(stringResource(Res.string.shell_update_retry), onDownload)
+            },
         )
     }
 }
@@ -199,8 +205,11 @@ internal fun RequiredUpdate(
                     )
                 }
                 is UpdateState.Ready -> ToInstall(installing, onInstall)
-                is UpdateState.Failed ->
+                is UpdateState.Failed -> if (found.failure == UpdateFailure.Blocked) {
+                    Button(stringResource(Res.string.shell_update_install), onInstall, Modifier.fillMaxWidth())
+                } else {
                     Button(stringResource(Res.string.shell_update_retry), onDownload, Modifier.fillMaxWidth())
+                }
             }
         }
     }
@@ -258,6 +267,10 @@ internal fun InstallLeaveSheet(visible: Boolean, onContinue: () -> Unit, onLater
  * «حدّث» as the shell does it, from the main page's line and from الإعدادات: it fetches the update, and the first time
  * it is pressed while the app may not notify, it asks for that leave, once, with a sheet before the phone's own
  * question ([NotifyLeaveSheet]; design requests, round 4, point 6). The download never waits for the answer.
+ *
+ * The same sheet is what the switch «تحديثات البيت» in الإعدادات brings when it is turned on without that leave
+ * ([ask]): there the person asked, so it is shown each time, and «اسمح» opens the phone's settings where the phone
+ * asks no more.
  */
 internal class UpdateFetch(
     private val updates: AppUpdates,
@@ -268,6 +281,15 @@ internal class UpdateFetch(
     /** Whether the sheet is up. */
     var asking by mutableStateOf(false)
         private set
+
+    /** What «اسمح» does first, when the sheet was brought by the switch in الإعدادات. */
+    private var allowed: (() -> Unit)? = null
+
+    /** The switch «تحديثات البيت» was turned on while the app may not notify: [then] is done at «اسمح». */
+    fun ask(then: () -> Unit) {
+        allowed = then
+        asking = true
+    }
 
     fun press() {
         updates.download()
@@ -282,15 +304,19 @@ internal class UpdateFetch(
         }
     }
 
-    /** «اسمح»: the phone's own question. */
+    /** «اسمح»: the phone's own question; for the switch, its settings too where the phone asks no more. */
     fun allow() {
+        val fromTheSwitch = allowed
         asking = false
-        notifications.request()
+        allowed = null
+        fromTheSwitch?.invoke()
+        notifications.request(orSettings = fromTheSwitch != null)
     }
 
-    /** «ليس الآن»: the app does not ask by itself again. */
+    /** «ليس الآن»: the app does not ask by itself again, and a switch that brought the sheet stays off. */
     fun later() {
         asking = false
+        allowed = null
     }
 }
 
@@ -340,8 +366,10 @@ private fun failure(failure: UpdateFailure): String = stringResource(
         UpdateFailure.NoConnection -> Res.string.shell_update_no_connection
         UpdateFailure.NoSpace -> Res.string.shell_update_no_space
         UpdateFailure.BadFile -> Res.string.shell_update_bad_file
-        // From the shared words of a failure. The three above join them with the update's own version
-        // (docs/specs/errors.md, version 8).
+        // From the shared words of a failure (docs/specs/errors.md, part 2). The three above are the design's
+        // own (U5), and say the same.
+        UpdateFailure.Service -> Cause.Service.lines().line
+        UpdateFailure.Blocked -> NamedLine.InstallRefused.lines.line
         UpdateFailure.Unexpected -> Cause.Unexpected.lines().line
     },
 )

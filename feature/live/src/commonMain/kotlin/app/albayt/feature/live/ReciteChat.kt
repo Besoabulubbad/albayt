@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.component.BarChat
+import app.albayt.core.designsystem.component.ChatMenuList
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.component.MenuItem
-import app.albayt.core.designsystem.component.MenuList
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
@@ -23,6 +23,7 @@ import app.albayt.feature.live.resources.Res
 import app.albayt.feature.live.resources.live_chat_delete
 import app.albayt.feature.live.resources.live_chat_delete_mine
 import app.albayt.feature.live.resources.live_chat_menu_note
+import app.albayt.feature.live.resources.live_chat_reply
 import app.albayt.feature.live.resources.live_chat_stop
 import app.albayt.feature.live.resources.live_chat_stop_note
 import app.albayt.feature.live.resources.live_person_unnamed
@@ -99,13 +100,19 @@ internal fun ChatSheet(
 }
 
 /**
- * The ⋮ of a message for whoever runs the live, and of one's own (M6): what may be done with it and with who wrote it,
- * as the rules give it ([ChatMenu.acts]). Removing a person is asked once more, in the same sheet, since it cannot be
- * undone. It is titled with the writer's name alone: no line puts a name in a grammatical case or follows a person's
- * gender.
+ * The menu of a message for whoever runs the live, and of one's own, opened by a long press on it and by its ⋮ (M6,
+ * L4f): the message at its head, «ردّ» first and alone, then what may be done with it and with who wrote it, as the
+ * rules give it ([ChatMenu.acts]). No row is red. Removing a person is asked once more, in the same sheet, since it
+ * cannot be undone: there the button is. No line puts a name in a grammatical case or follows a person's gender.
  */
 @Composable
-internal fun ChatMenuSheet(menu: ChatMenu?, format: AppFormatter, onChat: (ChatIntent) -> Unit, still: Boolean) {
+internal fun ChatMenuSheet(
+    menu: ChatMenu?,
+    format: AppFormatter,
+    onChat: (ChatIntent) -> Unit,
+    still: Boolean,
+    writes: Boolean = true,
+) {
     val shown = lastOf(menu)
     val close = { onChat(ChatIntent.CloseMenu) }
     ModalSheet(
@@ -132,9 +139,14 @@ internal fun ChatMenuSheet(menu: ChatMenu?, format: AppFormatter, onChat: (ChatI
                 text = format.parts(name, stringResource(Res.string.recite_remove_note)),
             )
         } else {
-            MenuList(
-                items = shown.acts.mapNotNull { act -> act.item(shown.message.mine, onChat) },
-                title = name,
+            ChatMenuList(
+                name = name,
+                words = shown.message.text,
+                picture = shown.message.by.picture,
+                // Where he has no field (while he recites, S3d) there is nothing to answer with.
+                first = ChatAct.Reply.takeIf { writes && it in shown.acts }?.item(shown.message.mine, onChat),
+                items = shown.acts.filter { it != ChatAct.Reply }
+                    .mapNotNull { act -> act.item(shown.message.mine, onChat) },
                 note = stringResource(Res.string.live_chat_menu_note),
             )
         }
@@ -152,13 +164,14 @@ internal fun doneInChat(act: ChatAct, name: String?, format: AppFormatter): Stri
 private fun ChatAct.item(mine: Boolean, onChat: (ChatIntent) -> Unit): MenuItem? {
     val act = { onChat(ChatIntent.Do(this)) }
     return when (this) {
+        ChatAct.Reply -> MenuItem(AppIcon.Reply, stringResource(Res.string.live_chat_reply), onClick = act)
         ChatAct.Delete -> MenuItem(
             AppIcon.Delete,
             stringResource(if (mine) Res.string.live_chat_delete_mine else Res.string.live_chat_delete),
             onClick = act,
         )
         ChatAct.StopWriting -> MenuItem(
-            AppIcon.MicClosed,
+            AppIcon.ChatOff,
             stringResource(Res.string.live_chat_stop),
             stringResource(Res.string.live_chat_stop_note),
             act,
@@ -170,7 +183,7 @@ private fun ChatAct.item(mine: Boolean, onChat: (ChatIntent) -> Unit): MenuItem?
             act,
         )
         // Whoever listens is offered these, on the listener's page.
-        ChatAct.Report, ChatAct.Block -> null
+        ChatAct.Report, ChatAct.Block, ChatAct.Dislike, ChatAct.UndoDislike -> null
     }
 }
 

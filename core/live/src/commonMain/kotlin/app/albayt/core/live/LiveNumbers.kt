@@ -32,6 +32,8 @@ data class LiveNumbers(
      */
     val messagesAtOnce: Int = MESSAGES_AT_ONCE,
     val messagesWithin: Duration = 15.seconds,
+    /** The most people one message names. Engineering's: a message calls a few people, and is no roll call. */
+    val mentionsInAMessage: Int = MENTIONS_IN_A_MESSAGE,
     /** Different people whose reports hide a message (the answers, point 12). */
     val reportsThatHide: Int = REPORTS_THAT_HIDE,
     /** One nudge in this long, for each moderator (the brief, 7.7). */
@@ -47,11 +49,15 @@ data class LiveNumbers(
      * live, and still counted, until then.
      */
     val connectionGivesUpAfter: Duration = 30.seconds,
+    /** The program on the Mac says the place it heard at least this often, also when nothing changed. PROPOSED. */
+    val heardSaidEvery: Duration = 10.seconds,
+    /**
+     * A phone that was told none for this long of the recitation says that the tracking stopped: two missed, and a
+     * little. PROPOSED.
+     */
+    val heardWithin: Duration = 25.seconds,
     /** The chat kept after a live, when the reciter chose so (the brief, 7.8, S7). */
     val chatKeptFor: Duration = 2.hours,
-    /** The owner sets between these many subjects (ADR 0041). */
-    val fewestSubjects: Int = FEWEST_SUBJECTS,
-    val mostSubjects: Int = MOST_SUBJECTS,
     /** A scheduled live is about to begin, and those who asked are reminded, this long before its hour. */
     val remindBefore: Duration = 10.minutes,
     /** A live that was not begun this long after its hour ends as not begun, so that one that repeats goes on. */
@@ -61,16 +67,13 @@ data class LiveNumbers(
     /** After a declined request to become a reciter, asking again is possible (ADR 0054). */
     val askToReciteAgainAfter: Duration = 7.days,
 ) {
-    fun allowsSubjects(count: Int): Boolean = count in fewestSubjects..mostSubjects
-
     private companion object {
         const val STAGE_SEATS = 9
         const val MESSAGE_LENGTH = 300
         const val MESSAGE_COUNTER_FROM = 250
         const val MESSAGES_AT_ONCE = 10
+        const val MENTIONS_IN_A_MESSAGE = 5
         const val REPORTS_THAT_HIDE = 3
-        const val FEWEST_SUBJECTS = 2
-        const val MOST_SUBJECTS = 6
         const val TITLE_LENGTH = 60
     }
 }

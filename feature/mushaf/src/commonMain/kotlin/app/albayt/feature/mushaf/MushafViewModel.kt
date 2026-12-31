@@ -11,6 +11,8 @@ import app.albayt.core.analytics.SettingValue
 import app.albayt.core.common.AppResult
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.CollectionNames
+import app.albayt.core.domain.DailyDay
+import app.albayt.core.domain.DailyReading
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.ListeningSettings
@@ -88,6 +90,7 @@ class MushafViewModel(
     private val analytics: Analytics,
     private val radio: Radio,
     private val beside: LiveBeside,
+    private val daily: DailyReading? = null,
 ) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
 
     private val mushafFonts = downloads.fonts
@@ -120,6 +123,8 @@ class MushafViewModel(
         launch { radio.state.collect { onRadio(it) } }
         launch { radio.ayahOnAir.collect(::airMoved) }
         launch { beside.state.collect(::onLive) }
+        // Only the reader the daily reading opened counts pages and has its bar (ADR 0062).
+        dailyMode?.let { reading -> launch(twiceIsSafe = true) { reading.day.collect(::onDaily) } }
         launch {
             combine(settings.margins, settings.theme, settings.hideBars, settings.keepScreenOn, ::ReadingLook)
                 .collect { setState { copy(look = it) } }
@@ -145,6 +150,40 @@ class MushafViewModel(
         is MushafIntent.Reading -> reading(intent)
         is MushafIntent.Listen -> listen(intent)
         is MushafIntent.Collect -> collect(intent)
+        is MushafIntent.Daily -> daily(intent)
+    }
+
+    /** The daily reading, in the reader it opened; null in a reader opened any other way. */
+    private val dailyMode: DailyReading? get() = daily?.takeIf { key.daily }
+
+    private fun daily(intent: MushafIntent.Daily) {
+        when (intent) {
+            MushafIntent.StopDaily -> sendEffect(MushafEffect.Back)
+            MushafIntent.FinishHizb -> write { finishedHizb(dailyMode?.finish()) }
+            MushafIntent.WholeReader -> sendEffect(MushafEffect.Open(MushafKey(page = currentState.current)))
+        }
+    }
+
+    /**
+     * The day as the rules give it: the bars say the recitation the reading belongs to now, the hizb in hand and the
+     * page the person is on.
+     */
+    private fun onDaily(read: AppResult<DailyDay>) {
+        val day = (read as? AppResult.Success)?.value
+        val sitting = day?.current(daily?.now() ?: return)
+        setState {
+            copy(
+                daily = day?.let {
+                    DailyOnPage(it.hizb.number, it.read + 1, it.hizb.pages, sitting?.time?.kind, sitting?.minute ?: 0)
+                },
+            )
+        }
+    }
+
+    /** A hizb was finished: the reader closes, and the reading's page says «أتممت الحزب» (T3). */
+    private fun finishedHizb(hizb: Int?) {
+        hizb ?: return
+        sendEffect(MushafEffect.Back)
     }
 
     private fun listen(intent: MushafIntent.Listen) = when (intent) {
@@ -170,17 +209,13 @@ class MushafViewModel(
 
     /**
      * The recitation moved: the mini player shows it and its ayah is lit, and the reader turns with it by the
-     * following rule ([turnWith]). A recitation that could not be fetched says listening is not available yet, and
-     * the player is cleared.
+     * following rule ([turnWith]). A recitation whose sound failed stays where it stopped: the player bar says why
+     * for as long as it stays, and its play goes on from that ayah (docs/specs/screens/listening.md, "A sound that
+     * fails").
      */
     private fun played(playback: PlaybackState) {
         val before = currentState.playback
         setState { copy(playback = playback) }
-        if (playback.failed && !before.failed) {
-            setState { copy(notice = Notice.ListeningUnavailable) }
-            listening.stop()
-            return
-        }
         val current = playback.current ?: return
         if (current == before.current) return
         launch {
@@ -657,6 +692,8 @@ class MushafViewModel(
             val loaded = (currentState.pages[page] as? ScreenState.Content)?.data ?: return@write
             reader.read(loaded)
         }
+        // In the daily reading's mode a page is counted when it is turned to, forward only (the rules' own).
+        dailyMode?.let { reading -> write { finishedHizb(reading.shown(page)) } }
     }
 
     /** The page on screen and its neighbours, so a swipe never shows an empty page. */

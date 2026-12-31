@@ -29,7 +29,8 @@ data class LiveView(
     val messages: List<SeenMessage>,
     /**
      * The ayah listeners are shown: the place while reciting, the fixed ayah in a break, and otherwise nothing. It
-     * was set by the reciter or a moderator, or it is null: listeners never see a guessed verse.
+     * was set by the reciter or a moderator, or was heard and taken by the tracking's rules, or it is null: listeners
+     * never see a guessed verse.
      */
     val place: Ayah?,
     /** Every ayah that was shown in a break. */
@@ -46,9 +47,21 @@ data class LiveView(
      * app).
      */
     val moderators: Set<PersonId> = emptySet(),
+    /** How many times a person has put the place ([LiveState.placeCount]). 0 from a service older than the app. */
+    val placeCount: Int = 0,
+    /**
+     * The service knows «أعجبني» and «لم يعجبني» ([ChatAsk.React]). False from one older than the app, which a phone
+     * then does not ask for them.
+     */
+    val reactions: Boolean = false,
+    /**
+     * The service knows a message that answers another and one that names people ([ChatAsk.Write]'s `replyTo` and
+     * `mentions`). False from one older than the app, which would write such a message without them.
+     */
+    val replies: Boolean = false,
 )
 
-/** A message as a phone is sent it: without who reported it. */
+/** A message as a phone is sent it: without who reported it, and without who liked it or did not. */
 data class SeenMessage(
     val id: MessageId,
     val by: PersonId,
@@ -56,6 +69,19 @@ data class SeenMessage(
     val at: Moment,
     /** This person reported it: their own report is theirs to see, and to take back for five seconds. */
     val reportedByMe: Boolean,
+    /** How many said «أعجبني»: everyone is sent it. */
+    val likes: Int = 0,
+    /** What this person said of it themselves. */
+    val mine: Reaction? = null,
+    /**
+     * How many said «لم يعجبني»: sent to those who run the live and to nobody else, the writer neither. Nobody is
+     * shown a count against them.
+     */
+    val dislikes: Int? = null,
+    /** The message it answers. A phone quotes it where it holds it. */
+    val replyTo: MessageId? = null,
+    /** The people it names, each where the name stands in [text]: they are in the words for everybody to read. */
+    val mentions: List<Mention> = emptyList(),
 )
 
 /** How the viewer is in the live. */
@@ -131,8 +157,9 @@ fun LiveState.seenBy(viewer: Asker, blocked: Set<PersonId> = emptySet()): LiveVi
         listeners = listeners,
         stage = stage,
         chatOpen = chat.open,
-        messages = if (inside) chatFor(viewer.id, blocked).map { it.seenBy(viewer.id) } else emptyList(),
+        messages = if (inside) chatFor(viewer.id, blocked).map { it.seenBy(viewer.id, runsIt) } else emptyList(),
         place = shownToListeners,
+        placeCount = placeCount,
         shown = everShown,
         subjects = subjects,
         numbers = numbers,
@@ -152,11 +179,24 @@ fun LiveState.seenBy(viewer: Asker, blocked: Set<PersonId> = emptySet()): LiveVi
             chosen = chosen?.ayah.takeIf { isReciter(viewer.id) },
         ),
         running = if (runsIt) running() else null,
+        reactions = true,
+        replies = true,
     )
     return cut.copy(moderators = cut.named.filterTo(LinkedHashSet()) { !isReciter(it) && moderates(it) })
 }
 
-private fun Message.seenBy(viewer: PersonId) = SeenMessage(id, by, text, at, reportedByMe = viewer in reports)
+private fun Message.seenBy(viewer: PersonId, runsIt: Boolean) = SeenMessage(
+    id = id,
+    by = by,
+    text = text,
+    at = at,
+    reportedByMe = viewer in reports,
+    likes = likes.size,
+    mine = reactionOf(viewer),
+    dislikes = dislikes.size.takeIf { runsIt },
+    replyTo = replyTo,
+    mentions = mentions,
+)
 
 private fun LiveState.running() = Running(
     hands = hands,

@@ -22,6 +22,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PageFont
+import app.albayt.core.model.QuranMarks
 import app.albayt.core.model.QuranWord
 import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.Surah
@@ -41,6 +42,9 @@ import app.albayt.core.ui.resources.mushaf_juz
 import app.albayt.core.ui.resources.mushaf_order
 import app.albayt.core.ui.resources.mushaf_page
 import app.albayt.core.ui.resources.mushaf_page_of
+import app.albayt.core.ui.resources.mushaf_quarter_starts
+import app.albayt.core.ui.resources.mushaf_recited_now
+import app.albayt.core.ui.resources.mushaf_sajda_place
 import app.albayt.core.ui.resources.mushaf_surah
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,6 +67,11 @@ class PageLights(
     val recited: AyahKey? = null,
     val shown: AyahKey? = null,
     val selected: (AyahKey) -> Boolean = { false },
+    /**
+     * The ayah a screen reader is told is being recited («تُتلى الآن»): the lit one, unless the caller lights an
+     * ayah that is not heard (the verse a jump landed on).
+     */
+    val heard: AyahKey? = recited,
     val nudged: NudgedWord? = null,
 )
 
@@ -155,7 +164,7 @@ private fun lines(
     basmala: PageFont,
     format: AppFormatter,
 ): List<PrintedLine> {
-    val ayahs = spokenAyahs(page, format)
+    val ayahs = spokenAyahs(page, lights.heard, format)
     return page.page.lines.map { line ->
         when (line) {
             is MushafLine.SurahTitle -> band(page.bands.getValue(line.surah), format)
@@ -194,15 +203,44 @@ private fun band(surah: Surah, format: AppFormatter) = PrintedLine.Band(
 /**
  * The page's ayahs as a screen reader names them, each before its own words: «البقرة ، الآية ٢٥٥», as the ayah's sheet
  * names it. An ayah's surah is the one open at the top of the page, or one whose band is on the page.
+ *
+ * What the page shows the eye beside the words is said with them (the design's answers, round 4, point 7):
+ * - the ayah that is [recited] has «تُتلى الآن» before its name. It is heard when the reader comes to that ayah; it
+ *   is not said by itself each time the recitation moves, which would talk over the recitation;
+ * - an ayah the print opens with the sign of a quarter has «بداية ربع حزب» between its name and its words;
+ * - an ayah the print closes with the sign of a prostration has «موضع سجدة» after its words.
+ *
+ * The two signs are read from the page's own words ([QuranMarks]), so each is said where the page draws it.
  */
 @Composable
-private fun spokenAyahs(page: ReaderPage, format: AppFormatter): Map<AyahKey, PrintedAyah> {
-    val keys = remember(page) {
-        page.page.lines.filterIsInstance<MushafLine.Words>().flatMap { it.words }.map { it.ayah }.distinct()
-    }
-    return keys.associateWith { key ->
+private fun spokenAyahs(page: ReaderPage, recited: AyahKey?, format: AppFormatter): Map<AyahKey, PrintedAyah> {
+    val signs = remember(page) { PageSigns.of(page) }
+    val now = stringResource(Res.string.mushaf_recited_now)
+    val quarter = stringResource(Res.string.mushaf_quarter_starts)
+    val sajda = stringResource(Res.string.mushaf_sajda_place)
+    return signs.ayahs.associateWith { key ->
         val surah = page.bands[key.surah] ?: page.surah
-        PrintedAyah(key, stringResource(Res.string.mushaf_ayah_said, surah.name, format.digits(key.ayah)))
+        val name = stringResource(Res.string.mushaf_ayah_said, surah.name, format.digits(key.ayah))
+        PrintedAyah(
+            key = key,
+            name = if (key == recited) format.parts(now, name) else name,
+            opens = quarter.takeIf { key in signs.quarters },
+            closes = sajda.takeIf { key in signs.sajdas },
+        )
+    }
+}
+
+/** A page's [ayahs] in its order, and those the print opens with a quarter's sign or closes with a sajda's. */
+private class PageSigns(val ayahs: List<AyahKey>, val quarters: Set<AyahKey>, val sajdas: Set<AyahKey>) {
+    companion object {
+        fun of(page: ReaderPage): PageSigns {
+            val words = page.page.lines.filterIsInstance<MushafLine.Words>().flatMap { it.words }
+            return PageSigns(
+                ayahs = words.map { it.ayah }.distinct(),
+                quarters = words.filter { QuranMarks.startsQuarter(it.text) }.mapTo(HashSet()) { it.ayah },
+                sajdas = words.filter { QuranMarks.marksSajda(it.text) }.mapTo(HashSet()) { it.ayah },
+            )
+        }
     }
 }
 

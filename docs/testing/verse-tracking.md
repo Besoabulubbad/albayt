@@ -70,20 +70,22 @@ Rules that must hold for every sequence of inputs (property tests with generated
 - In يدوي, engine events change nothing.
 - The shown word always exists in the shown ayah.
 - A far jump needs more evidence than the next word: the thresholds are set from the replays, not guessed.
+- Words that read on are proof only as many as the numbers ask, each of them locked on, each a later word than the one before, and enough of them of the ayah itself; where words are read the same at another place, only when he came to them from words that are not; and a place elsewhere only when they are more than read the same by as many as the numbers ask.
 - Two candidates that both fit: the one inside the range is taken, the other is offered to the moderator only.
 - Events that arrive twice, late or out of order give the same result as events in order.
 - A moderator's or reciter's correction («أنا هنا», «السابقة», «التالية») always wins, and the engine resumes from it.
 
-**Built** (27 December 2026): the rules are `:core:tracking`, written out in [tracking-rules.md](../specs/tracking-rules.md), with the engine as an interface of events and no engine behind it yet. Each line above is held twice: by a property of `TrackingPromisesTest`, checked after every event of every sequence, and by named cases of `TrackingRulesTest`. The sequences are every sequence of three events a small case can produce (448,000, from seven starts) and 300 generated sequences of 200 events over generated Qurans with generated numbers. `RealQuranTrackingTest` holds the same over the Quran's own counts, read from the verse data. They run on the JVM, on Node and on Android.
+**Built** (27 December 2026): the rules are `:core:tracking`, written out in [tracking-rules.md](../specs/tracking-rules.md), with the engine as an interface of events and no engine behind it yet. Each line above is held twice: by a property of `TrackingPromisesTest`, checked after every event of every sequence, and by named cases of `TrackingRulesTest` and, for a run of words, `RunRulesTest`. The sequences are every sequence of three events a small case can produce (512,000, from eight starts) and 300 generated sequences of 200 events over generated Qurans with generated numbers. `RealQuranTrackingTest` holds the same over the Quran's own counts, read from the verse data. They run on the JVM, on Node and on Android.
 
 | The line | The property, after every event | Named cases |
 |---|---|---|
 | The place changes only on a lock, or by a person's act | `checkThePlace`, `checkALockMovedIt` | "a lock inside the range is shown with its word and the head follows" |
-| In `acquiring`, `ambiguous` and `lost` it does not move | The same two | "acquiring ambiguous and lost each say so and never move the place" |
+| In `acquiring`, `ambiguous` and `lost` it does not move | The same two | "acquiring ambiguous and lost each say so and never move the place"; "an engine that began and named no place yet is finding it and has not lost it" |
 | In مقفل a lock outside the range never moves the wheel; one line, once | `checkALockMovedIt` (the wheel never leaves the range), `checkWhoIsTold` (the line, once, to those who run the live only) | "in locked a lock outside the range never moves the wheel and tells those who run it once"; over the real Quran, "locked to each hizb in turn the wheel never leaves it" |
 | In يدوي, engine events change nothing | `checkByHand` | "by hand the engine changes nothing and the word goes"; "with no numbers nothing an engine says ever changes anything" |
 | The shown word exists in the shown ayah | `checkWhatIsShown` | "a place that is not in the Quran is never shown"; over the real Quran, "every word of the Quran is shown when it is locked on and a word past an ayah's end never is" |
 | A far jump needs more evidence than the next word | `checkTheEvidence` | "the next words are taken at the lower bar and a jump is not"; "a jump is taken when enough locks in a row agree on it"; "the numbers refuse a jump that needs no more than the next word" |
+| A run of words is proof by its count alone | `checkTheRun`: the run is counted a second time by the test, from every lock since the engine last began, a place that no sure words prove is taken only when that count allows it, and one that it proves is never held back | `RunRulesTest`, 24 of them, among them "the next ayah comes when enough of its own words are named though none is sure", "ordinary talk goes on from word to word and proves nothing", "a refrain said again is not taken for the next one" and "where two places read alike the wheel waits until they no longer do"; over the real Quran, "what reads the same elsewhere is what another count of it gives", "the whole Quran said unsurely is followed ayah by ayah but for those of one word" and "an engine in the wrong one of two places that read alike moves nothing for as long as they do" |
 | Two candidates: the one inside the range is taken, the other offered to the moderator only | `checkWhatRunnersSee`; and what a listener is sent has no field for a candidate | "of two candidates the one inside the range is marked taken and listeners are shown neither" |
 | Twice, late or out of order give the same result as in order | "reports that arrive twice late or out of order give what they give in order"; "at every moment what was taken is what the reports up to there give in order"; `checkWhatArrivesAgain`; and every event of every sequence is sent a second time | "a report that arrives before an earlier one waits for it and both are taken in order"; "a press that arrives twice is one press" |
 | A correction always wins, and the engine resumes from it | `checkThePlace` (the place is where the act put it), `checkWhatArrivesAgain` (what was heard before it is refused), `checkWhoIsTold` (the engine is told) | "a correction wins in every mode is not held to the range and tells the engine where to resume"; "what the engine heard before a correction counts for nothing" |
@@ -190,6 +192,20 @@ Under the changed conditions the wrong-ayah bars stay the same: the engine may h
 | It keeps no abandoned room open, and has none closed on a reciter who comes late | The same file |
 | Its counts are off, and Microsoft's under them | The same file: the stand-in refuses to start otherwise. The lock holds it whatever the settings say |
 | It does not slow the voice | `tooling/voice-trial/follow-load.ts`, by hand: one live with fifty listeners, in turns with it and without |
+
+**The same with the wheels of the phones following it** (request 2): `tooling/voice-trial/wheel.test.ts`, and the two drives with the app ([live.md](live.md), layers 4 and 5). What came of them: [realtime.md](../specs/realtime.md#what-was-seen).
+
+**A known number: after a person's press the engine needs seconds to be sure again.** The ayah he pressed stands meanwhile, and the head says that the place is being found.
+
+| 28 December 2026, a recording of 83 ayahs with twelve presses at drawn moments | Until the head says again that it follows |
+|---|---|
+| Pressed on the ayah being recited (4) | 3.4 to 6.9 seconds |
+| Pressed one or two ayahs beside it, which a person does by mistake (8) | 5.3 to 24.2 seconds |
+| All twelve | Half within 8.5 seconds |
+| In the app, with another recording: pressed on the next ayah while the last was still recited (1) | 15.2 seconds |
+
+- **Why:** the engine cannot be told an ayah. It begins anew at a press, and has to hear enough of him to know where he is; and the wheel leaves the ayah a person put only for what goes on from it ([tracking-rules.md](../specs/tracking-rules.md#a-persons-word-holds-until-the-engine-has-agreed-once)). With a voice it hardly knows it is longer; how much is not measured.
+- **What could shorten it,** none of it tried: letting the session that ran go on beside the new one, since it still knows where he is when he only put the wheel right; not beginning anew where the ayah he pressed is the one the engine is on, or the next; and an engine that can be told where to begin.
 
 **If on the reciter's phone**
 

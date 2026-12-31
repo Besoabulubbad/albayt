@@ -37,6 +37,7 @@ internal val homeSnapshots = listOf(
     SnapshotCase("mainHead") { MainHeadSheet() },
     SnapshotCase("dock", fullMatrix = true) { DockSheet() },
     SnapshotCase("dockLoading") { DockLoadingSheet() },
+    SnapshotCase("dockFailed", fullMatrix = true) { DockFailedSheet() },
     SnapshotCase("moon") { MoonSheet() },
     SnapshotCase("headLine", fullMatrix = true) { HeadLineSheet() },
     // From «ثبّت» until Android's installer is done: the ring where the button was (drawn still), and what becomes
@@ -125,6 +126,26 @@ private fun DockSheet() = Column {
         onOpen = noop,
         onClose = noop,
     )
+}
+
+/**
+ * A sound that failed (the design's answers of 30 December 2026): why stands in the second line's place, and the
+ * button is play. The second is the longest sentence a cause has, to show that it is not cut.
+ */
+@Composable
+private fun DockFailedSheet() = Column {
+    listOf("انقطع الاتصال ، فتوقفت التلاوة.", "ملف التلاوة على هاتفك تالف ، احذفه ونزّله من جديد.").forEach { why ->
+        Dock(
+            title = "البقرة ، الآية ١٥٢",
+            playing = false,
+            labels = dockLabels,
+            onPlayPause = noop,
+            onOpen = noop,
+            onClose = noop,
+            line = "علي جابر ، تلاوة",
+            problem = why,
+        )
+    }
 }
 
 /** The sound is being fetched: the ring around the play button, held still so the picture is the same every time. */

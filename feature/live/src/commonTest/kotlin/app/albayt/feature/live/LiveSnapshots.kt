@@ -5,14 +5,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.domain.PlaceInMushaf
+import app.albayt.core.domain.PortionInMushaf
 import app.albayt.core.domain.SoundState
 import app.albayt.core.domain.SoundStop
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
+import app.albayt.core.live.PlaceHead
+import app.albayt.core.live.Portion
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.SubjectId
+import app.albayt.core.model.AyahKey
 import app.albayt.core.realtime.Subject
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
@@ -40,8 +45,8 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_noPlace", fullMatrix = true, screen = SnapshotScreen.Page) { Live(onAir(PlaceShown.None)) },
     SnapshotCase("live_unreadable") { Live(onAir(PlaceShown.Unreadable(Problem.of(Cause.File)))) },
     SnapshotCase("live_readingPlace") { Live(onAir(PlaceShown.Reading)) },
-    // The head in the tracking's own states, which no phone is sent yet (the map's point 48b): finding the place
-    // with none to show, unsure and stopped over the last sure ayah, and following a lock.
+    // The head in the tracking's own states, while the Mac hears him: finding the place with none to show, unsure and
+    // stopped over the last sure ayah, and following a lock.
     SnapshotCase("live_headFinding") { Live(onAir(PlaceShown.None, head = PlaceHead.Finding)) },
     SnapshotCase("live_headUnsure") { Live(onAir(wheel(1), head = PlaceHead.Unsure)) },
     SnapshotCase("live_headStopped") { Live(onAir(wheel(1), head = PlaceHead.Stopped)) },
@@ -60,6 +65,8 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_peopleBreak") {
         Live(onAir(fixed(FixedWhy.Chosen), Phase.Break, stage = nine.take(3)), people = true)
     },
+    // Before the portion was read, and for one that names no ayah: the sheet as the board draws it.
+    SnapshotCase("live_peopleNoPortion") { Live(onAir(wheel(1)), people = true, portion = null) },
     // L4d: the fixed ayah, and what stands in the chat's place while it is off. With it on: ListenerChatSnapshots.
     SnapshotCase("live_break", fullMatrix = true, screen = SnapshotScreen.Page) {
         Live(onAir(fixed(FixedWhy.Chosen), Phase.Break))
@@ -225,6 +232,8 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_notEnteredOffline", fullMatrix = true) {
         Page(LivePage.NotEntered(Problem.of(Cause.Offline)))
     },
+    // The phone says that it has no connection: the page goes on by itself when one is back, and says so.
+    SnapshotCase("live_notEnteredWaits") { Page(LivePage.NotEntered(Problem.of(Cause.Offline), waits = true)) },
     SnapshotCase("live_notEnteredService") { Page(LivePage.NotEntered(Problem.of(Cause.Service))) },
     SnapshotCase("live_notEnteredAgain") {
         Page(LivePage.NotEntered(Problem.of(Cause.Unexpected, again = true)))
@@ -237,6 +246,7 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_connectionLost", fullMatrix = true, screen = SnapshotScreen.Page) {
         Page(LivePage.ConnectionLost(Cause.Lost))
     },
+    SnapshotCase("live_connectionLostWaits") { Page(LivePage.ConnectionLost(Cause.Lost, waits = true)) },
     // L5 as far as it is built: that the live ended, and how.
     SnapshotCase("live_ended", fullMatrix = true, screen = SnapshotScreen.Page) {
         Page(LivePage.Ended(EndReason.ByTheReciter))
@@ -271,6 +281,13 @@ internal fun wheel(index: Int) = LiveSamples.wheel(index)
 
 /** The nine in a break in which the fourth was let speak, and opened their microphone. */
 private val withOpenMic = nine.mapIndexed { index, person -> if (index == 3) person.copy(micOpen = true) else person }
+
+/** What the pictured live recites: the third hizb, where its wheel stands. */
+private val thirdHizb = PortionInMushaf(
+    Portion.Hizb(3),
+    PlaceInMushaf(AyahKey(2, 142), "البقرة", 22),
+    PlaceInMushaf(AyahKey(2, 202), "البقرة", 31),
+)
 
 /** The person holding this phone, on the stage. */
 internal val me = OnStage(PersonId("me"), "ليلى", 33, micOpen = true, isReciter = false, isMe = true)
@@ -371,6 +388,7 @@ internal fun Live(
     askSheet: AskSheet? = null,
     asks: Boolean = standing != Standing.None,
     tools: ToolsAre? = null,
+    portion: PortionInMushaf? = thirdHizb,
 ) = LiveScreen(
     LiveUiState(
         TITLE,
@@ -385,6 +403,7 @@ internal fun Live(
         askSheet = askSheet,
         tools = tools,
         said = said,
+        portion = portion,
     ),
     {},
     heard = remember { mutableStateOf(heard) },

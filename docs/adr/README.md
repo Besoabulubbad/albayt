@@ -26,7 +26,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0007](0007-recitation-audio-quran-foundation.md) | Recitation audio and timings from the Quran Foundation API, through our backend | accepted | 2026-11-26 |
 | [0008](0008-analytics-and-crash-reporting.md) | Opt-in, purpose-limited analytics and crash reporting with Firebase | accepted, amended by 0038 and 0039 | 2026-11-26 |
 | [0009](0009-app-identity.md) | App identity: `almuflihun`, application ID `app.almuflihun` | accepted | 2026-11-26 |
-| [0010](0010-self-updating-apk.md) | The directly distributed APK updates itself | accepted, amended by 0038 and 0041 | 2026-11-26 |
+| [0010](0010-self-updating-apk.md) | The directly distributed APK updates itself | accepted, amended by 0038, 0041 and 0061 | 2026-11-26 |
 | [0011](0011-architecture-from-sojourn.md) | Architecture and engineering setup reused from Sojourn | accepted | 2026-11-26 |
 | [0012](0012-study-engine.md) | A Quran study engine: collections, advanced search, word study, related verses | accepted | 2026-11-26 |
 | [0013](0013-mushaf-fonts-download.md) | The Mushaf: exact QPC page fonts downloaded once, Digital Khatt bundled as the fallback | accepted, amended by 0016, 0033 and 0036 | 2026-11-27 |
@@ -55,7 +55,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0036](0036-design-v10-final.md) | Design v10 is the final design: four places, the Quran as a research place, a radio and one live room | accepted, amended by 0038 and 0040, amended by 0054 | 2026-12-23 |
 | [0037](0037-one-name-albayt.md) | One name: the app is «البيت», and `albayt` in code | accepted | 2026-12-23 |
 | [0038](0038-design-v10-answers.md) | Design v10's answers: what the designer and the owner settled on 23 December | accepted, amended by 0041 and 0042 | 2026-12-23 |
-| [0039](0039-usage-data-v10.md) | Usage data for design v10: what we measure, and how it becomes decisions | accepted, its screens' words amended by 0042 | 2026-12-23 |
+| [0039](0039-usage-data-v10.md) | Usage data for design v10: what we measure, and how it becomes decisions | accepted, its screens' words amended by 0042, and when the lawyer reads by 0061 | 2026-12-23 |
 | [0040](0040-roles-and-access.md) | Roles and access: who gives a role, and features opened for some people or for everyone | accepted, amended by 0041, amended by 0054 | 2026-12-23 |
 | [0041](0041-round-2-and-the-apps-own-update.md) | Round 2's answers, and the app's own update from start to end | accepted, amended by 0042 and 0043 | 2026-12-23 |
 | [0042](0042-design-v10-final-package.md) | Design v10's final package: round 3, the moon page, sizes, profile pictures, and the theme's measures | accepted | 2026-12-23 |
@@ -76,7 +76,11 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0057](0057-the-sign-ins-libraries-on-android.md) | The sign-in's libraries on Android (Firebase Authentication, Credential Manager, Google's id library), what each sends, and the two left out | accepted | 2026-12-26 |
 | [0058](0058-the-voice-server-and-its-library.md) | The voice server is LiveKit on our own machine, with its libraries in the app: what each sends, what is switched off, what the service must do at "play" | accepted | 2026-12-26 |
 | [0059](0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md) | The first voice is for phones on the house's Wi-Fi; the service's orders are fetched by a program on the Mac, which opens nothing to the internet | accepted | 2026-12-26 |
-| [0060](0060-the-recitation-followed-by-tilawa-on-the-mac.md) | The recitation is followed by Tilawa, on the Mac beside the voice server, switched off until our own reciters are measured; a new ayah needs two words | proposed | 2026-12-27 |
+| [0060](0060-the-recitation-followed-by-tilawa-on-the-mac.md) | The recitation is followed by Tilawa, on the Mac beside the voice server, switched off until our own reciters are measured; a new ayah needs two words | accepted for the owner's own lives in early versions, 2026-12-28; proposed for everyone | 2026-12-27 |
+| [0061](0061-google-play-first-as-a-closed-test-without-the-live.md) | Google Play begins as a closed test, without the live, signed with our own key | accepted; the copy of the key is given by the owner's own hand, in the console | 2026-12-29 |
+| [0062](0062-the-daily-reading-three-times-a-day-with-an-alarm.md) | «تلاوة اليوم»: three recitations a day by hizbs, at the sun's times, with a notification or an alarm like the clock's; the place kept on the phone alone | accepted | 2026-12-30 |
+| [0063](0063-design-v10-rounds-4-and-5.md) | Design v10's rounds 4 and 5 are adopted whole: the chat's reply, the live's page and «تلاوة اليوم» as drawn; the eight choices left to the owner are built to the designer's pick | accepted | 2026-12-31 |
+| [0064](0064-the-alarm-rings-before-the-first-unlock.md) | The alarm of «تلاوة اليوم» rings before the phone's first unlock after a restart: its receiver and page in a process of their own, its small file where the phone reads before the unlock | accepted | 2026-12-31 |
 
 ## How these were decided
 

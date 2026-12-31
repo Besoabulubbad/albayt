@@ -31,12 +31,14 @@ class Marks(
     val longestWrong: Long,
     val falseJumps: List<Pair<Long, Ayah>>,
     val firstPlace: Long?,
-    val delays: List<Long>,
+    /** For each ayah as it was recited, how long after its beginning the wheel came to it; none when it never did. */
+    val came: List<Long?>,
     val neverShown: List<Ayah>,
     /** From each real jump of the reciter (back, ahead, elsewhere, the same ayah again) to its ayah on the wheel. */
     val recoveries: List<Long>,
 ) {
     val wrong: Long get() = time[Seen.Wrong] ?: 0
+    val delays: List<Long> get() = came.filterNotNull()
 }
 
 /**
@@ -59,7 +61,7 @@ fun marks(recited: List<Recited>, shown: List<Change>): Marks {
         longestWrong = watch.longest,
         falseJumps = watch.jumps,
         firstPlace = first.firstNotNullOfOrNull { it.second }?.let { maxOf(0, it - start) },
-        delays = first.mapNotNull { (ayah, came) -> came?.let { maxOf(0, it - ayah.from) } },
+        came = first.map { (ayah, came) -> came?.let { maxOf(0, it - ayah.from) } },
         neverShown = first.filter { it.second == null }.map { it.first.ayah },
         recoveries = jumped(recited, shown),
     )

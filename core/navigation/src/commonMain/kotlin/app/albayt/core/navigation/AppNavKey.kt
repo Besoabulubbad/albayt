@@ -159,8 +159,12 @@ sealed interface MoonPageKey : AppNavKey
 /** قُرآن: the index (Q1). */
 @Serializable data object QuranHubKey : AppNavKey
 
-/** The Mushaf at [page], or at [verseKey], lit on arrival. */
-@Serializable data class MushafKey(val page: Int? = null, val verseKey: String? = null) : AppNavKey
+/**
+ * The Mushaf at [page], or at [verseKey], lit on arrival. With [daily] it is opened in the daily reading's mode
+ * (ADR 0062): the reader, whole, which also counts the pages turned and shows the reading's bar.
+ */
+@Serializable
+data class MushafKey(val page: Int? = null, val verseKey: String? = null, val daily: Boolean = false) : AppNavKey
 
 /**
  * Search in the Quran (Q6), opened with [query] when one is given. [from] is the door it was opened through, given
@@ -192,6 +196,19 @@ enum class SearchDoor { Index, Reader }
 
 /** ذِكر (W2c): the page of the radio and, with its stage, of the live. The main page's row «ذِكر» opens it. */
 @Serializable data object DhikrKey : AppNavKey
+
+/**
+ * «تلاوة اليوم» (ADR 0062): the hizb in hand, the day's recitations and their times. Its card on ذِكر opens it, and
+ * so does a press on one of its notifications. With [read] it was opened by an alarm's «اقرأ الآن», and goes on to
+ * the Mushaf by itself.
+ */
+@Serializable data object DailyReadingKey : AppNavKey
+
+/**
+ * «أوقات التلاوة» (the board's T4): the daily reading's recitations, its alarm, its place and its city. One press
+ * from «تلاوة اليوم», and from the row «تلاوة اليوم» of الإعدادات.
+ */
+@Serializable data object DailyTimesKey : AppNavKey
 
 /** «إذاعة القرآن» (R1): the radio's own page, opened from its card on ذِكر and from its dock on the main page. */
 @Serializable data object RadioKey : AppNavKey

@@ -203,6 +203,7 @@ dependencies {
     implementation(project(":core:audio")) // RecitationDownloaderOwner, for the transfer service (ADR 0034)
     implementation(project(":core:common")) // the notifications' look
     implementation(project(":core:firebase")) // keeps words out of crash reports, from the first moment
+    implementation(project(":core:platform")) // the opening an alarm's «اقرأ الآن» starts (ADR 0062)
     "debugImplementation"(project(":core:realtime")) // a developer's build can bind the stand-in for the service
     "debugImplementation"(libs.kotlinx.coroutines.core) // the developer's door asks for its pass off the main thread
     "directImplementation"(project(":core:update")) // only the handed-out app updates itself (ADR 0010)

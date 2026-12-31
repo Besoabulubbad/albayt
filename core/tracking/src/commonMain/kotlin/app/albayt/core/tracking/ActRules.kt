@@ -31,12 +31,17 @@ private fun Act.Puts.target(state: TrackingState, quran: QuranShape): Target = w
     is Act.PutByHand -> Target.At(ayah)
     is Act.Choose -> Target.At(ayah).takeIf { state.forThoseWhoRun().candidates.any { it.ayah == ayah } }
         ?: Target.NotOffered
-    is Act.GoToHeard -> Target.At(ayah).takeIf { state.forThoseWhoRun().heardOutside == ayah } ?: Target.NotOffered
+    is Act.GoToHeard -> state.forThoseWhoRun().let { offered ->
+        Target.At(ayah).takeIf { ayah == offered.heardOutside || ayah == offered.heardElsewhere } ?: Target.NotOffered
+    }
 }
 
 /**
  * The place is put by hand: an ayah, with no word, which only a lock gives. It is not held to the range: a person's
  * act wins in every mode. What the engine heard before it counts for nothing, and the engine is told where to resume.
+ *
+ * From then it holds until the engine has agreed with it once ([Held]). A live's first place does not: it is where the
+ * recitation is to begin, and corrects nothing.
  */
 private fun TrackingState.put(target: Target, quran: QuranShape): Verdict {
     val ayah = when (target) {
@@ -44,7 +49,10 @@ private fun TrackingState.put(target: Target, quran: QuranShape): Verdict {
         is Target.At -> target.ayah?.takeIf { quran.has(it) } ?: return no(TrackingRefusal.NoSuchPlace)
     }
     val put = Followed(place = Place(ayah), setBy = SetBy.APerson, head = Head.Following)
-    return if (followed == put && waiting.isEmpty()) no(TrackingRefusal.AlreadySo) else Verdict.Yes(resumed(put))
+    // Nothing was heard since the same ayah was put, and the wheel does not say that it stopped.
+    val isSo = followed.copy(held = null) == put && waiting.isEmpty() && !quiet
+    val held = Held(since = asOf).takeIf { followed.place != null }
+    return if (isSo) no(TrackingRefusal.AlreadySo) else Verdict.Yes(resumed(put.copy(held = held)))
 }
 
 private fun TrackingState.setMode(to: Mode): Verdict = when {
@@ -60,8 +68,13 @@ private fun TrackingState.setMode(to: Mode): Verdict = when {
     )
     // From يدوي: the engine is listened to again, from where a person left the place.
     !mode.follows -> Verdict.Yes(copy(mode = to).resumed(followed.forgetting().copy(head = Head.Finding)))
-    // Between مقفل and مفتوح the engine goes on; a jump half proven, and what was heard outside the range, do not.
-    else -> Verdict.Yes(copy(mode = to, followed = followed.copy(pending = null, outside = null)))
+    // Between مقفل and مفتوح the engine goes on; what was half proven, and what was heard outside the range, do not.
+    else -> Verdict.Yes(
+        copy(
+            mode = to,
+            followed = followed.copy(pending = null, run = null, outside = null, elsewhere = null),
+        ),
+    )
 }
 
 /** "It applies at once." The place stays where it is, also when the new range does not hold it. */
@@ -78,7 +91,7 @@ private fun TrackingState.setRange(to: TrackingRange, tell: Boolean, quran: Qura
                 range = to,
                 span = ayahs,
                 tellOutside = tell,
-                followed = followed.copy(pending = null, outside = null),
+                followed = followed.copy(pending = null, run = null, outside = null, elsewhere = null),
             ),
         )
     }

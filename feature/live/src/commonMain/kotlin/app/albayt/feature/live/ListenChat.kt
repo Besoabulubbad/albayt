@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.albayt.core.common.Problem
+import app.albayt.core.designsystem.component.ChatMenuList
 import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.component.MenuItem
 import app.albayt.core.designsystem.component.MenuList
@@ -23,9 +24,14 @@ import app.albayt.feature.live.resources.live_chat_block
 import app.albayt.feature.live.resources.live_chat_block_note
 import app.albayt.feature.live.resources.live_chat_blocked
 import app.albayt.feature.live.resources.live_chat_delete_mine
+import app.albayt.feature.live.resources.live_chat_dislike
+import app.albayt.feature.live.resources.live_chat_dislike_note
+import app.albayt.feature.live.resources.live_chat_dislike_undo
+import app.albayt.feature.live.resources.live_chat_disliked
 import app.albayt.feature.live.resources.live_chat_menu_note
 import app.albayt.feature.live.resources.live_chat_not_done
 import app.albayt.feature.live.resources.live_chat_not_done_so
+import app.albayt.feature.live.resources.live_chat_reply
 import app.albayt.feature.live.resources.live_chat_report
 import app.albayt.feature.live.resources.live_chat_report_note
 import app.albayt.feature.live.resources.live_chat_reported
@@ -77,22 +83,31 @@ internal fun ListenChatSheet(
 }
 
 /**
- * The ⋮ of a message for whoever listens (L4e): «بلّغ», one press, and «احجب»; and of one's own, «احذف». Titled with
- * the writer's name alone, as whoever runs the live has it ([ChatMenuSheet]).
+ * The menu of a message for whoever listens, opened by a long press on it and by its ⋮ (L4e, L4f): the message at its
+ * head; «ردّ» first and alone; then «لم يعجبني», «بلّغ», one press, and «احجب», each with what follows from it; and
+ * of one's own, «ردّ» and «احذف», with the line that says every message goes at the live's end. A visitor's has no
+ * «ردّ».
  */
 @Composable
 internal fun ListenerMenuSheet(state: LiveUiState, onIntent: (LiveIntent) -> Unit, still: Boolean) {
     val menu = state.chat.menu
     val shown = lastOf(menu)
-    ActsSheet(
+    val act = { act: ChatAct -> onIntent(LiveIntent.InChat(ChatIntent.Do(act))) }
+    ModalSheet(
         visible = menu != null,
-        name = shown?.message?.by?.name,
-        acts = shown?.acts.orEmpty(),
-        mine = shown?.message?.mine == true,
-        still = still,
         onDismiss = { onIntent(LiveIntent.InChat(ChatIntent.CloseMenu)) },
-        onAct = { onIntent(LiveIntent.InChat(ChatIntent.Do(it))) },
-    )
+        reducedMotion = still || LocalReducedMotion.current,
+    ) {
+        val message = shown?.message ?: return@ModalSheet
+        ChatMenuList(
+            name = message.by.name ?: stringResource(Res.string.live_person_unnamed),
+            words = message.text,
+            picture = message.by.picture,
+            first = ChatAct.Reply.takeIf { it in shown.acts }?.item { act(ChatAct.Reply) },
+            items = shown.acts.filter { it != ChatAct.Reply }.mapNotNull { one -> one.item { act(one) } },
+            note = stringResource(Res.string.live_chat_menu_note).takeIf { message.mine },
+        )
+    }
 }
 
 /** The same two, of somebody of the stage pressed in «في البث». */
@@ -103,20 +118,17 @@ internal fun PersonSheet(state: LiveUiState, onIntent: (LiveIntent) -> Unit, sti
         visible = state.person != null,
         name = shown?.person?.name,
         acts = shown?.acts.orEmpty(),
-        mine = false,
         still = still,
         onDismiss = { onIntent(LiveIntent.ClosePerson) },
         onAct = { onIntent(if (it == ChatAct.Block) LiveIntent.Block else LiveIntent.Report) },
     )
 }
 
-@Suppress("LongParameterList") // what it is about, what may be done, and the two ways out
 @Composable
 private fun ActsSheet(
     visible: Boolean,
     name: String?,
     acts: List<ChatAct>,
-    mine: Boolean,
     still: Boolean,
     onDismiss: () -> Unit,
     onAct: (ChatAct) -> Unit,
@@ -124,7 +136,6 @@ private fun ActsSheet(
     MenuList(
         items = acts.mapNotNull { act -> act.item { onAct(act) } },
         title = name ?: stringResource(Res.string.live_person_unnamed),
-        note = stringResource(Res.string.live_chat_menu_note).takeIf { mine },
     )
 }
 
@@ -142,7 +153,16 @@ private fun ChatAct.item(onPress: () -> Unit): MenuItem? = when (this) {
         stringResource(Res.string.live_chat_block_note),
         onPress,
     )
+    ChatAct.Reply -> MenuItem(AppIcon.Reply, stringResource(Res.string.live_chat_reply), onClick = onPress)
     ChatAct.Delete -> MenuItem(AppIcon.Delete, stringResource(Res.string.live_chat_delete_mine), onClick = onPress)
+    ChatAct.Dislike -> MenuItem(
+        AppIcon.Dislike,
+        stringResource(Res.string.live_chat_dislike),
+        stringResource(Res.string.live_chat_dislike_note),
+        onPress,
+    )
+    ChatAct.UndoDislike ->
+        MenuItem(AppIcon.Dislike, stringResource(Res.string.live_chat_dislike_undo), onClick = onPress)
     // Whoever runs the live is offered these, on their own pages.
     ChatAct.StopWriting, ChatAct.Remove -> null
 }
@@ -153,6 +173,7 @@ internal fun ChatSaid.words(format: AppFormatter): String = when (this) {
     is ChatSaid.ReportSent -> stringResource(Res.string.live_chat_reported)
     is ChatSaid.Done ->
         if (act == ChatAct.Block) stringResource(Res.string.live_chat_blocked) else doneInChat(act, writer.name, format)
+    ChatSaid.Disliked -> stringResource(Res.string.live_chat_disliked)
     is ChatSaid.NotDone -> notDone(problem)
 }
 

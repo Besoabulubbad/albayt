@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import app.albayt.core.designsystem.preview.AppPreview
+import app.albayt.core.designsystem.preview.PreviewVariant
 import app.albayt.core.designsystem.preview.PreviewVariants
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -34,25 +35,36 @@ private const val SNAPSHOT_TAG = "albayt-snapshot"
 private const val IOS_CHANGE_THRESHOLD = 0.005f
 
 /**
+ * A screen's state is drawn once on the iPhone, as most people see it. The dark theme and the larger text are the
+ * same shared code on both phones, and Android draws every state in all of them (docs/guides/working-rhythm.md).
+ */
+private val AsMostSeeIt = listOf(PreviewVariants.Light)
+
+/**
+ * For the design system's parts, which every screen is made of: also in the dark at the largest text, since the
+ * iPhone measures and breaks a text by itself.
+ */
+val AtBothEnds: List<PreviewVariant> =
+    listOf(PreviewVariants.Light, PreviewVariants.Dark.copy(fontScale = PreviewVariant.FONT_SCALE_LARGEST))
+
+/**
  * The iOS screenshot runner. A module declares one test in `iosTest`:
  *
  * ```
- * class DesignSystemScreenshotsIos {
- *     @Test fun screenshots() = verifySnapshots(designSystemSnapshots)
+ * class HomeScreenshotsIos {
+ *     @Test fun screenshots() = verifySnapshots(homeSnapshots)
  * }
  * ```
  *
- * Renders every case in the standard variants (light and dark at 100, 130 and 200 %) with Compose's Skiko test
- * runtime on the simulator and records or verifies `<name>_<variant>.png` under `screenshots/iosSimulatorArm64/`
- * (Roborazzi's experimental iOS support; iOS
- * needs an explicit file name per capture). Every case runs even if an earlier one fails, and the failure lists them
- * all.
+ * Renders every case in [variants] with Compose's Skiko test runtime on the simulator and records or verifies
+ * `<name>_<variant>.png` under `screenshots/iosSimulatorArm64/` (Roborazzi's experimental iOS support; iOS needs an
+ * explicit file name per capture). Every case runs even if an earlier one fails, and the failure lists them all.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalRoborazziApi::class)
-fun verifySnapshots(cases: List<SnapshotCase>) {
+fun verifySnapshots(cases: List<SnapshotCase>, variants: List<PreviewVariant> = AsMostSeeIt) {
     val failures = mutableListOf<String>()
     cases.forEach { case ->
-        PreviewVariants.Standard.forEach { variant ->
+        variants.forEach { variant ->
             val fileName = "${case.name}_${variant.id}.png"
             try {
                 runSkikoComposeUiTest(

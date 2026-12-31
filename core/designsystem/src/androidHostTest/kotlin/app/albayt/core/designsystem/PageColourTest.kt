@@ -1,7 +1,7 @@
 package app.albayt.core.designsystem
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.tokens.AppPalette
 import app.albayt.core.designsystem.tokens.DarkPalette
@@ -37,7 +37,7 @@ class PageColourTest {
     @Test
     fun the_page_follows_the_app_until_it_is_given_a_colour() {
         show(ThemeMode.Light, PageColor.AsApp)
-        assertEquals(Seen(LightPalette, MushafPapers.light, dark = false, darkPage = false), seen)
+        assertEquals(Seen(LightPalette, LightMushafPage, dark = false, darkPage = false), seen)
         assertEquals(seen, onPaper, "one side: nothing to change on the paper")
     }
 
@@ -59,8 +59,8 @@ class PageColourTest {
     @Test
     fun a_light_page_in_a_dark_app_changes_the_page_s_colours_alone() {
         show(ThemeMode.Dark, PageColor.Light)
-        assertEquals(Seen(DarkPalette, MushafPapers.light, dark = true, darkPage = false), seen)
-        assertEquals(Seen(LightPalette, MushafPapers.light, dark = false, darkPage = false), onPaper)
+        assertEquals(Seen(DarkPalette, LightMushafPage, dark = true, darkPage = false), seen)
+        assertEquals(Seen(LightPalette, LightMushafPage, dark = false, darkPage = false), onPaper)
     }
 
     @Test

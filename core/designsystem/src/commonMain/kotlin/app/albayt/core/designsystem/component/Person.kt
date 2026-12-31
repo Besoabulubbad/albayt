@@ -47,6 +47,7 @@ import app.albayt.core.designsystem.tokens.BoardMeasure
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
+import app.albayt.core.designsystem.tokens.Shares
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextRoles
 import app.albayt.core.designsystem.tokens.TextScales
@@ -58,6 +59,9 @@ import org.jetbrains.compose.resources.stringResource
  * corrected in round 3): a picture fills the circle its letter had.
  */
 enum class PersonCircleSize {
+    /** 20: whose message is answered, in the box that says so (`measure.avatarMini`, L4a). */
+    Mini,
+
     /** 32: in the chat, in a list of people, and for the others on the stage. */
     Small,
 
@@ -110,13 +114,13 @@ data class PersonSaid(val role: PersonRole? = null, val state: String? = null)
  * - **Heard** ([voice], [PersonVoice.Heard]; `.av.sp`): a ring of `accent`, `border.ring` wide, around the circle and
  *   `border.ring` away from it, the gap in `bg`. The letter's outline turns to `text`. The ring is drawn outside
  *   the circle's own size, as the board's is: what stands around the circle leaves it room.
- * - **As loud as they are** (its loudness): a second ring of `accentTint` outside the first, which grows with the voice
- *   from nothing to as wide as the ring and its gap together, and rests with it. It takes the loudness as it was
+ * - **As loud as they are** (its loudness; K7): a second ring of `accentTint` outside the first, which grows with the
+ *   voice from nothing to `measure.voiceRing` (4), and rests with it. It takes the loudness as it was
  *   measured, eases it itself ([easedVoice]) and composes nothing. With reduced motion it is not drawn: the ring says
  *   who is heard.
- * - **Lost** ([PersonVoice.Lost]): a person whose connection dropped and who is waited for. The circle is faded, a
- *   letter as a quiet one and a picture at two fifths, with no ring and no microphone's mark: how it stands is not
- *   known. The board draws no such circle; the words beside it say it.
+ * - **Lost** ([PersonVoice.Lost]; L3k, K7): a person whose connection dropped and who is waited for. The circle is
+ *   faded to `share.faded`, a letter as a quiet one, with no ring and no microphone's mark: how it stands is not
+ *   known. The words beside it say it.
  * - **Quiet** ([quiet]; `.avs.mt`, the others on the stage while only the reciter is heard): the letter in
  *   `textMuted` and its outline in `lineSoft`. A picture stays as it is.
  * - **The microphone** ([mic]; `.mc`): the mark at the circle's lower corner on the start side, a little outside
@@ -186,7 +190,7 @@ internal fun Circle(
     val colors = AppTheme.colors
     val ring = if (ringed) Modifier.ring(gap = colors.bg, ring = colors.accent) else Modifier
     if (picture != null) {
-        val shows = if (faded) Modifier.alpha(LOST_PICTURE) else Modifier
+        val shows = if (faded) Modifier.alpha(Shares.faded) else Modifier
         PictureDisc(picture, diameter, shows.then(ring).border(Border.hairline, colors.lineSoft, CircleShape))
     } else {
         val outline = when {
@@ -228,14 +232,11 @@ private fun VoiceRing(diameter: Dp, loudness: () -> Float) {
     )
 }
 
-/** How much of the picture of a person whose connection is lost still shows. */
-private const val LOST_PICTURE = 0.4f
-
 /** From the circle's edge to the middle of the ring around it, in the ring's own width: its gap, and half of it. */
 private const val UNDER_THE_RING = 1.5f
 
-/** How far the loudest voice reaches outside the ring of who speaks: as wide as that ring and its gap together. */
-internal val VOICE_RING: Dp = Border.ring * 2
+/** How far the loudest voice reaches outside the ring of who speaks (K7). */
+internal val VOICE_RING: Dp = Measure.voiceRing
 
 /** `.av.sp`: [ring], `border.ring` wide, outside the circle, with as much of [gap] between the two. */
 private fun Modifier.ring(gap: Color, ring: Color): Modifier = drawBehind {
@@ -281,6 +282,7 @@ private fun MicMark(mic: PersonMic, diameter: Dp, outside: Dp) {
 
 private val PersonCircleSize.diameter: Dp
     get() = when (this) {
+        PersonCircleSize.Mini -> Measure.avatarMini
         PersonCircleSize.Small -> Measure.avatarSmall
         PersonCircleSize.Medium -> Measure.avatar
         PersonCircleSize.Large -> Measure.avatarLarge
@@ -293,10 +295,16 @@ private val PersonCircleSize.micOutside: Dp
 /** The letter's style in a circle of this size. */
 @Composable
 private fun PersonCircleSize.letter(): TextStyle = when (this) {
+    PersonCircleSize.Mini -> letterOf20()
     PersonCircleSize.Small -> letterOf32()
     PersonCircleSize.Medium -> letterOf40()
     PersonCircleSize.Large -> letterOf52()
 }
+
+/** The letter of a circle of 20: `captionStrong` (11, 500), at that size whatever the text size (`.av.xs`). */
+@Composable
+internal fun letterOf20(): TextStyle =
+    AppTheme.text.captionStrong.copy(fontSize = heldSize(TextRoles.captionStrong.sizeSp))
 
 /** The letter of a circle of 32: `metaStrong` (12, 500), growing with the text as far as 130%. */
 @Composable
@@ -349,14 +357,14 @@ internal const val META_SEPARATOR = " ، "
  * ([RoleTag]); the moderator's list of reports uses it for a count (M7).
  */
 @Composable
-fun Tag(text: String, modifier: Modifier = Modifier) {
+fun Tag(text: String, modifier: Modifier = Modifier, toThisPerson: Boolean = false) {
     val colors = AppTheme.colors
     BasicText(
         text = text,
-        style = AppTheme.text.captionStrong.copy(color = colors.onAccentTint),
+        style = AppTheme.text.captionStrong.copy(color = if (toThisPerson) colors.onAccent else colors.onAccentTint),
         maxLines = 1,
         modifier = modifier
-            .background(colors.accentTint, RoundedCornerShape(Radius.pill))
+            .background(if (toThisPerson) colors.accent else colors.accentTint, RoundedCornerShape(Radius.pill))
             .padding(horizontal = Space.s8, vertical = Space.s2),
     )
 }

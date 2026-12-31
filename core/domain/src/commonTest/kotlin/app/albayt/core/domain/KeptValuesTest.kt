@@ -30,6 +30,14 @@ class KeptValuesTest {
         "moon.remind.kinds" to "Crescent,FullMoon,Eclipses", // v0.4.0
         "moon.remind.moments" to "moment-1\u001F1798761600000\u001Fالقمر\u001Fالليلة" +
             "\u001Emoment-2\u001F1798848000000\u001Fالقمر\u001Fغدًا", // v0.4.0
+        "daily.begun" to "1", // v0.24.1
+        "daily.times" to "dawn,Dawn,1,Notice,-;morning,Morning,0,None,-;evening,Evening,1,Alarm,1080;" +
+            "own1,Own,1,Notice,1260", // v0.24.1
+        "daily.place" to "3,25", // v0.24.1
+        "daily.done" to "2,1799553600000", // v0.24.1
+        "daily.snooze" to "0", // v0.25.1: kept only once the person turned «بعد عشر دقائق» off
+        "app.replyHintShown" to "on", // v0.25.1
+        "app.updateNotices" to "off", // v0.25.2
     )
 
     @Test
@@ -45,6 +53,8 @@ class KeptValuesTest {
         assertEquals(Look(Appearance.Light, textScale = 1.3f), settings.look.first())
         assertTrue(settings.earlyVersions.first())
         assertTrue(settings.updateLeaveAsked.first())
+        assertTrue(settings.replyHintShown.first())
+        assertEquals(false, settings.updateNotices.first())
     }
 
     @Test
@@ -60,6 +70,24 @@ class KeptValuesTest {
         )
     }
 
+    @Test
+    fun the_daily_reading_is_the_person_s() = runTest {
+        val reading = DailyReadingStore(kept).kept.first()
+        assertTrue(reading.begun)
+        assertEquals(
+            listOf(
+                DailyTime("dawn", DailyKind.Dawn),
+                DailyTime("morning", DailyKind.Morning, on = false, call = DailyCall.None),
+                DailyTime("evening", DailyKind.Evening, call = DailyCall.Alarm, own = 1080),
+                DailyTime("own1", DailyKind.Own, own = 1260),
+            ),
+            reading.times,
+        )
+        assertEquals(DailyPlace(hizb = 3, page = 25), reading.place)
+        assertEquals(listOf(DailyDone(2, Instant.fromEpochMilliseconds(1_799_553_600_000))), reading.done)
+        assertEquals(false, reading.snooze)
+    }
+
     /** Every choice a published version could have written is still a choice, under the word it was written as. */
     @Test
     fun every_word_a_choice_was_kept_as_is_still_that_choice() {
@@ -68,6 +96,9 @@ class KeptValuesTest {
         assertEquals(listOf("System", "Light", "Dark"), Appearance.entries.map { it.name })
         assertEquals(listOf("NotAsked", "Allowed", "WifiOnly"), MobileData.entries.map { it.name })
         assertEquals(listOf("Crescent", "FullMoon", "Eclipses"), MoonReminderKind.entries.map { it.name })
+        assertEquals(listOf("Dawn", "Morning", "Evening", "Own"), DailyKind.entries.map { it.name })
+        assertEquals(listOf("None", "Notice", "Alarm"), DailyCall.entries.map { it.name })
+        assertEquals(listOf("dawn", "morning", "evening"), DailyRules.standing.map { it.id })
     }
 
     private class Prefs(vararg kept: Pair<String, String>) : PreferencesRepository {

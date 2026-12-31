@@ -1,8 +1,7 @@
 /**
  * The app's own voice module, `:core:voice`, on the Android emulator with this Mac's voice server
- * (docs/specs/realtime.md, "The voice"). Where `emulator.ts` tries the trial app, this tries the module the app
- * binds, through the interface the app will ask (`Voice`), in the module's own test on a device
- * (`VoiceOnADeviceTest`).
+ * (docs/specs/realtime.md, "The voice"): the module the app binds, through the interface the app asks (`Voice`), in
+ * the module's own test on a device (`VoiceOnADeviceTest`).
  *
  *   ./gradlew :core:voice:assembleAndroidDeviceTest
  *   tooling/voice-trial/server.sh --alone            in another window

@@ -39,13 +39,15 @@ sealed interface AccountWho {
  * The sheet «الدخول» (A4). [busy] is the way a sign-in is under way with: the provider's own sheet is in front, or
  * its answer is being checked. [failed] is why the last one could not be made, with the way it was tried
  * ([failedWith]), which «أعد المحاولة» tries again. A sheet the person closed at the provider is nothing: neither is
- * set.
+ * set. [noneHere]: the way that was tried cannot be shown on this phone, which has no Google services; the sheet
+ * then has no way in, and says so with «حسنًا» (the answers, round 5).
  */
 data class SignInSheet(
     val ways: List<SignInProvider>,
     val busy: SignInProvider? = null,
     val failed: Problem? = null,
     val failedWith: SignInProvider? = null,
+    val noneHere: Boolean = false,
 )
 
 /**

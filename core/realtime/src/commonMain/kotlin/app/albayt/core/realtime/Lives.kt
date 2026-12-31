@@ -6,6 +6,7 @@ import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveView
 import app.albayt.core.live.Notice
 import app.albayt.core.live.PersonId
+import app.albayt.core.live.PlaceHead
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.SubjectId
 import kotlinx.coroutines.flow.Flow
@@ -23,12 +24,16 @@ data class Subject(val id: SubjectId, val name: String, val about: String? = nul
  * [voices] is what each person on the stage is called in the live's voice room, so that a page can show whose voice
  * is heard ([Voice.levels]). It is empty where the service does not say (one older than the app): a page then knows
  * only what the rules say, that while the live is recited nobody but the reciter is heard.
+ *
+ * [head] is what the wheel's head says of the view's place. Where the Mac hears the reciter, the place is the ayah it
+ * heard, by the live's rules (`placeSeen`), and moves without a word of the service; otherwise a person put it.
  */
 data class SeenLive(
     val view: LiveView,
     val faces: Map<PersonId, Face>,
     val subjects: List<Subject>,
     val voices: Map<PersonId, VoiceName> = emptyMap(),
+    val head: PlaceHead = PlaceHead.ByHand,
 )
 
 /** How this phone is in a live. */

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -153,15 +154,25 @@ fun RecitingRequestRoute(navigator: Navigator, viewModel: RecitingRequestViewMod
 @Composable
 fun SettingsRoute(navigator: Navigator, update: UpdateActions, viewModel: SettingsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // The phone's own leave to notify, read again whenever the person comes back from its question or its settings.
+    val notifications = rememberNotificationPermission()
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             SettingsEffect.Back -> navigator.back()
             SettingsEffect.Install -> update.install()
             SettingsEffect.Download -> update.download()
+            SettingsEffect.AskNotifyLeave ->
+                update.askNotifyLeave { viewModel.onIntent(SettingsIntent.AllowUpdateNotices) }
+            SettingsEffect.OpenNotifySettings -> notifications.request(orSettings = true)
             is SettingsEffect.Open -> navigator.goTo(effect.key)
         }
     }
-    SettingsScreen(state, viewModel::onIntent, reducedMotion = koinInject<MotionSettings>().reduceMotion)
+    SettingsScreen(
+        state = state,
+        onIntent = viewModel::onIntent,
+        reducedMotion = koinInject<MotionSettings>().reduceMotion,
+        phoneNotifies = notifications.allowed,
+    )
 }
 
 /** «المظهر» with its ViewModel and navigation; [AppearanceSettingsScreen] is the stateless part. */
@@ -225,9 +236,16 @@ fun AccountNewsRoute(navigator: Navigator, viewModel: AccountNewsViewModel = koi
 @Composable
 fun WhatWeKeepRoute(navigator: Navigator, viewModel: WhatWeKeepViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val browser = LocalUriHandler.current
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             WhatWeKeepEffect.Back -> navigator.back()
+            is WhatWeKeepEffect.OpenPage -> try {
+                browser.openUri(effect.address)
+            } catch (_: IllegalArgumentException) {
+                // What Compose throws where no app of the phone opens a page.
+                viewModel.onIntent(WhatWeKeepIntent.PageUnopened)
+            }
         }
     }
     WhatWeKeepScreen(state, viewModel::onIntent)

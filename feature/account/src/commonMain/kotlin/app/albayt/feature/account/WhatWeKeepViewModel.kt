@@ -60,6 +60,8 @@ class WhatWeKeepViewModel(
             WhatWeKeepIntent.Back -> sendEffect(WhatWeKeepEffect.Back)
             // Turning it off stops the counting at once and forgets what this phone sent before (ADR 0039).
             is WhatWeKeepIntent.Count -> write { usage.set(intent.on) }
+            WhatWeKeepIntent.OpenPage -> sendEffect(WhatWeKeepEffect.OpenPage(PRIVACY_PAGE))
+            WhatWeKeepIntent.PageUnopened -> setState { copy(pageUnopened = true) }
         }
     }
 }

@@ -211,6 +211,7 @@ class NoTextLiterals(config: Config) : AlbaytRule(config, "UI text comes from st
 /**
  * System insets (real safe-area plus the design's offsets) are consumed only by the components that own
  * them. Flags inset modifiers and `WindowInsets` anywhere else; the owner files are configured as `allowedFiles`.
+ * `AlarmScreen.kt` is one: the alarm's page is the whole of a window of its own, over a locked phone (ADR 0062).
  */
 class InsetsOnlyInOwners(config: Config) : AlbaytRule(
     config,
@@ -234,7 +235,7 @@ class InsetsOnlyInOwners(config: Config) : AlbaytRule(
     }
 
     private companion object {
-        val DEFAULT_OWNERS = listOf("AppScaffold.kt", "KeyboardRoom.kt")
+        val DEFAULT_OWNERS = listOf("AppScaffold.kt", "KeyboardRoom.kt", "AlarmScreen.kt")
         val INSET_APIS = setOf(
             "WindowInsets", "windowInsetsPadding", "statusBarsPadding", "navigationBarsPadding", "systemBarsPadding",
             "imePadding", "safeDrawingPadding", "safeContentPadding", "safeGesturesPadding", "displayCutoutPadding",

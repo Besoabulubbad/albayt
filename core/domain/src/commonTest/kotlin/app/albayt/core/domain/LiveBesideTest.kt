@@ -7,6 +7,7 @@ import app.albayt.core.live.Ask
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.PlaceAsk
+import app.albayt.core.live.PlaceHead
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.StageAsk
 import app.albayt.core.live.StateAsk
@@ -17,6 +18,7 @@ import app.albayt.core.model.Sound
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.JoinRefusal
 import app.albayt.core.realtime.LiveLink
+import app.albayt.core.realtime.Lives
 import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.SentOut
 import app.albayt.core.realtime.VoiceRoom
@@ -34,6 +36,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -175,6 +178,26 @@ class LiveBesideTest {
         pass(1.seconds)
         assertEquals(HeardNow.Break, beside.now)
         assertEquals(Way.Card, way())
+    }
+
+    /** The wheel that follows him: the ayah moves with nothing new from the service. */
+    @Test
+    fun the_ayah_the_mac_hears_is_the_one_that_is_said_here_too() = runAppTest { dispatchers ->
+        recited()
+        val link = MutableStateFlow(phone.lives.state.value)
+        backgroundScope.launch { phone.lives.state.collect { link.value = it } }
+        val lives = object : Lives by phone.lives {
+            override val state = link
+        }
+        val names = SurahNames { if (it == 2) "البقرة" else null }
+        val beside = LiveBeside(lives, sound(dispatchers), names, phone.session, dispatchers)
+        beside.listen(live)
+        reciterAsks(PlaceAsk.MovePlace(Ayah(2, 152)))
+        assertEquals(HeardNow.Reciting(HeardPlace("البقرة", 152)), beside.now)
+        val seen = assertIs<LiveLink.In>(link.value).seen
+        link.value = LiveLink.In(seen.copy(view = seen.view.copy(place = Ayah(2, 153)), head = PlaceHead.Following))
+        runCurrent()
+        assertEquals(HeardNow.Reciting(HeardPlace("البقرة", 153)), beside.now)
     }
 
     @Test

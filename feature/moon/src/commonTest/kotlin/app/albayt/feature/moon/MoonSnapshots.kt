@@ -87,6 +87,14 @@ internal val moonSnapshots = listOf(
     SnapshotCase("moonMonth_notSeen") { MoonMonthScreen(MoonMonthUiState(BoardMonth.rajab, selected = 29), {}) },
     SnapshotCase("moonMonth_another") { MoonMonthScreen(MoonMonthUiState(anotherMonth, selected = 0), {}) },
     SnapshotCase("moonMonth_unavailable") { MoonMonthScreen(MoonMonthUiState(unavailable = true), {}) },
+    // Where the sun does not set these days no night is counted: the three pages that need one say so.
+    SnapshotCase("moonMonth_noNights") {
+        MoonMonthScreen(MoonMonthUiState(unavailable = true, noNights = true), {})
+    },
+    SnapshotCase("moonSun_noNights") { MoonSunScreen(MoonSunUiState(unavailable = true, noNights = true), {}) },
+    SnapshotCase("moonCrescent_noNights") {
+        MoonCrescentScreen(MoonCrescentUiState(unavailable = true, noNights = true), {})
+    },
     // Counted from the full moon: the line under the card says so.
     SnapshotCase("moonMonth_fromFullMoon") {
         MoonMonthScreen(MoonMonthUiState(BoardMonth.rajab.copy(count = MonthCount.FullMoon), selected = 14), {})

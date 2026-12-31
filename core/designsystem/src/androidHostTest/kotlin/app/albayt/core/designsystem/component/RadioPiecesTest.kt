@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -27,7 +26,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -36,7 +35,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import app.albayt.core.designsystem.AppTheme
-import app.albayt.core.designsystem.icon.AppIcon
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -195,12 +193,15 @@ class RadioPiecesTest {
     }
 
     @Test
-    fun the_card_that_keeps_a_place_is_read_as_one_and_is_not_a_button() {
-        compose.setContent { AppTheme { SoonCard(SOON_TITLE, SOON, AppIcon.DailyReading) } }
-        val card = compose.onNode(hasText(SOON_TITLE) and hasText(SOON))
+    fun the_daily_readings_card_is_one_button_named_by_its_three_lines() {
+        var opened = 0
+        compose.setContent {
+            AppTheme { DailyCard(SOON_TITLE, HIZB, PAGE, read = 3, pages = 10, onOpen = { opened++ }) }
+        }
+        val card = compose.onNode(hasText(SOON_TITLE) and hasText(HIZB) and hasText(PAGE) and button)
         card.assertExists()
-        card.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
-        card.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+        card.performClick()
+        assertEquals(1, opened)
     }
 
     @Test
@@ -211,14 +212,14 @@ class RadioPiecesTest {
                 AppTheme {
                     Column(Modifier.fillMaxSize()) {
                         CardPair(
-                            first = { SoonCard(SOON_TITLE, SOON, AppIcon.DailyReading) },
+                            first = { DailyCard(SOON_TITLE, HIZB, PAGE, read = 3, pages = 10, onOpen = noop) },
                             second = { StationCard(TITLE, STATION, NOW, DialState.Stopped, labels, noop, noop) },
                         )
                     }
                 }
             }
         }
-        fun soon() = compose.onNode(hasText(SOON_TITLE) and hasText(SOON)).getBoundsInRoot().rect()
+        fun soon() = compose.onNode(hasText(SOON_TITLE) and button).getBoundsInRoot().rect()
         fun radio() = compose.onNode(hasText(STATION) and button).getBoundsInRoot().rect()
 
         for (beside in listOf(1f, MID)) {
@@ -319,6 +320,8 @@ class RadioPiecesTest {
         const val AGAIN = "أعد المحاولة"
         const val SOON_TITLE = "تلاوة اليوم"
         const val SOON = "قريبًا"
+        const val HIZB = "الحزب ٣"
+        const val PAGE = "الصفحة ٤ من ١٠"
         const val OTHER = "محطة ثانية"
         const val LATER = "محطة ثالثة"
 

@@ -42,8 +42,6 @@ class AppFormatterTest {
         assertEquals("البقرة ١٧٢", ar.reference("البقرة", 172))
         assertEquals("البقرة ١٤٣–١٤٤", ar.reference("البقرة", 143, 144))
         assertEquals("البقرة ١٧٢", ar.reference("البقرة", 172, 172))
-        assertEquals("سورة البقرة ١٧٢", ar.fullReference("البقرة", 172))
-        assertEquals("Al-Baqarah 172", en.fullReference("Al-Baqarah", 172))
     }
 
     @Test

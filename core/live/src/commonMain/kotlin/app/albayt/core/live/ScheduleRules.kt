@@ -56,7 +56,7 @@ fun planFault(plan: Plan, numbers: LiveNumbers = LiveNumbers()): PlanFault? {
     }
 }
 
-private val Portion.exists: Boolean
+internal val Portion.exists: Boolean
     get() = when (this) {
         is Portion.Hizb -> number in 1..Portion.HIZBS
         is Portion.Juz -> number in 1..Portion.HIZBS / Portion.HIZBS_IN_A_JUZ

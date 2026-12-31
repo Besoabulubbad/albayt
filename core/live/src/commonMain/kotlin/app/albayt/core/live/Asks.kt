@@ -59,8 +59,16 @@ sealed interface ChatAsk : Ask {
     data object OpenChat : ChatAsk
     data object CloseChat : ChatAsk
 
-    /** [id] is made by the phone, so that a message that arrives twice is one message. */
-    data class Write(val id: MessageId, val text: String) : ChatAsk
+    /**
+     * [id] is made by the phone, so that a message that arrives twice is one message. [replyTo]: the message it
+     * answers. [mentions]: the people it names, each where the name stands in [text].
+     */
+    data class Write(
+        val id: MessageId,
+        val text: String,
+        val replyTo: MessageId? = null,
+        val mentions: List<Mention> = emptyList(),
+    ) : ChatAsk
     data class DeleteMessage(val id: MessageId) : ChatAsk
 
     /** «أوقف كتابته حتى نهاية البث». */
@@ -77,7 +85,13 @@ sealed interface ChatAsk : Ask {
 
     /** «احجب». The list is the account's, kept by the service across lives; the live itself does not change. */
     data class Block(val person: PersonId) : ChatAsk
+
+    /** «أعجبني» or «لم يعجبني» of a message: one of the two for a person, and with [reaction] null neither. */
+    data class React(val id: MessageId, val reaction: Reaction?) : ChatAsk
 }
+
+/** What a person says of another's message with one press. */
+enum class Reaction { Like, Dislike }
 
 /** The place in the Quran, moved by hand, and what surrounds it. */
 sealed interface PlaceAsk : Ask {
@@ -109,6 +123,12 @@ sealed interface Event {
 
     /** Time passed. The service raises it; the tests generate it like any other event. */
     data class TimePassed(override val at: Moment) : Event
+
+    /**
+     * The Mac that hears the reciter took [ayah] for his place, by the tracking's rules, standing on [count] places put
+     * by a person ([LiveState.placeCount]).
+     */
+    data class PlaceHeard(val count: Int, val ayah: Ayah, override val at: Moment) : Event
 
     /** A phone's connection dropped, as the service saw it. */
     data class Dropped(val person: PersonId, val device: DeviceId, override val at: Moment) : Event

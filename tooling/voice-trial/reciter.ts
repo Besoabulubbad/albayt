@@ -31,6 +31,9 @@
  *   /many?n=400   /rate?ms=250   /hush     so many of them; one every so often, until it is enough
  *   /stop                                  he stops the app's person from writing until the end
  *   /said                                  what that other listener is sent of the chat, and how many messages stand reported
+ *   /react?text=...&as=Like                that other listener says «أعجبني» of the message with these words, or
+ *                                          «لم يعجبني» (as=Dislike), or takes it back (no `as`)
+ *   /liked                                 what he and that listener are each sent of it, for the last five messages
  *   /role?is=Moderator                     he owns the house, and gives the app's person this role, or takes it (is=Member)
  *   /told                                  the nudges he was told of: how many, the last one's ayah, word and name, how many
  *                                          were taken back; and how many of all these «عمر» was told of
@@ -42,14 +45,20 @@
  *   /back                                  it is there again, by the way a phone comes back
  *   /there                                 whether the app's phone is in the live's sound, and since or until when
  *   /silence?ms=15000                      the voice server says nothing for so long: a connection that is lost
+ *
+ * With WHEEL=yes the program that hears him runs too (`server/follow.sh --wheel`), and the wheels follow him: he
+ * recites الفاتحة, each ayah a tone of its own, which is what the trial's engine knows (`pitch-engine/`). Then also:
+ *   /tone?ayah=3                           he recites this ayah (not the fifth, which that engine is too slow for)
+ *   /deaf /hearing                         the program is killed, and started again
  */
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { allText, did, look, member } from "../../firebase/functions/emulator/world.ts";
 import { EmulatorMicrophone } from "./emulator-microphone.ts";
+import { Program, anEar } from "./follow-program.ts";
 import { InLive, type Seen, closed, house } from "./in-live.ts";
-import { PORT, VOICE, identity, now, sleep } from "./world.ts";
+import { PITCHES, PORT, VOICE, identity, now, sleep } from "./world.ts";
 
 const RECITER = 400;
 const OMAR = 1000;
@@ -59,14 +68,19 @@ const LISTENERS = Number(process.env.LISTENERS ?? 1);
 const say = (words: string): void => console.log(`# ${new Date().toTimeString().slice(0, 8)} ${words}`);
 
 const top = await house();
-const plan = { title: "تلاوة المساء", portion: { kind: "Hizb", number: 3 }, day: 20_000, minute: 900, repeat: "Once", days: [] };
+const ears = process.env.WHEEL === "yes" ? anEar() : null;
+let program = ears === null ? null : new Program(ears.ear, { wheel: true });
+/** What he recites, and where he begins. */
+const surah = ears === null ? 2 : 1;
+const portion = ears === null ? { kind: "Hizb", number: 3 } : { kind: "Surah", number: surah };
+const plan = { title: "تلاوة المساء", portion, day: 20_000, minute: 900, repeat: "Once", days: [] };
 const live = (await did("house", top.token, { ask: "setLive", plan, zone: "UTC", now: true })).live as string;
 const reciter = new InLive(top, live);
 const omar = await member();
 await did("account", omar.token, { ask: "name", name: "عمر" });
 const ear = new InLive(omar, live);
 let held: Seen = await reciter.ask("Begin");
-await reciter.ask({ ask: "MovePlace", ayah: { surah: 2, ayah: 142 } });
+await reciter.ask({ ask: "MovePlace", ayah: { surah, ayah: ears === null ? 142 : 1 } });
 await ear.ask({ ask: "Enter", way: "Inside" });
 await reciter.hears();
 await reciter.sound.speak(RECITER);
@@ -216,14 +230,34 @@ async function play(): Promise<object> {
     // The last frame that came at all, with a voice in it or not.
     lastFrameAfterThePress: ms(frame === undefined ? undefined : frame - pressed),
     lastFrameAfterTheAnswer: ms(frame === undefined ? undefined : frame - answered),
-    reciterStillHeard: (ear.sound.lastHeard(reciter.name, RECITER) ?? 0) > answered,
+    reciterStillHeard: reciter.sound !== undefined && (ear.sound.lastHeard(reciter.name, RECITER) ?? 0) > answered,
   };
 }
 
 // The chat, from his side and from another listener's.
 let written = 0;
 let writing: NodeJS.Timeout | undefined;
-const writes = (text: string) => ear.tries({ ask: "Write", message: randomUUID(), text });
+const writes = (text: string, more: object = {}) => ear.tries({ ask: "Write", message: randomUUID(), text, ...more });
+
+/** The message that says what the address gives under [key], as the listener is sent it. */
+async function saying(url: URL, key: string) {
+  const text = url.searchParams.get(key);
+  if (text === null) return undefined;
+  const found = (await ear.see()).view.messages.find((each) => each.text === text);
+  if (found === undefined) throw new Error(`no message says «${text}»`);
+  return found;
+}
+
+/** Writes, answering the message that says `answers` and naming, at the end, whoever wrote the one that says `names`. */
+async function writesTo(url: URL) {
+  const answered = await saying(url, "answers");
+  const named = await saying(url, "names");
+  const name = named === undefined ? undefined : `@${held.faces[named.by]?.name ?? ""}`;
+  const text = [url.searchParams.get("text") ?? "", ...(name === undefined ? [] : [name])].join(" ");
+  const mentions =
+    named === undefined || name === undefined ? [] : [{ person: named.by, start: text.length - name.length, length: name.length }];
+  return writes(text, { ...(answered === undefined ? {} : { replyTo: answered.message }), mentions });
+}
 const another = () => writes(`رسالة رقم ${(written += 1).toLocaleString("ar-EG", { useGrouping: false })} عن هذه الآية`);
 
 // The app's person runs the live too (M1, M2, M5): what they need of others, and what each of these is sent of it.
@@ -263,11 +297,21 @@ const moderated: Record<string, (url: URL) => Promise<object>> = {
 };
 
 // Where he is, for a wheel that has to turn.
-const place = (url: URL) => asked({ ask: "MovePlace", ayah: { surah: 2, ayah: Number(url.searchParams.get("ayah") ?? 143) } });
+const place = (url: URL) => asked({ ask: "MovePlace", ayah: { surah, ayah: Number(url.searchParams.get("ayah") ?? 143) } });
+
+// The program that hears him.
+const hears: Record<string, (url: URL) => Promise<object>> = {
+  "/tone": async (url) => (reciter.sound.tone(PITCHES[Number(url.searchParams.get("ayah") ?? 1) - 1]), {}),
+  "/deaf": async () => (await program?.end("SIGKILL"), {}),
+  "/hearing": async () => {
+    if (ears !== null) program = new Program(ears.ear, { wheel: true });
+    return {};
+  },
+};
 
 const chats: Record<string, (url: URL) => Promise<object>> = {
   "/chat": (url) => asked(url.searchParams.get("open") === "0" ? "CloseChat" : "OpenChat"),
-  "/write": async (url) => ({ refused: await writes(url.searchParams.get("text") ?? "") }),
+  "/write": async (url) => ({ refused: await writesTo(url) }),
   "/many": async (url) => {
     for (let n = Number(url.searchParams.get("n") ?? 400); n > 0; n -= 1) await another();
     return { written };
@@ -290,11 +334,35 @@ const chats: Record<string, (url: URL) => Promise<object>> = {
     return { chatOpen: seen.chatOpen, last: seen.messages.slice(-5).map(({ text }) => text), reported: run.length };
   },
   "/kept": async (url) => ({ kept: (await allText()).includes(url.searchParams.get("text") ?? "") }),
+  "/react": async (url) => {
+    const text = url.searchParams.get("text") ?? "";
+    const about = (await ear.see()).view.messages.find((each) => each.text === text);
+    if (about === undefined) throw new Error(`no message says «${text}»`);
+    return { refused: await ear.tries({ ask: "React", message: about.message, reaction: url.searchParams.get("as") }) };
+  },
+  "/liked": async () => {
+    const of = async (who: typeof ear) =>
+      (await who.see()).view.messages.slice(-5).map(({ text, likes, mine, dislikes }) => ({ text, likes, mine, dislikes }));
+    return { he: await of(reciter), listener: await of(ear) };
+  },
+  // What each of the last messages answers and whom it names, as the reciter is sent it.
+  "/answers": async () => {
+    const said = (await reciter.see()).view.messages;
+    const words = (id?: string | null) => (id == null ? null : (said.find((each) => each.message === id)?.text ?? "gone"));
+    return {
+      last: said.slice(-5).map(({ text, replyTo, mentions }) => ({
+        text,
+        answers: words(replyTo),
+        names: (mentions ?? []).map((each) => text.slice(each.start, each.start + each.length)),
+      })),
+    };
+  },
 };
 
 const does: Record<string, (url: URL) => Promise<object>> = {
   ...chats,
   ...moderated,
+  ...(ears === null ? {} : hears),
   "/place": place,
   "/state": async () => ({
     phase: held.view.phase,
@@ -365,6 +433,9 @@ createServer((ask, answer) => {
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
     microphone?.quiet();
-    void closed().finally(() => process.exit(0));
+    void Promise.all([closed(), program?.end()]).finally(() => {
+      ears?.gone();
+      process.exit(0);
+    });
   });
 }

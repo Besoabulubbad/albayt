@@ -1,24 +1,24 @@
 # البيت v10: test report
 
-23 December 2026. What was tested is the design board: every screen as it is drawn, by a script and then by eye. The app itself was not tested here.
+30 December 2026 (rounds 4 and 5), after 23 December. What was tested is the design board: every screen as it is drawn, by a script and then by eye. The app itself was not tested here.
 
 ## In one line
 
-Every screen to build passes every check in all 24 looks (four widths, three text sizes, light and dark). One finding is left, in a screen that is not to be built yet. Getting there changed eight things in the design; they are listed below.
+Every screen passes every check in all 24 looks (four widths, three text sizes, light and dark). **No finding is left.** The one that was left on 23 December was in the old T4, which is redrawn. Rounds 4 and 5 added 18 frames; what the scripts found in them, and what was done, is in its own part below.
 
-Since round 3, point 4, a second script checks the token file against the board: every value measured on the board has a name in `tokens.json`. It passes, and both scripts were run again on the final board.
+Since round 3, point 4, a second script checks the token file against the board: every value measured on the board has a name in `tokens.json`. It passes, and both scripts were run again on the final board of 30 December.
 
 ## What was run
 
 | | |
 |---|---|
-| Screens | 280 phone screens on the board: every screen in light and in dark (the moon's seven are dark only). Ten more than in the first run: the five frames of measures and states, K1 to K5 |
+| Screens | 316 phone screens on the board: every screen in light and in dark (the moon's seven and the alarm's page are dark only). 36 more than on 23 December: the 18 frames of rounds 4 and 5 |
 | Widths, inside the phone | 320, 360, 412 and 560 dp. 560 is the widest the column gets on a phone on its side and on a tablet |
 | Text sizes | 100%, 130%, 200% |
-| Looks | 4 widths by 3 sizes = 12, each in both themes. 3,360 screens drawn and measured, about 83,000 pieces of text |
+| Looks | 4 widths by 3 sizes = 12, each in both themes. 3,792 screens drawn and measured, about 95,000 pieces of text |
 | The frames of sizes | Z1 to Z10, each at its own size: a phone on its side (800 by 360), a tablet (800 by 1140), 200% text, a 320 dp screen |
-| The token file | `tokens.json` against 278 phones of the board (all but the phone's own lock screen and notification shade): about 3,200 corners, 8,100 lines, 280 shadows, 5,500 text styles, 16,700 colours, 22,700 spacings and 37 fades, each looked up in the file. 77 named roles and measures compared with the component they name. The file checked against the rules of the app's generator |
-| The real page fonts | Q6, Q8, Q9, L3a, L4a and L4b, at 320, 360 and 412 wide, at 100% and 200%, light and dark: 72 pictures |
+| The token file | `tokens.json` against every app screen of the board, 311 by code and theme (all but the phone's own lock screen and notification shades): about 3,700 corners, 8,700 lines, 315 shadows, 6,200 text styles, 18,400 colours, 25,600 spacings and 43 fades, each looked up in the file. 80 named roles and measures compared with the component they name. The file checked against the rules of the app's generator, and against the 39 values its tests expect today |
+| The real page fonts | Q6, Q8, Q9, L3a, L4a and L4b, at 320, 360 and 412 wide, at 100% and 200%, light and dark: 72 pictures, made again on 30 December from the changed board |
 | Against the last delivery | Every screen was compared with its picture in the last package, to catch anything the new rules moved by accident. One thing was caught and fixed (the desktop page's letters) |
 
 ## The checks the script makes
@@ -99,9 +99,36 @@ Engineering found the token file and the board saying different things: a card's
 
 After these changes the first script was run again on everything: the same result as before, one finding, in T4. The five printed-shape pictures were made again from the changed board.
 
+## Rounds 4 and 5 (30 December)
+
+Both scripts were run on the new and the redrawn frames as they were made, and on the whole board at the end.
+
+**What the first script found, and what was done**
+
+| Found | Where | Done |
+|---|---|---|
+| Words squeezed beside the icon and the button, from 130% at 320 | S3e, the reciter's cut | The button moves under the words from 130% |
+| The page taller than its screen by 25, at 560 and 200% | T5, the alarm's page | The drawing of the sun keeps to the phone's own width and gives way in height first |
+| The pill «آخر الرسائل» sat on a message's words | L4i | It is a floating pill like the one that returns to the reciter, and stands over the list's end |
+| A message's words squeezed to three short lines, at 360 and 200% | L3j, the chat as a sheet | From 150% the hand and the ⋮ stand under the words, and the words take the whole width. This is a rule for every chat now |
+
+**What the token check found, and what was done**
+
+| Found | Done |
+|---|---|
+| The rows of the names' list had their own padding, off the row's named measures | They are the app's list rows |
+| The alarm's three answers are 56 high, and the buttons' measure is 44 | A name of their own, `measure.alarmButton`, and a pin |
+| The picture inside an answer is 20, a size with no name | `measure.avatarMini`, and a pin |
+| The soft ring that grows with a voice had no name | `measure.voiceRing`; the check knows a ring outside the speaker's ring up to that width |
+| The alarm's clock is a text size with no name | `type.clock` |
+
+**Looked at by eye:** every new and redrawn frame in light and in dark at 360 and 100%; L4a, L4h, L3j, S3e and T5 at 320 or 360 with 200%; the launcher icon under a round mask and under a rounded square, before and after.
+
+**The launcher icon was measured, not judged:** drawn at ten pixels to the unit, the farthest ink of the old foreground was 37.9 from the centre of the 108 grid, and of the new one 32.0. The safe circle is 33.
+
 ## What is left
 
-- **T4 at 320 wide and 200%:** one small line wraps to three. T4 is a later screen and will be redrawn with the daily reading.
+Nothing from the scripts.
 
 ## What these tests do not cover
 
@@ -116,11 +143,15 @@ Said plainly, so nobody reads more into "passes" than is there.
 - **Contrast** was measured for text. Icons, the yellow ring and the on-air dot were not measured. Text over the highlight band or over a wallpaper was looked at, not measured.
 - **Motion and reduced motion:** not tested.
 - **Pressed and focused** are drawn (K1, K2), not played. The colours in the answers were computed, and the contrast of words on a pressed fill with them.
-- **The app's generator** was not run here. Its rules were copied into `tests/tokens_check.py` by reading `DesignTokenCodegen.kt` and its tests. Three new groups (`border`, `measure`, `share`) need a line each in the generator before it reads the file.
+- **The app's generator** was not run here. Its rules, and the 39 values its tests expect on 30 December, were copied into `tests/tokens_check.py` by reading `DesignTokenCodegen.kt` and its tests. Every group of the file is one the generator reads; the names added in round 5 are inside those groups.
 - **Spacing between screens' own blocks** is checked to be on the steps, not to be the right step.
 - **The real page fonts:** six pages (1, 7, 23, 24, 324, 365). Page 2 and the rest were not seen.
 - **The moon's numbers** were computed for one city and one night with an astronomy library, not with the app's own engine. They are there to make the screens true to each other, not to test the engine.
-- **The desktop console** (D1, D2) and the daily reading (T1 to T4): later, not tested.
+- **The desktop console** (D1, D2): later, not tested.
+- **The alarm:** its page is drawn and measured as a page. Ringing, the lock screen, the phone's own leaves and what each Android does with a full-screen page were not tried here.
+- **The launcher icon** was measured as a drawing. It was not installed on a phone.
+- **The new words** of rounds 4 and 5 were read by their writer and by nobody else: they are for the owner's eye.
+- **Dark at large text** for the new frames is covered by the script, not looked at by eye.
 
 ## Running it again
 

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.model.SoundFailure
 import app.albayt.core.ui.resources.Res
 import app.albayt.core.ui.resources.problem_back
 import app.albayt.core.ui.resources.problem_file
@@ -178,6 +179,26 @@ enum class NamedLine(val cause: Cause, val lines: ProblemLines) {
     /** The kept city is no longer in the app's list. */
     CityGone(Cause.Gone, ProblemLines(Res.string.problem_gone_city)),
 }
+
+/**
+ * Why a recitation stopped, in the one set of words (docs/specs/errors.md, version 3): what the dock and the
+ * reader's player bar say in their second line for as long as they stay. Their button is play, which goes on from
+ * the ayah where the sound stopped, so the lines' own buttons are not drawn there.
+ *
+ * It has no `else`: a new kind of failure does not compile until it has its words.
+ */
+fun SoundFailure.lines(): ProblemLines = when (this) {
+    SoundFailure.NoConnection -> Cause.Offline.lines()
+    SoundFailure.ConnectionLost -> NamedLine.RecitationStopped.lines
+    is SoundFailure.Service -> Cause.Service.lines()
+    SoundFailure.File -> NamedLine.RecitationDamaged.lines
+    SoundFailure.Gone -> NamedLine.RecitationWithdrawn.lines
+    SoundFailure.Unknown -> Cause.Unexpected.lines()
+}
+
+/** [lines]' sentence as text. */
+@Composable
+fun SoundFailure.said(): String = stringResource(lines().line)
 
 /**
  * [ProblemLines] as text, for a screen to hand to the design system's components. [body] is the cause's sentences

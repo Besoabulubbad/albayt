@@ -39,12 +39,16 @@ import kotlin.time.Duration.Companion.seconds
 class RealQuranTrackingTest {
 
     /** The Quran's counts as the verse data gives them. */
-    private class Real(private val words: Map<Ayah, Int>, private val hizbs: List<Hizb>) : QuranShape {
+    private class Real(val texts: Map<Ayah, List<String>>, private val hizbs: List<Hizb>) : QuranShape {
+        private val words = texts.mapValues { it.value.size }
         private val lengths = words.keys.groupingBy { it.surah }.eachCount()
+        private val before = words.keys.zip(words.values.runningFold(0, Int::plus)).toMap()
+        val alike: IntArray by lazy { wordsReadAlike(texts.values.flatten()) }
         val ayahs: List<Ayah> = words.keys.toList()
 
         override fun ayahsIn(surah: Int): Int = lengths[surah] ?: 0
         override fun wordsIn(ayah: Ayah): Int = words[ayah] ?: 0
+        override fun alike(ayah: Ayah, word: Int): Int = alike[before.getValue(ayah) + word - 1]
         override fun hizb(number: Int): Span? = hizbs.firstOrNull { it.number == number }?.let {
             Span(Ayah(it.start.surah, it.start.ayah), Ayah(it.end.surah, it.end.ayah))
         }
@@ -64,11 +68,11 @@ class RealQuranTrackingTest {
         }.koin
         val reader = koin.get<QuranReader>()
         runBlocking {
-            val words = LinkedHashMap<Ayah, Int>()
+            val words = LinkedHashMap<Ayah, List<String>>()
             for (surah in reader.surahs().value()) {
                 for (ayah in 1..surah.ayahCount) {
                     val read = reader.ayah(AyahKey(surah.number, ayah)).value()
-                    words[Ayah(surah.number, ayah)] = read.words.count { !it.isAyahEnd }
+                    words[Ayah(surah.number, ayah)] = read.words.filter { !it.isAyahEnd }.map { it.text }
                 }
             }
             Real(words, koin.get<ContentReader>().hizbs().value())
@@ -83,6 +87,7 @@ class RealQuranTrackingTest {
         jumpConfidence = 0.9,
         jumpLocks = 1,
         quietAfter = 10.seconds,
+        readsInASecond = 0.0,
         lateWithin = 0,
     )
     private val now = Moment(0)
@@ -170,6 +175,69 @@ class RealQuranTrackingTest {
             }
         }
         assertEquals(quran.ayahs.sumOf { quran.wordsIn(it) }, shown)
+    }
+
+    /** The tests' own numbers for a run, measured nowhere. */
+    private val byItsRun = numbers.copy(followsAhead = 8, run = RunNumbers(0.1, words = 3, elsewhere = 4))
+
+    @Test
+    fun `what reads the same elsewhere is what another count of it gives`() {
+        // Every row of one word has a name, then every row of two by its first part's name and its last word, and so on
+        // until no row is there twice. The rules sort the places instead.
+        val letters = quran.texts.values.flatten().map { word ->
+            word.filter { it.isLetter() && it !in "\u0621\u0622\u0623\u0625\u0627\u0671\u0640" }
+                .replace('\u0624', '\u0648').replace('\u0626', '\u064A')
+                .replace('\u0649', '\u064A').replace('\u0629', '\u0647')
+                .filter { it in '\u0628'..'\u064A' }
+        }
+        val counted = IntArray(letters.size)
+        var rows: List<Any?> = letters
+        var length = 1
+        while (true) {
+            val times = rows.filterNotNull().groupingBy { it }.eachCount()
+            val again = rows.map { row -> row != null && times.getValue(row) > 1 }
+            if (again.none { it }) break
+            again.forEachIndexed { at, twice -> if (twice) counted[at] = length }
+            val names = times.keys.withIndex().associate { it.value to it.index }
+            rows = letters.indices.map { at ->
+                if (at > 0 && again[at - 1]) names[rows[at - 1]] to letters[at] else null
+            }
+            length++
+        }
+        assertEquals(counted.toList(), quran.alike.toList())
+        assertTrue(counted.max() >= 5, "some places read alike for many words")
+    }
+
+    @Test
+    fun `the whole Quran said unsurely is followed ayah by ayah but for those of one word`() {
+        var state = start(TrackingRange.Anywhere, Mode.Open, byItsRun)
+        state = state.decide(TrackingEvent.Acted(Mark("here"), Act.GoTo(Ayah(1, 1)), now), quran).state
+        var number = 0L
+        // From the Quran's first word: 1:2 stands word for word in other surahs too, and is known by coming after 1:1.
+        val passed = quran.ayahs.filter { ayah ->
+            for (word in 1..quran.wordsIn(ayah)) state = state.locked(number++, ayah, word, confidence = 0.2)
+            state.forListeners().place?.ayah != ayah
+        }
+        assertEquals(quran.ayahs.filter { quran.wordsIn(it) == 1 }, passed)
+    }
+
+    @Test
+    fun `an engine in the wrong one of two places that read alike moves nothing for as long as they do`() {
+        // Every row of the Quran's words that is read the same at another place, said unsurely where the wheel is not.
+        val places = quran.ayahs.flatMap { ayah -> (1..quran.wordsIn(ayah)).map { ayah to it } }
+        val far = Ayah(114, 6)
+        // The last word of each such row, but for those beside the wheel itself.
+        for (last in 0 until places.size - 40) {
+            val same = quran.alike[last]
+            if (same < 4 || quran.alike[last + 1] == same + 1) continue
+            var state = start(TrackingRange.Anywhere, Mode.Open, byItsRun)
+            state = state.decide(TrackingEvent.Acted(Mark("here"), Act.GoTo(far), now), quran).state
+            (last - same + 1..last).forEachIndexed { number, at ->
+                val (ayah, word) = places[at]
+                state = state.locked(number.toLong(), ayah, word, confidence = 0.2)
+                assertEquals(far, state.forListeners().place?.ayah, "$same words up to ${places[last]}")
+            }
+        }
     }
 
     @Test

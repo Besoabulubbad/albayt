@@ -49,7 +49,7 @@ One name, `albayt`, everywhere (ADR 0037); one toolchain; a module list that a t
 
 - The theme of v10 generated from its tokens, in both themes; the icon and the splash; one history with the main page at its root, no tab bar, and one dock for whichever sound is playing (ADR 0051).
 - The main page with its two places, قُرآن and ذِكر.
-- The Moon, in seven pages with its reminders, each number held to published tables ([what the pages take from the engine](specs/moon-pages-map.md)).
+- The Moon, in seven pages with its reminders, each number held to published tables ([the pages](specs/screens/moon.md), [the engine and its proofs](../core/astronomy/README.md)).
 - Every size of screen: from 320 wide, a column of 560, the short form, text to 200% (ADR 0042). *Left:* a top bar that scrolls away on a short screen.
 - The rules v10 keeps from the designs before it are in [guides/copy-and-accessibility.md](guides/copy-and-accessibility.md). `design/data`, the content that came with those designs, is still shipped and stays.
    - *Exit, met on Android:* the generator reads `design/v10/tokens.json`; every component is pictured in both themes; a navigation test reaches every built screen, and Back walks out the way it came in.
@@ -85,7 +85,8 @@ What is built and what is left, frame by frame, with a proposed cut into small v
 
 ### 4. ذِكر and the radio
 
-- The ذِكر page (W2c) with the daily reading's card as a placeholder; the notification question before the first reminder (X1).
+- The ذِكر page (W2c); the notification question before the first reminder (X1).
+- «تلاوة اليوم», by the owner's word of 30 December 2026 ([ADR 0062](adr/0062-the-daily-reading-three-times-a-day-with-an-alarm.md), [its page](specs/screens/daily-reading.md)): three recitations a day by hizbs at the sun's times, the place kept, a mode of its own in the Mushaf, and a notification or an alarm for each. Built on Android with the board's own pieces; the designer's round 5 may draw it again. The iPhone has its notifications, not its alarm.
 - The radio (R1, R2, R3): the dial, stations, the sleep timer, the notification and the lock screen. Its player shows that it is loading until the sound starts, as in قُرآن (owner, 2026-12-23).
 - What is on air is worked out on the phone (ADR [0052](adr/0052-the-radio-place-is-worked-out-from-a-schedule-and-the-clock.md), which replaces "read from Firebase"): a table in the app, made at build time from the reciter's timings, the one moment the loop began, and the phone's clock, corrected by the time of the `recitation` function's answers. Nothing is stored and no service runs.
    - *Exit:* two phones with their clocks set apart play the same moment, within 2 seconds, measured; the radio keeps playing in the background, yields to a recitation or a live, plays with no connection from downloaded surahs, and says so when the surah on air is not on the phone and cannot be fetched.
@@ -118,19 +119,24 @@ The heart of this version, built in this order so that each step works before th
 ### 7. Release
 
 - The server moves from the MacBook to real hosting; push messages; the load it must carry is decided and tested.
-- The privacy policy and «مصادر النص والصوت», checked against what the app really does. A lawyer reads "What this choice risks" in ADR 0039 before the first store upload.
-- Store accounts and listings; the `play` build; Google Play testing; TestFlight.
-- Checks and branch protection restored on GitHub.
+- The privacy policy and «مصادر النص والصوت», checked against what the app really does. A lawyer reads "What this choice risks" in ADR 0039 before the app is open to everyone in a store.
+- Store accounts and listings; the `play` build; Google Play testing; TestFlight. **Google Play's closed test comes first and runs beside the other work** (the owner, 29 December 2026; [ADR 0061](adr/0061-google-play-first-as-a-closed-test-without-the-live.md)): Google opens an app of a new personal account to everyone only after twelve people used it for fourteen days in a row. How it is made and sent is in [its guide](guides/google-play.md).
+- GitHub's checks on every pull request, and `main` protected by them ([what GitHub runs](guides/working-rhythm.md#what-github-runs)).
    - *Exit:* the release checklist below is complete.
 
 ## Later, not in this version
 
 - The reciter's desktop console (D1, D2) for Mac and Windows, once its design is final.
-- The daily reading (T1 to T4) and everything that hangs on it.
+- What hangs on the daily reading and is not built: «بث اليوم يقرأ هذا الحزب» (T1's line to a live), the iPhone's alarm, and T1 to T4 as the designer draws them again (round 5).
 - ضِياء and فُرقان; first launch; TikTok.
   - The rows of ضِياء and فُرقان, which the main page showed closed with a lock, left it by the owner's word on 25 December 2026 ("remove فرقان و ضياء tabs please keep quran and ذكر"). Whether and where the two return is his to say.
 - The English interface: the owner asked for it on 28 December 2026, the app's own pages alone ([ADR 0014](adr/0014-language-ready.md), [the study](research/english.md)). Proposed after the live and before the stores; the owner has not said when.
 - Giving and meals.
+- Agreed with the owner in November 2026, before design v10, and not in it. Their pages left the tree on 28 December 2026 and are in the history at commit `212fe3aa` (`docs/specs/screens/before-v10.md`); whether one returns is the owner's to say.
+  - **«أوقات التسبيح»:** the times the Quran names for tasbih, worked out from the sun and the stars for the person's city, each with its whole verse; a sky over the main page that follows the sun; and reminders at those times.
+  - **«تذكرة»:** a new verse on the main page at each visit. Its picking stays in the code, tested (`PickTadhkira`).
+  - **الأبواب,** the pages of a word of the Quran and its places. Their content is still shipped.
+  - **A section of videos** chosen by the moderators.
 
 ## Release checklist
 

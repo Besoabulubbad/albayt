@@ -17,7 +17,7 @@ Each message is a record of its own, under the live. Writing one never touches t
 | Where | What |
 |---|---|
 | `liveStates/{id}` | The live as today, without its messages. Whether the chat is open, who was stopped from writing, and reports of a *person* stay here: they are decisions about the live, and few |
-| `liveStates/{id}/chat/{message}` | One message, under the name its writer's phone drew: who wrote it with their name and picture then, its words, when, who reported it, and the database's own moment of its writing and of its last change. A deleted one keeps its place with no words, no writer and no reports, so that every phone learns that it is gone |
+| `liveStates/{id}/chat/{message}` | One message, under the name its writer's phone drew: who wrote it with their name and picture then, its words, when, who reported it, who said «أعجبني» of it and who «لم يعجبني», which message it answers and whom it names and where (`replyTo`, `mentions`, and `mentioned`, the same people as a plain list to be found by; all since 30 December 2026), and the database's own moment of its writing and of its last change. A deleted one keeps its place with no words, no writer, no reports, nobody's «أعجبني» or «لم يعجبني», no answer and no names, so that every phone learns that it is gone |
 | `liveStates/{id}/writers/{person}` | When each person wrote within the last fifteen seconds: moments and nothing else, for the guard below |
 
 No rule of the database names any of them, so no phone reads them.
@@ -31,7 +31,7 @@ No rule of the database names any of them, so no phone reads them.
 3. The message is made under its own name. "It is there already" is the rules' `AlreadySo`: a message sent twice is one.
 4. The live is read once more. If it ended meanwhile, the message is taken away again and its writer is told that the live is over.
 
-Nobody waits for anybody. A message judged in the instant the chat is closed may still be the last one in it. Deleting, reporting and keeping a message hold **that one message's** record, so three people who report the same message wait for each other and for nobody else.
+Nobody waits for anybody. A message judged in the instant the chat is closed may still be the last one in it. A message that answers another, or names people, is judged like any other, with its own record alone: the answered message is not read and neither is anybody's account, which is why the rules ask nothing of either ([live-rules.md](live-rules.md), "An answer, and a name"). Deleting, reporting, keeping, and saying «أعجبني» or «لم يعجبني» of a message hold **that one message's** record, so three people who report the same message wait for each other and for nobody else.
 
 ## How a phone learns of it
 
@@ -67,7 +67,7 @@ Nobody waits for anybody. A message judged in the instant the chat is closed may
 
 - **The live is over:** its end is kept first, and then every message is deleted. One that was being written in that instant takes itself away (step 4). What a server that died left behind goes with the live's record, ten minutes later.
 - **A chat the reciter kept** stays for its two hours, as today.
-- **An account is deleted:** its messages lose their words and their writer at once, and its reports are taken off others' messages.
+- **An account is deleted:** its messages lose their words and their writer at once, and its reports, its «أعجبني» and its «لم يعجبني» are taken off others' messages, and so is its being named in them: its name stays there as the other person's words, and names nobody.
 - **A server's memory** holds the words while people ask, and forgets them at the first asking after the live is over, or when Google stops the server. Nothing else of the chat is anywhere.
 
 ## A guard for one person who floods

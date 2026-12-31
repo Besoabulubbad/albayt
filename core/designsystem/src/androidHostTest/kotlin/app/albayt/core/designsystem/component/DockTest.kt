@@ -7,17 +7,22 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import app.albayt.core.designsystem.AppTheme
@@ -45,22 +50,23 @@ class DockTest {
     val compose = createComposeRule()
 
     private val pressed = mutableListOf<String>()
-    private val labels = DockLabels(play = "شغّل", pause = PAUSE, close = CLOSE, loading = "يُحمَّل الصوت")
+    private val labels = DockLabels(play = PLAY, pause = PAUSE, close = CLOSE, loading = "يُحمَّل الصوت")
 
     /** The text size the dock is shown at: changed, the same dock is laid out again. */
     private var scale by mutableFloatStateOf(1f)
 
-    private fun show() = compose.setContent {
+    private fun show(problem: String? = null) = compose.setContent {
         Scaled(scale) {
             AppTheme {
                 Dock(
                     title = TITLE,
-                    playing = true,
+                    playing = problem == null,
                     labels = labels,
-                    onPlayPause = { pressed += PAUSE },
+                    onPlayPause = { pressed += if (problem == null) PAUSE else PLAY },
                     onOpen = { pressed += TITLE },
                     onClose = { pressed += CLOSE },
                     line = LINE,
+                    problem = problem,
                 )
             }
         }
@@ -106,6 +112,40 @@ class DockTest {
         compose.onAllNodesWithContentDescription("الآية التالية").assertCountEquals(0)
     }
 
+    /** The design's answers of 30 December 2026, "A failure in the dock and in the player bar". */
+    @Test
+    fun a_sound_that_failed_says_why_in_the_lines_place_whole_and_its_button_is_play() {
+        show(problem = WHY)
+        listOf(1f, 1.3f, 2f).forEach { size ->
+            scale = size
+            compose.waitForIdle()
+            compose.onAllNodesWithText(LINE).assertCountEquals(0)
+            val heard = compose.onNodeWithText(TITLE).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)
+            assertEquals(listOf(TITLE, WHY), heard?.map { it.text }, "at $size the words are the title and why")
+            // The sentence is whole: no line of it ends in an ellipsis, however many lines it takes.
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(WHY, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val why = layouts.single()
+            val whole = (0 until why.lineCount).none { why.isLineEllipsized(it) } &&
+                why.getLineEnd(why.lineCount - 1) == WHY.length
+            assertTrue(whole && !why.didOverflowHeight, "at $size why is cut: ${why.size}, ${why.lineCount} lines")
+            // The three are still whole targets.
+            val play = compose.onNodeWithContentDescription(PLAY).place()
+            val close = compose.onNodeWithContentDescription(CLOSE).place()
+            listOf(play, close).forEach { assertTrue(it.width >= WHOLE && it.height >= WHOLE, "at $size $it") }
+        }
+        compose.onNodeWithContentDescription(PLAY).performClick()
+        assertEquals(listOf(PLAY), pressed, "play tries again")
+    }
+
+    @Test
+    fun why_a_sound_failed_is_said_by_itself_to_a_screen_reader_when_it_comes() {
+        show(problem = WHY)
+        val words = compose.onNodeWithText(TITLE).fetchSemanticsNode()
+        assertEquals(LiveRegionMode.Polite, words.config.getOrNull(SemanticsProperties.LiveRegion))
+    }
+
     @Test
     fun each_of_the_three_does_its_own_thing() {
         show()
@@ -123,6 +163,10 @@ class DockTest {
         const val TITLE = "المؤمنون ، الآية ١١٨"
         const val LINE = "علي جابر ، تلاوة"
         const val PAUSE = "أوقف"
+        const val PLAY = "شغّل"
         const val CLOSE = "أغلق المشغّل"
+
+        /** The longest sentence a cause has. */
+        const val WHY = "ملف التلاوة على هاتفك تالف ، احذفه ونزّله من جديد."
     }
 }

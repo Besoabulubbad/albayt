@@ -18,12 +18,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.designsystem.tokens.VerseSizes
 
 /** The reader's top bar is this tall: a whole 48 target with the bar's padding above and below it. */
@@ -75,12 +77,10 @@ fun ReaderTopBar(
  */
 @Composable
 fun PageHeadLine(surah: String, place: String, modifier: Modifier = Modifier, margin: Dp? = Space.screenGutter) {
-    TwoEnds(
-        start = surah,
-        end = place,
-        modifier = modifier.padding(horizontal = margin ?: 0.dp).padding(top = Space.s4, bottom = Space.s2),
-        startModifier = Modifier.semantics { heading() },
-    )
+    val words = listOf(AppTheme.text.caption)
+    BarWords(words, modifier.padding(horizontal = margin ?: 0.dp), above = Space.s4, below = Space.s2) {
+        TwoEnds(start = surah, end = place, startModifier = Modifier.semantics { heading() })
+    }
 }
 
 /**
@@ -89,21 +89,23 @@ fun PageHeadLine(surah: String, place: String, modifier: Modifier = Modifier, ma
  */
 @Composable
 fun PageBar(page: String, of: String, modifier: Modifier = Modifier, margin: Dp? = Space.screenGutter) {
-    TwoEnds(
-        start = page,
-        end = of,
-        modifier = modifier.padding(horizontal = margin ?: 0.dp).padding(top = Space.s6, bottom = Space.s10),
-    )
+    val words = listOf(AppTheme.text.caption)
+    BarWords(words, modifier.padding(horizontal = margin ?: 0.dp), above = Space.s6, below = Space.s10) {
+        TwoEnds(start = page, end = of)
+    }
 }
 
 /**
- * What [PageHeadLine] and [PageBar] take of the screen's height together, each on one line, at the text size in use.
+ * What [PageHeadLine] and [PageBar] take of the screen's height together, each on one line, around a page that is
+ * fitted to its height ([BarsOfAFittedPage]): at the text size in use, and no more than at 100%.
  */
 @Composable
 fun pageLinesHeight(): Dp {
+    val density = LocalDensity.current
+    val held = Density(density.density, minOf(density.fontScale, TextScales.min))
     // One line of text is as tall as its font, not as its line height, which is what lies between two lines.
-    val line = rememberTextMeasurer().measure(" ", AppTheme.text.caption).size.height
-    return with(LocalDensity.current) { line.toDp() } * 2 + Space.s4 + Space.s2 + Space.s6 + Space.s10
+    val line = rememberTextMeasurer().measure(" ", AppTheme.text.caption, density = held).size.height
+    return with(density) { line.toDp() } * 2 + Space.s4 + Space.s2 + Space.s6 + Space.s10
 }
 
 /**
@@ -111,14 +113,14 @@ fun pageLinesHeight(): Dp {
  * second goes under the first, still at its end, so neither is broken in its middle while it fits a line by itself.
  */
 @Composable
-private fun TwoEnds(start: String, end: String, modifier: Modifier, startModifier: Modifier = Modifier) {
+private fun TwoEnds(start: String, end: String, startModifier: Modifier = Modifier) {
     val style = AppTheme.text.caption.copy(color = AppTheme.page.muted)
     Layout(
         content = {
             BasicText(start, style = style, modifier = startModifier)
             BasicText(end, style = style)
         },
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
     ) { measurables, constraints ->
         val room = constraints.copy(minWidth = 0, minHeight = 0)
         val first = measurables[0].measure(room)

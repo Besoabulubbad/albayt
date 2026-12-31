@@ -21,11 +21,13 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.BarFact
@@ -52,12 +54,9 @@ import app.albayt.core.designsystem.component.Toast
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.component.UnheardFoot
 import app.albayt.core.designsystem.component.WarningLine
-import app.albayt.core.designsystem.component.hasRoomToWriteIn
-import app.albayt.core.designsystem.component.isWrittenOnNow
 import app.albayt.core.designsystem.component.lastOf
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Shares
-import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.live.EndReason
@@ -237,11 +236,7 @@ fun ReciteScreen(
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
     BoxWithConstraints(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
-        val room = PageRoom(
-            short = maxHeight < Size.shortHeightBelow,
-            // The keyboard leaves too little between the bar and the foot: they wait until he has written.
-            forWriting = isWrittenOnNow() && !hasRoomToWriteIn(maxHeight),
-        )
+        val room = pageRoom(maxHeight)
         Column(Modifier.fillMaxSize()) {
             when (val page = state.page) {
                 is RecitePage.OnAir ->
@@ -276,19 +271,19 @@ fun ReciteScreen(
             still = still,
         )
         ChatSheet(state, format, onIntent, still)
-        ChatMenuSheet(state.chat.menu, format, { onIntent(ReciteIntent.InChat(it)) }, still)
+        ChatMenuSheet(state.chat.menu, format, { onIntent(ReciteIntent.InChat(it)) }, still, writes = !state.chatSheet)
         EndSheet(state, format, onIntent, still)
         LeaveSheet(state, onIntent, still)
-        // Over the sheets: what came of a press in the chat's is said while it is open.
-        Column(
-            Modifier.align(Alignment.TopCenter).padding(start = Space.s14, end = Space.s14, top = Space.s6),
-            verticalArrangement = Arrangement.spacedBy(Space.s6),
-        ) {
+        Column(Modifier.align(Alignment.TopCenter)) {
             state.nudge?.takeIf { state.live?.reciting == true }?.let { nudge ->
                 val atTheWord = nudge.word != null && state.mushaf.hasInFront(nudge.ayah)
                 NudgeLine(nudge, atTheWord, format, onIntent)
             }
-            SaidLine(state.said, format)
+            // On air it is said over the foot ([OnAir]). Where there is no foot, and over a sheet, at the page's top:
+            // what came of a press in the chat's sheet is said while it is open.
+            if (state.live == null || state.underASheet) {
+                saidWords(state.said, state.live, format)?.let { SaidToast(it, state.said) }
+            }
         }
     }
 }
@@ -446,12 +441,6 @@ private fun Tried.words(): String = problem?.words()?.body
 
 // S3 and S4.
 
-/**
- * The room the page has: [short], under the design's 480; [forWriting], with so little over the keyboard that the chat
- * and his field have all of it.
- */
-private data class PageRoom(val short: Boolean, val forWriting: Boolean)
-
 @Composable
 private fun ColumnScope.OnAir(
     state: ReciteUiState,
@@ -466,7 +455,8 @@ private fun ColumnScope.OnAir(
     still: Boolean,
 ) {
     val enabled = !state.busy && !live.returning
-    if (!room.forWriting) Bar(state, live, format, onIntent, still)
+    // Where the keyboard leaves too little between the bar and the foot, they wait until he has written.
+    if (!room.tight) Bar(state, live, format, onIntent, still)
     // A place he leaves is as he left it when he comes back: the page he was at above all, which he recites on from.
     // So a page that a question opened is a place of its own.
     val whole = Modifier.weight(1f)
@@ -474,9 +464,14 @@ private fun ColumnScope.OnAir(
     rememberSaveableStateHolder().SaveableStateProvider(state.place.name + (aside?.nth ?: "")) {
         when (state.place) {
             BreakPlace.Page -> Page(state, live, format, onIntent, whole)
-            BreakPlace.Room -> Room(live, state.chat, voices, enabled, format, onIntent, whole)
+            BreakPlace.Room -> Room(live, state.chat, voices, enabled, room.written, format, onIntent, whole)
             BreakPlace.Questions -> QuestionsPage(live.questions, state.subject, enabled, format, onIntent, whole)
         }
+    }
+    // What came of a press, and that he is back, is said over the foot and whatever stands on it, for its time: the
+    // bar keeps its state and its clock in sight (S3f; the answers, B3).
+    if (!state.underASheet) {
+        saidWords(state.said, live, format)?.let { SaidToast(it, state.said, Modifier.overWhatFollows()) }
     }
     state.answering?.let { AnsweringCard(it, live.questions, state.subject, enabled, room.short, format, onIntent) }
     if (live.unheard) {
@@ -488,7 +483,7 @@ private fun ColumnScope.OnAir(
             onIntent,
         )
     } else {
-        if (!room.forWriting) Foot(state, live, leaves, phone, format, room.short, onIntent, level)
+        if (!room.tight) Foot(state, live, leaves, phone, format, room, onIntent, level)
     }
 }
 
@@ -534,13 +529,13 @@ private fun Foot(
     leaves: PhoneLeaves,
     phone: PhoneAsks,
     format: AppFormatter,
-    short: Boolean,
+    room: PageRoom,
     onIntent: (ReciteIntent) -> Unit,
     level: () -> Float,
 ) {
-    val cardAlone = state.answering != null && (short || LocalDensity.current.fontScale >= TextScales.large)
+    val cardAlone = state.answering != null && (room.short || LocalDensity.current.fontScale >= TextScales.large)
     // Nor does he go anywhere while he writes: the keyboard has their room.
-    val hidesPlaces = live.reciting || cardAlone || isWrittenOnNow()
+    val hidesPlaces = live.reciting || cardAlone || room.written
     val label = stringResource(if (live.reciting) Res.string.recite_break else Res.string.recite_resume)
     ReciterFoot(
         act = if (live.reciting) ReciterAct.Pause else ReciterAct.Play,
@@ -548,9 +543,9 @@ private fun Foot(
         onAct = { onIntent(if (live.reciting) ReciteIntent.StartBreak else ReciteIntent.Resume) },
         microphone = ownMicrophone(live.heard, level) { onIntent(ReciteIntent.Microphone) },
         caption = stringResource(footLine(live, state.chat)).takeUnless { cardAlone },
-        passing = passing(live)?.let { stringResource(it) },
+        passing = passing(live, backNow = state.said is ReciteSaid.Returned)?.let { stringResource(it) },
         enabled = !state.busy && !live.returning,
-        short = short,
+        short = room.short,
         places = if (hidesPlaces) null else ({ BreakPlaces(live, state.place, format, onIntent) }),
         notice = notice(live, leaves, phone, onIntent),
     )
@@ -645,10 +640,12 @@ private fun ownMicrophone(heard: Heard, level: () -> Float, onPress: () -> Unit)
 
 /**
  * What stands in the place of the foot's last line: what he did himself, and what is so for a moment and mends by
- * itself. Null where the line is the foot's own.
+ * itself. Null where the line is the foot's own. That he is heard again after his connection came back ([backNow]) is
+ * said by the line over the foot, and the foot is his own again at once.
  */
-private fun passing(live: RecitedLive): StringResource? = when {
-    live.heardNow -> if (live.listeners > 0) Res.string.recite_heard_now else Res.string.recite_sent_now
+private fun passing(live: RecitedLive, backNow: Boolean): StringResource? = when {
+    live.heardNow && backNow -> null
+    live.heardNow -> heardNowWords(live)
     !live.reciting -> when (live.heard) {
         Heard.Yes -> if (live.listeners > 0) Res.string.recite_open_in_break else Res.string.recite_sent_in_break
         Heard.Joining -> Res.string.recite_unheard_joining
@@ -818,29 +815,59 @@ private fun NudgeLine(nudge: HisNudge, atTheWord: Boolean, format: AppFormatter,
             atTheWord -> stringResource(Res.string.recite_nudged_word)
             else -> stringResource(Res.string.recite_nudged, at)
         },
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier
+            .padding(horizontal = Space.s14, vertical = Space.s6)
+            .semantics { liveRegion = LiveRegionMode.Polite },
         icon = AppIcon.Nudge,
         action = stringResource(Res.string.recite_nudge_done),
         onAction = { onIntent(ReciteIntent.NudgeSeen) },
     )
 }
 
-/** The one line over the page after a press or a return, said by itself to a screen reader when it comes. */
+/** «يسمعك المستمعون الآن.», and while nobody listens «صوتك يصل إلى البث الآن.». */
+private fun heardNowWords(live: RecitedLive): StringResource =
+    if (live.listeners > 0) Res.string.recite_heard_now else Res.string.recite_sent_now
+
+/**
+ * The words of the one line after a press or a return. Back while he recites and heard, it says that he is (S3f); back
+ * with a microphone that is not heard, only that he is back; back in a break, what to press.
+ */
 @Composable
-private fun SaidLine(said: ReciteSaid?, format: AppFormatter) {
-    val text = when (said) {
-        null -> return
-        is ReciteSaid.Returned ->
-            stringResource(if (said.inBreak) Res.string.recite_returned_break else Res.string.live_returned)
-        is ReciteSaid.WillShow -> stringResource(Res.string.recite_will_show, placeWords(said.place, format))
-        is ReciteSaid.NotDone -> notDone(said.problem)
-        is ReciteSaid.DoneInChat -> doneInChat(said.act, said.name, format)
-    }
-    Toast(
-        text,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        icon = AppIcon.Warning.takeIf { said is ReciteSaid.NotDone },
+private fun saidWords(said: ReciteSaid?, live: RecitedLive?, format: AppFormatter): String? = when (said) {
+    null -> null
+    is ReciteSaid.Returned -> stringResource(
+        when {
+            said.inBreak -> Res.string.recite_returned_break
+            live?.heard == Heard.Yes -> heardNowWords(live)
+            else -> Res.string.live_returned
+        },
     )
+    is ReciteSaid.WillShow -> stringResource(Res.string.recite_will_show, placeWords(said.place, format))
+    is ReciteSaid.NotDone -> notDone(said.problem)
+    is ReciteSaid.DoneInChat -> doneInChat(said.act, said.name, format)
+}
+
+/** The one line itself, the dark one, said by itself to a screen reader when it comes. */
+@Composable
+private fun SaidToast(text: String, said: ReciteSaid?, modifier: Modifier = Modifier) {
+    Box(modifier) {
+        Toast(
+            text,
+            modifier = Modifier
+                .padding(horizontal = Space.s14, vertical = Space.s6)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            icon = AppIcon.Warning.takeIf { said is ReciteSaid.NotDone },
+        )
+    }
+}
+
+/**
+ * Over what stands before it in a column, at that one's foot, and taking no room of its own: a line of confirmation
+ * covers for its time, and moves nothing.
+ */
+private fun Modifier.overWhatFollows(): Modifier = layout { measurable, constraints ->
+    val line = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    layout(line.width, 0) { line.place(0, -line.height) }
 }
 
 @Composable

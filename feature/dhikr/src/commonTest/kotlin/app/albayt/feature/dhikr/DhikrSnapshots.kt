@@ -1,9 +1,11 @@
 package app.albayt.feature.dhikr
 
 import androidx.compose.runtime.Composable
+import app.albayt.core.domain.DailyDay
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
+import kotlin.time.Instant
 
 /**
  * The ذِكر page (design v10 W2c, with W2b's card while the radio is stopped), the radio's own page (R1) and the
@@ -17,8 +19,15 @@ internal val dhikrSnapshots = listOf(
     SnapshotCase("dhikr_onAir", fullMatrix = true, screen = SnapshotScreen.Page) { Dhikr(onAir) },
     // The line an owner shows everyone (O8), of the eighty letters it may have.
     SnapshotCase("dhikr_announcement", fullMatrix = true, screen = SnapshotScreen.Page) {
-        DhikrScreen(DhikrUiState(announcement = LONGEST_LINE), {}, still = true)
+        Dhikr(DhikrUiState(announcement = LONGEST_LINE), day(read = 3))
     },
+    // The card of the daily reading (W2c) before the beginning; with a hizb not opened yet; after the day's last
+    // recitation, where what comes next is tomorrow's; with every recitation off; and before the day is read.
+    SnapshotCase("dhikr_dailyNew", fullMatrix = true) { Dhikr(DhikrUiState(), day(begun = false)) },
+    SnapshotCase("dhikr_dailyNotOpened") { Dhikr(DhikrUiState(), day(read = 0)) },
+    SnapshotCase("dhikr_dailyTomorrow", fullMatrix = true) { Dhikr(DhikrUiState(), day(read = 3), dailyAt(19)) },
+    SnapshotCase("dhikr_dailyOff") { DhikrScreen(DhikrUiState(), {}, still = true, daily = day(read = 3)) },
+    SnapshotCase("dhikr_dailyUnread") { DhikrScreen(DhikrUiState(), {}, still = true) },
     SnapshotCase("dhikr_loading") { Dhikr(RadioAir.Loading) },
     SnapshotCase("dhikr_noConnection") { Dhikr(RadioAir.NoConnection) },
     SnapshotCase("dhikr_failed") { Dhikr(RadioAir.Failed) },
@@ -49,7 +58,12 @@ private const val LONGEST_LINE = "بث جديد يوم الجمعة بعد صل�
 private val onAir = RadioAir.Playing(surah = "البقرة", next = "آل عمران")
 
 @Composable
-private fun Dhikr(radio: RadioAir) = DhikrScreen(DhikrUiState(radio), {}, still = true)
+private fun Dhikr(radio: RadioAir) = Dhikr(DhikrUiState(radio), day(read = 3))
+
+/** ذِكر with the daily reading's card as the day at [at] gives it: noon, unless said. */
+@Composable
+private fun Dhikr(state: DhikrUiState, daily: DailyDay, at: Instant = dailyAt(12)) =
+    DhikrScreen(state, {}, still = true, daily = daily, nextDaily = daily.upcoming(at))
 
 @Composable
 private fun Radio(

@@ -6,19 +6,15 @@ import app.albayt.core.live.ChatAsk
 import app.albayt.core.live.MessageId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PresenceAsk
+import app.albayt.core.live.Reaction
 import app.albayt.core.live.Reported
-import app.albayt.core.live.StateAsk
+import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.standin.Cast
-import app.albayt.core.realtime.standin.CastMember
 import app.albayt.core.realtime.standin.StandInHouse
-import app.albayt.core.realtime.standin.StandInPhone
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,88 +32,7 @@ import kotlin.time.Duration.Companion.seconds
  * the rules give them and is offered nothing else.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class LiveChatTest {
-
-    private val house = StandInHouse()
-    private val live = house.scriptedLive
-    private val reciter = house.phone("his-phone")
-    private val memory = ChatMemory()
-    private var ids = 0
-
-    /** A page that shows the chat and nothing else: it is told of the live as its pages are, and keeps what is said. */
-    private inner class Shown(val phone: StandInPhone, scope: TestScope, memory: ChatMemory) : LiveChat.Page {
-        val said = mutableListOf<ChatSaid>()
-        var signIns = 0
-        private val works = mutableListOf<Job>()
-        private val scope = scope.backgroundScope
-        val chat = LiveChat(live, phone.lives, memory, this, HouseClock(house)) { MessageId("message-${ids++}") }
-
-        init {
-            works += this.scope.launch {
-                phone.lives.state.collect { link ->
-                    when (link) {
-                        is LiveLink.In -> chat.seen(link.seen, returning = false)
-                        is LiveLink.Returning -> chat.seen(link.seen, returning = true)
-                        else -> Unit
-                    }
-                }
-            }
-        }
-
-        val now: ChatIs get() = chat.chat
-        val messages: List<ChatLine.Message> get() = now.lines.filterIsInstance<ChatLine.Message>()
-        val read: List<String> get() = messages.map { it.text }
-
-        override fun launch(work: suspend () -> Unit): Job = scope.launch { work() }.also { works += it }
-        override fun changed() = Unit
-        override fun say(said: ChatSaid) {
-            this.said += said
-        }
-
-        override fun signIn() {
-            signIns++
-        }
-
-        /** The page is left, and what it was doing with it. */
-        fun leave() = works.forEach { it.cancel() }
-    }
-
-    private suspend fun TestScope.onAir(chat: Boolean = true) {
-        reciter.signInAs(Cast.reciter)
-        reciter.lives.ask(live, StateAsk.Begin)
-        reciter.lives.ask(live, StateAsk.StartBreak)
-        if (chat) reciter.lives.ask(live, ChatAsk.OpenChat)
-        runCurrent()
-    }
-
-    private suspend fun TestScope.comes(who: CastMember, memory: ChatMemory = ChatMemory()): Shown {
-        val phone = house.phone("phone-of-${who.id.value}")
-        phone.signInAs(who)
-        phone.lives.ask(live, PresenceAsk.Enter())
-        return Shown(phone, this, memory).also { runCurrent() }
-    }
-
-    private fun TestScope.does(page: Shown, vararg intents: ChatIntent) {
-        intents.forEach { page.chat.does(it) }
-        runCurrent()
-    }
-
-    private fun TestScope.writes(page: Shown, text: String) = does(page, ChatIntent.Typed(text), ChatIntent.Send)
-
-    private fun TestScope.pass(time: Duration) {
-        advanceTimeBy(time)
-        runCurrent()
-    }
-
-    private suspend fun TestScope.reciterAsks(ask: ChatAsk) {
-        reciter.lives.ask(live, ask)
-        runCurrent()
-    }
-
-    private fun Shown.menuOf(text: String): ChatMenu {
-        chat.does(ChatIntent.OpenMenu(messages.first { it.text == text }.id))
-        return assertNotNull(now.menu)
-    }
+class LiveChatTest : LiveChatKit() {
 
     // ---- Writing
 
@@ -378,9 +293,52 @@ class LiveChatTest {
         assertFalse(assertIs<ChatLine.Opened>(sara.now.lines.last()).byTheReciter)
     }
 
-    private fun StandInPhone.view() = assertIs<LiveLink.In>(lives.state.value).seen.view
-
     // ---- What may be done with a message
+
+    /** «أعجبني» and «لم يعجبني» are offered where the service knows them, and not by an app ahead of its service. */
+    @Test
+    fun a_service_from_before_the_likes_is_not_asked_for_them() = runAppTest {
+        onAir()
+        val omar = comes(Cast.omar)
+        val sara = comes(Cast.sara)
+        writes(omar, "كلام")
+        assertTrue(sara.messages.single().mayReact)
+        val seen = assertIs<LiveLink.In>(sara.phone.lives.state.value).seen
+        sara.chat.seen(seen.copy(view = seen.view.copy(reactions = false)), returning = false)
+        val message = sara.messages.single()
+        assertFalse(message.mayReact)
+        assertEquals(listOf(ChatAct.Reply, ChatAct.Report, ChatAct.Block), sara.menuOf("كلام").acts)
+        does(sara, ChatIntent.CloseMenu, ChatIntent.Like(message.id))
+        assertNull(sara.messages.single().reaction, "a press that could not be there asks nothing")
+        assertEquals(0, assertIs<LiveLink.In>(omar.phone.lives.state.value).seen.view.messages.single().likes)
+    }
+
+    /**
+     * A press shows at once and stands, over a phone that is cut off as over one that is answered late: nothing blinks
+     * back, a second press waits for the first one's answer, and what the live says afterwards is what shows.
+     */
+    @Test
+    fun a_press_stands_until_the_live_has_answered_and_then_the_live_is_what_shows() = runAppTest {
+        onAir()
+        val omar = comes(Cast.omar)
+        val sara = comes(Cast.sara)
+        writes(omar, "كلام")
+        val id = sara.messages.single().id
+        does(sara, ChatIntent.Like(id))
+        assertEquals(1 to Reaction.Like, sara.messages.single().let { it.likes to it.reaction })
+        // Somebody else likes it too: hers is counted once, with theirs.
+        reciterAsks(ChatAsk.React(id, Reaction.Like))
+        assertEquals(2 to Reaction.Like, sara.messages.single().let { it.likes to it.reaction })
+        // Taken back from her other phone, it is taken back here: the live is what shows, and not her old press.
+        val other = house.phone("sara-other").also { it.signInAs(Cast.sara) }
+        other.lives.ask(live, PresenceAsk.Enter())
+        assertIs<Answer.Done<*>>(other.lives.ask(live, ChatAsk.React(id, null)))
+        runCurrent()
+        assertEquals(1 to null, sara.messages.single().let { it.likes to it.reaction })
+        does(sara, ChatIntent.Like(id))
+        assertEquals(2 to Reaction.Like, sara.messages.single().let { it.likes to it.reaction })
+        assertEquals(emptyList(), sara.said)
+    }
 
     @Test
     fun each_person_is_offered_what_the_rules_give_them_and_no_more() = runAppTest {
@@ -392,17 +350,19 @@ class LiveChatTest {
         writes(his, "من القارئ")
         assertEquals(LivePart.Reciter, sara.messages.last().by.part)
         assertNull(sara.messages.first().by.part)
-        assertEquals(listOf(ChatAct.Delete), sara.menuOf("من سارة").acts)
-        assertEquals(listOf(ChatAct.Report), sara.menuOf("من القارئ").acts, "nobody blocks the reciter")
-        val runs = listOf(ChatAct.Delete, ChatAct.StopWriting, ChatAct.Remove)
+        assertEquals(listOf(ChatAct.Reply, ChatAct.Delete), sara.menuOf("من سارة").acts)
+        val ofHis = listOf(ChatAct.Reply, ChatAct.Dislike, ChatAct.Report)
+        assertEquals(ofHis, sara.menuOf("من القارئ").acts, "nobody blocks the reciter")
+        val runs = listOf(ChatAct.Reply, ChatAct.Delete, ChatAct.StopWriting, ChatAct.Remove)
         assertEquals(runs, his.menuOf("من سارة").acts)
         assertEquals(runs, khalid.menuOf("من سارة").acts)
-        assertEquals(listOf(ChatAct.Delete), khalid.menuOf("من القارئ").acts)
+        assertEquals(listOf(ChatAct.Reply, ChatAct.Delete), khalid.menuOf("من القارئ").acts)
 
         his.menuOf("من سارة")
         does(his, ChatIntent.Do(ChatAct.StopWriting))
         assertEquals(ChatAct.StopWriting, assertIs<ChatSaid.Done>(his.said.single()).act)
-        assertEquals(listOf(ChatAct.Delete, ChatAct.Remove), his.menuOf("من سارة").acts, "it is so already")
+        val expected = listOf(ChatAct.Reply, ChatAct.Delete, ChatAct.Remove)
+        assertEquals(expected, his.menuOf("من سارة").acts, "it is so already")
         // Removing cannot be undone: it is asked once more, in the same menu.
         does(his, ChatIntent.Do(ChatAct.Remove))
         assertTrue(assertNotNull(his.now.menu).removing)
@@ -424,7 +384,7 @@ class LiveChatTest {
         val khalid = comes(Cast.moderator)
         writes(khalid, "بدأت الاستراحة")
         assertEquals(LivePart.Moderator, sara.messages.single().by.part)
-        assertEquals(listOf(ChatAct.Report), sara.menuOf("بدأت الاستراحة").acts)
+        assertEquals(listOf(ChatAct.Reply, ChatAct.Dislike, ChatAct.Report), sara.menuOf("بدأت الاستراحة").acts)
         // A service older than the app does not say it: then nothing stands beside the name, and the rules refuse it.
         val seen = assertIs<LiveLink.In>(sara.phone.lives.state.value).seen
         sara.chat.seen(seen.copy(view = seen.view.copy(moderators = emptySet())), returning = false)
@@ -446,10 +406,11 @@ class LiveChatTest {
         val about = assertIs<ChatSaid.ReportSent>(sara.said.single()).about
         assertEquals(Reported.AMessage(omar.messages.single().id), about)
         assertEquals(listOf("كلام"), sara.read)
-        assertEquals(listOf(ChatAct.Block), sara.menuOf("كلام").acts, "it is reported once")
+        val expected = listOf(ChatAct.Reply, ChatAct.Dislike, ChatAct.Block)
+        assertEquals(expected, sara.menuOf("كلام").acts, "it is reported once")
         sara.chat.takeBack(about)
         runCurrent()
-        assertEquals(listOf(ChatAct.Report, ChatAct.Block), sara.menuOf("كلام").acts)
+        assertEquals(listOf(ChatAct.Reply, ChatAct.Dislike, ChatAct.Report, ChatAct.Block), sara.menuOf("كلام").acts)
         assertEquals(emptyList(), omar.said, "and nobody is told who reported")
     }
 
@@ -479,5 +440,169 @@ class LiveChatTest {
         sara.phone.account.unblock(Cast.omar.id)
         writes(omar, "ثالثة")
         assertEquals(listOf("أولى", "ثانية", "ثالثة"), sara.read)
+    }
+
+    // ---- An answer, and a name
+
+    @Test
+    fun an_answer_carries_the_message_it_answers_and_its_writer_is_told_it_is_to_them() = runAppTest {
+        onAir()
+        val omar = comes(Cast.omar)
+        val sara = comes(Cast.sara)
+        val khalid = comes(Cast.moderator)
+        writes(omar, "كيف الصوت؟")
+        val asked = sara.messages.single().id
+        sara.menuOf("كيف الصوت؟")
+        does(sara, ChatIntent.Do(ChatAct.Reply))
+        assertNull(sara.now.menu)
+        assertEquals("كيف الصوت؟", sara.now.replyingTo?.text)
+        assertEquals(Cast.omar.id, sara.now.replyingTo?.by?.id)
+        writes(sara, "واضح")
+        assertNull(sara.now.replyingTo, "the next one answers nothing")
+        val hers = sara.messages.last()
+        assertEquals(Quoted(asked, hers.quote?.by, "كيف الصوت؟"), hers.quote)
+        assertNull(hers.toMe, "what she wrote is not said to her")
+        assertEquals(ToMe.Answers, omar.messages.last().toMe)
+        assertEquals("كيف الصوت؟", omar.messages.last().quote?.text)
+        assertNull(khalid.messages.last().toMe)
+        assertEquals("كيف الصوت؟", khalid.messages.last().quote?.text)
+        writes(sara, "وأنتم؟")
+        assertNull(sara.messages.last().quote)
+    }
+
+    @Test
+    fun an_answer_that_is_let_go_is_words_to_everybody_and_one_whose_message_goes_stays_without_it() = runAppTest {
+        onAir()
+        val omar = comes(Cast.omar)
+        val sara = comes(Cast.sara)
+        writes(omar, "أولى")
+        writes(omar, "ثانية")
+        sara.menuOf("أولى")
+        does(sara, ChatIntent.Do(ChatAct.Reply), ChatIntent.CancelReply)
+        assertNull(sara.now.replyingTo)
+        writes(sara, "لا ردّ")
+        assertNull(omar.messages.last().quote)
+        // An answer that arrived, and then what it answers is deleted: it stays, and says it is here no more.
+        val second = sara.messages.first { it.text == "ثانية" }.id
+        sara.menuOf("ثانية")
+        does(sara, ChatIntent.Do(ChatAct.Reply))
+        writes(sara, "ردّ")
+        sara.menuOf("أولى")
+        does(sara, ChatIntent.Do(ChatAct.Reply), ChatIntent.Typed("نصف ما أكتب"))
+        omar.menuOf("ثانية")
+        does(omar, ChatIntent.Do(ChatAct.Delete))
+        omar.menuOf("أولى")
+        does(omar, ChatIntent.Do(ChatAct.Delete))
+        assertEquals(Quoted(second), sara.messages.last().quote)
+        assertNull(sara.now.replyingTo, "what she was answering is gone")
+        assertEquals("نصف ما أكتب", sara.now.draft, "and her words are kept")
+    }
+
+    @Test
+    fun a_blocked_person_is_not_quoted_and_is_not_offered_as_a_name() = runAppTest {
+        onAir()
+        val omar = comes(Cast.omar)
+        val sara = comes(Cast.sara)
+        val khalid = comes(Cast.moderator)
+        writes(omar, "كلام")
+        val his = khalid.messages.single().id
+        khalid.menuOf("كلام")
+        does(khalid, ChatIntent.Do(ChatAct.Reply))
+        writes(khalid, "نعم")
+        sara.menuOf("كلام")
+        does(sara, ChatIntent.Do(ChatAct.Block))
+        assertEquals(listOf("نعم"), sara.read)
+        assertEquals(Quoted(his), sara.messages.single().quote)
+        does(sara, ChatIntent.Typed("@"))
+        assertFalse(Cast.omar.id in sara.now.names.map { it.id })
+        assertTrue(Cast.moderator.id in sara.now.names.map { it.id })
+    }
+
+    @Test
+    fun a_name_is_chosen_after_its_sign_and_whoever_is_named_is_told() = runAppTest {
+        onAir()
+        val omar = comes(Cast.omar)
+        val sara = comes(Cast.sara)
+        val khalid = comes(Cast.moderator)
+        writes(omar, "السلام عليكم")
+        does(sara, ChatIntent.Typed("شكرًا"))
+        assertEquals(emptyList(), sara.now.names, "nobody is offered before the sign")
+        does(sara, ChatIntent.Typed("شكرًا @"))
+        val offered = sara.now.names.map { it.id }
+        assertEquals(Cast.omar.id, offered.first(), "who wrote last comes first")
+        assertTrue(Cast.reciter.id in offered)
+        assertFalse(Cast.sara.id in offered, "nobody names themselves")
+        does(sara, ChatIntent.Typed("شكرًا @ع"))
+        assertEquals(listOf(Cast.omar.id), sara.now.names.map { it.id })
+        does(sara, ChatIntent.Name(Cast.omar.id))
+        assertEquals("شكرًا @عمر ", sara.now.draft)
+        assertEquals(emptyList(), sara.now.names)
+        does(sara, ChatIntent.Typed("شكرًا @عمر على السؤال"), ChatIntent.Send)
+        val place = listOf(6..9)
+        assertEquals(place, sara.messages.last().names)
+        assertEquals("@عمر", sara.messages.last().text.substring(6, 10))
+        assertEquals(ToMe.Names, omar.messages.last().toMe)
+        assertEquals(place, khalid.messages.last().names)
+        assertNull(khalid.messages.last().toMe)
+        assertNull(sara.messages.last().toMe)
+    }
+
+    @Test
+    fun a_name_that_is_written_over_names_nobody_and_letters_typed_by_hand_name_nobody() = runAppTest {
+        onAir()
+        val omar = comes(Cast.omar)
+        val sara = comes(Cast.sara)
+        writes(omar, "كلام")
+        does(sara, ChatIntent.Typed("@ع"), ChatIntent.Name(Cast.omar.id))
+        does(sara, ChatIntent.Typed("@عم صحيح"), ChatIntent.Send)
+        assertEquals(emptyList(), omar.messages.last().names)
+        assertNull(omar.messages.last().toMe)
+        writes(sara, "@عمر بلا اختيار")
+        assertEquals(emptyList(), omar.messages.last().names)
+        // A sign in the middle of a word, an address, asks for nobody.
+        does(sara, ChatIntent.Typed("a@ع"))
+        assertEquals(emptyList(), sara.now.names)
+        does(sara, ChatIntent.Typed("@عمر ثم"))
+        assertEquals(emptyList(), sara.now.names, "a name is one word while it is looked for")
+    }
+
+    @Test
+    fun an_answer_with_a_name_that_was_not_sent_comes_back_to_the_field_as_it_was() = runAppTest {
+        onAir()
+        val omar = comes(Cast.omar)
+        val sara = comes(Cast.sara)
+        writes(omar, "كلام")
+        sara.menuOf("كلام")
+        does(sara, ChatIntent.Do(ChatAct.Reply), ChatIntent.Typed("@ع"), ChatIntent.Name(Cast.omar.id))
+        house.slow = 1.seconds
+        does(sara, ChatIntent.Typed("@عمر نعم"), ChatIntent.Send)
+        assertEquals("كلام", sara.messages.last().quote?.text, "it shows what it answers while it is on its way")
+        assertEquals(listOf(0..3), sara.messages.last().names)
+        // The chat is closed before it arrives: her words are hers again, with what they answered and whom they named.
+        house.served(ChatAsk.CloseChat)
+        pass(1.seconds)
+        assertEquals("@عمر نعم", sara.now.draft)
+        house.slow = Duration.ZERO
+        reciterAsks(ChatAsk.OpenChat)
+        assertEquals("كلام", sara.now.replyingTo?.text)
+        does(sara, ChatIntent.Send)
+        assertEquals(ToMe.Answers, omar.messages.last().toMe)
+        assertEquals(listOf(0..3), omar.messages.last().names)
+    }
+
+    /** An answer and a name are offered where the service knows them, and not by an app ahead of its service. */
+    @Test
+    fun a_service_from_before_the_answers_is_not_asked_for_them() = runAppTest {
+        onAir()
+        val omar = comes(Cast.omar)
+        val sara = comes(Cast.sara)
+        writes(omar, "كلام")
+        assertTrue(sara.messages.single().mayReply)
+        val seen = assertIs<LiveLink.In>(sara.phone.lives.state.value).seen
+        sara.chat.seen(seen.copy(view = seen.view.copy(replies = false)), returning = false)
+        assertFalse(sara.messages.single().mayReply)
+        assertEquals(listOf(ChatAct.Dislike, ChatAct.Report, ChatAct.Block), sara.menuOf("كلام").acts)
+        does(sara, ChatIntent.CloseMenu, ChatIntent.Typed("@"))
+        assertEquals(emptyList(), sara.now.names)
     }
 }

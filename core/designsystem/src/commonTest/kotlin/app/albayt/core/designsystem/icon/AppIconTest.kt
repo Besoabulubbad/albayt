@@ -18,7 +18,7 @@ class AppIconTest {
             AppIcon.entries.filter { it.drawnFor == LayoutDirection.Rtl }.toSet(),
         )
         assertEquals(
-            setOf(AppIcon.OpenExternal, AppIcon.Send, AppIcon.SignOut),
+            setOf(AppIcon.OpenExternal, AppIcon.Reply, AppIcon.Send, AppIcon.SignOut),
             AppIcon.entries.filter { it.drawnFor == LayoutDirection.Ltr }.toSet(),
         )
         val never = setOf(
@@ -49,6 +49,8 @@ class AppIconTest {
                 setOf(AppIcon.People, AppIcon.Listeners), // users: the accounts, and how many are listening
                 setOf(AppIcon.Index, AppIcon.Order), // list: قُرآن's index, and a row's place in its list
                 setOf(AppIcon.Note, AppIcon.Edit), // pen-line: a note, and a row's words changed
+                // sliders-horizontal: the search's options, and the settings of one thing («أوقات التلاوة»)
+                setOf(AppIcon.SearchOptions, AppIcon.Adjust),
             ),
             shared,
         )

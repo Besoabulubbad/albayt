@@ -1,6 +1,6 @@
 # CLAUDE.md: working in البيت
 
-This file is the contract between the codebase and any AI agent (Claude Code, the PR-review action, or a contributor's assistant). Read it fully before changing anything. Humans: it is also the shortest accurate summary of how this repo works.
+This file is the contract between the codebase and any AI agent (Claude Code, or a contributor's assistant). Read it fully before changing anything. Humans: it is also the shortest accurate summary of how this repo works.
 
 ## What this is
 
@@ -9,7 +9,7 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 ## Before you change anything
 
 1. Read [docs/plan.md](docs/plan.md) and the ADR index [docs/adr/README.md](docs/adr/README.md). Accepted ADRs are binding; if a change contradicts one, stop and propose a superseding ADR.
-2. Read the design: v10 in `design/v10/` (`BRIEF-v10.md`, `DESIGN-ANSWERS-v10.md`, the board `board/index.html`, `COPY.md`, `ICONS.md`, `tokens.json`) and the decisions around it (ADR 0036, ADR 0038, ADR 0042). The theme is generated from `design/v10/tokens.json`, the components' own sizes included (`measure`); a size that file does not name is read from the board's styles and lives inside `core:designsystem`. The rules for every size of screen and text are in the answers file, "Sizes", with the designer's `TEST-REPORT.md`. The rules of copy and accessibility that v10 keeps from the designs before it are in [docs/guides/copy-and-accessibility.md](docs/guides/copy-and-accessibility.md). Our per-screen decisions are in the pages [docs/specs/screens.md](docs/specs/screens.md) lists, one per place; what the design leaves open is in [docs/design-requests.md](docs/design-requests.md). The design is the UI; product decisions in the ADRs win over it. The design wins over screenshots; data wins over both.
+2. Read the design: v10 in `design/v10/` (`BRIEF-v10.md`, `DESIGN-ANSWERS-v10.md`, the board `board/index.html`, `COPY.md`, `ICONS.md`, `tokens.json`) and the decisions around it (ADR 0036, ADR 0038, ADR 0042, ADR 0063). The theme is generated from `design/v10/tokens.json`, the components' own sizes included (`measure`); a size that file does not name is read from the board's styles and lives inside `core:designsystem`. The rules for every size of screen and text are in the answers file, "Sizes", with the designer's `TEST-REPORT.md`. The rules of copy and accessibility that v10 keeps from the designs before it are in [docs/guides/copy-and-accessibility.md](docs/guides/copy-and-accessibility.md). Our per-screen decisions are in the pages [docs/specs/screens.md](docs/specs/screens.md) lists, one per place; what the design leaves open is in [docs/design-requests.md](docs/design-requests.md). The design is the UI; product decisions in the ADRs win over it. The design wins over screenshots; data wins over both.
 3. For any library, follow its **official documentation for the version pinned** in `gradle/libs.versions.toml`. Use Context7 (`.mcp.json`) for version-exact docs. Do not rely on memory for APIs.
 
 ## How we build (owner, 2026-12-23)
@@ -45,7 +45,7 @@ tooling/check/change.sh                               # what every change passes
 tooling/check/weekly.sh                               # the weekly look at the iPhone app: its tests, screenshots and build
 tooling/check/reach.sh                                # a change, checked as far as it reaches (docs/guides/working-rhythm.md); --plan says what it would run
 tooling/check/change.sh --no-format -PpageCheck=true   # the whole check, on the commit a version is tagged on
-./gradlew check buildHealth                           # everything at once, as GitHub will run it again from stage 7
+gh workflow run checks.yml                            # the same check on GitHub, which also runs it every Sunday; iphone.yml is the iPhone's
 ./gradlew :core:quran:testAndroidHostTest -PsearchProof=true   # the whole-Quran search proofs (not run on GitHub)
 QPC_WOFF_DIR=<fonts> ./gradlew :app:shared:testAndroidHostTest -PpageCheck=true --tests "app.albayt.app.shared.pagecheck.*"   # the page check on all 604 pages (docs/testing/quran.md)
 ./gradlew :tooling:benchmark:connectedBenchmarkAndroidTest    # the speed tests, on a connected phone (docs/testing/README.md)
@@ -58,7 +58,7 @@ Convention plugins live in `build-logic/` (`albayt.*`); versions in `gradle/libs
 
 ## Conventions
 
-- Kotlin official style; detekt is the single linter (from Phase 1).
+- Kotlin official style; detekt is the single linter.
 - Package root `app.albayt` (ADR 0037). Modules per ADR 0011.
 - Conventional Commits (`feat(mushaf): …`); scope = module name without `feature:`/`core:`. Agent-authored commits carry a `Co-Authored-By` trailer.
 - Every PR that adds or changes a screen meets the quality bar and states which design screen it implements.

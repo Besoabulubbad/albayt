@@ -88,7 +88,7 @@ sealed interface Act {
     /** «اختر»: one of the two places the engine could not tell apart (M3b). */
     data class Choose(val ayah: Ayah) : Puts
 
-    /** «اذهب إليها»: the ayah that was heard from outside the range (M3b). */
+    /** «اذهب إليها»: the ayah that was heard from outside the range (M3b), or while a person's word holds the place. */
     data class GoToHeard(val ayah: Ayah) : Puts
 
     /** «ضعها يدويًا», when the place is lost (M3b). */

@@ -7,12 +7,16 @@ import app.albayt.core.live.Ask
 import app.albayt.core.live.ChatAsk
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveView
+import app.albayt.core.live.MENTION_SIGN
+import app.albayt.core.live.Mention
 import app.albayt.core.live.MessageId
 import app.albayt.core.live.Moment
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
+import app.albayt.core.live.Reaction
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Reported
+import app.albayt.core.live.SeenMessage
 import app.albayt.core.live.StageAsk
 import app.albayt.core.live.Way
 import app.albayt.core.live.characters
@@ -21,6 +25,7 @@ import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.Lives
 import app.albayt.core.realtime.SeenLive
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -71,12 +76,27 @@ internal class LiveChat(
     /** Those this person has just blocked: the service keeps their messages back from the next word on. */
     private var hidden: Set<PersonId> = emptySet()
 
+    /**
+     * What this person has just said of a message with a press (null: taken back): it shows at once, and stands
+     * until the live is seen again after its answer, so that nothing blinks between the two. While the live has not
+     * answered ([asking]) a second press on the same message waits.
+     */
+    private var pressed: Map<MessageId, Reaction?> = emptyMap()
+    private var asking: Set<MessageId> = emptySet()
+
     /** Everything up to here was in sight, or was there before this person came. */
     private var read: Set<MessageId>? = null
     private var isInSight = false
     private var menu: MessageId? = null
     private var removing = false
     private var sending: Job? = null
+
+    /** The live would take no more of this person's for now: nothing is sent until this has run out. */
+    private var slowed: Job? = null
+
+    /** The line that says how a message is answered: after which messages it stands, once it is shown here. */
+    private var hintAfter: Set<MessageId>? = null
+    private var hintAsked = false
 
     /** What the switch was turned to, until the live has answered. */
     private var turning: Boolean? = null
@@ -100,6 +120,9 @@ internal class LiveChat(
                 menu = menu?.let(::menuOf),
                 zone = clock.timeZone,
                 isComing = now.chatOpen && !isInside,
+                replyingTo = last?.let { seen -> typed.replyTo?.let { quoted(it, seen) } },
+                names = last?.let(::namesFor).orEmpty(),
+                tooSoon = slowed?.isActive == true,
             )
         }
 
@@ -127,7 +150,11 @@ internal class LiveChat(
         this.returning = returning
         typed = memory.of(live, now.view.me.person)
         if (was != null && !was.chatOpen && now.view.chatOpen) opened(was, now.view)
+        // What the live has answered is in what it sends from then on: the press has nothing more to say.
+        pressed = pressed.filterKeys { it in asking }
         val there = now.view.messages.mapTo(HashSet()) { it.id }
+        // A message that is gone is answered no more: what was written for it stays, as words to everybody.
+        if (isInside && typed.replyTo != null && typed.replyTo !in there) typed.replyTo = null
         typed.unsent = typed.unsent.filter { it.id !in there }.map { if (was == null) it.left() else it }
         read = when {
             !isInside -> null
@@ -136,7 +163,26 @@ internal class LiveChat(
         }
         draw()
         send()
+        hints()
         page.changed()
+    }
+
+    /**
+     * How a message is answered is said once on a phone, the first time an open chat with something in it is in
+     * sight: after what was said until then, where it stays for as long as this page lives.
+     */
+    private fun hints() {
+        val now = view ?: return
+        val seenOpen = isInSight && isInside && now.chatOpen
+        if (hintAsked || !seenOpen || now.messages.isEmpty()) return
+        hintAsked = true
+        page.launch {
+            if (!memory.mayHint()) return@launch
+            memory.hinted()
+            hintAfter = view?.messages?.mapTo(HashSet()) { it.id }.orEmpty()
+            draw()
+            page.changed()
+        }
     }
 
     /**
@@ -157,6 +203,7 @@ internal class LiveChat(
         }
         last = null
         openings = emptyList()
+        hintAfter = null
         read = null
         menu = null
         draw()
@@ -173,19 +220,71 @@ internal class LiveChat(
     /** The messages of those not blocked, where the chat was opened between them, and last what is on its way. */
     private fun linesOf(now: SeenLive): List<ChatLine> {
         val me = now.view.me.person
+        val mayWrite = now.view.chatOpen && !now.view.me.stoppedWriting && isInside
+        val mayReact = now.view.reactions && mayWrite
+        // A visitor answers nothing: their menu has no «ردّ» (L4e).
+        val mayReply = now.view.replies && mayWrite && now.view.me.role.signedIn
         val said: List<ChatLine> = now.view.messages.filter { it.by !in hidden }.map {
-            ChatLine.Message(it.id, writer(it.by, now), it.text, it.at, mine = it.by == me, reported = it.reportedByMe)
+            val quote = it.replyTo?.let { answered -> quoted(answered, now) }
+            // What was just pressed shows before the live has answered, counted as the live will count it.
+            val mine = if (it.id in pressed) pressed[it.id] else it.mine
+            ChatLine.Message(
+                id = it.id,
+                by = writer(it.by, now),
+                text = it.text,
+                at = it.at,
+                mine = it.by == me,
+                reported = it.reportedByMe,
+                likes = it.likes + one(mine == Reaction.Like) - one(it.mine == Reaction.Like),
+                reaction = mine,
+                dislikes = it.dislikes?.plus(one(mine == Reaction.Dislike) - one(it.mine == Reaction.Dislike)),
+                mayReact = mayReact && it.by != me,
+                quote = quote,
+                names = it.mentions.places(),
+                toMe = toMe(it, quote, me),
+                mayReply = mayReply,
+            ).withItsActs()
         }
         val own = typed.unsent.map {
-            ChatLine.Message(it.id, writer(me, now), it.text, it.at, mine = true, sending = it.sending)
+            ChatLine.Message(
+                id = it.id,
+                by = writer(me, now),
+                text = it.text,
+                at = it.at,
+                mine = true,
+                sending = it.sending,
+                quote = it.replyTo?.let { answered -> quoted(answered, now) },
+                names = it.mentions.places(),
+            ).withItsActs()
         }
         val woven = openings.fold(said) { all, opened ->
             val at = all.indexOfLast { it is ChatLine.Message && it.id in opened.after } + 1
             // One that nothing was written after says nothing beside the next.
             all.take(at) + opened.line + all.drop(at).dropWhile { it is ChatLine.Opened }
         }
-        return woven + own
+        return hinted(woven) + own
     }
+
+    /** How [message] is said to [me]: it answers one of theirs, or it names them. Never one's own. */
+    private fun toMe(message: SeenMessage, quote: Quoted?, me: PersonId): ToMe? = when {
+        message.by == me -> null
+        quote?.by?.id == me -> ToMe.Answers
+        message.mentions.any { named -> named.person == me } -> ToMe.Names
+        else -> null
+    }
+
+    /** [lines] with the line that says how a message is answered, after what it was first shown after. */
+    private fun hinted(lines: List<ChatLine>): List<ChatLine> {
+        val after = hintAfter ?: return lines
+        var at = lines.indexOfLast { it is ChatLine.Message && it.id in after } + 1
+        // «فتح القارئ المحادثة» of the same place stands first.
+        while (lines.getOrNull(at) is ChatLine.Opened) at += 1
+        return lines.take(at) + ChatLine.Hint + lines.drop(at)
+    }
+
+    /** With what its menu holds; one that is on its way has no menu yet. */
+    private fun ChatLine.Message.withItsActs(): ChatLine.Message =
+        if (sending == Sending.OnItsWay) this else copy(acts = acts(this))
 
     private fun writer(person: PersonId, now: SeenLive): Writer {
         val face = now.faces[person]
@@ -195,6 +294,12 @@ internal class LiveChat(
             else -> null
         }
         return Writer(person, face?.name, face?.picture, part)
+    }
+
+    /** The message [id] as one that is answered: with nothing of it where this phone does not show it. */
+    private fun quoted(id: MessageId, now: SeenLive): Quoted {
+        val answered = now.view.messages.firstOrNull { it.id == id && it.by !in hidden }
+        return Quoted(id, answered?.let { writer(it.by, now) }, answered?.text)
     }
 
     private fun message(id: MessageId): ChatLine.Message? =
@@ -211,13 +316,25 @@ internal class LiveChat(
                 menu = intent.id
                 removing = false
             }
+            is ChatIntent.Like -> like(intent.id)
+            ChatIntent.CancelReply -> typed.replyTo = null
+            is ChatIntent.Name -> name(intent.person)
             ChatIntent.CloseMenu -> closeMenu()
             is ChatIntent.Do -> act(intent.act)
+            is ChatIntent.DoWith -> doWith(intent.id, intent.act)
             is ChatIntent.Turn -> turn(intent.open)
             is ChatIntent.InSight -> inSight(intent.now)
             ChatIntent.SignIn -> page.signIn()
         }
         page.changed()
+    }
+
+    /** [act] by the message's own action: only what its menu holds, and then done as from that menu. */
+    private fun doWith(id: MessageId, act: ChatAct) {
+        if (message(id)?.acts?.contains(act) != true) return
+        menu = id
+        removing = false
+        act(act)
     }
 
     /** The switch is turned: a second press waits for the answer to the first. */
@@ -230,6 +347,7 @@ internal class LiveChat(
     private fun inSight(now: Boolean) {
         isInSight = now
         if (now && isInside) read = view?.messages?.mapTo(HashSet()) { it.id } ?: read
+        hints()
     }
 
     // Writing.
@@ -238,15 +356,63 @@ internal class LiveChat(
     private fun typed(text: String) {
         val longest = view?.numbers?.messageLength ?: return
         typed.draft = text.replace(LINE_BREAK, " ").first(longest)
+        // A name that was written over is words again.
+        typed.picked = typed.picked.filter { it.token in typed.draft }
     }
 
     private fun sendTheDraft() {
         val text = typed.draft.trim()
-        if (view?.let(::writing) != Writing.Open || text.isEmpty()) return
-        typed.unsent += ChatMemory.Unsent(newId(), text, Moment(clock.now().toEpochMilliseconds()), Sending.OnItsWay)
+        if (view?.let(::writing) != Writing.Open || text.isEmpty() || slowed?.isActive == true) return
+        typed.unsent += ChatMemory.Unsent(
+            id = newId(),
+            text = text,
+            at = Moment(clock.now().toEpochMilliseconds()),
+            sending = Sending.OnItsWay,
+            replyTo = typed.replyTo,
+            mentions = typed.picked.standingIn(text),
+        )
         typed.draft = ""
+        typed.replyTo = null
+        typed.picked = emptyList()
         draw()
         send()
+    }
+
+    // An answer, and a name.
+
+    /** «ردّ»: what is written next answers the message [id]. */
+    fun reply(id: MessageId) {
+        if (message(id)?.mayReply == true) typed.replyTo = id
+        page.changed()
+    }
+
+    /**
+     * Whose name the letters after «@» begin, of those this phone can name: who wrote in the chat, the newest first,
+     * and who is on the stage. Nobody while nothing can be sent, or once a message names as many as it may.
+     */
+    private fun namesFor(now: SeenLive): List<Writer> {
+        val letters = typed.draft.nameAsked() ?: return emptyList()
+        val may = now.view.replies && writing(now.view) == Writing.Open && isInside &&
+            typed.picked.size < now.view.numbers.mentionsInAMessage
+        if (!may) return emptyList()
+        val known = now.view.messages.asReversed().map { it.by } + now.view.reciter + now.view.stage.map { it.person }
+        return known.asSequence().distinct()
+            .filter { it != now.view.me.person && it !in hidden }
+            .map { writer(it, now) }
+            .filter { it.name?.startsWith(letters, ignoreCase = true) == true }
+            .take(NAMES_OFFERED)
+            .toList()
+    }
+
+    /** [person]'s name takes the place of the letters after «@», with a space after it to go on from. */
+    private fun name(person: PersonId) {
+        val now = last ?: return
+        val name = namesFor(now).firstOrNull { it.id == person }?.name ?: return
+        val token = "$MENTION_SIGN$name"
+        val words = typed.draft.substring(0, typed.draft.lastIndexOf(MENTION_SIGN)) + token + " "
+        if (words.characters() > now.view.numbers.messageLength) return
+        typed.draft = words
+        typed.picked = typed.picked + ChatMemory.Picked(person, token)
     }
 
     private fun again(id: MessageId) {
@@ -260,7 +426,7 @@ internal class LiveChat(
         sending = page.launch {
             while (true) {
                 val next = waits() ?: break
-                answered(next, lives.ask(live, ChatAsk.Write(next.id, next.text)))
+                answered(next, lives.ask(live, ChatAsk.Write(next.id, next.text, next.replyTo, next.mentions)))
                 page.changed()
             }
         }
@@ -278,6 +444,7 @@ internal class LiveChat(
                 // It arrived the first time, and the word of it was lost.
                 Refusal.AlreadySo -> arrived(message.id)
                 Refusal.ChatClosed -> backToTheField(message)
+                Refusal.TooSoon -> tooSoon(message)
                 Refusal.NeedsAccount -> {
                     backToTheField(message)
                     page.signIn()
@@ -286,6 +453,22 @@ internal class LiveChat(
                     notSent(message.id, why = null, mayAgain = false)
                 else -> notSent(message.id, Problem.of(Cause.Unexpected))
             }
+        }
+    }
+
+    /**
+     * One who floods is told to slow down («تمهّل قليلًا», K6): the words are in the field again, and the field sends
+     * nothing until the guard's own time has passed, after which the live is sure to take a message. Nothing counts
+     * down.
+     */
+    private fun tooSoon(message: ChatMemory.Unsent) {
+        backToTheField(message)
+        val wait = view?.numbers?.messagesWithin ?: return
+        slowed?.cancel()
+        slowed = page.launch {
+            delay(wait)
+            slowed = null
+            page.changed()
         }
     }
 
@@ -317,13 +500,17 @@ internal class LiveChat(
     private fun backToTheField(message: ChatMemory.Unsent) {
         if (typed.draft.isNotBlank()) return notSent(message.id, why = null)
         typed.draft = message.text
+        typed.replyTo = message.replyTo
+        typed.picked = message.mentions.map {
+            ChatMemory.Picked(it.person, message.text.substring(it.start, it.start + it.length))
+        }
         typed.unsent -= message
         draw()
     }
 
     // A message's menu.
 
-    private fun menuOf(id: MessageId): ChatMenu? = message(id)?.let { ChatMenu(it, acts(it), removing) }
+    private fun menuOf(id: MessageId): ChatMenu? = message(id)?.let { ChatMenu(it, it.acts, removing) }
 
     /**
      * What this person may do with [message]: with their own, take it away; with another's, what those who run a live
@@ -333,9 +520,11 @@ internal class LiveChat(
     private fun acts(message: ChatLine.Message): List<ChatAct> {
         val me = view?.me ?: return emptyList()
         val part = message.by.part
+        val reply = ChatAct.Reply.takeIf { message.mayReply }
         return when {
-            message.mine -> listOf(ChatAct.Delete)
+            message.mine -> listOfNotNull(reply, ChatAct.Delete)
             me.isReciter || me.moderates -> listOfNotNull(
+                reply,
                 ChatAct.Delete,
                 ChatAct.StopWriting.takeIf {
                     part != LivePart.Reciter && message.by.id !in view?.running?.stoppedWriting.orEmpty()
@@ -343,6 +532,8 @@ internal class LiveChat(
                 ChatAct.Remove.takeIf { part != LivePart.Reciter },
             )
             else -> listOfNotNull(
+                reply,
+                dislikeOf(message),
                 ChatAct.Report.takeIf { !message.reported },
                 ChatAct.Block.takeIf { part == null },
             )
@@ -364,12 +555,47 @@ internal class LiveChat(
         closeMenu()
         val message = open.message
         when (act) {
+            ChatAct.Reply -> reply(message.id)
             ChatAct.Delete -> delete(message)
             ChatAct.StopWriting ->
                 ask(ChatAsk.StopWriting(message.by.id)) { page.say(ChatSaid.Done(act, message.by)) }
             ChatAct.Remove -> ask(StageAsk.Remove(message.by.id)) { page.say(ChatSaid.Done(act, message.by)) }
             ChatAct.Report -> report(Reported.AMessage(message.id))
             ChatAct.Block -> block(message.by)
+            ChatAct.Dislike -> react(message.id, Reaction.Dislike)
+            ChatAct.UndoDislike -> react(message.id, null)
+        }
+    }
+
+    // «أعجبني» and «لم يعجبني».
+
+    private fun dislikeOf(message: ChatLine.Message): ChatAct? = when {
+        !message.mayReact -> null
+        message.reaction == Reaction.Dislike -> ChatAct.UndoDislike
+        else -> ChatAct.Dislike
+    }
+
+    /** The hand at a message's end: said, or taken back where it was this person's already. */
+    private fun like(id: MessageId) {
+        val message = message(id)?.takeIf { it.mayReact } ?: return
+        react(id, Reaction.Like.takeIf { message.reaction != Reaction.Like })
+    }
+
+    /**
+     * [reaction] of the message [id], or with null neither: it shows at once, and goes back if the live did not take
+     * it. One press at a time for a message: the next waits for the answer, so that two never arrive out of order.
+     */
+    fun react(id: MessageId, reaction: Reaction?) {
+        if (id in asking || message(id)?.mayReact != true) return
+        asking = asking + id
+        pressed = pressed + (id to reaction)
+        draw()
+        val undone = {
+            pressed = pressed - id
+            draw()
+        }
+        ask(ChatAsk.React(id, reaction), answered = { asking = asking - id }, undone = undone) {
+            if (reaction == Reaction.Dislike) page.say(ChatSaid.Disliked)
         }
     }
 
@@ -429,6 +655,42 @@ internal class LiveChat(
 
     private companion object {
         val LINE_BREAK = Regex("\r\n|\r|\n")
+
+        fun one(so: Boolean): Int = if (so) 1 else 0
+
+        /** How many people are offered at once after «@»: what a row shows without being a list to search. */
+        const val NAMES_OFFERED = 8
+
+        /** The longest run of letters after «@» that is still taken for the beginning of a name. */
+        const val NAME_ASKED = 30
+
+        fun List<Mention>.places(): List<IntRange> = map { it.start until it.start + it.length }
+
+        /**
+         * The letters after the last «@», while it begins a word and nothing but letters of one word follows it: a
+         * name is being asked for. Null otherwise.
+         */
+        fun String.nameAsked(): String? {
+            val at = lastIndexOf(MENTION_SIGN)
+            val begins = at == 0 || at > 0 && this[at - 1].isWhitespace()
+            return substring(at + 1).takeIf { begins && it.length <= NAME_ASKED && it.none(Char::isWhitespace) }
+        }
+
+        /**
+         * Where each chosen name stands in [text], in the order of the words: the first place its letters stand
+         * whole, with no letter after them, that no other name has taken. One that stands nowhere names nobody.
+         */
+        fun List<ChatMemory.Picked>.standingIn(text: String): List<Mention> =
+            fold(emptyList<Mention>()) { taken, pick ->
+                val length = pick.token.length
+                val at = generateSequence(text.indexOf(pick.token)) { text.indexOf(pick.token, it + 1) }
+                    .takeWhile { it >= 0 }
+                    .firstOrNull { at ->
+                        val whole = at + length == text.length || !text[at + length].isLetterOrDigit()
+                        whole && taken.none { at < it.start + it.length && it.start < at + length }
+                    }
+                if (at == null) taken else taken + Mention(pick.person, at, length)
+            }.sortedBy { it.start }
 
         /** The first [longest] characters, as the rules count them, and no half of one. */
         fun String.first(longest: Int): String {

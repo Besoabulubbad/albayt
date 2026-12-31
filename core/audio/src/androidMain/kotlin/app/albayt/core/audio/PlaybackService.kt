@@ -6,6 +6,7 @@ import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.mp3.Mp3Extractor
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -25,12 +26,7 @@ class PlaybackService : MediaSessionService() {
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
             .build()
-        // The recitation files are constant-bitrate MP3 without a seek header (checked on علي جابر's files): without
-        // this, seeking to an ayah's time lands seconds off. With a constant bitrate the position is exact.
-        val extractors = DefaultExtractorsFactory()
-            .setConstantBitrateSeekingEnabled(true)
-            .setConstantBitrateSeekingAlwaysEnabled(true)
-        val sources = DefaultMediaSourceFactory(this, extractors)
+        val sources = DefaultMediaSourceFactory(this, recitationExtractors())
         val player = ExoPlayer.Builder(this, RecitationRenderersFactory(this), sources)
             .setAudioAttributes(attributes, true)
             .setHandleAudioBecomingNoisy(true)
@@ -61,3 +57,16 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 }
+
+/**
+ * How the recitation's files are read:
+ * - **The place of an ayah is exact.** The files are constant-bitrate MP3 without a seek header (checked on علي جابر's
+ *   files): without the first two, seeking to an ayah's time lands seconds off.
+ * - **What a file says of itself stays in it.** The files carry a photograph and words of their own, which Media3 would
+ *   hand to the phone's player as if they were ours. That player shows the surah and the reciter's name, as the app
+ *   gives them, and no picture (docs/specs/screens/listening.md, "Outside the app").
+ */
+internal fun recitationExtractors(): DefaultExtractorsFactory = DefaultExtractorsFactory()
+    .setConstantBitrateSeekingEnabled(true)
+    .setConstantBitrateSeekingAlwaysEnabled(true)
+    .setMp3ExtractorFlags(Mp3Extractor.FLAG_DISABLE_ID3_METADATA)

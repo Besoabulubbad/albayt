@@ -21,7 +21,7 @@ internal class GoingTo(
     private val changed: () -> Unit,
     private val failed: (Problem?) -> Unit,
 ) {
-    private class Press(val to: Ayah, var from: Ayah?) {
+    private class Press(val to: Ayah, var from: Ayah?, val followed: Boolean) {
         var answered = false
     }
 
@@ -31,9 +31,15 @@ internal class GoingTo(
     /** Where he says he is, until the live says it. */
     val ayah: Ayah? get() = press?.to
 
-    fun to(ayah: Ayah, from: Ayah?) {
-        if (press?.to == ayah || press == null && ayah == from) return
-        press = Press(ayah, from)
+    /**
+     * He is at [ayah], and the live says [from]. With [followed] the Mac hears him and moves the place: the ayah the
+     * live says already is asked for all the same, since the Mac may have gone on in this very second. His press is
+     * then told to the live whatever ayah the live comes to meanwhile.
+     */
+    fun to(ayah: Ayah, from: Ayah?, followed: Boolean = false) {
+        val saysIt = press == null && ayah == from
+        if (press?.to == ayah || saysIt && !followed) return
+        press = Press(ayah, from, followed)
         changed()
         if (telling?.isActive != true) telling = launch(::tell)
     }
@@ -41,7 +47,8 @@ internal class GoingTo(
     /** The live says that it is at [place]. */
     fun isAt(place: Ayah?) {
         val now = press ?: return
-        if (place == now.to || now.answered && place != now.from) press = null else if (!now.answered) now.from = place
+        val there = place == now.to && (now.answered || !now.followed)
+        if (there || now.answered && place != now.from) press = null else if (!now.answered) now.from = place
     }
 
     fun over() {

@@ -34,13 +34,19 @@ enum class VoiceOrderKind {
 
     /** The room's word: the number of the live's state, so that a phone knows there is something newer. */
     SetWord,
+
+    /** The word `set` on the live's reciter ([PlaceSet]), by which the Mac that hears him knows a person's word. */
+    SetPlace,
     ;
 
     /** Whether an order of this kind names one person of the room. */
-    val namesAPerson: Boolean get() = this == GiveLeave || this == TakeLeave || this == Mute || this == Remove
+    val namesAPerson: Boolean get() = this != MakeRoom && this != CloseRoom && this != SetWord
 
     /** Whether an order of this kind carries the number of the live's state. */
     val carriesANumber: Boolean get() = this == MakeRoom || this == SetWord
+
+    /** Whether an order of this kind carries what the service says of the place ([PlaceSet]). */
+    val carriesAPlace: Boolean get() = this == SetPlace
 
     /**
      * What is ordered when an order of this kind got no answer, so that what the service told nobody was done is
@@ -51,7 +57,7 @@ enum class VoiceOrderKind {
         get() = when (this) {
             MakeRoom -> CloseRoom
             GiveLeave -> TakeLeave
-            CloseRoom, TakeLeave, Mute, Remove, SetWord -> null
+            CloseRoom, TakeLeave, Mute, Remove, SetWord, SetPlace -> null
         }
 }
 
