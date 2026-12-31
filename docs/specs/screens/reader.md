@@ -55,6 +55,15 @@ The reader and a live's reciter draw a page through the same piece (`MushafPageL
 - **Its own font is read whole before anything is measured with it.** A font that cannot be read gives Digital Khatt, which draws the words' own letters. A page's codes are never given to another font.
 - **Its font stays on the phone for as long as the app runs** once a page was opened, however many pages are turned after it; the next start keeps the thirty newest. Before 27 December 2026 the thirty newest were all that was ever kept: a page turned back to after a long sitting, and the basmala of a surah thirty pages after the first page opened, came out in the phone's own letters.
 
+### What a screen reader is told on the page
+
+The whole of it, with how it is proven, is in [the Quran's testing page](../../testing/quran.md), "Screen readers". In short (the design's answers, round 4, point 7):
+
+- Each ayah is one stop: its name, then its words. The pause marks are passed over.
+- «تُتلى الآن» comes before the name of the ayah that is heard, a recitation's or the radio's. It is not announced as the recitation moves.
+- «بداية ربع حزب» comes between the name and the words where the print writes the quarter's sign; «موضع سجدة» after the words where it writes the prostration's.
+- **Owed:** «نتيجة البحث» before the name of the ayah a search arrived at, once, with the reader's place moved to it. The reader does not know yet that a jump came from a search.
+
 ### The reader's bars hide by themselves (Q2, Z2)
 
 Built 24 December 2026, by point B.6 of the design's answers. Where that point is silent, what was chosen is in [design-requests.md](../../design-requests.md), "Decided, not asked".

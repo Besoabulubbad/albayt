@@ -93,7 +93,13 @@ private class Run(val ayah: PrintedAyah?, val tappable: Boolean) {
         if (selected) this.selected = true
     }
 
-    fun stop() = PageStop(ayah, parts, spokenVerse(listOf(ayah?.name), spoken), selected, tappable)
+    fun stop() = PageStop(
+        ayah = ayah,
+        parts = parts,
+        spoken = spokenVerse(listOf(ayah?.name, ayah?.opens), spoken, after = ayah?.closes),
+        selected = selected,
+        tappable = tappable,
+    )
 }
 
 /**

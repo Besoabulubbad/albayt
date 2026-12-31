@@ -497,7 +497,11 @@ private fun PageBody(
                 page = page.data,
                 fonts = PageFonts(state.fonts[number], state.fonts[MushafViewModel.BASMALA_PAGE], state.surahNames),
                 // The ayah being recited is lit, or the one on air; with no sound, the verse a jump landed on.
-                lights = PageLights(recited = state.lit, selected = { state.selection?.contains(it) == true }),
+                lights = PageLights(
+                    recited = state.lit,
+                    selected = { state.selection?.contains(it) == true },
+                    heard = state.heard,
+                ),
                 touch = PageTouch(
                     onTap = { line, word -> onIntent(MushafIntent.TapWord(number, line, word)) },
                     onLongPress = { line, word -> onIntent(MushafIntent.LongPressWord(number, line, word)) },
