@@ -373,15 +373,28 @@ class RecitationPlayer(
     private suspend fun load(number: Int): SurahRecitation? {
         loaded?.takeIf { it.surah == number && !engine.position().failed }?.let { return it }
         return when (val result = source.surah(number)) {
-            is AppResult.Success -> result.value.also {
-                engine.load(it.audioUrl, title = names.of(it.surah) ?: "${it.surah}")
-                loaded = it
-            }
+            is AppResult.Success -> opened(result.value)
             is AppResult.Failure -> {
                 fail(whyOf(result.error))
                 null
             }
         }
+    }
+
+    /**
+     * [surah] with its file in the engine; or null, with the play marked failed, when the engine gave up on the file
+     * while it opened. That is said at once, and the engine is neither sent to a place nor asked to play: an engine
+     * asked to play after it gave up opens its file again from the file's start (Media3 behind its session does),
+     * and that place would be taken for the recitation's. With no connection the page went to the surah's first
+     * ayah so, and play pressed again began from there (found on an emulator, 31 December 2026).
+     */
+    private suspend fun opened(surah: SurahRecitation): SurahRecitation? {
+        engine.load(surah.audioUrl, title = names.of(surah.surah) ?: "${surah.surah}")
+        loaded = surah
+        val at = engine.position()
+        if (!at.failed) return surah
+        broke(at)
+        return null
     }
 
     /**

@@ -137,6 +137,17 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
 
     /** Whether a file can be opened. One that cannot has been given up on by the time [load] returns. */
     var opens = true
+
+    /** How many times the engine was asked to play. */
+    var plays = 0
+
+    /**
+     * Asked to play after it gave up, the engine opens its file again, from the file's start, as Media3 does behind
+     * its session: it fetches, and says so, for [REOPEN_READS] looks, and then gives up again where the file still
+     * cannot be opened.
+     */
+    private var reopening = false
+    private var reopenReads = 0
     var speed = 1f
     override suspend fun load(url: String, title: String) {
         if (openMs > 0) delay(openMs)
@@ -147,6 +158,13 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
     }
     override suspend fun play() {
         run()
+        plays++
+        if (broken) {
+            broken = false
+            reopening = true
+            reopenReads = 0
+            ms = 0
+        }
         playing = true
     }
 
@@ -170,8 +188,12 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
     override suspend fun position(): EnginePosition {
         run()
         pendingSeek?.let { target -> if (++reads > lag) ms = target.also { pendingSeek = null } }
+        if (reopening && ++reopenReads > REOPEN_READS) {
+            reopening = false
+            broken = !opens
+        }
         val ended = ms >= lengthMs
-        val fetching = playing && (waiting || stalled) && !broken
+        val fetching = playing && (waiting || stalled || reopening) && !broken
         return EnginePosition(
             ms = ms,
             playing = playing,
@@ -186,6 +208,10 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
         run()
         playing = false
         stops++
+    }
+
+    private companion object {
+        const val REOPEN_READS = 2
     }
 }
 

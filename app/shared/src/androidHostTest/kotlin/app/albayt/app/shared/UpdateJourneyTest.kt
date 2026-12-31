@@ -337,7 +337,8 @@ class UpdateJourneyTest {
         tap("حسابي")
         tap("الإعدادات")
         val row = hasText("تحديثات البيت")
-        compose.onNode(row and hasStateDescription("مفعّل")).assertExists()
+        // The row is drawn before the page has read the choice and the phone's leave: it is on once both are read.
+        until { compose.onAllNodes(row and hasStateDescription("مفعّل")).fetchSemanticsNodes().size == 1 }
 
         tap("تحديثات البيت")
         until { !runBlocking { notices.wanted().first() } }
