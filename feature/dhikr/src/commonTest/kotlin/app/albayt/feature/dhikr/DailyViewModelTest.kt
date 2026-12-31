@@ -293,27 +293,77 @@ class DailyViewModelTest {
     }
 
     @Test
-    fun another_hizb_is_looked_at_by_steps_and_taken_in_hand() = runAppTest { dispatchers ->
+    fun another_hizb_is_chosen_among_the_sixty_asked_about_once_and_taken_in_hand() = runAppTest { dispatchers ->
         val kit = DailyKit(dispatchers)
+        kit.store.update { it.copy(place = DailyPlace(hizb = 1, page = 4)) }
         val page = page(kit)
-        page.onIntent(DailyIntent.Hizb.Open)
+        assertNull(page.state.value.hizbs, "only their own page reads the sixty")
+        page.onIntent(DailyIntent.Hizb.Shown)
         runCurrent()
-        assertEquals(1, page.state.value.startFrom?.number)
-        page.onIntent(DailyIntent.Hizb.Step(-1))
+        assertEquals((1..DailyRules.HIZBS).toList(), page.state.value.hizbs?.map { it.number })
+
+        page.onIntent(DailyIntent.Hizb.Ask(7))
         runCurrent()
-        assertEquals(1, page.state.value.startFrom?.number, "it stops at the first")
-        repeat(6) {
-            page.onIntent(DailyIntent.Hizb.Step(1))
-            runCurrent()
-        }
         val seventh = assertNotNull(page.state.value.startFrom)
         assertEquals(listOf<Any>(7, 61, "آل عمران"), listOf(seventh.number, seventh.firstPage, seventh.surahName))
+        assertEquals(DailyPlace(hizb = 1, page = 4), kit.store.kept.first().place, "asking moves nothing")
 
-        page.onIntent(DailyIntent.Hizb.Start)
-        runCurrent()
+        page.effects.test {
+            page.onIntent(DailyIntent.CloseSheet)
+            runCurrent()
+            assertNull(page.state.value.startFrom)
+            page.onIntent(DailyIntent.Hizb.Start)
+            runCurrent()
+            assertEquals(DailyPlace(hizb = 1, page = 4), kit.store.kept.first().place, "nothing asked, nothing moved")
+            expectNoEvents()
+
+            page.onIntent(DailyIntent.Hizb.Ask(7))
+            page.onIntent(DailyIntent.Hizb.Start)
+            assertEquals(DailyEffect.Back, awaitItem(), "the page closes once the place has moved")
+        }
         assertNull(page.state.value.startFrom)
         assertEquals(DailyPlace(7), kit.store.kept.first().place)
         assertEquals(7, page.state.value.day?.hizb?.number)
+
+        page.effects.test {
+            page.onIntent(DailyIntent.Hizb.Ask(7))
+            assertEquals(DailyEffect.Back, awaitItem(), "the place is there already: nothing to ask")
+        }
+        assertNull(page.state.value.startFrom)
+    }
+
+    @Test
+    fun another_hizb_taken_in_hand_on_its_own_page_ends_the_finished_one_behind_it() = runAppTest { dispatchers ->
+        val kit = DailyKit(dispatchers)
+        kit.store.update { it.copy(begun = true, place = DailyPlace(hizb = 1, page = 10)) }
+        val behind = page(kit)
+        kit.reading.finish()
+        behind.onIntent(DailyIntent.Returned)
+        runCurrent()
+        assertEquals(1, behind.state.value.finished?.number)
+
+        val list = page(kit)
+        list.onIntent(DailyIntent.Hizb.Shown)
+        runCurrent()
+        list.onIntent(DailyIntent.Hizb.Ask(7))
+        list.onIntent(DailyIntent.Hizb.Start)
+        runCurrent()
+        behind.onIntent(DailyIntent.Returned)
+        runCurrent()
+        assertNull(behind.state.value.finished)
+        assertEquals(7, behind.state.value.day?.hizb?.number)
+    }
+
+    @Test
+    fun a_mushaf_that_cannot_be_read_has_no_hizbs_to_choose_and_says_so() = runAppTest { dispatchers ->
+        val page = page(DailyKit(dispatchers, readable = false))
+        page.onIntent(DailyIntent.Hizb.Shown)
+        runCurrent()
+        assertTrue(page.state.value.failed)
+        page.onIntent(DailyIntent.Retry)
+        runCurrent()
+        assertTrue(page.state.value.failed)
+        assertNull(page.state.value.hizbs)
     }
 
     @Test
@@ -326,6 +376,8 @@ class DailyViewModelTest {
             assertEquals(DailyEffect.OpenCity, awaitItem())
             page.onIntent(DailyIntent.OpenTimes)
             assertEquals(DailyEffect.OpenTimes, awaitItem())
+            page.onIntent(DailyIntent.OpenHizbs)
+            assertEquals(DailyEffect.OpenHizbs, awaitItem())
             page.onIntent(DailyIntent.Sound)
             assertEquals(DailyEffect.ChooseSound, awaitItem())
             page.onIntent(DailyIntent.Back)

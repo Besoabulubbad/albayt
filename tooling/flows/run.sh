@@ -15,5 +15,6 @@ device=()
 # Nothing sounds in the room and nothing listens to it: an emulator is made silent first, or nothing runs.
 serial=${ANDROID_SERIAL:-$(adb get-serialno 2> /dev/null || true)}
 [ -n "$serial" ] && ./quiet.sh "$serial"
-if [ $# -gt 0 ]; then exec "$maestro" "${device[@]}" test "$1.yaml"; fi
-exec "$maestro" "${device[@]}" test --exclude-tags developer .
+# An empty list is spelled this way: the Mac's own bash (3.2) calls a plain "${device[@]}" unset and stops.
+if [ $# -gt 0 ]; then exec "$maestro" ${device[@]+"${device[@]}"} test "$1.yaml"; fi
+exec "$maestro" ${device[@]+"${device[@]}"} test --exclude-tags developer .

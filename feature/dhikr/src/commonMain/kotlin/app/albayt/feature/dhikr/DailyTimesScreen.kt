@@ -167,7 +167,7 @@ private fun Times(
             title = stringResource(Res.string.daily_start_from),
             icon = AppIcon.Index,
             trailing = RowTrailing.Chevron,
-            onClick = { onIntent(DailyIntent.Hizb.Open) },
+            onClick = { onIntent(DailyIntent.OpenHizbs) },
         )
     }
     SectionHeader(stringResource(Res.string.daily_city), Modifier.padding(top = Space.s16))

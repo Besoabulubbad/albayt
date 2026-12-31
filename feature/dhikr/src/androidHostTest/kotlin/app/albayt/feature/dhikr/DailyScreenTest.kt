@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -45,11 +45,6 @@ class DailyScreenTest {
 
     private fun show() {
         compose.setContent { AppTheme { DailyScreen(state, { sent += it }, leaves = leaves, still = true) } }
-        compose.waitForIdle()
-    }
-
-    private fun showTimes() {
-        compose.setContent { AppTheme { DailyTimesScreen(state, { sent += it }, leaves = leaves, still = true) } }
         compose.waitForIdle()
     }
 
@@ -189,14 +184,31 @@ class DailyScreenTest {
     }
 
     @Test
-    fun another_hizb_is_shown_with_where_it_begins() {
-        state = dailyState(day(read = 3), startFrom = third.copy(number = 1, firstPage = 1))
-        showTimes()
-        compose.onNodeWithText("البقرة ، الصفحة ١").assertExists()
-        compose.onNodeWithContentDescription("الحزب السابق").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("الحزب التالي").performClick()
+    fun another_hizb_is_chosen_from_a_list_that_opens_at_the_one_in_hand_and_asks_once() {
+        state = dailyState(day(read = 3)).copy(hizbs = hizbs)
+        compose.setContent { AppTheme { DailyHizbsScreen(state, { sent += it }, still = true) } }
+        // The third hizb is in hand: the list begins at its juz, the second.
+        compose.onNodeWithText("الجزء ٢").assertIsDisplayed()
+        assertEquals(0, compose.onAllNodes(hasText("الجزء ١")).fetchSemanticsNodes().size)
+        compose.onNode(hasText("آل عمران ، الآية ٩٣") and button).performClick()
+        assertEquals(listOf<DailyIntent>(DailyIntent.Hizb.Ask(7)), sent)
+
+        sent.clear()
+        state = state.copy(startFrom = hizbs[6])
+        compose.onNodeWithText("تبدأ من الحزب ٧؟").assertExists()
+        compose.onNodeWithText("من آل عمران ، الصفحة ٦٢. موضعك الآن الحزب ٣ ، الصفحة ٢٥.").assertExists()
         compose.onNode(hasText("ابدأ من هنا") and button).performClick()
-        assertEquals(listOf<DailyIntent>(DailyIntent.Hizb.Step(1), DailyIntent.Hizb.Start), sent)
+        compose.onNode(hasText("ليس الآن") and button).performClick()
+        assertEquals(listOf<DailyIntent>(DailyIntent.Hizb.Start, DailyIntent.CloseSheet), sent)
+    }
+
+    @Test
+    fun the_list_of_hizbs_says_that_the_mushaf_cannot_be_read() {
+        state = DailyUiState(loading = false, failed = true)
+        compose.setContent { AppTheme { DailyHizbsScreen(state, { sent += it }, still = true) } }
+        compose.onNodeWithText("تعذّرت قراءة أحزاب المصحف").assertExists()
+        compose.onNode(hasText("أعد المحاولة") and button).performClick()
+        assertEquals(listOf<DailyIntent>(DailyIntent.Retry), sent)
     }
 
     @Test
