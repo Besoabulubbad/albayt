@@ -33,7 +33,8 @@ import org.robolectric.annotation.GraphicsMode
  * }
  * ```
  *
- * Each case × variant is its own test, rendered through `AppPreview` and captured from its node once idle. Robolectric
+ * Each case × variant is its own test, rendered through `AppPreview` and captured from its node once idle. Every case
+ * is also held once to what a screen reader needs of a page ([HeardRules]). Robolectric
  * renders on the API 36 runtime with native graphics (Sojourn found the API 37 runtime dropping Compose frames).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -68,6 +69,11 @@ abstract class ScreenshotSuite(private val case: SnapshotCase, private val varia
             filePath = "${case.name}_${variant.id}.png",
             roborazziOptions = tolerantOptions(),
         )
+        // What is heard is the same in every variant, so it is asked of one.
+        if (variant == PreviewVariants.Standard.first()) {
+            val broken = HeardRules.broken(composeRule)
+            if (broken.isNotEmpty()) throw AssertionError("As a screen reader meets it: " + broken.joinToString("; "))
+        }
     }
 
     companion object {

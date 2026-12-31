@@ -85,12 +85,15 @@ internal fun Chip(
         else -> colors.line
     }
     val border = Modifier.border(Border.hairline, outline, shape)
-    val state = if (action) Modifier else Modifier.semantics { this.selected = selected }
-    TouchTarget(modifier.then(state)) {
+    TouchTarget(modifier) {
         Row(
             modifier = Modifier
                 .heightIn(min = height)
-                .then(if (said == null) Modifier else Modifier.semantics { contentDescription = said })
+                // Whether it is chosen is said by the part that is pressed, with its words.
+                .semantics {
+                    if (!action) this.selected = selected
+                    if (said != null) contentDescription = said
+                }
                 .background(fill, shape)
                 .then(border)
                 .tappable(shape, if (action) Role.Button else Role.Tab, onClick, ink = content)

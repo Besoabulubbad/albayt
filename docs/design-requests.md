@@ -42,6 +42,7 @@ The package of 30 December is `design/v10/` since that night. It answers round 4
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **«أغلق», what a screen reader hears of the dimmed page beside a sheet** (1 January 2027). It could be pressed and said nothing. It is met after the sheet, so the sheet is heard first.
 - **The announcement line as a notification** (1 January 2027; ADR 0054, amended a fourth time; [account.md](specs/screens/account.md), «أرسله تنبيهًا»). No frame draws it.
   - **It is a second button and not a second switch:** outlined, under the line's caption, there only while everyone sees the very words in the field. A switch would send again with each correction.
   - **One question first,** in the sheet's shape: it reaches many people and is not taken back. The act is in the main button's colour, since nothing is lost by it.

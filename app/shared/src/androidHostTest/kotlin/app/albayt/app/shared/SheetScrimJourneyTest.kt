@@ -4,8 +4,6 @@ import android.content.Context
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -114,12 +112,9 @@ class SheetScrimJourneyTest {
         assertTrue(top >= STRIP.dp, "«$control» is at $top, not under a status bar of $STRIP")
     }
 
-    /** The scrim is the one thing to press that says nothing: it begins at the very top of the screen. */
+    /** The scrim is heard as what it does, «أغلق»: it begins at the very top of the screen. */
     private fun assertTheWholeScreenIsDimmed() {
-        val quiet = hasClickAction() and
-            SemanticsMatcher.keyNotDefined(SemanticsProperties.Text) and
-            SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription)
-        val scrims = compose.onAllNodes(quiet)
+        val scrims = compose.onAllNodes(hasClickAction() and hasContentDescription(CLOSE))
         val tops = scrims.fetchSemanticsNodes().indices.map { scrims[it].getBoundsInRoot().top }
         assertEquals(listOf(0.dp), tops, "the scrim's top")
     }
@@ -145,6 +140,7 @@ class SheetScrimJourneyTest {
         const val OF_ALL = "من ٦٠٤"
         const val READING_SETTINGS = "إعدادات القراءة"
         const val PAGE_COLOUR = "لون الصفحة"
+        const val CLOSE = "أغلق"
         const val WAIT = 10_000L
 
         /** A phone's status bar, in dp. */

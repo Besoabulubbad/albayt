@@ -49,6 +49,16 @@ class WhatWeKeepWordsTest {
     }
 
     @Test
+    fun a_thing_that_is_kept_is_heard_with_the_line_under_it() {
+        shown(WhatWeKeepUiState(counts = true, counting = true, signedIn = true))
+        listOf(
+            "بريد الدخول" to "يراه المشرف العام وحده",
+            "طلبك أن تتلو ، ومحادثته" to "يُحذفان بعد ثلاثين يومًا من الرد",
+            "من له دور في البيت" to "المشرفون والقرّاء لا يُعدّ استخدامهم.",
+        ).forEach { (what, more) -> compose.onNode(hasText(what) and hasText(more)).assertExists() }
+    }
+
+    @Test
     fun a_build_that_is_told_of_no_version_has_no_such_row() {
         shown(WhatWeKeepUiState(counts = true, counting = true, signedIn = true))
         // Not the row's own title: the row of the usage counts begins with the same words.

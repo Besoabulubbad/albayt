@@ -128,7 +128,7 @@ internal val accountSnapshots = listOf(
         SettingsScreen(settings(row(checked = today)).copy(updateNotices = true), {}, phoneNotifies = false)
     },
     SnapshotCase("settings_store_copy") { SettingsScreen(settings(UpdateRow(running, selfUpdating = false)), {}) },
-    SnapshotCase("about", fullMatrix = true) { AboutScreen(running, {}, {}, {}) },
+    SnapshotCase("about", fullMatrix = true, screen = SnapshotScreen.Page) { AboutScreen(running, {}, {}, {}) },
     // «عن البيت» in a build that has a service: the rules' row joins it, as the board draws A8.
     SnapshotCase("about_with_rules", fullMatrix = true) { AboutScreen(running, {}, {}, {}, onRules = {}) },
     // «ما نحفظه عنك» (A9) with what exists today: the switch on, as it starts, and off.
@@ -145,7 +145,7 @@ internal val accountSnapshots = listOf(
     SnapshotCase("what_we_keep_page_unopened", fullMatrix = true) {
         WhatWeKeepScreen(WhatWeKeepUiState(counts = false, counting = true, pageUnopened = true), {})
     },
-    SnapshotCase("sources", fullMatrix = true) { SourcesScreen({}) },
+    SnapshotCase("sources", fullMatrix = true, screen = SnapshotScreen.Page) { SourcesScreen({}) },
     // A build that holds the voice library (ADR 0058): its line, last.
     SnapshotCase("sources_with_voice", fullMatrix = true) { SourcesScreen({}, voiceLibrary = true) },
 ) + signedInSnapshots + houseSnapshots + ownerSetsSnapshots + recitingSnapshots + newsSnapshots

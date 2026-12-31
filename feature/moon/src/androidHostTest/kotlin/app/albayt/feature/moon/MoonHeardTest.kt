@@ -3,10 +3,17 @@ package app.albayt.feature.moon
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +76,48 @@ class MoonHeardTest {
         page = PAGES
         compose.waitForIdle()
         compose.onNodeWithText(NO_NIGHTS).assertDoesNotExist()
+    }
+
+    @Test
+    fun a_night_of_the_month_is_chosen_by_whoever_hears_it() {
+        val asked = mutableListOf<MoonMonthIntent>()
+        compose.setContent { MoonMonthScreen(MoonMonthUiState(BoardMonth.rajab, selected = 14), { asked += it }) }
+
+        compose.onNode(hasContentDescription("الليلة ١٥ ، البدر")).assertIsSelected()
+        compose.onNode(hasContentDescription("الليلة ٢٠")).assertIsNotSelected()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf<MoonMonthIntent>(MoonMonthIntent.Select(19)), asked)
+    }
+
+    @Test
+    fun the_pages_with_large_drawings_are_found_by_their_headings_and_their_colour_key_is_silent() {
+        var why by mutableStateOf(false)
+        compose.setContent {
+            if (why) {
+                MoonWhyScreen(MoonWhyUiState(BoardSky.road), {})
+            } else {
+                MoonSunScreen(MoonSunUiState(BoardSky.withSun), {})
+            }
+        }
+        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        listOf("متى يظهر كلٌّ منهما", "من أين يأتيان وإلى أين", "كل ليلة يتأخر شروقه").forEach {
+            compose.onNode(hasText(it) and heading).assertExists()
+        }
+        compose.onNodeWithText("شمس الصيف").assertDoesNotExist()
+
+        why = true
+        compose.waitForIdle()
+        listOf("كما يُرى من فوق", "طريقه بين النجوم").forEach {
+            compose.onNode(hasText(it) and heading).assertExists()
+        }
+    }
+
+    @Test
+    fun a_moment_without_a_bell_is_heard_as_one() {
+        val moments = moonSnapshots.single { it.name == "moonMoments_noBells" }
+        compose.setContent { moments.content() }
+
+        compose.onNode(hasText("القمر قرب عطارد") and hasText("بينهما ٢٫٢°")).assertExists()
     }
 
     private companion object {

@@ -87,10 +87,8 @@ class LivePlanScreenTest {
     }
 
     /** Whether the chip of [day] is drawn, and said, as chosen. */
-    private fun chosen(day: String): Boolean {
-        val isChosen = isSelected() or hasAnyAncestor(isSelected())
-        return compose.onAllNodes(hasText(day) and isChosen).fetchSemanticsNodes().isNotEmpty()
-    }
+    private fun chosen(day: String): Boolean =
+        compose.onAllNodes(hasText(day) and isSelected()).fetchSemanticsNodes().isNotEmpty()
 
     private fun says(words: String) = compose.onAllNodes(hasText(words, substring = true)).fetchSemanticsNodes().size
 

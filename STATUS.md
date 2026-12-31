@@ -5,7 +5,7 @@
   <img src="docs/face/ayah-009-105.webp" alt="سورة التوبة ، الآية ١٠٥">
 </picture>
 
-**Updated 31 December 2026.** What is being done now, the path from here to the finish in order, and what is waited on. It changes with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. What each stage must prove is in [the plan](docs/plan.md).
+**Updated 1 January 2027.** What is being done now, the path from here to the finish in order, and what is waited on. It changes with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. What each stage must prove is in [the plan](docs/plan.md).
 
 ## At a glance
 
@@ -27,18 +27,18 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.30.1, on 31 December 2026 |
+| Published to early versions | 0.31.1, on 1 January 2027 |
 | Being prepared | What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.30.1 brings** (for early versions)
+**What 0.31.1 brings** (for early versions)
 
-What a person keeps, and what they listen to, survive a phone that is full, a file that is damaged and a network that goes ([errors.md](docs/specs/errors.md), versions 6 and 3).
+An announcement that reaches the phones, a reason for what fails, and an app that is easier to hear.
 
-- **Notes, bookmarks and collections are never lost in silence.** On a phone with no room, what was typed stays where it was typed, and the reason is said. A damaged file is read back into a new one, and the person is told if something is missing. A newer version's file is left as it is, under a page that leads to the update.
-- **A recitation that loses its connection waits, and goes on by itself** from the ayah where it stopped, when the connection is back within five minutes. After that it says that it stopped.
-- **A downloaded surah whose file is damaged** plays from the network, and its row in «التنزيلات» says so.
-- **In English:** the question subjects a house begins with, and from this version on the line that says what a version brings.
-- **Not yet seen on a real phone:** any of the above.
+- **The announcement line can be sent as a notification.** An owner presses «أرسله تنبيهًا» under the line, answers one question, and it reaches whoever is signed in and lets the app notify. The same words are sent once, and one line a day ([account.md](docs/specs/screens/account.md), O8). A phone on an earlier version is told nothing.
+- **What fails says why:** the moon's place, the update, and the first download say their own reason and what to do ([errors.md](docs/specs/errors.md), versions 7 to 9).
+- **With a screen reader:** a night of the month can be chosen, a chip says whether it is chosen, a row is heard as one, and what closes a sheet has a name. Every page is now held to this where its picture is drawn.
+- **Looked at on an emulator:** the app on its side with a camera cut-out and the keyboard, on a tablet's screen, and what the usage counts really send ([the tracking plan](docs/analytics/tracking-plan.md)).
+- **Not yet seen on a real phone:** the announcement's notification arriving, and any of the above.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 
@@ -118,14 +118,14 @@ The stores (step 3) can go out without it, with everything else the app has.
 Small things a version left behind. Each is taken up with the next change to its page, and all are paid before the stores.
 
 - **By hand on a real phone:** the page change felt with the back gesture; a sleep timer run to its end with the screen off; a moon's reminder arriving days after it was set, and after a restart; the compass against a known direction; «إدارة البيت» and «بث جديد» read through on the real service.
-- **With a screen reader:** the Moon pages, the two pages with large drawings, «ما نحفظه عنك» and the line about counting.
-- **Shapes of screen:** the app turned on its side on a device, with a camera cut-out and the keyboard; a real tablet; a top bar that scrolls away on a short screen; pictures on a phone on its side of the pages that have none.
-- **Usage counts:** what leaves the phone read on the network; a crash report seen arriving with no words in it; `permission_answer` and `screen_state` on the pages that do not send them yet; the events of a live.
+- **With a screen reader:** the app walked by hand with TalkBack on a real phone. What every page must have is now checked where its picture is drawn.
+- **Shapes of screen:** a real tablet; a top bar that scrolls away on a short screen.
+- **Usage counts:** a crash report seen arriving with no words in it; `permission_answer` and `screen_state` on the pages that do not send them yet; the events of a live.
 - **«تلاوة اليوم»:** the alarm on a phone that restarted and was not unlocked is built (ADR 0064) and was tried on the emulator only: on a real phone, by hand, with its sound heard; the alarm heard and seen on a real phone, by hand; the alarm and the notification on the iPhone; the alarm's sound rising over twenty seconds.
 - **From the designer's answers** ([design-requests.md](docs/design-requests.md), the list at its top): the second line of round 4's point 7.
 - **A sound that fails** ([listening](docs/specs/screens/listening.md)): the count of a failed sound by its cause (the tracking plan's owner reads it first); a failed sound heard on a real phone with its connection cut; a file that opens after a long wait on a slow connection, seen to play from its ayah; the iPhone's player, which still waits twenty seconds at most for a file.
 - **The iPhone:** everything step 2 lists.
-- **The causes of a failure** in the Moon and حسابي ([errors.md](docs/specs/errors.md), versions 7 and 9). Of the update's (version 8): a check that is answered with what is no file, a hand-over to Android that fails, and the count of each failure; and all of it seen on a real phone.
+- **The causes of a failure** ([errors.md](docs/specs/errors.md)): the count of each failure of the update and of the listening (the tracking plan's owner reads it first); a file Android will not take, and all of versions 7 to 9, seen on a real phone.
 - **What was paid** is in [CHANGELOG.md](CHANGELOG.md), "Owed and paid".
 
 ## Waiting on
@@ -148,7 +148,7 @@ What the design leaves open is decided by engineering and written in [design-req
 
 ## What is true of the app today
 
-- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.30.1 for early versions. It updates itself. The iPhone app is built and not handed out.
+- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.31.1 for early versions. It updates itself. The iPhone app is built and not handed out.
 - **With no account:** the Mushaf, the search, listening, downloads, the shelf, the radio and the moon. **With one,** in early versions while Google's sign-in is on trial: a name and a picture, the lives' schedule and its reminders, asking to become a reciter; and «إدارة البيت» for those who run it.
 - **Only the early versions have a live in them,** since 0.21.2. It is heard between phones in one house, by a voice server on a machine in it (ADR 0059). No version for everyone has one.
 - **What is sent:** anonymous counts of what is used, on until the person turns them off, and never for a person who holds a role ([the tracking plan](docs/analytics/tracking-plan.md)).

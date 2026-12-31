@@ -74,6 +74,8 @@ The work is for Allah. So the owner asked of whatever speaks for it, on 27 Decem
 - **No main action is hidden behind a gesture.**
 - **Every control with no words has a spoken name in Arabic,** for TalkBack and VoiceOver. An icon that only decorates has none.
 - **A verse is read out as one block:** what names it, then its words in order, in their own letters from the verse data. The mark at a verse's end is read as the ayah's number, never as a symbol. That a verse is selected or highlighted is said.
+- **What a screen reader needs of every page is checked where its picture is drawn** (`HeardRules` in `:core:testing`, since 1 January 2027): whatever can be pressed has a name, whatever is said to be chosen can be pressed, and a field keeps its name once it is written in. A new page is held to it without a test of its own.
+- **A row that is only read is heard as one,** its title with the lines under it. The dimmed page beside a sheet is heard after the sheet, as «أغلق». The key to a drawing's colours is silent, as the drawing is.
 - **A printed page is read ayah by ayah.** How, and how it is checked on all 604 pages, is "Screen readers" in [testing/quran.md](../testing/quran.md).
 - **Widgets and notifications carry the same spoken names** as the screens they open.
 - **Less motion is honoured** (§5).

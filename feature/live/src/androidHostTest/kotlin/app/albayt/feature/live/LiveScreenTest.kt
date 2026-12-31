@@ -478,8 +478,10 @@ class LiveScreenTest {
         shown = shown.copy(portion = hizb)
         compose.waitForIdle()
         // «الحزب ٣» over «البقرة ١٤٢ إلى ٢٠٢», before the stage (L3c).
-        val row = compose.onNodeWithText("الحزب ٣").fetchSemanticsNode().boundsInRoot
-        val ends = compose.onNodeWithText("البقرة ١٤٢ إلى ٢٠٢").fetchSemanticsNode().boundsInRoot
+        fun drawn(words: String) =
+            compose.onNodeWithText(words, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val row = drawn("الحزب ٣")
+        val ends = drawn("البقرة ١٤٢ إلى ٢٠٢")
         val stageHead = compose.onNode(hasText("على المنصة") and heading).fetchSemanticsNode().boundsInRoot
         assertTrue(row.top < ends.top && ends.bottom <= stageHead.top, "$row, $ends, $stageHead")
         see("٩ من ٩")

@@ -36,6 +36,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -81,7 +83,11 @@ fun DrawingCard(
             .padding(start = Space.s6, end = Space.s6, top = Space.s12, bottom = Space.s8),
     ) {
         val inner = Modifier.padding(horizontal = Space.s10)
-        BasicText(title, style = AppTheme.text.subhead.copy(color = colors.text), modifier = inner)
+        BasicText(
+            title,
+            style = AppTheme.text.subhead.copy(color = colors.text),
+            modifier = inner.semantics { heading() },
+        )
         if (note != null) {
             BasicText(
                 note,
@@ -333,8 +339,9 @@ fun SkyFromAbove(moon: SkyTrack, sun: SkyTrack, summerSun: SkyTrack, words: SkyW
             ends(sun, FixedColors.moonSun, wordsAbove = false)
             ends(moon, FixedColors.moonLit, wordsAbove = true)
         }
+        // The key to the drawing's colours is part of the drawing, which says nothing to a screen reader.
         FlowRow(
-            Modifier.padding(top = Space.s2, bottom = Space.s6),
+            Modifier.padding(top = Space.s2, bottom = Space.s6).clearAndSetSemantics {},
             horizontalArrangement = Arrangement.spacedBy(Space.s16, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(Space.s4),
         ) {

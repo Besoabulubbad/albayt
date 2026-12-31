@@ -4,6 +4,16 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.30.1** (31 December 2026, for early versions).
+
+What a person keeps, and what they listen to, survive a phone that is full, a file that is damaged and a network that goes ([errors.md](docs/specs/errors.md), versions 6 and 3).
+
+- **Notes, bookmarks and collections are never lost in silence.** On a phone with no room, what was typed stays where it was typed, and the reason is said. A damaged file is read back into a new one, and the person is told if something is missing. A newer version's file is left as it is, under a page that leads to the update.
+- **A recitation that loses its connection waits, and goes on by itself** from the ayah where it stopped, when the connection is back within five minutes. After that it says that it stopped.
+- **A downloaded surah whose file is damaged** plays from the network, and its row in «التنزيلات» says so.
+- **In English:** the question subjects a house begins with, and from this version on the line that says what a version brings.
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.29.1** (31 December 2026, for early versions).
 
 The app's own pages in English, beside the Arabic, which stays the main language ([the study](docs/research/english.md), [ADR 0014](docs/adr/0014-language-ready.md)).
@@ -413,6 +423,11 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 
 What a version left for a later one, once it was paid. The words are those written at the time.
 
+- **Paid on 1 January 2027, on the way to 0.31.1:**
+  - *With a screen reader: the Moon pages, the two pages with large drawings, «ما نحفظه عنك» and the line about counting.* Every state of them was read in the order a screen reader meets it. Found and mended: a night of the month could be heard and not pressed; a chip did not say whether it was chosen, on any page; the dimmed page beside a sheet was a press without a name; a row that is only read was heard in pieces; the cards of the drawings were no headings.
+  - *The app turned on its side on a device, with a camera cut-out and the keyboard; a tablet's screen.* On an emulator, with the published 0.30.1: the main page, the index, the search with its keyboard, the reader and the Moon, each turned while it was open. Nothing was cut and nothing was lost.
+  - *Pictures on a phone on its side of the pages that have none:* «عن البيت» and «مصادر النص والصوت» were the last.
+  - *What leaves the phone read:* [the tracking plan](docs/analytics/tracking-plan.md), "Read on a phone".
 - **Every page of the app is drawn on the iPhone as it is today** (28 December 2026): 928 pictures, 488 of them of states that had none there and 52 drawn again. Each was measured against Android's picture of the same state, and the least alike were looked at side by side: other line breaks, nothing cut and nothing out of its place. From now on the iPhone draws each state once ([the working rhythm](docs/guides/working-rhythm.md#pictures-in-the-repository)).
 - **The picture check is exact on the recording Mac since 0.10.0;** on any other machine, and for the iPhone's pictures, it still lets half a percent pass. Before that: **the picture check let a small change pass** (half a percent of a picture's pixels, which is more than a changed line of words). Found on 24 December; until it is tightened, every change that could touch a picture is recorded, measured against the kept one and looked at.
 - Paid with the rules for sizes: the Moon pages on a phone on its side, owed since 0.1.9, 0.2.0 and 0.3.0. Each of the seven pages and tonight's two sheets is pictured in its column at 800 by 360, at 100, 130 and 200%, and on a tablet at 800 by 1140; the drawings keep the column's width and the pages scroll.

@@ -61,6 +61,10 @@ class ListRowsTest {
 
     private fun words(text: String) = compose.onNodeWithText(text).getBoundsInRoot().rect()
 
+    /** Where a row's [text] is drawn, by itself: a row that is only read is heard as one. */
+    private fun drawn(text: String) =
+        compose.onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot().rect()
+
     @Composable
     private fun SurahRow(name: String, tag: String, size: String = SIZE) {
         Box(Modifier.testTag(tag)) {
@@ -92,7 +96,7 @@ class ListRowsTest {
         assertTrue(first.top >= row.top && first.bottom <= row.bottom, "the target stays in its row: $first in $row")
         assertTrue(first.left >= row.left, "and inside the row's end: $first in $row")
         // Two lines of words and the row's own padding: the button adds nothing to it.
-        val wordsTall = words(SIZE).bottom - words(FIRST).top
+        val wordsTall = drawn(SIZE).bottom - drawn(FIRST).top
         assertEquals(wordsTall + PADDING, row.height, HAIR + 1f, "the row is as tall as its words ask")
     }
 
@@ -123,7 +127,7 @@ class ListRowsTest {
         }
         val stop = target(STOP)
         assertTrue(stop.width >= WHOLE && stop.height >= WHOLE, "a whole target: $stop")
-        assertTrue(words(COMING).left >= stop.right, "the words keep clear of it: ${words(COMING)} $stop")
+        assertTrue(drawn(COMING).left >= stop.right, "the words keep clear of it: ${drawn(COMING)} $stop")
         compose.onNodeWithContentDescription(STOP).performClick()
         assertEquals(listOf(STOP), pressed)
     }
