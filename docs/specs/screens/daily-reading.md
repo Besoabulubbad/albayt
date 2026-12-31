@@ -146,6 +146,8 @@ One line on the kind «تلاوة اليوم», with the phone's own notificatio
 
 On the phone alone, in the app's own small values: the recitations with their times and calls, the hizb in hand and its furthest page, today's finished hizbs, and whether the alarm offers «بعد عشر دقائق». «ما نحفظه عنك» says so under «على هاتفك»: «أوقات تلاوتك ، وأين وقفت فيها». Nothing is counted by the tracking plan: no event names the daily reading's hizb, page or time, and the page itself is not counted as a page seen (it has no row in the plan; a row there is the analytics review's to add).
 
+The alarms that are set, with the words each shows, are kept apart from those values, in the part of the app's storage the phone can read before its first unlock after a restart ([ADR 0064](../../adr/0064-the-alarm-rings-before-the-first-unlock.md)), with the words of the answers and the size of text of the alarm's page. Nothing else is there: the place in the reading, the times and every other choice stay where the phone reads only once it is unlocked. What is there is what the alarm shows over a locked screen.
+
 ## How it is tested
 
 [docs/testing/README.md](../../testing/README.md), "The daily reading".
