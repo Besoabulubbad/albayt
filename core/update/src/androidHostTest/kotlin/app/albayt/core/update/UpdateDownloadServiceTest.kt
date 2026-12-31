@@ -343,7 +343,7 @@ class UpdateDownloadServiceTest {
     ): SelfUpdates {
         val file = PhoneAppFile(HttpClient(engine), folder, { signedByUs }, dispatchers) { Long.MAX_VALUE }
         val ports = UpdatePorts(
-            feed = { null }, // the place cannot be reached: what was found before still holds
+            feed = { FeedAnswer.NoConnection }, // the place cannot be reached: what was found before still holds
             memory = FileUpdateMemory(folder, dispatchers),
             file = file,
             installer = NoInstaller,

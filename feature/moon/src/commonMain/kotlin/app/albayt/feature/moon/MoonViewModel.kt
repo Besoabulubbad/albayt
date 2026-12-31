@@ -1,13 +1,14 @@
 package app.albayt.feature.moon
 
-import app.albayt.core.common.AppResult
 import app.albayt.core.common.DispatcherProvider
+import app.albayt.core.common.getOrNull
+import app.albayt.core.common.runCatchingApp
 import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonDoors
 import app.albayt.core.domain.GetMoonTonight
 import app.albayt.core.model.City
 import app.albayt.core.navigation.MoonNowKey
-import app.albayt.core.platform.LocationPermission
+import app.albayt.core.platform.LocationAnswer
 import app.albayt.core.platform.LocationProvider
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
@@ -76,7 +77,7 @@ class MoonViewModel(
                 close()
             }
             MoonIntent.UseLocation -> useLocation()
-            is MoonIntent.LocationAnswered -> if (intent.allowed) locate() else noLocation()
+            is MoonIntent.LocationAnswered -> if (intent.allowed) locate() else noPlace(LocationTrouble.NotAllowed)
         }
     }
 
@@ -127,11 +128,12 @@ class MoonViewModel(
     private fun find(query: String) {
         searching?.cancel()
         searching = launch {
-            val found = if (query.isBlank()) choice.offered() else choice.search(query)
+            val read = runCatchingApp { if (query.isBlank()) choice.offered() else choice.search(query) }
+            val found = read.getOrNull().orEmpty()
             setState {
                 // Only for what is still typed: an older answer never replaces a newer question.
                 val sheet = cities?.takeIf { it.query == query } ?: return@setState this
-                copy(cities = sheet.copy(cities = found, searching = false))
+                copy(cities = sheet.copy(cities = found, searching = false, unread = !read.isSuccess))
             }
         }
     }
@@ -143,24 +145,26 @@ class MoonViewModel(
 
     private fun useLocation() {
         if (currentState.cities?.locating == true) return
-        if (location.permission() == LocationPermission.Granted) locate() else sendEffect(MoonEffect.AskLocation)
+        if (location.allowed()) locate() else sendEffect(MoonEffect.AskLocation)
     }
 
     /** The approximate place is used once, to find the nearest city of the list, and is not kept. */
     private fun locate() {
         if (currentState.cities == null) return
-        setState { copy(cities = cities?.copy(locating = true, noLocation = false)) }
+        setState { copy(cities = cities?.copy(locating = true, trouble = null)) }
         launch {
-            when (val fix = location.currentApproximate()) {
-                is AppResult.Success -> {
+            when (val place = location.approximate()) {
+                is LocationAnswer.Here -> {
                     // Finding the place ends with the page; keeping the city it found does not.
-                    val nearest = choice.nearest(fix.value.latitude, fix.value.longitude)
+                    val nearest = choice.nearest(place.point.latitude, place.point.longitude)
                     write {
                         choose(nearest, byPlace = true)
                         close()
                     }
                 }
-                is AppResult.Failure -> noLocation()
+                LocationAnswer.NotAllowed -> noPlace(LocationTrouble.NotAllowed)
+                LocationAnswer.TurnedOff -> noPlace(LocationTrouble.TurnedOff)
+                LocationAnswer.NoPlace -> noPlace(LocationTrouble.NoPlace)
             }
         }
     }
@@ -171,7 +175,7 @@ class MoonViewModel(
         choice.choose(chosen, byPlace)
     }
 
-    private fun noLocation() {
-        setState { copy(cities = cities?.copy(locating = false, noLocation = true)) }
+    private fun noPlace(trouble: LocationTrouble) {
+        setState { copy(cities = cities?.copy(locating = false, trouble = trouble)) }
     }
 }

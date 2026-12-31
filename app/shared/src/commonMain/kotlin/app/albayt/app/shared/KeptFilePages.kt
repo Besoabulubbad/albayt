@@ -107,6 +107,7 @@ internal fun NewerFilePage(appearance: Appearance, modifier: Modifier) {
 @Composable
 private fun CheckOutcome.said(): String? = when (this) {
     CheckOutcome.Unreachable -> stringResource(Res.string.shell_update_no_connection)
+    CheckOutcome.Unwell -> Cause.Service.lines().words().line
     CheckOutcome.UpToDate -> stringResource(Res.string.shell_newer_none)
     CheckOutcome.Found, CheckOutcome.Known -> null
 }

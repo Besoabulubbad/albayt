@@ -5,6 +5,8 @@ import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.feature.moon.resources.Res
 import app.albayt.feature.moon.resources.moon_no_nights
+import app.albayt.feature.moon.resources.moon_outside_choose
+import app.albayt.feature.moon.resources.moon_page_no_city
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -19,6 +21,22 @@ internal fun NoNights(modifier: Modifier = Modifier) {
         body = null,
         action = null,
         onAction = {},
+        modifier = modifier,
+    )
+}
+
+/**
+ * A moon page that is computed for a city, reached while none is chosen: a history brought back, since the Moon
+ * page offers no way here without one (docs/specs/errors.md, I9). It says why it is empty, and [onChoose] leads back
+ * to the Moon page, where the city is chosen.
+ */
+@Composable
+internal fun NoCity(onChoose: () -> Unit, modifier: Modifier = Modifier) {
+    EmptyState(
+        title = stringResource(Res.string.moon_page_no_city),
+        body = null,
+        action = stringResource(Res.string.moon_outside_choose),
+        onAction = onChoose,
         modifier = modifier,
     )
 }

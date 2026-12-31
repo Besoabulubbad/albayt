@@ -1,9 +1,7 @@
 package app.albayt.core.testing
 
-import app.albayt.core.common.AppError
-import app.albayt.core.common.AppResult
 import app.albayt.core.platform.GeoPoint
-import app.albayt.core.platform.LocationPermission
+import app.albayt.core.platform.LocationAnswer
 import app.albayt.core.platform.LocationProvider
 import app.albayt.core.platform.MotionSettings
 import app.albayt.core.platform.NetworkInfo
@@ -49,19 +47,13 @@ class FakeScreenAwake : ScreenAwake {
     }
 }
 
-/** A location provider with a fixed permission and fix (Jerash by default, as in the design mockups). */
+/** A phone's own place as a test says it: Jerash by default, as in the design's boards. */
 class FakeLocationProvider(
-    var permissionState: LocationPermission = LocationPermission.Granted,
-    var fix: GeoPoint = GeoPoint(latitude = 32.28, longitude = 35.90),
+    var answer: LocationAnswer = LocationAnswer.Here(GeoPoint(latitude = 32.28, longitude = 35.90)),
 ) : LocationProvider {
-    override fun permission(): LocationPermission = permissionState
+    override fun allowed(): Boolean = answer != LocationAnswer.NotAllowed
 
-    override suspend fun currentApproximate(): AppResult<GeoPoint> =
-        if (permissionState == LocationPermission.Granted) {
-            AppResult.Success(fix)
-        } else {
-            AppResult.Failure(AppError.PermissionDenied)
-        }
+    override suspend fun approximate(): LocationAnswer = answer
 }
 
 /** A phone's calls, as a test says them: none, until it rings. */

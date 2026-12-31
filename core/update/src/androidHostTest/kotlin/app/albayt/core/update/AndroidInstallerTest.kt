@@ -51,11 +51,11 @@ class AndroidInstallerTest {
     )
 
     /** An installer over a file that was fetched and passed its checks. */
-    private suspend fun installer(dispatchers: TestDispatcherProvider): AndroidInstaller {
+    private suspend fun installer(dispatchers: TestDispatcherProvider, free: Long = Long.MAX_VALUE): AndroidInstaller {
         val file = PhoneAppFile(HttpClient(MockEngine { respond(app) }), folder, { true }, dispatchers)
         file.fetch(release) {}
         assertTrue(file.check(release))
-        return AndroidInstaller(context, file, dispatchers, WayBack(context, UpdateNotifications(context)))
+        return AndroidInstaller(context, file, dispatchers, WayBack(context, UpdateNotifications(context))) { free }
     }
 
     private fun answer(status: Int, question: Intent? = null) {
@@ -73,6 +73,19 @@ class AndroidInstallerTest {
         testScheduler.runCurrent()
         answer(status)
         return end.await()
+    }
+
+    @Test
+    fun a_file_that_cannot_be_handed_over_is_no_room_only_on_a_phone_with_no_room() = runAppTest { dispatchers ->
+        listOf(
+            app.size - 1L to InstallEnd.NoSpace,
+            app.size.toLong() to InstallEnd.NotHandedOver,
+        ).forEach { (free, end) ->
+            val installer = installer(dispatchers, free)
+            // The checked file goes from under the hand-over: it cannot be read, whatever room the phone has.
+            folder.listFiles().orEmpty().forEach { it.delete() }
+            assertEquals(end, installer.install(release), "with $free free")
+        }
     }
 
     @Test

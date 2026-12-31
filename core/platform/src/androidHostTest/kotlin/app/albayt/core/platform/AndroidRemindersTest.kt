@@ -5,8 +5,10 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import org.json.JSONObject
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -58,6 +60,24 @@ class AndroidRemindersTest {
     private fun said(): List<Pair<String, String>> = shown.allNotifications.map {
         val words = it.extras
         words.getString(Notification.EXTRA_TITLE).orEmpty() to words.getString(Notification.EXTRA_TEXT).orEmpty()
+    }
+
+    @Test
+    fun kept_reminders_that_do_not_read_never_end_the_alarm_and_the_others_are_still_said() {
+        reminders.replace(moon, listOf(crescent, fullMoon))
+        val file = app.getSharedPreferences("reminders", Context.MODE_PRIVATE)
+        val whole = JSONObject(file.getString("moon", null).orEmpty())
+        // Half a file, a file of another shape, a value that is no text, and one reminder with nothing in it.
+        whole.getJSONArray("items").put(JSONObject()).put("half")
+        file.edit().putString("moon", whole.toString()).putString("cut", "{\"name\":\"half").putString("other", "{}")
+            .putInt("number", 1).commit()
+
+        assertEquals(listOf(crescent, fullMoon), reminders.pending())
+        now = crescent.at
+        reminders.ring()
+        assertEquals(listOf(crescent.title to crescent.text), said())
+        assertEquals(fullMoon.at, alarmAt())
+        assertEquals(setOf("moon"), file.all.keys, "what does not read is taken away, and set anew by the app")
     }
 
     @Test

@@ -185,8 +185,10 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     val handingOver by updates.installing.collectAsState()
     val after by updates.afterInstall.collectAsState()
     val installing = Installing(handingOver, after, still = koinInject<MotionSettings>().reduceMotion)
-    // One line at a time under the head: the update, then a role given or taken (H1e), then that counting is on (H1f).
+    // One line at a time under the head: the update, then a role given or taken (H1e), then that the
+    // reminders asked for cannot be shown, then that counting is on (H1f).
     val role = roleLine()
+    val reminders = remindersLine()
     val usage = usageLine(navigator)
     val line: @Composable () -> Unit = {
         if (found != null) {
@@ -197,7 +199,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
                 onInstall = install,
             )
         } else {
-            (role ?: usage)?.invoke()
+            (role ?: reminders ?: usage)?.invoke()
         }
     }
 

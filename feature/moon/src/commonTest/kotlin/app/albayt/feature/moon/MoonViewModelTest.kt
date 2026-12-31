@@ -23,7 +23,7 @@ import app.albayt.core.navigation.MoonNowKey
 import app.albayt.core.navigation.MoonSunKey
 import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.platform.GeoPoint
-import app.albayt.core.platform.LocationPermission
+import app.albayt.core.platform.LocationAnswer
 import app.albayt.core.testing.FakeLocationProvider
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
@@ -373,7 +373,7 @@ class MoonViewModelTest {
 
     @Test
     fun with_leave_already_given_the_nearest_city_is_chosen_and_the_place_is_not_kept() = runAppTest { dispatchers ->
-        location.fix = GeoPoint(32.28, 35.90) // near Jerash
+        location.answer = LocationAnswer.Here(GeoPoint(32.28, 35.90)) // near Jerash
         val moon = viewModel(dispatchers)
         moon.onIntent(MoonIntent.OpenCities)
         testScheduler.advanceUntilIdle()
@@ -390,7 +390,7 @@ class MoonViewModelTest {
 
     @Test
     fun without_leave_the_phone_is_asked_and_a_yes_finds_the_city() = runAppTest { dispatchers ->
-        location.permissionState = LocationPermission.NotAsked
+        location.answer = LocationAnswer.NotAllowed
         val moon = viewModel(dispatchers)
         moon.onIntent(MoonIntent.OpenCities)
         testScheduler.advanceUntilIdle()
@@ -399,7 +399,7 @@ class MoonViewModelTest {
             assertEquals(MoonEffect.AskLocation, awaitItem())
         }
         assertFalse(moon.state.value.cities?.locating == true, "nothing is found before the answer")
-        location.permissionState = LocationPermission.Granted
+        location.answer = LocationAnswer.Here(GeoPoint(32.28, 35.90))
         moon.onIntent(MoonIntent.LocationAnswered(allowed = true))
         testScheduler.advanceUntilIdle()
         assertNull(moon.state.value.cities)
@@ -408,7 +408,7 @@ class MoonViewModelTest {
 
     @Test
     fun a_no_says_so_on_the_row_and_the_list_stays() = runAppTest { dispatchers ->
-        location.permissionState = LocationPermission.NotAsked
+        location.answer = LocationAnswer.NotAllowed
         val moon = viewModel(dispatchers)
         moon.onIntent(MoonIntent.OpenCities)
         testScheduler.advanceUntilIdle()
@@ -416,7 +416,7 @@ class MoonViewModelTest {
         moon.onIntent(MoonIntent.LocationAnswered(allowed = false))
         testScheduler.advanceUntilIdle()
         val sheet = assertNotNull(moon.state.value.cities)
-        assertTrue(sheet.noLocation)
+        assertEquals(LocationTrouble.NotAllowed, sheet.trouble)
         assertFalse(sheet.locating)
         assertEquals(listOf(amman, irbid, jerash), sheet.cities)
         assertTrue(prefs.kept().isEmpty())
@@ -427,19 +427,31 @@ class MoonViewModelTest {
     }
 
     @Test
-    fun a_place_the_phone_cannot_find_says_so_too_and_can_be_tried_again() = runAppTest { dispatchers ->
-        // Leave was given, but the phone has no place to give (its location is turned off).
-        location.permissionState = LocationPermission.NotAsked
+    fun each_reason_there_is_no_place_is_told_apart_and_can_be_tried_again() = runAppTest { dispatchers ->
+        val reasons = mapOf(
+            LocationAnswer.TurnedOff to LocationTrouble.TurnedOff,
+            LocationAnswer.NoPlace to LocationTrouble.NoPlace,
+            // The leave was given and taken back before the phone looked.
+            LocationAnswer.NotAllowed to LocationTrouble.NotAllowed,
+        )
+        reasons.forEach { (answer, trouble) ->
+            location.answer = answer
+            val moon = viewModel(dispatchers)
+            moon.onIntent(MoonIntent.OpenCities)
+            testScheduler.advanceUntilIdle()
+            moon.onIntent(MoonIntent.LocationAnswered(allowed = true))
+            testScheduler.advanceUntilIdle()
+            assertEquals(trouble, moon.state.value.cities?.trouble)
+            assertFalse(moon.state.value.cities?.locating == true)
+        }
         val moon = viewModel(dispatchers)
         moon.onIntent(MoonIntent.OpenCities)
-        testScheduler.advanceUntilIdle()
-        moon.onIntent(MoonIntent.LocationAnswered(allowed = true))
-        testScheduler.advanceUntilIdle()
-        assertTrue(moon.state.value.cities?.noLocation == true)
-        assertFalse(moon.state.value.cities?.locating == true)
-        location.permissionState = LocationPermission.Granted
+        location.answer = LocationAnswer.TurnedOff
         moon.onIntent(MoonIntent.UseLocation)
-        assertFalse(moon.state.value.cities?.noLocation == true, "trying again takes the words back")
+        testScheduler.advanceUntilIdle()
+        location.answer = LocationAnswer.Here(GeoPoint(32.28, 35.90))
+        moon.onIntent(MoonIntent.UseLocation)
+        assertNull(moon.state.value.cities?.trouble, "trying again takes the words back")
         testScheduler.advanceUntilIdle()
         assertEquals(jerash, moon.state.value.moon?.sky?.city)
     }

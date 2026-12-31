@@ -116,6 +116,10 @@
     <string name="downloads_no_space_details">Delete a surah or free some space, then download again.</string>
     <string name="downloads_notify">Show the download in notifications</string>
     <string name="downloads_notify_details">To see how far it is after you close the app</string>
+    <string name="downloads_leave_title">See how far the download has come</string>
+    <string name="downloads_leave_text">We need permission for notifications, so that you can see it after closing the app. The download has begun, and does not wait for your answer.</string>
+    <string name="downloads_leave_allow">Allow</string>
+    <string name="downloads_leave_later">Not now</string>
     <string name="downloads_here">On your device</string>
     <string name="downloads_coming">Downloading, %1$s</string>
     <string name="downloads_waiting_turn">Waiting its turn</string>

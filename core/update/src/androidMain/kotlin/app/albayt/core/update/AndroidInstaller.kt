@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -28,6 +29,8 @@ internal class AndroidInstaller(
     private val file: PhoneAppFile,
     private val dispatchers: DispatcherProvider,
     private val wayBack: WayBack,
+    /** The room Android has for its own copy of the file. */
+    private val free: () -> Long = { Environment.getDataDirectory().usableSpace },
 ) : Installer {
 
     private val installer get() = context.packageManager.packageInstaller
@@ -50,7 +53,7 @@ internal class AndroidInstaller(
         val id = try {
             installer.createSession(params)
         } catch (_: IOException) {
-            return@withContext InstallEnd.NoSpace
+            return@withContext notHandedOver(release)
         }
         val answer = InstallAnswers.expect(id)
         val ended = SessionEnded(id)
@@ -63,7 +66,7 @@ internal class AndroidInstaller(
             end(status)
         } catch (_: IOException) {
             // Android copies the file into its own storage first; that is where a full phone shows.
-            InstallEnd.NoSpace
+            notHandedOver(release)
         } finally {
             installer.unregisterSessionCallback(ended)
             InstallAnswers.forget(id)
@@ -111,6 +114,10 @@ internal class AndroidInstaller(
             session.commit(PendingIntent.getBroadcast(context, id, answer, flags).intentSender)
         }
     }
+
+    /** The file could not be given to Android: for want of room when the phone has none for a copy, else unforeseen. */
+    private fun notHandedOver(release: AppRelease): InstallEnd =
+        if (free() < release.size) InstallEnd.NoSpace else InstallEnd.NotHandedOver
 
     private fun end(status: Int): InstallEnd = when (status) {
         PackageInstaller.STATUS_FAILURE_STORAGE -> InstallEnd.NoSpace

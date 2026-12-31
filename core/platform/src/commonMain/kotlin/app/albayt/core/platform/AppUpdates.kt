@@ -1,5 +1,6 @@
 package app.albayt.core.platform
 
+import app.albayt.core.common.Cause
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -91,8 +92,8 @@ sealed interface UpdateState {
     ) : Found
 }
 
-/** The last time the app asked for a newer version, and whether the place could be [reached]. */
-data class LastCheck(val at: Instant, val reached: Boolean)
+/** The last time the app asked for a newer version, and the [cause] when it got no answer it could read. */
+data class LastCheck(val at: Instant, val cause: Cause? = null)
 
 /** What asking for the latest version learned. */
 enum class CheckOutcome {
@@ -107,6 +108,18 @@ enum class CheckOutcome {
 
     /** The place could not be reached; what was known still holds. */
     Unreachable,
+
+    /** The place was reached, and did not answer with its file; what was known still holds. */
+    Unwell,
+    ;
+
+    /** Why nothing was learned; null when something was. */
+    val cause: Cause?
+        get() = when (this) {
+            Unreachable -> Cause.Offline
+            Unwell -> Cause.Service
+            Found, Known, UpToDate -> null
+        }
 }
 
 /** What «ثبّت» did. */

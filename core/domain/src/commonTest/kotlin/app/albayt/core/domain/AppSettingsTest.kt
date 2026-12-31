@@ -17,6 +17,15 @@ class AppSettingsTest {
     private val settings = AppSettings(preferences)
 
     @Test
+    fun that_reminders_do_not_arrive_is_said_once_until_it_is_taken_back() = runTest {
+        assertEquals(false, settings.silentRemindersSaid.first())
+        settings.setSilentRemindersSaid(true)
+        assertEquals(true, AppSettings(preferences).silentRemindersSaid.first())
+        settings.setSilentRemindersSaid(false)
+        assertEquals(false, AppSettings(preferences).silentRemindersSaid.first())
+    }
+
+    @Test
     fun before_anything_is_chosen_the_app_follows_the_phone() = runTest {
         assertEquals(Look(Appearance.System, 1f), settings.look.first())
     }

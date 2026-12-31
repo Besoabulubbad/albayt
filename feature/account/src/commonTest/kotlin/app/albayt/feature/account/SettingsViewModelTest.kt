@@ -524,14 +524,18 @@ class SettingsViewModelTest {
         assertEquals(true, viewModel.state.value.update.checking)
 
         updates.checking.value = false
-        updates.lastCheck.value = LastCheck(clock.now(), reached = true)
+        updates.lastCheck.value = LastCheck(clock.now())
         testScheduler.runCurrent()
         val today = LocalDate(2026, 12, 23)
         assertEquals(CheckedAt.At(LocalTime(9, 41), today, today), viewModel.state.value.update.checked)
 
-        updates.lastCheck.value = LastCheck(clock.now(), reached = false)
+        updates.lastCheck.value = LastCheck(clock.now(), Cause.Offline)
         testScheduler.runCurrent()
         assertEquals(CheckedAt.Unreachable, viewModel.state.value.update.checked)
+
+        updates.lastCheck.value = LastCheck(clock.now(), Cause.Service)
+        testScheduler.runCurrent()
+        assertEquals(CheckedAt.Unwell, viewModel.state.value.update.checked)
 
         updates.state.value = UpdateState.Available(release, required = false)
         testScheduler.runCurrent()

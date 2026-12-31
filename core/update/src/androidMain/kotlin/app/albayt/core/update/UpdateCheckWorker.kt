@@ -51,7 +51,7 @@ internal class UpdateCheckWorker(
     }
 
     private suspend fun checked(word: Told?): Result = when (check(word)) {
-        CheckOutcome.Unreachable -> Result.retry()
+        CheckOutcome.Unreachable, CheckOutcome.Unwell -> Result.retry()
         // Told once: a version the app already knew of, from here or from a check while it was open, is not new.
         CheckOutcome.Known -> Result.success()
         // Nothing is on offer: what the notification said of a version is over. If it says that the update is

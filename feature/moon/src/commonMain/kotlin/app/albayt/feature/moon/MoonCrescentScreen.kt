@@ -88,6 +88,7 @@ fun MoonCrescentScreen(
             )
             if (crescent != null) Evening(crescent, format, state.remind) { onIntent(MoonCrescentIntent.Remind(it)) }
             if (state.noNights) NoNights()
+            if (state.unavailable && !state.noNights) NoCity({ onIntent(MoonCrescentIntent.Back) })
         }
     }
 }

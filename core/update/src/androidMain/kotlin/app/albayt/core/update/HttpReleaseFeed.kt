@@ -1,7 +1,6 @@
 package app.albayt.core.update
 
 import app.albayt.core.common.DispatcherProvider
-import app.albayt.core.platform.AppRelease
 import io.ktor.client.HttpClient
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.HttpResponse
@@ -13,7 +12,7 @@ import java.io.IOException
 
 /**
  * Reads the small file published beside the app file (ADR 0041) from [url]. Anything but a well-formed file, of a
- * small file's size, is no answer: the place could not be reached.
+ * small file's size, is the place's own fault, and is told apart from a place that could not be reached.
  */
 internal class HttpReleaseFeed(
     private val client: HttpClient,
@@ -21,13 +20,14 @@ internal class HttpReleaseFeed(
     private val dispatchers: DispatcherProvider,
 ) : ReleaseFeed {
 
-    override suspend fun latest(): AppRelease? = withContext(dispatchers.io) {
+    override suspend fun latest(): FeedAnswer = withContext(dispatchers.io) {
         try {
             client.prepareGet(url).execute { response ->
-                if (response.status == HttpStatusCode.OK) small(response)?.let(ReleaseFile::parse) else null
+                val file = if (response.status == HttpStatusCode.OK) small(response)?.let(ReleaseFile::parse) else null
+                file?.let(FeedAnswer::Named) ?: FeedAnswer.NotTheFile
             }
         } catch (_: IOException) {
-            null
+            FeedAnswer.NoConnection
         }
     }
 

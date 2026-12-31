@@ -1,5 +1,6 @@
 package app.albayt.app.shared
 
+import android.app.NotificationManager
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -13,9 +14,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.common.AppClock
+import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.CityChoice
+import app.albayt.core.domain.MoonReminderKind
 import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.platform.Reminder
@@ -36,6 +40,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.time.Instant
@@ -107,6 +112,56 @@ class MoonJourneyTest {
         listOf("يشرق", "أعلاه", "يغرب", "القمر الآن في الشرق").forEach(::gone)
         back()
         see(QURAN)
+    }
+
+    /** Notifications turned off after a reminder was set: until now only the sheet «نبّهني» said so. */
+    @Test
+    fun the_main_page_says_once_that_the_moons_reminders_do_not_arrive() {
+        val phone = shadowOf(RuntimeEnvironment.getApplication().getSystemService(NotificationManager::class.java))
+        phone.setNotificationsEnabled(false)
+        backInFront()
+        see(QURAN)
+        gone(SILENT) // nothing was asked for, so nothing is missed
+        runBlocking { GlobalContext.get().get<MoonReminderSettings>().set(MoonReminderKind.FullMoon, on = true) }
+        see(SILENT)
+        see("الإشعارات متوقفة في إعدادات الهاتف.")
+        tap("حسنًا")
+        gone(SILENT)
+        backInFront()
+        gone(SILENT)
+
+        // The phone lets it again, and later refuses again: that is a new thing to say, once.
+        phone.setNotificationsEnabled(true)
+        backInFront()
+        gone(SILENT)
+        val settings = GlobalContext.get().get<AppSettings>()
+        compose.waitUntil(WAIT) { !runBlocking { settings.silentRemindersSaid.first() } }
+        phone.setNotificationsEnabled(false)
+        backInFront()
+        see(SILENT)
+        phone.setNotificationsEnabled(true)
+        backInFront()
+        gone(SILENT)
+    }
+
+    /** The person went to the phone's settings and came back. */
+    private fun backInFront() {
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+    }
+
+    /** Before the phone's own question about the place, a sheet says what it is for; «ليس الآن» asks nothing. */
+    @Test
+    fun a_sheet_comes_before_the_phones_question_about_the_place() {
+        openTheMoon()
+        tap(CHOOSE)
+        tap("استخدم موقعي التقريبي")
+        see("نختار أقرب مدينة إليك")
+        tap("ليس الآن")
+        gone("نختار أقرب مدينة إليك")
+        see("نحسب الشروق والغروب على جهازك") // nothing was refused, so nothing is said
+        see("عمّان")
     }
 
     /** The whole head opens the Moon page, not the moon alone (owner, 25 December 2026): here, the app's name. */
@@ -587,6 +642,7 @@ class MoonJourneyTest {
 
     private companion object {
         const val MOON = "moon"
+        const val SILENT = "تنبيهات القمر لا تصلك"
         const val QURAN = "قُرآن"
         const val CHOOSE = "اختر مدينتك لترى الشروق والغروب"
 

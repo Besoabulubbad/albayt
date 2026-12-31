@@ -15,11 +15,19 @@ internal class Place(var latest: AppRelease? = null) : ReleaseFeed {
     private var held: CompletableDeferred<AppRelease?>? = null
     var asked = 0
 
+    /** Whether the place is reached and answers with something that is not its file. */
+    var unwell = false
+
     fun hold() = CompletableDeferred<AppRelease?>().also { held = it }
 
-    override suspend fun latest(): AppRelease? {
+    override suspend fun latest(): FeedAnswer {
         asked++
-        return held?.also { held = null }?.await() ?: latest
+        val named = held?.also { held = null }?.await() ?: latest
+        return when {
+            unwell -> FeedAnswer.NotTheFile
+            named == null -> FeedAnswer.NoConnection
+            else -> FeedAnswer.Named(named)
+        }
     }
 }
 

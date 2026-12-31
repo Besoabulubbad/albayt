@@ -131,6 +131,7 @@ fun MoonSunScreen(state: MoonSunUiState, onIntent: (MoonPageIntent) -> Unit, mod
                 }
             }
             if (state.noNights) NoNights()
+            if (state.unavailable && !state.noNights) NoCity({ onIntent(MoonPageIntent.Back) })
         }
     }
 }

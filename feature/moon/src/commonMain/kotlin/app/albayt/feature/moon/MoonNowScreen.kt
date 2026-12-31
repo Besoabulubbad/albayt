@@ -103,6 +103,7 @@ fun MoonNowScreen(state: MoonNowUiState, onIntent: (MoonNowIntent) -> Unit, modi
                     )
                 }
             }
+            if (state.unavailable) NoCity({ onIntent(MoonNowIntent.Back) })
         }
     }
 }

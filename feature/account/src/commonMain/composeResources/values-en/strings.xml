@@ -131,6 +131,7 @@
     <string name="update_today">today</string>
     <string name="update_yesterday">yesterday</string>
     <string name="update_unreachable">The check did not work: there is no connection now.</string>
+    <string name="update_unwell">The check did not work: the service is not answering now.</string>
     <string name="update_check_now">Check now</string>
     <string name="update_checking">Looking for an update</string>
     <string name="update_available">An update is available</string>

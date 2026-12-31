@@ -23,9 +23,21 @@ class UpdatePorts(
  */
 class EarlyPlace(val feed: ReleaseFeed, val chosen: suspend () -> Boolean)
 
-/** Asks a published place for its small file. Null when it cannot be reached or is no file. */
+/** Asks a published place for its small file. */
 fun interface ReleaseFeed {
-    suspend fun latest(): AppRelease?
+    suspend fun latest(): FeedAnswer
+}
+
+/** What a published place answered when it was asked for its small file. */
+sealed interface FeedAnswer {
+    /** The file, and the version it names. */
+    data class Named(val release: AppRelease) : FeedAnswer
+
+    /** The place could not be reached: the phone has no connection, or it was lost. */
+    data object NoConnection : FeedAnswer
+
+    /** The place answered, and not with the file: an error of its own, or something that is not it. */
+    data object NotTheFile : FeedAnswer
 }
 
 /**
@@ -108,6 +120,9 @@ enum class InstallEnd {
      * phone. The file passed its checks, so it is the published one, and fetching it again would bring the same.
      */
     Refused,
+
+    /** The file could not be given to Android's installer, on a phone that has room. The checked file stays. */
+    NotHandedOver,
 }
 
 /** Android's own installer. */

@@ -82,6 +82,7 @@ fun MoonMonthScreen(state: MoonMonthUiState, onIntent: (MoonMonthIntent) -> Unit
             // Nothing is drawn before the month is computed; where it cannot be, the page says why.
             if (month != null) Nights(month, state.selected, format, onIntent)
             if (state.noNights) NoNights()
+            if (state.unavailable && !state.noNights) NoCity({ onIntent(MoonMonthIntent.Back) })
         }
     }
 }

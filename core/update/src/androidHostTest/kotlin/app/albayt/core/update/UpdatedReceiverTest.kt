@@ -188,7 +188,7 @@ class UpdatedReceiverTest {
         // The version before had found this one and fetched its file; the published place now names it.
         FileUpdateMemory(folder, dispatchers).remember(running)
         val ports = UpdatePorts(
-            feed = { running },
+            feed = { FeedAnswer.Named(running) },
             memory = FileUpdateMemory(folder, dispatchers),
             file = PhoneAppFile(
                 HttpClient(MockEngine { respond("") }),

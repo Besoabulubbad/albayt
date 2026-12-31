@@ -162,11 +162,27 @@ fun rememberReminderLeave(): ReminderLeave {
 
 /** The sheet of [ReminderLeave], always dark like the moon's pages it stands over. */
 @Composable
-fun ReminderLeaveSheet(leave: ReminderLeave, reducedMotion: Boolean) {
+fun ReminderLeaveSheet(leave: ReminderLeave, reducedMotion: Boolean) = LeaveSheet(
+    asking = leave.asking,
+    words = stringResource(Res.string.moon_remind_leave_title) to stringResource(Res.string.moon_remind_leave_text),
+    onAllow = leave::allow,
+    onLater = leave::later,
+    reducedMotion = reducedMotion,
+)
+
+/** A small sheet that says, before the phone asks, what its question is for: a title and one line, and two answers. */
+@Composable
+internal fun LeaveSheet(
+    asking: Boolean,
+    words: Pair<String, String>,
+    onAllow: () -> Unit,
+    onLater: () -> Unit,
+    reducedMotion: Boolean,
+) {
     AppTheme(mode = ThemeMode.Dark) {
         ModalSheet(
-            visible = leave.asking,
-            onDismiss = leave::later,
+            visible = asking,
+            onDismiss = onLater,
             reducedMotion = reducedMotion,
             // The two answers stay at the sheet's bottom while its words scroll (the board's Z5).
             actions = {
@@ -174,20 +190,17 @@ fun ReminderLeaveSheet(leave: ReminderLeave, reducedMotion: Boolean) {
                     verticalArrangement = Arrangement.spacedBy(Space.s8),
                     modifier = Modifier.padding(top = Space.s4),
                 ) {
-                    Button(stringResource(Res.string.moon_remind_allow), leave::allow, Modifier.fillMaxWidth())
+                    Button(stringResource(Res.string.moon_remind_allow), onAllow, Modifier.fillMaxWidth())
                     Button(
                         stringResource(Res.string.moon_remind_later),
-                        leave::later,
+                        onLater,
                         Modifier.fillMaxWidth(),
                         ButtonKind.Secondary,
                     )
                 }
             },
         ) {
-            SheetText(
-                title = stringResource(Res.string.moon_remind_leave_title),
-                text = stringResource(Res.string.moon_remind_leave_text),
-            )
+            SheetText(title = words.first, text = words.second)
         }
     }
 }

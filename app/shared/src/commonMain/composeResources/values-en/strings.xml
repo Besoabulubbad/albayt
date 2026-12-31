@@ -56,6 +56,10 @@
     <string name="shell_usage_text">Anonymous counts, and crash reports. No name, no city, nothing of what you read. You can turn it off whenever you like.</string>
     <string name="shell_usage_open">Open the setting</string>
     <string name="shell_usage_ok">All right</string>
+    <string name="shell_reminders_title">Moon reminders are not reaching you</string>
+    <string name="shell_reminders_text">Notifications are off in your phone’s settings.</string>
+    <string name="shell_reminders_open">Open settings</string>
+    <string name="shell_reminders_ok">All right</string>
     <string name="shell_soon_title">Soon</string>
     <string name="shell_soon_body">This page is being built, and comes in a near update.</string>
     <string name="shell_soon_action">Back</string>

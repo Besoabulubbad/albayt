@@ -15,8 +15,10 @@ internal class HttpVersionPlace(
     private val dispatchers: DispatcherProvider,
 ) : VersionPlace {
 
-    override suspend fun version(code: Int): AppRelease? =
-        HttpReleaseFeed(client, address.replace(VERSION, nameOf(code)), dispatchers).latest()
+    override suspend fun version(code: Int): AppRelease? {
+        val answer = HttpReleaseFeed(client, address.replace(VERSION, nameOf(code)), dispatchers).latest()
+        return (answer as? FeedAnswer.Named)?.release
+    }
 
     private fun nameOf(code: Int): String = "${code / MAJOR}.${code % MAJOR / MINOR}.${code % MINOR}"
 

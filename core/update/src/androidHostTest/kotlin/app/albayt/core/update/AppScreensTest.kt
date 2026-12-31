@@ -175,7 +175,7 @@ class AppScreensTest {
         file: PhoneAppFile = file(dispatchers),
     ): SelfUpdates {
         val ports = UpdatePorts(
-            feed = { null },
+            feed = { FeedAnswer.NoConnection },
             memory = FileUpdateMemory(folder, dispatchers),
             file = file,
             installer = NoInstaller(),

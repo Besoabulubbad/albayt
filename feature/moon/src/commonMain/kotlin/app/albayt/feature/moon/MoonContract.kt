@@ -45,15 +45,29 @@ data class RemindingState(val kinds: Set<MoonReminderKind> = emptySet(), val ope
  * - [searching] is true from a change of [query] until its cities are here, so that "nothing found" is never said
  *   too early.
  * - [locating] is true while the phone finds its approximate place.
- * - [noLocation] is true once that failed or was refused: the row says so, and the list is still there.
+ * - [trouble] is why that brought no place: the row says which, and the list is still there.
+ * - [unread] is true when the bundled list itself could not be read: the sheet says so in the list's place.
  */
 data class CitySheet(
     val query: String = "",
     val cities: List<City> = emptyList(),
     val searching: Boolean = true,
     val locating: Boolean = false,
-    val noLocation: Boolean = false,
+    val trouble: LocationTrouble? = null,
+    val unread: Boolean = false,
 )
+
+/** Why the phone's place could not be used: each has its own words, and its own way on. */
+enum class LocationTrouble {
+    /** The person does not let the app read it: the phone's settings are the way. */
+    NotAllowed,
+
+    /** The phone's location is turned off for every app. */
+    TurnedOff,
+
+    /** The phone has no place to give now. */
+    NoPlace,
+}
 
 /** The doors on tonight's page, in the order the board draws them, each with the page it opens. */
 enum class MoonDoor(val key: AppNavKey) {

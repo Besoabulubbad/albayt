@@ -302,6 +302,12 @@
     <string name="moon_cities_location">Use my approximate location</string>
     <string name="moon_cities_location_about">We work out rising and setting on your device</string>
     <string name="moon_cities_location_none">Location is not available. Choose your city from the list</string>
+    <string name="moon_cities_location_off">Location is turned off on your phone. Turn it on, or choose your city from the list.</string>
+    <string name="moon_cities_location_blocked">Location permission is off in your phone’s settings.</string>
+    <string name="moon_cities_leave_title">We find the city nearest to you</string>
+    <string name="moon_cities_leave_text">We need your approximate location to know the city nearest to you. It is used once, on your phone. We do not keep it or send it.</string>
+    <string name="moon_page_no_city">This page is worked out for your city, and no city is chosen yet.</string>
+    <string name="moon_outside_choose">Choose your city</string>
     <string name="moon_cities_search">Search for a city</string>
     <string name="moon_cities_clear">Clear</string>
     <string name="moon_cities_none">We found no city by this name</string>

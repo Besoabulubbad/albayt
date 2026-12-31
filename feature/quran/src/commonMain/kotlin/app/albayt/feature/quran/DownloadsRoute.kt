@@ -21,15 +21,17 @@ fun DownloadsRoute(navigator: Navigator, viewModel: DownloadsViewModel = koinVie
         }
     }
     val notifications = rememberNotificationPermission()
+    val leave = rememberDownloadsLeave(notifications)
     DownloadsScreen(
         state = state,
         onIntent = { intent ->
-            // The first download asks to show its progress in the phone's notifications.
+            // The first download asks to show its progress in the phone's notifications, and does not wait for it.
             val starts = intent is DownloadsIntent.Download || intent == DownloadsIntent.DownloadAll
-            if (starts && !notifications.allowed) notifications.request()
+            if (starts) leave.started()
             viewModel.onIntent(intent)
         },
         reducedMotion = motion.reduceMotion,
         onNotify = { notifications.request(orSettings = true) }.takeUnless { notifications.allowed },
     )
+    DownloadsLeaveSheet(leave, motion.reduceMotion)
 }

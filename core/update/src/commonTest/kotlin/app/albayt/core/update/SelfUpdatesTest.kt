@@ -1,5 +1,6 @@
 package app.albayt.core.update
 
+import app.albayt.core.common.Cause
 import app.albayt.core.common.net
 import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
@@ -46,6 +47,20 @@ class SelfUpdatesTest {
     }
 
     // The net under the update's own work (docs/specs/errors.md, version 1)
+
+    @Test
+    fun a_place_that_answers_without_its_file_is_the_services_fault_and_not_the_connections() = runAppTest {
+        val updates = updates()
+        place.latest = next
+        updates.check()
+        place.unwell = true
+        assertEquals(CheckOutcome.Unwell, updates.check())
+        assertEquals(LastCheck(clock.now(), Cause.Service), updates.lastCheck.value)
+        assertEquals(UpdateState.Available(next, required = false), updates.state.value, "what was known still holds")
+        place.unwell = false
+        assertEquals(CheckOutcome.Known, updates.check())
+        assertEquals(LastCheck(clock.now()), updates.lastCheck.value)
+    }
 
     @Test
     fun what_the_net_takes_under_the_update_says_it_failed_for_a_cause_the_app_did_not_expect() = runAppTest {
@@ -123,13 +138,13 @@ class SelfUpdatesTest {
         answer.complete(release(1000))
         assertEquals(CheckOutcome.UpToDate, asking.await())
         assertEquals(false, updates.checking.value)
-        assertEquals(LastCheck(clock.now(), reached = true), updates.lastCheck.value)
+        assertEquals(LastCheck(clock.now()), updates.lastCheck.value)
 
         // A place that cannot be reached is a check that did not reach it, not a failed update.
         clock.instant += 20.minutes
         place.latest = null
         assertEquals(CheckOutcome.Unreachable, updates.check())
-        assertEquals(LastCheck(clock.now(), reached = false), updates.lastCheck.value)
+        assertEquals(LastCheck(clock.now(), Cause.Offline), updates.lastCheck.value)
         assertEquals(UpdateState.UpToDate, updates.state.value)
     }
 

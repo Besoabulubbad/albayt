@@ -94,6 +94,7 @@ fun MoonWhyScreen(state: MoonWhyUiState, onIntent: (MoonPageIntent) -> Unit, mod
                     )
                 }
             }
+            if (state.unavailable) NoCity({ onIntent(MoonPageIntent.Back) })
         }
     }
 }

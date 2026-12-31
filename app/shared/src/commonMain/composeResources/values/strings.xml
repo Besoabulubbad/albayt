@@ -70,6 +70,11 @@
     <string name="shell_usage_text">أعداد مجهولة ، وتقارير الأعطال. لا اسم ولا مدينة ولا ما تقرأ. وتوقفه متى شئت.</string>
     <string name="shell_usage_open">افتح الإعداد</string>
     <string name="shell_usage_ok">حسنًا</string>
+    <!-- The moon's reminders asked for, on a phone that does not let the app notify -->
+    <string name="shell_reminders_title">تنبيهات القمر لا تصلك</string>
+    <string name="shell_reminders_text">الإشعارات متوقفة في إعدادات الهاتف.</string>
+    <string name="shell_reminders_open">افتح الإعدادات</string>
+    <string name="shell_reminders_ok">حسنًا</string>
 
     <!-- A place whose screen is still being built -->
     <string name="shell_soon_title">قريبًا</string>
