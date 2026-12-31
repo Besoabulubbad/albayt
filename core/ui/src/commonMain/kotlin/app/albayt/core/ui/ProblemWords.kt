@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.SoundFailure
 import app.albayt.core.ui.resources.Res
 import app.albayt.core.ui.resources.problem_back
@@ -200,6 +201,20 @@ fun SoundFailure.lines(): ProblemLines = when (this) {
 /** [lines]' sentence as text. */
 @Composable
 fun SoundFailure.said(): String = stringResource(lines().line)
+
+/**
+ * What the dock and the player bar say of a sound that is silent, for as long as it is: why it stopped, or, while it
+ * waits for its connection ([PlaybackState.held]), that it does. Null while there is nothing to say.
+ */
+@Composable
+fun PlaybackState.problem(): String? {
+    val lines = failure?.lines() ?: when (held) {
+        null -> null
+        SoundFailure.ConnectionLost -> Problem.BeingSolved(Cause.Lost).lines()
+        else -> Problem.BeingSolved(Cause.Offline).lines()
+    }
+    return lines?.let { stringResource(it.line) }
+}
 
 /**
  * [ProblemLines] as text, for a screen to hand to the design system's components. [body] is the cause's sentences

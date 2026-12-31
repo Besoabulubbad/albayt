@@ -314,6 +314,8 @@ class DownloadsViewModelTest {
         assertEquals(SurahStatus.Failed, now.status(4, wifi))
         assertEquals(SurahStatus.Absent(Downloads.bytes(5)), now.status(5, wifi))
 
+        assertEquals(SurahStatus.Damaged, now.copy(damaged = setOf(1)).status(1, wifi), "here, and it does not play")
+
         val stopped = now.copy(running = false)
         assertEquals(SurahStatus.Waiting(SurahStatus.Reason.Wifi), stopped.status(2, wifi))
         assertEquals(SurahStatus.Waiting(SurahStatus.Reason.Connection), stopped.status(2, MobileData.Allowed))

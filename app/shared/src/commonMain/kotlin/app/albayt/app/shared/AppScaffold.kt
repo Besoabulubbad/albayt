@@ -94,7 +94,7 @@ import app.albayt.core.platform.MotionSettings
 import app.albayt.core.platform.ReminderOpened
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.realtime.House
-import app.albayt.core.ui.said
+import app.albayt.core.ui.problem
 import app.albayt.feature.account.UpdateActions
 import app.albayt.feature.account.accountEntries
 import app.albayt.feature.dhikr.DailyCallKeeper
@@ -425,15 +425,18 @@ internal fun RecitationDock(navigator: Navigator, stack: List<NavKey>, views: Sc
     val current = playback.current
     if (!playback.active || current == null) return
     val surah by produceState<String?>(null, current.surah) {
-        underNet(twiceIsSafe = true) { value = listening.surahName(current.surah) }
+        // A sound is never without its control: a name that cannot be read gives way to the surah's number.
+        var name: String? = null
+        underNet(twiceIsSafe = true) { name = listening.surahName(current.surah) }
+        value = name.orEmpty()
     }
-    val name = surah ?: return
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
+    val name = (surah ?: return).ifEmpty { format.digits(current.surah) }
     Dock(
         title = stringResource(Res.string.shell_dock_ayah, format.surah(name), format.digits(current.ayah)),
         line = stringResource(Res.string.shell_dock_recitation),
-        problem = playback.failure?.said(),
+        problem = playback.problem(),
         playing = playback.playing,
         loading = playback.loading,
         reducedMotion = koinInject<MotionSettings>().reduceMotion,

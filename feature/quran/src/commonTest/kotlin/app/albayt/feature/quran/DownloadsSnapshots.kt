@@ -30,6 +30,9 @@ internal val downloadsSnapshots = listOf(
     SnapshotCase("downloads_waiting") { DownloadsScreen(waiting, {}, onNotify = {}) },
     SnapshotCase("downloads_no_connection") { DownloadsScreen(noConnection, {}) },
     SnapshotCase("downloads_no_space") { DownloadsScreen(noSpace, {}) },
+    SnapshotCase("downloads_damaged") {
+        DownloadsScreen(downloading.copy(recitation = downloading.recitation.copy(damaged = setOf(1))), {})
+    },
     SnapshotCase("downloads_done") { DownloadsScreen(done, {}) },
     SnapshotCase("downloads_question") {
         DownloadsScreen(waiting.copy(question = NetworkQuestion(listOf(2), pages = false, bytes = 125_817_041)), {})

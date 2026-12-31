@@ -177,6 +177,7 @@ class DownloadsViewModel(
 
 /** Where [surah]'s recitation is, for its row; [network] says what a waiting one waits for. */
 internal fun RecitationDownloads.status(surah: Int, network: MobileData): SurahStatus = when (surah) {
+    in damaged -> SurahStatus.Damaged
     in present -> SurahStatus.Here(present.getValue(surah))
     current -> SurahStatus.Coming((fraction * WHOLE).toInt())
     in queue -> SurahStatus.Waiting(

@@ -23,6 +23,7 @@ import app.albayt.core.audio.AudioEngine
 import app.albayt.core.audio.EnginePosition
 import app.albayt.core.audio.RecitationSource
 import app.albayt.core.common.AppClock
+import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.data.NotesRepository
 import app.albayt.core.domain.AyahActions
@@ -90,6 +91,7 @@ import app.albayt.core.navigation.SignInKey
 import app.albayt.core.navigation.SourcesKey
 import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.navigation.appNavSerializersModule
+import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.realtime.RequestForm
 import app.albayt.core.realtime.Voice
 import app.albayt.core.realtime.VoiceState
@@ -97,6 +99,7 @@ import app.albayt.core.realtime.standInModule
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.LiveScript
 import app.albayt.core.realtime.standin.StandInHouse
+import app.albayt.core.testing.FakeNetworkInfo
 import app.albayt.core.testing.FakeVoice
 import app.albayt.core.testing.RecordingSink
 import kotlinx.coroutines.runBlocking
@@ -176,6 +179,12 @@ class DockJourneyTest {
     private val voice = FakeVoice()
 
     private val sound = Sound()
+
+    /** A phone on mobile data, as the test phone is: the reader asks once about the Mushaf's own fonts. */
+    private val network = FakeNetworkInfo(metered = true)
+
+    /** While it is set, a surah cannot be asked for. */
+    @Volatile private var noConnection = false
     private val sent = RecordingSink()
 
     /** The board's own evening in Amman, held, so the Moon's pages say what `MoonJourneyTest` reads on them. */
@@ -204,6 +213,7 @@ class DockJourneyTest {
                     // The app's own player, over a recitation that needs no connection and an engine with no sound.
                     single<RecitationSource> { Recitations() }
                     single<AudioEngine> { sound }
+                    single<NetworkInfo> { network }
                 },
             )
         }
@@ -554,6 +564,50 @@ class DockJourneyTest {
         gone(LOST)
         see(DOCK_LINE)
         assertEquals(null to ayah, listening.state.value.let { it.failure to it.current })
+    }
+
+    /** The same page: with no connection the recitation is held, and goes on with no press when there is one. */
+    @Test
+    fun a_recitation_that_lost_its_connection_waits_in_its_dock_and_in_its_bar_and_goes_on_by_itself() {
+        startARecitation()
+        val ayah = listening.state.value.current
+        network.connected.value = false
+        sound.lost = true
+        see(HELD)
+        assertFalse(shows(DOCK_LINE) || shows(LOST))
+        assertTrue(listening.state.value.playing, "its button is the pause, for as long as it waits")
+        assertEquals(emptyList(), sent.events.filter { "audio_stop" in it }, "it is not over")
+        tap(AYAH)
+        see(OF_ALL)
+        see(HELD)
+        home()
+        sound.lost = false
+        network.connected.value = true
+        gone(HELD)
+        see(DOCK_LINE)
+        compose.until(WAIT) { sound.playing }
+        assertEquals(null to ayah, listening.state.value.let { it.held to it.current })
+        assertEquals(emptyList(), sent.events.filter { "audio_stop" in it }, "one recitation all the while")
+    }
+
+    @Test
+    fun a_recitation_asked_for_with_no_connection_says_that_it_goes_on_by_itself_and_does() {
+        startARecitation()
+        network.connected.value = false
+        sound.lost = true
+        see(HELD)
+        // A pause ends the waiting; play then asks for a surah that there is no connection for.
+        tapSaid(PAUSE)
+        see(LOST)
+        noConnection = true
+        tapSaid(PLAY)
+        see(GOES_ON)
+        noConnection = false
+        sound.lost = false
+        network.connected.value = true
+        gone(GOES_ON)
+        see(DOCK_LINE)
+        compose.until(WAIT) { sound.playing }
     }
 
     @Test
@@ -1083,8 +1137,9 @@ class DockJourneyTest {
     }
 
     /** A recitation of every surah's first seven ayahs, a minute each: nothing is fetched. */
-    private class Recitations : RecitationSource {
+    private inner class Recitations : RecitationSource {
         override suspend fun surah(surah: Int): AppResult<SurahRecitation> {
+            if (noConnection) return AppResult.Failure(AppError.Offline)
             val ayahs = (1..AYAHS).map { AyahTiming(AyahKey(surah, it), (it - 1) * MINUTE, it * MINUTE) }
             return AppResult.Success(SurahRecitation(surah, "https://audio.invalid/$surah.mp3", ayahs))
         }
@@ -1161,6 +1216,10 @@ class DockJourneyTest {
 
         /** Why a recitation stopped when its connection was lost, in the dock and in the reader's player bar. */
         const val LOST = "انقطع الاتصال ، فتوقفت التلاوة."
+
+        /** The same two places, while the recitation waits for its connection. */
+        const val HELD = "انقطع الاتصال ، نعيد المحاولة."
+        const val GOES_ON = "يُكمل وحده حين يعود الاتصال"
         const val SEARCH = "ابحث ، أو اكتب سورة وآية"
 
         /** A phone's keyboard, in dp. */

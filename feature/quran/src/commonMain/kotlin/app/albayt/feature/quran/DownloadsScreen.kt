@@ -38,10 +38,12 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.RecitationDownloads
+import app.albayt.core.model.SoundFailure
 import app.albayt.core.model.Surah
 import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.problem
+import app.albayt.core.ui.said
 import app.albayt.core.ui.words
 import app.albayt.feature.quran.resources.Res
 import app.albayt.feature.quran.resources.downloads_all
@@ -269,7 +271,25 @@ private fun All(recitation: RecitationDownloads, surahs: Int, onIntent: (Downloa
     )
 }
 
-/** A surah: one of the eight things the board lets its row say, and the one thing to do with it. */
+/** What [status] says in a surah's row: one of the eight things the board draws, or that its file is damaged. */
+@Composable
+private fun details(status: SurahStatus, format: AppFormatter): String = when (status) {
+    is SurahStatus.Absent -> size(status.bytes, format)
+    is SurahStatus.Here -> stringResource(Res.string.downloads_here)
+    SurahStatus.Damaged -> SoundFailure.File.said()
+    is SurahStatus.Coming -> stringResource(Res.string.downloads_coming, format.percent(status.percent))
+    is SurahStatus.Waiting -> stringResource(
+        when (status.reason) {
+            SurahStatus.Reason.Turn -> Res.string.downloads_waiting_turn
+            SurahStatus.Reason.Wifi -> Res.string.downloads_waiting_wifi
+            SurahStatus.Reason.Connection -> Res.string.downloads_waiting_connection
+            SurahStatus.Reason.Space -> Res.string.downloads_waiting_space
+        },
+    )
+    SurahStatus.Failed -> stringResource(Res.string.downloads_failed)
+}
+
+/** A surah: what its row says, and the one thing to do with it. */
 @Composable
 private fun SurahRow(
     surah: Surah,
@@ -277,20 +297,6 @@ private fun SurahRow(
     format: AppFormatter,
     onIntent: (DownloadsIntent) -> Unit,
 ) {
-    val details = when (status) {
-        is SurahStatus.Absent -> size(status.bytes, format)
-        is SurahStatus.Here -> stringResource(Res.string.downloads_here)
-        is SurahStatus.Coming -> stringResource(Res.string.downloads_coming, format.percent(status.percent))
-        is SurahStatus.Waiting -> stringResource(
-            when (status.reason) {
-                SurahStatus.Reason.Turn -> Res.string.downloads_waiting_turn
-                SurahStatus.Reason.Wifi -> Res.string.downloads_waiting_wifi
-                SurahStatus.Reason.Connection -> Res.string.downloads_waiting_connection
-                SurahStatus.Reason.Space -> Res.string.downloads_waiting_space
-            },
-        )
-        SurahStatus.Failed -> stringResource(Res.string.downloads_failed)
-    }
     val cancel = RowTrailing.Action(
         AppIcon.Close,
         stringResource(Res.string.downloads_cancel, format.surah(surah.name)),
@@ -305,7 +311,7 @@ private fun SurahRow(
         // The board draws the bar alone; the way to stop this one surah stays after it.
         is SurahStatus.Coming -> RowTrailing.Level(status.percent / WHOLE.toFloat(), wide = true, stop = cancel)
         is SurahStatus.Waiting -> cancel
-        is SurahStatus.Here ->
+        is SurahStatus.Here, SurahStatus.Damaged ->
             RowTrailing.Action(
                 AppIcon.Delete,
                 stringResource(Res.string.downloads_delete_surah, format.surah(surah.name)),
@@ -313,7 +319,7 @@ private fun SurahRow(
                 onIntent(DownloadsIntent.AskDelete(surah))
             }
     }
-    ListRow(format.surah(surah.name), subtitle = details, trailing = end)
+    ListRow(format.surah(surah.name), subtitle = details(status, format), trailing = end)
 }
 
 /** Deleting asks first: the surah and how much leaves the phone, «احذف» and «أبقِها». */

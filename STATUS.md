@@ -96,8 +96,8 @@ The last notifications (stage 6; the widgets and the shortcuts are built on Andr
 
 | | What a person gets | Waits for |
 |---|---|---|
-| 4.1 | **What is kept cannot be lost in silence:** a full phone, a damaged file or a newer one is said plainly, and nothing kept is dropped ([errors.md](docs/specs/errors.md), version 6) | Nothing. Engineering would do this one earlier: until it is done, a phone with no room or a damaged file can lose notes without a word |
-| 4.2 | Every sound that fails says why, and goes on by itself when the connection returns (the same page, version 3) | Nothing |
+| 4.1 | **What is kept cannot be lost in silence:** a full phone, a damaged file or a newer one is said plainly, and nothing kept is dropped ([errors.md](docs/specs/errors.md), version 6) | Done, for the next version. The iPhone's side comes with its turn |
+| 4.2 | Every sound that fails says why, and goes on by itself when the connection returns (the same page, version 3) | Done, for the next version. To be heard on a real phone |
 | 4.3 | The last three pieces of the Mushaf, search and listening, and the list of the collections, each of their pages saying the cause of its failure (versions 4 and 5) | Nothing |
 | 4.4 | «دراسة»: an ayah's words and roots, a root's places, the ayahs close to it, notes in place | An answer on the licence of the roots' source |
 

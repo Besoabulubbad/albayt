@@ -53,6 +53,12 @@ class RecitationDownloaderTest {
     private val records = object : RecitationRecords {
         override suspend fun record(surah: Int) = answers[surah] ?: AppResult.Failure(AppError.Offline)
     }
+
+    /** The network's own place for a surah's sound. */
+    private val elsewhere = object : RecitationSource {
+        override suspend fun surah(surah: Int) =
+            AppResult.Success(checkNotNull(store.savedRecord(surah)).copy(audioUrl = ELSEWHERE))
+    }
     private val ranges = mutableListOf<String?>()
     private var serve: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = { whole(FILE) }
     private val clock = object : AppClock {
@@ -84,12 +90,57 @@ class RecitationDownloaderTest {
         val remote = object : RecitationSource {
             override suspend fun surah(surah: Int) = AppResult.Failure(AppError.Offline)
         }
-        val source = DeviceFirstRecitationSource(store, remote, dispatchers)
+        val source = DeviceFirstRecitationSource(store, remote, records, downloader, dispatchers)
         val offline = assertIs<AppResult.Success<SurahRecitation>>(source.surah(112)).value
         assertTrue(offline.audioUrl.startsWith("file://") && offline.audioUrl.endsWith("112.mp3"), offline.audioUrl)
         assertEquals(AyahKey(112, 1), offline.ayahs.first().key, "with its ayahs' timings")
         assertIs<AppResult.Failure>(source.surah(113), "a surah that is not here still needs the connection")
     }
+
+    @Test
+    fun a_file_that_did_not_play_is_said_and_the_surah_is_had_from_elsewhere() = runAppTest { dispatchers ->
+        known(112)
+        val downloader = downloader(dispatchers)
+        downloader.ask(listOf(112))
+        downloader.run()
+        val source = DeviceFirstRecitationSource(store, elsewhere, records, downloader, dispatchers)
+        source.damaged(112)
+        assertEquals(setOf(112), downloader.downloads.value.damaged)
+        assertEquals(ELSEWHERE, assertIs<AppResult.Success<SurahRecitation>>(source.surah(112)).value.audioUrl)
+        assertEquals(setOf(112), downloader(dispatchers).load().damaged, "and after the app is opened again")
+
+        downloader.delete(112)
+        assertTrue(downloader.downloads.value.damaged.isEmpty())
+        downloader.ask(listOf(112))
+        downloader.run()
+        val anew = assertIs<AppResult.Success<SurahRecitation>>(source.surah(112)).value
+        assertTrue(anew.audioUrl.startsWith("file://"), "downloaded anew, it plays from the phone")
+    }
+
+    @Test
+    fun a_surah_that_is_not_kept_is_never_said_to_be_damaged() = runAppTest { dispatchers ->
+        val downloader = downloader(dispatchers)
+        downloader.load()
+        downloader.damaged(113)
+        assertTrue(downloader.downloads.value.damaged.isEmpty())
+    }
+
+    @Test
+    fun a_kept_surah_whose_record_does_not_read_has_it_fetched_again_and_plays_from_the_phone() =
+        runAppTest { dispatchers ->
+            val bytes = RecitationFiles.bytes(112).toInt()
+            store.openPartial(112, append = false).use { it.write(bufferOf(ByteArray(bytes)), bytes.toLong()) }
+            store.saveRecord(112, "{")
+            store.keep(112)
+            val source = DeviceFirstRecitationSource(store, elsewhere, records, downloader(dispatchers), dispatchers)
+            assertIs<AppResult.Failure>(source.surah(112), "no connection: that is said, and no other place asked")
+
+            known(112)
+            val mended = assertIs<AppResult.Success<SurahRecitation>>(source.surah(112)).value
+            assertTrue(mended.audioUrl.startsWith("file://"), mended.audioUrl)
+            answers.clear()
+            assertIs<AppResult.Success<SurahRecitation>>(source.surah(112), "and is kept")
+        }
 
     @Test
     fun a_dropped_connection_keeps_what_came_and_carries_on_from_there() = runAppTest { dispatchers ->
@@ -266,6 +317,7 @@ class RecitationDownloaderTest {
     private fun bufferOf(bytes: ByteArray) = Buffer().apply { write(bytes) }
 
     private companion object {
+        const val ELSEWHERE = "https://audio.example/112.mp3"
         val FILE = ByteArray(150_000) { (it % 251).toByte() }
     }
 }

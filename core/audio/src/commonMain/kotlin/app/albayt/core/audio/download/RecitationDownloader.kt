@@ -98,8 +98,17 @@ class RecitationDownloader internal constructor(
     }
 
     suspend fun delete(surah: Int) {
-        change { it.copy(present = it.present - surah, queue = it.queue - surah) }
+        change { it.copy(present = it.present - surah, queue = it.queue - surah, damaged = it.damaged - surah) }
         withContext(dispatchers.io) { store.delete(surah) }
+    }
+
+    /** [surah]'s file on the device did not play: it is said in its row until the person deletes it. */
+    suspend fun damaged(surah: Int) {
+        change { now ->
+            if (surah !in now.present) return@change now
+            store.markDamaged(surah)
+            now.copy(damaged = now.damaged + surah)
+        }
     }
 
     /** Fetches the queue until it is empty, the connection drops or the device is full. */
@@ -273,7 +282,11 @@ class RecitationDownloader internal constructor(
             changing.withLock {
                 if (!loaded) {
                     val present = store.present()
-                    state.value = RecitationDownloads(present = present, queue = store.queue() - present.keys)
+                    state.value = RecitationDownloads(
+                        present = present,
+                        queue = store.queue() - present.keys,
+                        damaged = store.damaged(),
+                    )
                     loaded = true
                 }
                 val before = state.value

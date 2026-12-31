@@ -33,6 +33,14 @@ internal class Source(
     /** The surahs are files kept on the phone, and not fetched as they play. */
     var onPhone = false
 
+    /** The surahs whose kept file was said not to play; with [another], they are had from the network after that. */
+    val damaged = mutableListOf<Int>()
+    var another = true
+    override suspend fun damaged(surah: Int) {
+        damaged += surah
+        if (another) onPhone = false
+    }
+
     /** A slow connection: while it is set, an answer waits until it is let go. */
     var held: CompletableDeferred<Unit>? = null
 
