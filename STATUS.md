@@ -27,18 +27,16 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.19.1, on 27 December 2026 |
-| Published to early versions | 0.25.3, on 31 December 2026 |
-| Being prepared | What the designer's answers still ask: the update's notification taking up a download the person started, and «نتيجة البحث» for a screen reader. What the trial of «تلاوة اليوم» left owed: its alarm on a phone that restarted and was not unlocked. Then the live's moderators. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
+| Published to early versions | 0.25.4, on 31 December 2026 |
+| Being prepared | What the designer's answers still ask: «نتيجة البحث» for a screen reader. What the trial of «تلاوة اليوم» left owed: its alarm on a phone that restarted and was not unlocked. Then the live's moderators. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.25.3 brings** (for early versions)
+**What 0.25.4 brings** (for early versions)
 
-Three more of the designer's short answers ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)).
+One more of the designer's answers to round 4 ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)), and a fault of 0.25.3 mended.
 
-- **A recitation whose sound fails stays where it stopped, and says why** ([listening](docs/specs/screens/listening.md), "A sound that fails"). The dock, and the player bar in the Mushaf, stay and say the cause in their second line: no connection, a connection lost, a service that does not answer, a recitation no longer at its source, or a file kept on the phone that is damaged. The button is play, and it goes on from the ayah where the sound stopped. «الاستماع غير متاح بعد» is gone from the app.
-- **A line that offers «أعد المحاولة» waits** ([ذِكر](docs/specs/screens/dhikr.md), "How long the line stays"). On ذِكر the line that a reminder was not kept stays until it is pressed, until the page is left, or until the schedule says nothing is left to mend. Its lines with nothing to press go by themselves after six seconds.
-- **The radio's time left moves under its label** where the two no longer share a line, in the radio's settings.
-- **Not built with it:** the count of a failed sound by its cause (the tracking plan's owner reads it first), and a damaged file is not yet said on its row in «التنزيلات».
-- **Not tried on a real phone yet:** none of the three, and a failed sound was not heard with its connection cut. The iPhone's pictures wait for the weekly run.
+- **The update's notification takes up a download when the person leaves the app** ([the shell](docs/specs/screens/shell.md), "A download that is under way"). A download the person started goes on with the app off the screen: the notification shows its percent, then «تحديث البيت جاهز» with «ثبّت», or «تعذّر تحديث البيت» with its cause. It goes when the app is opened, where the main page's line says the same. Tried on an emulator with Android 17.
+- **A recitation that cannot begin for want of a connection stays at its ayah** ([listening](docs/specs/screens/listening.md), "A sound that fails"). 0.25.3 said «لا اتصال الآن.» and went to the surah's first ayah, and play pressed again after a lost connection began from there. Found by trying 0.25.3 on an emulator with its network cut; tried again with the change: it stops at its ayah, says why, and goes on from that ayah when the connection is back.
+- **Not tried on a real phone yet:** neither of the two. A phone maker's own rules for work in the background are not Android's. The iPhone's pictures wait for the weekly run.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 
@@ -122,7 +120,8 @@ Small things a version left behind. Each is taken up with the next change to its
 - **Shapes of screen:** the app turned on its side on a device, with a camera cut-out and the keyboard; a real tablet; a top bar that scrolls away on a short screen; pictures on a phone on its side of the pages that have none.
 - **Usage counts:** what leaves the phone read on the network; a crash report seen arriving with no words in it; `permission_answer` and `screen_state` on the pages that do not send them yet; the events of a live.
 - **«تلاوة اليوم»:** after a restart of the phone its alarms are set again only when the phone is first unlocked, so a phone that restarted in the night and stayed locked does not ring at dawn; the alarm heard and seen on a real phone, by hand; the alarm and the notification on the iPhone; the alarm's sound rising over twenty seconds; «ابدأ من حزب آخر» through the index of أحزاب.
-- **From the designer's answers** ([design-requests.md](docs/design-requests.md), the list at its top): round 4's point 8, and the second line of its point 7.
+- **From the designer's answers** ([design-requests.md](docs/design-requests.md), the list at its top): the second line of round 4's point 7.
+- **A sound that fails** ([listening](docs/specs/screens/listening.md)): the count of a failed sound by its cause (the tracking plan's owner reads it first); a damaged file said on its row in «التنزيلات»; a failed sound heard on a real phone with its connection cut; a file that takes longer than twenty seconds to open, tried on a very slow connection.
 - **The iPhone:** everything step 2 lists.
 - **The causes of a failure** in the Moon, the update and حسابي ([errors.md](docs/specs/errors.md), versions 7 to 9).
 - **What was paid** is in [CHANGELOG.md](CHANGELOG.md), "Owed and paid".

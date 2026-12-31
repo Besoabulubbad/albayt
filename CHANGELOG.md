@@ -4,6 +4,16 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.25.3** (31 December 2026, for early versions).
+
+Three more of the designer's short answers ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)).
+
+- **A recitation whose sound fails stays where it stopped, and says why** ([listening](docs/specs/screens/listening.md), "A sound that fails"). The dock, and the player bar in the Mushaf, stay and say the cause in their second line: no connection, a connection lost, a service that does not answer, a recitation no longer at its source, or a file kept on the phone that is damaged. The button is play, and it goes on from the ayah where the sound stopped. «الاستماع غير متاح بعد» is gone from the app.
+- **A line that offers «أعد المحاولة» waits** ([ذِكر](docs/specs/screens/dhikr.md), "How long the line stays"). On ذِكر the line that a reminder was not kept stays until it is pressed, until the page is left, or until the schedule says nothing is left to mend. Its lines with nothing to press go by themselves after six seconds.
+- **The radio's time left moves under its label** where the two no longer share a line, in the radio's settings.
+- **Not built with it:** the count of a failed sound by its cause (the tracking plan's owner reads it first), and a damaged file is not yet said on its row in «التنزيلات».
+- **Not tried on a real phone yet:** none of the three, and a failed sound was not heard with its connection cut. The iPhone's pictures wait for the weekly run.
+
 **Version 0.25.2** (31 December 2026, for early versions).
 
 What the designer's answers to round 4 still asked of pages that are built ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)), and four of the short answers.
