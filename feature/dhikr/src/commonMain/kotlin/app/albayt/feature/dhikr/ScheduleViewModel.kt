@@ -24,11 +24,15 @@ import app.albayt.core.realtime.ScheduleRefusal
 import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
+import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.ScreenViewModel
+import app.albayt.core.ui.lines
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
@@ -55,6 +59,10 @@ import kotlin.time.Instant
  *   That word may be lost, and it is not sent for the count of who listens, so the schedule is asked again with each
  *   minute's beat while the page stands, as it is whenever the page comes on screen.
  * - **A refusal is said in its own words,** and a failure in its cause's, with «أعد المحاولة» where that can help.
+ * - **How long that line stays** (the design's answers of 30 December 2026). One with «أعد المحاولة» stays until
+ *   the button is pressed, the page is left ([ScheduleIntent.SaidRead]), or there is nothing left for it to mend:
+ *   the schedule says the reminder is as it was asked, or the live is no longer among those to come. One with
+ *   nothing to press goes by itself after [SAID_FOR].
  * - **«استمع» hears a live where the person is** (W2d; docs/specs/live-heard-beside.md): [LiveBeside] holds it for the
  *   whole app, so it goes on when this page is left, and the card shows it whoever asked for it. Where the phone may
  *   not reach the devices of its network yet, a sheet says why first (X1's manner), and the phone's yes listens again.
@@ -90,6 +98,9 @@ class ScheduleViewModel(
 
     /** The last choice that was not kept: what «أعد المحاولة» asks again. */
     private var asked: Pair<LiveId, Boolean>? = null
+
+    /** The time of a line that has nothing to press, while it runs. */
+    private var saidGoes: Job? = null
     private var failures = 0
     private val deadEnds = HashSet<ScreenStateCode>()
 
@@ -104,6 +115,7 @@ class ScheduleViewModel(
             schedule.state.collect { state ->
                 val made = part(state)
                 setState { copy(part = made) }
+                if (nothingLeftToMend(state)) forget()
             }
         }
         // Who looks decides what is offered: a reminder to someone signed in, the reciter's line to who may recite.
@@ -138,7 +150,7 @@ class ScheduleViewModel(
             ScheduleIntent.NotNow -> setState { copy(asking = null) }
             ScheduleIntent.OpenNotifySettings -> sendEffect(ScheduleEffect.AskLeave)
             ScheduleIntent.RetryRemind -> asked?.let { (live, on) -> keep(live, on) }
-            ScheduleIntent.SaidRead -> setState { copy(said = null) }
+            ScheduleIntent.SaidRead -> forget()
             ScheduleIntent.SignIn -> sendEffect(ScheduleEffect.OpenSignIn)
             ScheduleIntent.OpenNews -> sendEffect(ScheduleEffect.OpenNews)
             ScheduleIntent.NewLive -> if (currentState.viewer.recites) sendEffect(ScheduleEffect.OpenPlan(null))
@@ -217,7 +229,8 @@ class ScheduleViewModel(
     private fun keep(live: LiveId, on: Boolean) {
         if (live in currentState.busy) return
         asked = live to on
-        setState { copy(busy = busy + live, said = null) }
+        say(null)
+        setState { copy(busy = busy + live) }
         write {
             val said = when (val answer = schedule.remind(live, on)) {
                 is Answer.Done -> {
@@ -236,14 +249,48 @@ class ScheduleViewModel(
                 }
                 is Answer.Failed -> ScheduleSaid.NotKept(Problem.of(answer.cause, again = failures++ > 0))
             }
-            setState { copy(busy = busy - live, said = said) }
+            setState { copy(busy = busy - live) }
+            say(said)
         }
+    }
+
+    /**
+     * Says [said] over the page, or takes the line away. A line with nothing to press goes by itself; one that
+     * offers «أعد المحاولة» waits for the person.
+     */
+    private fun say(said: ScheduleSaid?) {
+        saidGoes?.cancel()
+        setState { copy(said = said) }
+        if (said == null || said.mends) return
+        saidGoes = launch {
+            delay(SAID_FOR)
+            setState { if (this.said == said) copy(said = null) else this }
+        }
+    }
+
+    /** Takes the line away with what it offered: «أعد المحاولة» has nothing to ask again. */
+    private fun forget() {
+        asked = null
+        failures = 0
+        say(null)
+    }
+
+    /**
+     * Whether the line that offers to try a reminder again has nothing left to mend, by what the schedule now says:
+     * the reminder is as it was asked (the answer was lost, not the choice), or the live is no longer to come.
+     */
+    private fun nothingLeftToMend(state: ScheduleState): Boolean {
+        val (live, on) = asked ?: return false
+        if (currentState.said?.mends != true || state !is ScheduleState.Known) return false
+        val card = state.lives.firstOrNull { it.id == live }
+        return card == null || !card.phase.toCome || card.reminded == on
     }
 
     /** Work of this page that failed and that nothing caught, while a choice was on its way: it was not kept. */
     override fun failed(cause: Cause) {
         if (currentState.busy.isEmpty()) return super.failed(cause)
-        setState { copy(busy = emptySet(), said = ScheduleSaid.NotKept(Problem.of(cause, again = failures++ > 0))) }
+        setState { copy(busy = emptySet()) }
+        say(ScheduleSaid.NotKept(Problem.of(cause, again = failures++ > 0)))
     }
 
     /** The schedule as the page shows it, with its surahs named; and its dead end counted, once in a visit. */
@@ -302,6 +349,16 @@ class ScheduleViewModel(
     }
 
     private companion object {
+        /**
+         * How long a line with nothing to press stays: the design's six seconds for a failure said with the alert
+         * mark, two more than a confirmation.
+         */
+        val SAID_FOR = 6.seconds
+
+        /** Whether the line offers «أعد المحاولة»: as the page draws it, from the problem's own lines. */
+        val ScheduleSaid.mends: Boolean
+            get() = this is ScheduleSaid.NotKept && problem.lines()?.button == ProblemButton.Retry
+
         /** A beat a minute, for as long as it is listened to. */
         fun everyMinute(): Flow<Unit> = flow {
             while (true) {

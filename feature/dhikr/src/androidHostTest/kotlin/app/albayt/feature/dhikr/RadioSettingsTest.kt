@@ -33,6 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -150,6 +151,26 @@ class RadioSettingsTest {
         assertEquals(0, says("حتى نهاية الآية"))
     }
 
+    /** The design's answers of 30 December 2026, "The radio's sheet with one switch". */
+    @Test
+    @Config(sdk = [36], qualifiers = "w260dp-h844dp-xxhdpi")
+    fun where_the_label_and_the_time_left_no_longer_share_a_line_the_time_is_under_the_label_over_the_segments() {
+        textScale = LARGEST
+        show(onAir, SleepTimer.Thirty, left = 12)
+        val screen = compose.onRoot().getBoundsInRoot().rect()
+        val label = whole(compose.onNode(hasText("مؤقت النوم") and heading))
+        // The time left is said twice, in the page's row and in the sheet: the sheet's is the lower one.
+        val left = compose.onAllNodes(hasText("بقيت ١٢ دقيقة"))
+        val inSheet = (0 until left.fetchSemanticsNodes().size).map { whole(left[it]) }.maxBy { it.top }
+        val segments = whole(compose.onNode(hasText("مطفأ") and segment))
+        assertTrue(inSheet.top >= label.bottom, "under the label: $label $inSheet")
+        assertTrue(inSheet.bottom <= segments.top, "over the segments: $inSheet $segments")
+        assertTrue(abs(inSheet.right - label.right) <= PIXEL, "from the line's start, as the label: $label $inSheet")
+        listOf(label, inSheet).forEach {
+            assertTrue(it.left >= screen.left && it.right <= screen.right, "inside the screen: $it")
+        }
+    }
+
     @Test
     fun the_switch_is_a_whole_row_that_says_whether_it_is_on_and_a_press_asks_for_the_other() {
         show()
@@ -206,6 +227,9 @@ class RadioSettingsTest {
         const val AUTOPLAY = "شغّلها عند فتح ذِكر"
         const val SEGMENTS = 4
         const val LARGEST = 2f
+
+        /** A pixel, at 3 pixels a dp, and a little for rounding. */
+        const val PIXEL = 0.4f
         val TARGET = 48.dp
     }
 }

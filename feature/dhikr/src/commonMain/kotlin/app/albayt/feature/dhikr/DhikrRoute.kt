@@ -1,6 +1,7 @@
 package app.albayt.feature.dhikr
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -115,6 +116,8 @@ private fun ScheduleEffects(lives: ScheduleViewModel, navigator: Navigator, noti
         lives.onIntent(ScheduleIntent.Shown)
         onPauseOrDispose { }
     }
+    // The page is left for another: the line over it, with what it offered to try again, does not wait there.
+    DisposableEffect(lives) { onDispose { lives.onIntent(ScheduleIntent.SaidRead) } }
 }
 
 /**

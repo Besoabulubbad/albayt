@@ -64,6 +64,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -465,6 +466,39 @@ class LiveScheduleJourneyTest {
         )
     }
 
+    /** The design's answers of 30 December 2026: a line with a button that mends does not wait on a page left. */
+    @Test
+    fun a_reminder_that_was_not_kept_says_so_until_the_page_is_left_for_another() {
+        // A phone as the real service's is: the page goes on showing the schedule it was last answered.
+        val asked = AskedPhone(phone)
+        notificationsAllowed(true)
+        start(signedIn = Cast.sara, service = serviceModule { asked })
+        tap(DHIKR)
+        see(EVENING)
+        until { asked.times > 0 }
+        runBlocking { house.failWith(Cause.Offline) }
+        tap(REMIND)
+        see(NOT_KEPT)
+        see(RETRY)
+        // The connection is back, and nothing was pressed: the line still offers to try again.
+        runBlocking { house.failWith(null) }
+        compose.waitForIdle()
+        assertTrue(shows(NOT_KEPT) && !card(EVENING).reminded)
+
+        // «الكل» opens the page of every live, and Back returns: the line did not wait on the page that was left.
+        tap(ALL)
+        see(SCHEDULE)
+        gone(NOT_KEPT)
+        back()
+        see("البث القادم")
+        assertFalse(shows(NOT_KEPT) || shows(RETRY))
+        // The choice is as it was, and can be made again: the service keeps it, and the page says so once it asks.
+        tap(REMIND)
+        until { card(EVENING).reminded }
+        runBlocking { asked.schedule.refresh() }
+        see(REMINDED)
+    }
+
     @Test
     fun a_person_who_holds_a_role_sees_the_same_and_nothing_of_it_is_counted() {
         notificationsAllowed(true)
@@ -606,6 +640,8 @@ class LiveScheduleJourneyTest {
         const val FRIDAY = "تلاوة الجمعة"
         const val REMIND = "ذكّرني"
         const val REMINDED = "طُلب التذكير"
+        const val NOT_KEPT = "تعذّر حفظ التذكير ، لا اتصال الآن."
+        const val RETRY = "أعد المحاولة"
         const val LEAVE = "نذكّرك قبل البث"
         const val NO_BEGIN = "بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. " +
             "الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب."
