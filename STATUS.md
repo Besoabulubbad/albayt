@@ -27,19 +27,18 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.29.1, on 31 December 2026 |
-| Being prepared | What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, a question's subjects, and the words the phone's launcher shows. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
+| Published to early versions | 0.30.1, on 31 December 2026 |
+| Being prepared | What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.29.1 brings** (for early versions)
+**What 0.30.1 brings** (for early versions)
 
-The app's own pages in English, beside the Arabic, which stays the main language ([the study](docs/research/english.md), [ADR 0014](docs/adr/0014-language-ready.md)).
+What a person keeps, and what they listen to, survive a phone that is full, a file that is damaged and a network that goes ([errors.md](docs/specs/errors.md), versions 6 and 3).
 
-- **A phone the app is newly put on is asked first:** «بأي لغة تكون الصفحات؟», «العربية» or "English". One press opens the app in it.
-- **Whoever has the app stays in Arabic,** and may change in الإعدادات, in its first row, «اللغة». Every page changes at once, and the notifications, the widgets and the alarm's page with it.
-- **The Quran is not touched:** its text, the printed page and what is printed on it, and the search are in Arabic in both. No translation of the meanings is offered.
-- **The surahs and the cities** are named in Latin letters on the English pages.
-- **An email reads as it is typed** in the fields of the Arabic pages too.
-- **Not yet in English:** the subjects of a question, the line that says what a version brings, and what the phone's own launcher shows. **Not yet done:** the reading of the English by somebody whose English is good, which this version is for.
+- **Notes, bookmarks and collections are never lost in silence.** On a phone with no room, what was typed stays where it was typed, and the reason is said. A damaged file is read back into a new one, and the person is told if something is missing. A newer version's file is left as it is, under a page that leads to the update.
+- **A recitation that loses its connection waits, and goes on by itself** from the ayah where it stopped, when the connection is back within five minutes. After that it says that it stopped.
+- **A downloaded surah whose file is damaged** plays from the network, and its row in «التنزيلات» says so.
+- **In English:** the question subjects a house begins with, and from this version on the line that says what a version brings.
+- **Not yet seen on a real phone:** any of the above.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 
@@ -96,8 +95,8 @@ The last notifications (stage 6; the widgets and the shortcuts are built on Andr
 
 | | What a person gets | Waits for |
 |---|---|---|
-| 4.1 | **What is kept cannot be lost in silence:** a full phone, a damaged file or a newer one is said plainly, and nothing kept is dropped ([errors.md](docs/specs/errors.md), version 6) | Done, for the next version. The iPhone's side comes with its turn |
-| 4.2 | Every sound that fails says why, and goes on by itself when the connection returns (the same page, version 3) | Done, for the next version. To be heard on a real phone |
+| 4.1 | **What is kept cannot be lost in silence:** a full phone, a damaged file or a newer one is said plainly, and nothing kept is dropped ([errors.md](docs/specs/errors.md), version 6) | Done, in 0.30.1. The iPhone's side comes with its turn |
+| 4.2 | Every sound that fails says why, and goes on by itself when the connection returns (the same page, version 3) | Done, in 0.30.1. To be heard on a real phone |
 | 4.3 | The last three pieces of the Mushaf, search and listening, and the list of the collections, each of their pages saying the cause of its failure (versions 4 and 5) | Nothing |
 | 4.4 | «دراسة»: an ayah's words and roots, a root's places, the ayahs close to it, notes in place | An answer on the licence of the roots' source |
 
@@ -149,7 +148,7 @@ What the design leaves open is decided by engineering and written in [design-req
 
 ## What is true of the app today
 
-- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.29.1 for early versions. It updates itself. The iPhone app is built and not handed out.
+- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.30.1 for early versions. It updates itself. The iPhone app is built and not handed out.
 - **With no account:** the Mushaf, the search, listening, downloads, the shelf, the radio and the moon. **With one,** in early versions while Google's sign-in is on trial: a name and a picture, the lives' schedule and its reminders, asking to become a reciter; and «إدارة البيت» for those who run it.
 - **Only the early versions have a live in them,** since 0.21.2. It is heard between phones in one house, by a voice server on a machine in it (ADR 0059). No version for everyone has one.
 - **What is sent:** anonymous counts of what is used, on until the person turns them off, and never for a person who holds a role ([the tracking plan](docs/analytics/tracking-plan.md)).

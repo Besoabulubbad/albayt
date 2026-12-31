@@ -4,6 +4,17 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.29.1** (31 December 2026, for early versions).
+
+The app's own pages in English, beside the Arabic, which stays the main language ([the study](docs/research/english.md), [ADR 0014](docs/adr/0014-language-ready.md)).
+
+- **A phone the app is newly put on is asked first:** «بأي لغة تكون الصفحات؟», «العربية» or "English". One press opens the app in it.
+- **Whoever has the app stays in Arabic,** and may change in الإعدادات, in its first row, «اللغة». Every page changes at once, and the notifications, the widgets and the alarm's page with it.
+- **The Quran is not touched:** its text, the printed page and what is printed on it, and the search are in Arabic in both. No translation of the meanings is offered.
+- **The surahs and the cities** are named in Latin letters on the English pages.
+- **An email reads as it is typed** in the fields of the Arabic pages too.
+- **Not yet in English:** the subjects of a question, the line that says what a version brings, and what the phone's own launcher shows. **Not yet done:** the reading of the English by somebody whose English is good, which this version is for.
+
 **Version 0.28.1** (31 December 2026, for early versions).
 
 The app outside its own window: three widgets for the home screen, and four shortcuts on its icon ([the page](docs/specs/screens/outside.md)).

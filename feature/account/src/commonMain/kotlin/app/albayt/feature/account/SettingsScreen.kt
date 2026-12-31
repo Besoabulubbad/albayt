@@ -390,7 +390,8 @@ private fun UpdateRowItem(row: UpdateRow, onIntent: (SettingsIntent) -> Unit, re
 /** «في هذا الإصدار»: what a found version brings, as its release wrote it (owner, 24 December 2026). */
 @Composable
 private fun WhatItBringsRow(row: UpdateRow) {
-    val notes = (row.update as? UpdateState.Found)?.release?.notes?.trim().orEmpty()
+    val english = LocalAppLanguage.current == AppLanguage.English
+    val notes = (row.update as? UpdateState.Found)?.release?.notes(english).orEmpty()
     if (!row.selfUpdating || notes.isEmpty()) return
     Divider()
     ListRow(title = stringResource(Res.string.update_brings), subtitle = notes)

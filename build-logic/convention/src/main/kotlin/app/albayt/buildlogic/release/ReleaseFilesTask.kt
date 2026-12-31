@@ -47,6 +47,10 @@ abstract class ReleaseFilesTask : DefaultTask() {
     @get:Input
     abstract val notes: Property<String>
 
+    /** The same line in English; empty when the version came without one. */
+    @get:Input
+    abstract val notesInEnglish: Property<String>
+
     /** Whether the version stays in the earlier place: it holds the live of one house (ADR 0059). */
     @get:Input
     abstract val earlyOnly: Property<Boolean>
@@ -79,6 +83,7 @@ abstract class ReleaseFilesTask : DefaultTask() {
                 lowestAllowed = ReleaseVersion.parse(lowestAllowed.get()),
                 minSdk = minSdk.get(),
                 earlyOnly = earlyOnly.get(),
+                notesInEnglish = notesInEnglish.get(),
             ),
         )
         logger.lifecycle("البيت ${release.name} (${release.code}): ${published.length()} bytes, in $folder")

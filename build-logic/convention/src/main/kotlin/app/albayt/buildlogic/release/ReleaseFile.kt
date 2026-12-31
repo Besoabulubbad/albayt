@@ -24,6 +24,7 @@ object ReleaseFile {
         lowestAllowed: ReleaseVersion,
         minSdk: Int,
         earlyOnly: Boolean = false,
+        notesInEnglish: String = "",
     ): String {
         require(url.startsWith("https://")) { "The app file is fetched over HTTPS only: $url" }
         require(lowestAllowed.code <= version.code) {
@@ -39,6 +40,7 @@ object ReleaseFile {
             put("lowestAllowed", lowestAllowed.code)
             put("minSdk", minSdk)
             if (earlyOnly) put("earlyOnly", true)
+            if (notesInEnglish.isNotBlank()) put("notesEnglish", notesInEnglish)
         }.toString()
     }
 

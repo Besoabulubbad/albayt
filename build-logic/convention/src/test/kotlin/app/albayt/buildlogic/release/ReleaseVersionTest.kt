@@ -72,6 +72,19 @@ class ReleaseVersionTest {
     }
 
     @Test
+    fun `a version's line is written in English too when it has one`() {
+        val app = File.createTempFile("albayt", ".apk").apply { deleteOnExit() }
+        val version = ReleaseVersion.parse("0.1.1")
+        val text = ReleaseFile.write(
+            version, "https://example.org/a.apk", app, "صفحة القمر", version, 26, notesInEnglish = "The moon's page",
+        )
+        assertEquals(
+            "The moon's page",
+            Json.parseToJsonElement(text).jsonObject.getValue("notesEnglish").jsonPrimitive.content,
+        )
+    }
+
+    @Test
     fun `a version with the live of one house says that it is for the earlier place alone`() {
         val app = File.createTempFile("albayt", ".apk").apply {
             deleteOnExit()

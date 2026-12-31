@@ -31,6 +31,15 @@ class ReleaseFileTest {
     }
 
     @Test
+    fun the_line_in_english_is_kept_and_the_arabic_is_read_where_there_is_none() {
+        assertEquals("صفحة القمر", release.notes(english = true), "a version that came with no English")
+        val both = release.copy(notesInEnglish = "The moon's page")
+        assertEquals(both, ReleaseFile.parse(ReleaseFile.write(both)))
+        assertEquals("The moon's page", both.notes(english = true))
+        assertEquals("صفحة القمر", both.notes(english = false))
+    }
+
+    @Test
     fun the_checksum_is_read_in_lower_case() {
         val upper = ReleaseFile.write(release).replace("a".repeat(64), "A".repeat(64))
         assertEquals(release, ReleaseFile.parse(upper))

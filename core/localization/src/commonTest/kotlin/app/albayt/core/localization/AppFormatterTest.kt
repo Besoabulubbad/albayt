@@ -92,6 +92,13 @@ class AppFormatterTest {
     }
 
     @Test
+    fun `a_subject_the_house_came_with_has_its_english_and_one_an_owner_wrote_stays_as_written`() {
+        assertEquals("شرح كلمات", ar.subject("شرح كلمات"))
+        assertEquals("Word meanings", en.subject("شرح كلمات"))
+        assertEquals("تأويل", en.subject("تأويل"))
+    }
+
+    @Test
     fun `the_parts_of_an_english_line_are_said_within_it_and_names_keep_their_capital`() {
         assertEquals("٦:١٠ ص ، مع الشمس ، إشعار", ar.parts("٦:١٠ ص", "مع الشمس", "إشعار"))
         assertEquals("6:10 am, with the sun, notification", en.parts("6:10 am", "With the sun", "Notification"))
