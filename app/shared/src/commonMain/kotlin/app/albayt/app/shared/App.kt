@@ -2,6 +2,7 @@ package app.albayt.app.shared
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
@@ -14,6 +15,7 @@ import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.ReaderSettings
+import app.albayt.core.localization.LanguageChoice
 import app.albayt.core.platform.Alarms
 import app.albayt.core.platform.MotionSettings
 import kotlinx.coroutines.withContext
@@ -53,8 +55,10 @@ fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
         Appearance.Light -> ThemeMode.Light
         Appearance.Dark -> ThemeMode.Dark
     }
+    val language by koinInject<LanguageChoice>().language.collectAsState()
     AppTheme(
         mode = mode,
+        language = language,
         pageColor = pageColor,
         textScale = chosen.textScale,
         textForm = chosen.textForm,

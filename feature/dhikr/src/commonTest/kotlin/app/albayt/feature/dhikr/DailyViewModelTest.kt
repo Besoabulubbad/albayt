@@ -383,6 +383,6 @@ class DailyViewModelTest {
             page.onIntent(DailyIntent.Back)
             assertEquals(DailyEffect.Back, awaitItem())
         }
-        assertEquals("عمّان", page(DailyKit(dispatchers)).state.value.city)
+        assertEquals("عمّان", page(DailyKit(dispatchers)).state.value.city?.name)
     }
 }

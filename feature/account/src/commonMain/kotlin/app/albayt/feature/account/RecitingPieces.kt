@@ -32,6 +32,7 @@ import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.live.RequestRefusal
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.written
 import app.albayt.core.realtime.RequestForm
 import app.albayt.core.realtime.Said
 import app.albayt.core.ui.ProblemButton
@@ -195,7 +196,7 @@ internal fun Sentence(label: String, sentence: String) {
     Card(Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter).padding(top = Space.s8)) {
         Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Space.s4)) {
             BasicText(label, style = AppTheme.text.caption.copy(color = colors.textMuted))
-            BasicText(sentence, style = AppTheme.text.body.copy(color = colors.text))
+            BasicText(formatter().written(sentence), style = AppTheme.text.body.copy(color = colors.text))
         }
     }
 }
@@ -256,7 +257,8 @@ internal fun Answers(title: String, form: RequestForm, format: AppFormatter) {
                     style = AppTheme.text.caption.copy(color = colors.textMuted),
                 )
                 BasicText(
-                    form.answer(question).ifBlank { stringResource(Res.string.reciting_no_answer) },
+                    form.answer(question).takeIf { it.isNotBlank() }?.let(format::written)
+                        ?: stringResource(Res.string.reciting_no_answer),
                     style = AppTheme.text.body.copy(color = colors.text),
                 )
                 if (question == RequestQuestion.SuitableTimes && form.timeZone.isNotBlank()) {
@@ -301,7 +303,7 @@ internal fun Conversation(lines: List<SaidLine>, person: String?, over: Boolean,
                         format.parts(who, line.at.words(format)),
                         style = AppTheme.text.caption.copy(color = colors.textMuted),
                     )
-                    BasicText(line.text, style = AppTheme.text.body.copy(color = colors.text))
+                    BasicText(format.written(line.text), style = AppTheme.text.body.copy(color = colors.text))
                 }
             }
         }

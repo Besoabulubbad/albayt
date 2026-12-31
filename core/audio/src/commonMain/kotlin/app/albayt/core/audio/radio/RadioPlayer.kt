@@ -5,6 +5,7 @@ import app.albayt.core.audio.EnginePosition
 import app.albayt.core.audio.OneSound
 import app.albayt.core.audio.RecitationSource
 import app.albayt.core.audio.SurahNames
+import app.albayt.core.audio.title
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
@@ -380,7 +381,7 @@ class RadioPlayer(
      */
     private suspend fun load(surah: Int, recitation: SurahRecitation): AppError? {
         held = null
-        engine.load(recitation.audioUrl, title = names.of(surah) ?: "$surah")
+        engine.load(recitation.audioUrl, title = names.title(surah))
         if (engine.position().failed) return GaveUp
         held = surah
         heldFile = recitation

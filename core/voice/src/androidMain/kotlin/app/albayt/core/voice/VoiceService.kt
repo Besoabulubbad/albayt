@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.albayt.core.common.NotificationLookOwner
+import app.albayt.core.localization.inAppLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -62,7 +63,11 @@ class VoiceService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         // Quiet: it says that something is playing, and asks for nothing.
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.voice_channel), NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(
+                CHANNEL,
+                inAppLanguage().getString(R.string.voice_channel),
+                NotificationManager.IMPORTANCE_LOW,
+            ),
         )
         val look = (applicationContext as? NotificationLookOwner)?.notificationLook
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
@@ -71,7 +76,7 @@ class VoiceService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(look?.smallIcon ?: android.R.drawable.stat_sys_headset)
             .apply { look?.let { color = it.accent } }
-            .setContentTitle(getString(words(whose)))
+            .setContentTitle(inAppLanguage().getString(words(whose)))
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

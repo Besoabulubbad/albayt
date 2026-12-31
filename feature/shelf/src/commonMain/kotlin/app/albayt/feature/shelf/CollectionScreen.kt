@@ -29,6 +29,7 @@ import app.albayt.core.domain.FoundAyah
 import app.albayt.core.domain.OpenCollection
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.localization.written
 import app.albayt.core.model.AyahKey
 import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.ScreenState
@@ -188,7 +189,10 @@ private fun Verse(
             onIntent(CollectionIntent.VerseMenu(key))
         },
         note = note?.let { line ->
-            RowNote(line, spoken = format.parts(named, line)) { onIntent(CollectionIntent.OpenNote(key)) }
+            RowNote(
+                format.written(line),
+                spoken = format.heard(listOf(named, line)),
+            ) { onIntent(CollectionIntent.OpenNote(key)) }
         },
     )
 }

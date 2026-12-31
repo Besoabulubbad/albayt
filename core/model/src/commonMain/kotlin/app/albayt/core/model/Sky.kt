@@ -400,7 +400,7 @@ data class Country(val code: String, val name: String, val latinName: String)
 /**
  * A place from the offline city list (GeoNames, 15,000 people or more; owner, 2026-12-02). [name] is the Arabic name
  * where GeoNames has one, otherwise the usual Latin name ([hasArabicName] says which); [region] is the province or
- * state in the same way. [timeZone] is an IANA id.
+ * state in the same way, and [latinRegion] its Latin name. [timeZone] is an IANA id.
  */
 data class City(
     val id: Long,
@@ -411,4 +411,5 @@ data class City(
     val region: String?,
     val place: Place,
     val timeZone: String,
+    val latinRegion: String? = null,
 )

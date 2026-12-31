@@ -1,6 +1,7 @@
 package app.albayt
 
 import android.app.Application
+import android.content.Context
 import androidx.work.Configuration
 import app.albayt.app.shared.WorkManagerSetup
 import app.albayt.app.shared.initKoin
@@ -12,8 +13,13 @@ import app.albayt.core.audio.download.RecitationDownloaderOwner
 import app.albayt.core.common.NotificationLook
 import app.albayt.core.common.NotificationLookOwner
 import app.albayt.core.firebase.keepWordsOutOfCrashReports
+import app.albayt.core.localization.KeptLanguage
+import app.albayt.core.localization.LanguageChoice
+import app.albayt.core.localization.speak
 import app.albayt.core.platform.inAlarmProcess
 import org.koin.android.ext.koin.androidContext
+import org.koin.dsl.module
+import android.content.res.Configuration as AndroidConfiguration
 
 /**
  * Starts Koin once, in the app's own process, with the application `Context` the platform adapters need, and gives
@@ -27,6 +33,23 @@ class AlbaytApplication :
     Configuration.Provider,
     RecitationDownloaderOwner,
     NotificationLookOwner {
+
+    /** The language of the app's words, read before anything of the app begins, in the alarm's process too. */
+    internal lateinit var language: LanguageChoice
+        private set
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        language = KeptLanguage(base)
+        speak(language.language.value)
+    }
+
+    /** Android gives the process the phone's language again with every change of its configuration. */
+    override fun onConfigurationChanged(newConfig: AndroidConfiguration) {
+        super.onConfigurationChanged(newConfig)
+        speak(language.language.value)
+    }
+
     override fun onCreate() {
         super.onCreate()
         // The alarm's own process holds the alarm and nothing else (ADR 0064). It may run before the phone's first
@@ -35,7 +58,9 @@ class AlbaytApplication :
         keepWordsOutOfCrashReports(this)
         // A developer's build may bind the stand-in for the service after everything else; a published build
         // has nothing to add there (DeveloperBuild).
-        val extra = homeWidgetsModule + Flavor.modules(this) + DeveloperBuild.modules(this)
+        val extra = module {
+            single<LanguageChoice> { language }
+        } + homeWidgetsModule + Flavor.modules(this) + DeveloperBuild.modules(this)
         val koin = initKoin(extra) { androidContext(this@AlbaytApplication) }.koin
         Flavor.started(this, koin)
         HomeWidgets.started(this, homeWidgetParts)

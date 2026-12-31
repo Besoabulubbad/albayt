@@ -389,7 +389,7 @@ class RecitationPlayer(
      * ayah so, and play pressed again began from there (found on an emulator, 31 December 2026).
      */
     private suspend fun opened(surah: SurahRecitation): SurahRecitation? {
-        engine.load(surah.audioUrl, title = names.of(surah.surah) ?: "${surah.surah}")
+        engine.load(surah.audioUrl, title = names.title(surah.surah))
         loaded = surah
         val at = engine.position()
         if (!at.failed) return surah

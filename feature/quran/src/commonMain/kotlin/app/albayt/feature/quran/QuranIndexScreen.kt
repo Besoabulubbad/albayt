@@ -252,7 +252,11 @@ private fun QuarterOfHizb(quarter: IndexQuarter, format: AppFormatter, onIntent:
         part = quarter.part,
         hizb = hizb,
         partSpoken = stringResource(PartsOfHizb[quarter.part], hizb),
-        title = stringResource(Res.string.quran_begins_at, quarter.surahName, format.digits(quarter.ayah)),
+        title = stringResource(
+            Res.string.quran_begins_at,
+            format.surah(quarter.surahName),
+            format.digits(quarter.ayah),
+        ),
         page = format.digits(quarter.firstPage),
         pageSpoken = stringResource(Res.string.quran_page, format.digits(quarter.firstPage)),
         onClick = { onIntent(QuranIndexIntent.OpenPage(quarter.firstPage)) },
@@ -271,7 +275,7 @@ private val PartsOfHizb = listOf(
 private fun SurahRow(surah: Surah, names: FontFamily?, format: AppFormatter, onIntent: (QuranIndexIntent) -> Unit) {
     IndexRow(
         number = format.digits(surah.number),
-        title = surah.name,
+        title = format.surah(surah.name),
         details = pluralString(Ayahs, surah.ayahCount, format.digits(surah.ayahCount)),
         page = format.digits(surah.firstPage),
         pageSpoken = stringResource(Res.string.quran_page, format.digits(surah.firstPage)),

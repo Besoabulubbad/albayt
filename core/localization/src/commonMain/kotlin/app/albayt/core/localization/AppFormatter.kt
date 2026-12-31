@@ -3,8 +3,7 @@ package app.albayt.core.localization
 /**
  * Every number, range, list and verse reference shown in the UI goes through here, in the UI [language]
  * (docs/guides/copy-and-accessibility.md §2; ADR 0014). Arabic: Arabic-Indic digits, «٬» thousands, «،» between parts,
- * «سورة البقرة ١٧٢». English (later): Western digits, ",", "Al-Baqarah 172". Surah names come from the content data in
- * the right language; this class only formats.
+ * «سورة البقرة ١٧٢». English (later): Western digits, ",", "Al-Baqara 172".
  */
 class AppFormatter(val language: AppLanguage) {
 
@@ -39,7 +38,8 @@ class AppFormatter(val language: AppLanguage) {
     }
 
     /** An hour of the day as people say it, on twelve hours: «٩:٤١ ص», «٤:٤٩ م». */
-    fun clock(hour: Int, minute: Int): String = "${hour(hour, minute)} ${if (hour < HALF_DAY) morning else evening}"
+    fun clock(hour: Int, minute: Int): String =
+        "${hour(hour, minute)}$beforeHalfOfDay${if (hour < HALF_DAY) morning else evening}"
 
     /** The same with no half of the day, where nobody can mistake it: when a message of a live was written, «٨:٢٤». */
     fun hour(hour: Int, minute: Int): String {
@@ -50,18 +50,32 @@ class AppFormatter(val language: AppLanguage) {
     /** A range with an en dash and no spaces: «١٤٣–١٤٤» / "143–144". */
     fun range(from: Int, to: Int): String = "${digits(from)}$EN_DASH${digits(to)}"
 
-    /** Parts of one meta line: «تلاوة ، يوتيوب» / "Recitation, YouTube" (design v8: « ، », never «·»). */
-    fun parts(vararg parts: String): String = parts.joinToString(listSeparator)
+    /**
+     * Parts of one meta line: «تلاوة ، يوتيوب» / "Recitation, video" (design v8: « ، », never «·»). In English
+     * every part after the first is said [within] the line; a name among them (a person's, a city's) is [isolate]d.
+     */
+    fun parts(vararg parts: String): String = parts(parts.asList())
 
     /** [parts] for a list («في بابين: الصبر ، الشكر»). */
-    fun parts(parts: List<String>): String = parts.joinToString(listSeparator)
+    fun parts(parts: List<String>): String =
+        parts.mapIndexed { index, part -> if (index == 0) part else within(part) }.joinToString(listSeparator)
 
-    /** «البقرة ١٧٢» / "Al-Baqarah 172": the short reference (cards, chips). */
-    fun reference(surahName: String, ayah: Int): String = "$surahName ${digits(ayah)}"
+    /** What is read out in one breath, each piece just as it is written: people's own words may be among them. */
+    fun heard(pieces: List<String>): String = pieces.joinToString(listSeparator)
+
+    /**
+     * A surah by its [name], which is the Arabic one wherever the app carries it: «البقرة» / "Al-Baqara". It is asked
+     * for where a name is shown, never where it is read, so that the data stays one and a choice of language is
+     * followed at once. What is printed on the Mushaf's page keeps the Arabic name.
+     */
+    fun surah(name: String): String = if (language == AppLanguage.Arabic) name else SurahsInLatin[name] ?: name
+
+    /** «البقرة ١٧٢» / "Al-Baqara 172": the short reference (cards, chips). */
+    fun reference(surahName: String, ayah: Int): String = "${surah(surahName)} ${digits(ayah)}"
 
     /** «البقرة ١٤٣–١٤٤»: a reference to consecutive ayahs. */
     fun reference(surahName: String, fromAyah: Int, toAyah: Int): String =
-        if (fromAyah == toAyah) reference(surahName, fromAyah) else "$surahName ${range(fromAyah, toAyah)}"
+        if (fromAyah == toAyah) reference(surahName, fromAyah) else "${surah(surahName)} ${range(fromAyah, toAyah)}"
 
     /** A whole percentage: «٩٥٪» / "95%". */
     fun percent(value: Int): String = when (language) {
@@ -80,6 +94,10 @@ class AppFormatter(val language: AppLanguage) {
 
     private val listSeparator: String
         get() = if (language == AppLanguage.Arabic) " ${ARABIC_COMMA} " else ", "
+
+    /** The half of the day never falls to a line of its own in English. Arabic keeps the space it was drawn with. */
+    private val beforeHalfOfDay: Char
+        get() = if (language == AppLanguage.Arabic) ' ' else NO_BREAK_SPACE
 
     private val morning: String
         get() = if (language == AppLanguage.Arabic) ARABIC_MORNING else "am"
@@ -107,6 +125,7 @@ class AppFormatter(val language: AppLanguage) {
         const val ARABIC_MORNING = "ص"
         const val ARABIC_EVENING = "م"
         const val HALF_DAY = 12
+        const val NO_BREAK_SPACE = '\u00A0'
         const val FSI = '⁨'
         const val PDI = '⁩'
     }

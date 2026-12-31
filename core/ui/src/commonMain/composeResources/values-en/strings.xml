@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The English of ../values/strings.xml, whose comments say where each stands (docs/guides/english-words.md). -->
+<resources>
+    <string name="problem_offline">No connection now.</string>
+    <string name="problem_lost">The connection was lost. We are trying again.</string>
+    <string name="problem_service">The service is not answering now. Try again shortly.</string>
+    <string name="problem_storage">Your phone does not have enough space.</string>
+    <string name="problem_storage_more">Free some space, then try again.</string>
+    <string name="problem_file">The file did not pass its check. We will download it again.</string>
+    <string name="problem_permission_notifications">Notifications are off in your phone’s settings.</string>
+    <string name="problem_unexpected">Something went wrong that we did not expect.</string>
+    <string name="problem_unexpected_again">If it happens again, close Albayt and open it.</string>
+    <string name="problem_gone">This is no longer here.</string>
+    <string name="problem_kept_newer">What is on your phone was kept by a newer version of Albayt.</string>
+    <string name="problem_kept_newer_more">We changed nothing in it. Update Albayt to find it as you left it.</string>
+    <string name="problem_offline_waiting">It goes on by itself when the connection is back</string>
+    <string name="problem_lost_recitation">The connection was lost, so the recitation stopped.</string>
+    <string name="problem_file_recitation">The recitation’s file on your phone is damaged, delete it and download it again.</string>
+    <string name="problem_permission_location">The location permission is off in your phone’s settings.</string>
+    <string name="problem_permission_location_off">Location is off on your phone, turn it on or choose your city from the list.</string>
+    <string name="problem_permission_install">Your phone did not allow the update to be installed.</string>
+    <string name="problem_gone_collection">This collection is no longer here.</string>
+    <string name="problem_gone_city">Your city is no longer in the list. Choose another one.</string>
+    <string name="problem_gone_recitation">This recitation is no longer available from its source.</string>
+    <string name="problem_retry">Try again</string>
+    <string name="problem_open_settings">Open settings</string>
+    <string name="problem_update">Update</string>
+    <string name="problem_back">Back</string>
+</resources>

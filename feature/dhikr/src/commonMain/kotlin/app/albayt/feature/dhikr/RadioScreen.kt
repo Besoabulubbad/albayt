@@ -124,7 +124,7 @@ fun RadioScreen(
                 ),
             )
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
-                Head(state.air, onIntent, still)
+                Head(state.air, format, onIntent, still)
                 Rows(state, format, onIntent)
                 BasicText(
                     stringResource(Res.string.radio_about),
@@ -147,15 +147,15 @@ fun RadioScreen(
 }
 
 @Composable
-private fun Head(air: RadioAir, onIntent: (RadioIntent) -> Unit, still: Boolean) {
+private fun Head(air: RadioAir, format: AppFormatter, onIntent: (RadioIntent) -> Unit, still: Boolean) {
     val failed = air == RadioAir.NoConnection || air == RadioAir.Failed
     RadioHead(
         station = stringResource(Res.string.dhikr_station),
         state = air.pageDial(),
         labels = dialLabels(),
         onDial = { onIntent(RadioIntent.Dial) },
-        line = headLine(air),
-        next = (air as? RadioAir.Playing)?.next?.let { stringResource(Res.string.radio_next, it) },
+        line = headLine(air, format),
+        next = (air as? RadioAir.Playing)?.next?.let { stringResource(Res.string.radio_next, format.surah(it)) },
         action = if (failed) stringResource(Res.string.radio_retry) else null,
         onAction = if (failed) ({ onIntent(RadioIntent.Retry) }) else null,
         still = still,
@@ -164,10 +164,10 @@ private fun Head(air: RadioAir, onIntent: (RadioIntent) -> Unit, still: Boolean)
 
 /** The head's one line under the station's name. */
 @Composable
-private fun headLine(air: RadioAir): String = when (air) {
+private fun headLine(air: RadioAir, format: AppFormatter): String = when (air) {
     RadioAir.Stopped -> stringResource(Res.string.dhikr_radio_press)
     RadioAir.Loading -> stringResource(Res.string.dhikr_radio_loading)
-    is RadioAir.Playing -> air.surah?.let { stringResource(Res.string.radio_on_air_now, it) }
+    is RadioAir.Playing -> air.surah?.let { stringResource(Res.string.radio_on_air_now, format.surah(it)) }
         ?: stringResource(Res.string.dhikr_radio_on_air)
     RadioAir.NoConnection -> stringResource(Res.string.radio_needs_connection)
     RadioAir.Failed -> stringResource(Res.string.dhikr_radio_failed)

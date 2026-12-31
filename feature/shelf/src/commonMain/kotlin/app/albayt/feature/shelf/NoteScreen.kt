@@ -272,7 +272,7 @@ internal fun placeTitle(place: NotePlace, surahName: String, format: AppFormatte
 } else {
     stringResource(
         Res.string.shelf_ayah_run,
-        surahName,
+        format.surah(surahName),
         format.digits(place.fromAyah),
         format.digits(place.toAyah),
     )

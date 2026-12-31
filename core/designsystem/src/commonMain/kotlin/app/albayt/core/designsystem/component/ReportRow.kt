@@ -42,8 +42,9 @@ fun ReportRow(
 ) = Column(modifier.fillMaxWidth().padding(top = Space.s10, bottom = Space.s4)) {
     val colors = AppTheme.colors
     val said = listOfNotNull(name, role?.let { stringResource(it.word) }, tag, words)
+    val heard = heardTogether(said)
     Row(
-        Modifier.clearAndSetSemantics { contentDescription = said.joinToString(META_SEPARATOR) },
+        Modifier.clearAndSetSemantics { contentDescription = heard },
         horizontalArrangement = Arrangement.spacedBy(Space.s8),
     ) {
         PersonCircle(name, picture = picture, size = PersonCircleSize.Small)

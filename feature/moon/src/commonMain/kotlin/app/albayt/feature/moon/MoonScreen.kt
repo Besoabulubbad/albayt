@@ -202,7 +202,7 @@ private fun Tonight(
                 doors?.takeIf { it.cityId == sky.city.id }?.let { Doors(it, format, onIntent) }
                 RowList {
                     ListRow(
-                        title = sky.city.name,
+                        title = sky.city.named(format),
                         subtitle = stringResource(Res.string.moon_city_change),
                         icon = AppIcon.Location,
                         trailing = RowTrailing.Chevron,

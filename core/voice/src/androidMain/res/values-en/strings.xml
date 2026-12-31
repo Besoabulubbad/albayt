@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The English of ../values/strings.xml, whose comments say where each stands (docs/guides/english-words.md). -->
+<resources>
+    <string name="voice_channel">Playing</string>
+    <string name="voice_listening">You are listening</string>
+    <string name="voice_speaking">Your microphone is on</string>
+</resources>

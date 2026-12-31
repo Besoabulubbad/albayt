@@ -116,7 +116,10 @@ private fun RadioDock(
     val name = surah
     val line = when {
         onAir == null -> stringResource(Res.string.shell_dock_loading)
-        name != null -> stringResource(Res.string.shell_dock_radio_now, name)
+        name != null -> stringResource(
+            Res.string.shell_dock_radio_now,
+            AppFormatter(LocalAppLanguage.current).surah(name),
+        )
         else -> stringResource(Res.string.shell_dock_radio_on_air)
     }
     OnAirDock(

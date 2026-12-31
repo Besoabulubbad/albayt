@@ -14,7 +14,7 @@ import app.albayt.core.domain.DailyKind
 import app.albayt.core.domain.DailyPlace
 import app.albayt.core.domain.DailyReading
 import app.albayt.core.localization.AppFormatter
-import app.albayt.core.localization.AppLanguage
+import app.albayt.core.localization.spokenLanguage
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.DailyReadingKey
 import app.albayt.core.navigation.MushafKey
@@ -119,7 +119,7 @@ class DailyCallSync(
  * verse. The quiet kind shows one line at a time, with «اقرأ الآن» under it.
  */
 internal class DailyCallWords {
-    private val format = AppFormatter(AppLanguage.Arabic)
+    private val format get() = AppFormatter(spokenLanguage())
 
     suspend fun channel(): ReminderChannel = ReminderChannel(
         id = DailyCallSync.DAILY,
@@ -165,7 +165,7 @@ internal class DailyCallWords {
             look = call.time.kind.name,
             name = name(call, at),
             what = getString(Res.string.daily_hizb, format.digits(call.hizb.number)),
-            where = getString(Res.string.daily_call_where, call.hizb.surahName, format.digits(call.page)),
+            where = getString(Res.string.daily_call_where, format.surah(call.hizb.surahName), format.digits(call.page)),
             canWait = canWait,
         )
     }
@@ -184,7 +184,7 @@ internal class DailyCallWords {
     private suspend fun line(call: DailyCallAt): String = getString(
         Res.string.daily_call_line,
         format.digits(call.hizb.number),
-        call.hizb.surahName,
+        format.surah(call.hizb.surahName),
         format.digits(call.page),
     )
 }

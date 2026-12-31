@@ -5,6 +5,7 @@ import app.albayt.core.domain.DailyDay
 import app.albayt.core.domain.DailySitting
 import app.albayt.core.domain.DailyUpcoming
 import app.albayt.core.domain.HizbSpan
+import app.albayt.core.model.City
 import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
 import app.albayt.core.ui.UiState
@@ -26,7 +27,7 @@ data class DailyUiState(
     val failed: Boolean = false,
     val day: DailyDay? = null,
     val upcoming: DailyUpcoming? = null,
-    val city: String? = null,
+    val city: City? = null,
     val time: String? = null,
     val hizbs: List<HizbSpan>? = null,
     val startFrom: HizbSpan? = null,

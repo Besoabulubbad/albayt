@@ -56,6 +56,7 @@ import app.albayt.core.domain.SearchLevel
 import app.albayt.core.domain.TypedPlace
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.localization.within
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.TextForm
 import app.albayt.core.ui.Plural
@@ -298,7 +299,7 @@ private fun Place(place: TypedPlace, state: SearchUiState, format: AppFormatter,
         is TypedPlace.Page -> stringResource(Res.string.search_open_page, format.digits(place.number))
         is TypedPlace.Juz -> stringResource(Res.string.search_open_juz, format.digits(place.number))
         is TypedPlace.Hizb -> stringResource(Res.string.search_open_hizb, format.digits(place.number))
-        is TypedPlace.Chapter -> stringResource(Res.string.search_open_surah, surah)
+        is TypedPlace.Chapter -> stringResource(Res.string.search_open_surah, format.surah(surah))
     }
     Column {
         OpenPlaceRow(title, { onIntent(SearchIntent.OpenPlace) }, meta = placeMeta(place, state.placeFacts, format))
@@ -390,7 +391,8 @@ private fun Explanation(
 internal fun countLine(places: Int?, count: Int, format: AppFormatter): String {
     val ayahs = ayahCount(count, format)
     if (places == null) return ayahs
-    return stringResource(Res.string.search_places, pluralString(Places, places, format.digits(places)), ayahs)
+    val found = pluralString(Places, places, format.digits(places))
+    return stringResource(Res.string.search_places, found, format.within(ayahs))
 }
 
 @Composable

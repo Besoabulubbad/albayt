@@ -30,6 +30,7 @@ kotlin {
             implementation(libs.kotlinx.serialization.core) // SerializationException: an answer that is not JSON
         }
         androidMain.dependencies {
+            implementation(project(":core:localization")) // the notifications' words, in the app's language
             // Firebase Authentication, at the version the pinned list holds together (ADR 0048, ADR 0057).
             implementation(project.dependencies.platform(libs.firebase.bom))
             implementation(libs.firebase.auth)

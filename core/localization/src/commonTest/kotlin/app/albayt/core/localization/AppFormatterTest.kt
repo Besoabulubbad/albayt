@@ -74,11 +74,60 @@ class AppFormatterTest {
         assertEquals("١٢:٠٠ م", ar.clock(12, 0))
         assertEquals(listOf("٨:٢٤", "١٢:٠٥"), listOf(ar.hour(20, 24), ar.hour(0, 5)))
         assertEquals("١١:٥٩ م", ar.clock(23, 59))
-        assertEquals("9:41 am", en.clock(9, 41))
+        assertEquals("9:41\u00A0am", en.clock(9, 41), "the half of the day stays beside its hour")
     }
 
     @Test
     fun `isolate_wraps_text_in_first_strong_isolates`() {
         assertEquals("⁨Quran Foundation⁩", ar.isolate("Quran Foundation"))
+    }
+
+    @Test
+    fun `a_surah_is_named_in_the_letters_of_the_language`() {
+        assertEquals("البقرة", ar.surah("البقرة"))
+        assertEquals("Al-Baqara", en.surah("البقرة"))
+        assertEquals("Al-Baqara 255", en.reference("البقرة", 255))
+        assertEquals("Al-Baqara 143–144", en.reference("البقرة", 143, 144))
+        assertEquals("Al-Baqara", en.surah("Al-Baqara"), "a name already in Latin letters stays")
+    }
+
+    @Test
+    fun `the_parts_of_an_english_line_are_said_within_it_and_names_keep_their_capital`() {
+        assertEquals("٦:١٠ ص ، مع الشمس ، إشعار", ar.parts("٦:١٠ ص", "مع الشمس", "إشعار"))
+        assertEquals("6:10 am, with the sun, notification", en.parts("6:10 am", "With the sun", "Notification"))
+        assertEquals("Surah 1, Al-Faatiha 2, page 1", en.parts("Surah 1", "Al-Faatiha 2", "Page 1"))
+        assertEquals("Shaban, Friday 8 January evening", en.parts("Shaban", "Friday 8 January evening"))
+        assertEquals("Night 1, Ramadan", en.parts("Night 1", "Ramadan"))
+        assertEquals("9:41, ⁨Amman⁩", en.parts("9:41", en.placeWithin("عمّان", "Amman")))
+        assertEquals("one place", en.within("One place"))
+        assertEquals("مكان", ar.within("مكان"))
+    }
+
+    @Test
+    fun `what_is_heard_in_one_breath_keeps_every_letter`() {
+        assertEquals("Sara, Peace be upon you", en.heard(listOf("Sara", "Peace be upon you")))
+        assertEquals("سارة ، السلام عليكم", ar.heard(listOf("سارة", "السلام عليكم")))
+    }
+
+    @Test
+    fun `a_line_that_begins_with_a_word_of_its_middle_opens_with_a_capital`() {
+        assertEquals("The reciter’s role was given", en.opening("the reciter’s role was given"))
+        assertEquals("أُعطي", ar.opening("أُعطي"))
+    }
+
+    @Test
+    fun `a_place_is_named_in_the_letters_of_the_language`() {
+        assertEquals("عمّان", ar.place("عمّان", "Amman"))
+        assertEquals("عمّان", ar.placeWithin("عمّان", "Amman"), "Arabic beside Arabic needs no marks around it")
+        assertEquals("Amman", en.place("عمّان", "Amman"))
+    }
+
+    @Test
+    fun `what_a_person_wrote_is_set_apart_only_where_it_runs_the_other_way`() {
+        assertEquals("ملاحظة.", ar.written("ملاحظة."))
+        assertEquals("⁨A note.⁩", ar.written("A note."))
+        assertEquals("⁨ملاحظة.⁩", en.written("ملاحظة."))
+        assertEquals("A note.", en.written("A note."))
+        assertEquals("٥", en.written("٥"), "no letters, no direction")
     }
 }

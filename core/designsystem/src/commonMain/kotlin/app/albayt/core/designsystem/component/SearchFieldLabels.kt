@@ -87,7 +87,7 @@ fun SearchField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                textStyle = AppTheme.text.field.copy(color = colors.text),
+                textStyle = AppTheme.text.field.copy(color = colors.text).inItsDirection(value),
                 cursorBrush = SolidColor(colors.accentInk),
                 interactionSource = interaction,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

@@ -291,23 +291,29 @@ private fun SurahRow(
         )
         SurahStatus.Failed -> stringResource(Res.string.downloads_failed)
     }
-    val cancel = RowTrailing.Action(AppIcon.Close, stringResource(Res.string.downloads_cancel, surah.name)) {
+    val cancel = RowTrailing.Action(
+        AppIcon.Close,
+        stringResource(Res.string.downloads_cancel, format.surah(surah.name)),
+    ) {
         onIntent(DownloadsIntent.Cancel(surah.number))
     }
     val end = when (status) {
         is SurahStatus.Absent, SurahStatus.Failed ->
-            RowTrailing.Action(AppIcon.Download, stringResource(Res.string.downloads_get, surah.name)) {
+            RowTrailing.Action(AppIcon.Download, stringResource(Res.string.downloads_get, format.surah(surah.name))) {
                 onIntent(DownloadsIntent.Download(surah.number))
             }
         // The board draws the bar alone; the way to stop this one surah stays after it.
         is SurahStatus.Coming -> RowTrailing.Level(status.percent / WHOLE.toFloat(), wide = true, stop = cancel)
         is SurahStatus.Waiting -> cancel
         is SurahStatus.Here ->
-            RowTrailing.Action(AppIcon.Delete, stringResource(Res.string.downloads_delete_surah, surah.name)) {
+            RowTrailing.Action(
+                AppIcon.Delete,
+                stringResource(Res.string.downloads_delete_surah, format.surah(surah.name)),
+            ) {
                 onIntent(DownloadsIntent.AskDelete(surah))
             }
     }
-    ListRow(surah.name, subtitle = details, trailing = end)
+    ListRow(format.surah(surah.name), subtitle = details, trailing = end)
 }
 
 /** Deleting asks first: the surah and how much leaves the phone, «احذف» and «أبقِها». */
@@ -344,7 +350,7 @@ private fun DeleteSheet(
         if (asked != null) {
             val (surah, bytes) = asked
             SheetText(
-                title = stringResource(Res.string.downloads_delete_title, surah.name),
+                title = stringResource(Res.string.downloads_delete_title, format.surah(surah.name)),
                 text = stringResource(Res.string.downloads_delete_body, size(bytes, format)),
             )
         }

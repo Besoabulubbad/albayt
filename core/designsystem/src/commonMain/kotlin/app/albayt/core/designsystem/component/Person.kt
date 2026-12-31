@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -51,6 +52,8 @@ import app.albayt.core.designsystem.tokens.Shares
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextRoles
 import app.albayt.core.designsystem.tokens.TextScales
+import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.LocalAppLanguage
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -145,7 +148,7 @@ fun PersonCircle(
     onClick: (() -> Unit)? = null,
 ) {
     val role = said?.role?.let { stringResource(it.word) }
-    val spoken = said?.let { listOfNotNull(name, role).joinToString(META_SEPARATOR) }
+    val spoken = said?.let { heardTogether(listOfNotNull(name, role)) }
     val words = if (said == null) {
         Modifier
     } else {
@@ -348,8 +351,10 @@ internal fun firstLetter(name: String): String {
 private val MARKS =
     setOf(CharCategory.NON_SPACING_MARK, CharCategory.ENCLOSING_MARK, CharCategory.COMBINING_SPACING_MARK)
 
-/** «،» between the parts of one line of meta (CLAUDE.md), as the board writes it: a space on each side. */
-internal const val META_SEPARATOR = " ، "
+/** [pieces] as a screen reader hears them, one after the other, in the language of the pages. */
+@Composable
+@ReadOnlyComposable
+internal fun heardTogether(pieces: List<String>): String = AppFormatter(LocalAppLanguage.current).heard(pieces)
 
 /**
  * A tag (the board's `.tag`): a small pill in `accentTint` with its words in `onAccentTint`, in `captionStrong`,

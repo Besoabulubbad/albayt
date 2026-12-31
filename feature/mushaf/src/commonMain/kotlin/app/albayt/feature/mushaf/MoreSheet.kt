@@ -10,6 +10,7 @@ import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.Passage
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.written
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_more_run
 import app.albayt.feature.mushaf.resources.reader_note
@@ -37,7 +38,7 @@ internal fun MoreSheet(note: SelectionNote, format: AppFormatter, onIntent: (Mus
     } else {
         stringResource(
             Res.string.reader_more_run,
-            note.surahName,
+            format.surah(note.surahName),
             format.digits(place.fromAyah),
             format.digits(place.toAyah),
         )
@@ -48,7 +49,7 @@ internal fun MoreSheet(note: SelectionNote, format: AppFormatter, onIntent: (Mus
         RowList(inSheet = true) {
             ListRow(
                 title = stringResource(Res.string.reader_note),
-                subtitle = note.firstLine ?: stringResource(
+                subtitle = note.firstLine?.let(format::written) ?: stringResource(
                     if (place.single) Res.string.reader_note_write else Res.string.reader_note_write_run,
                 ),
                 icon = AppIcon.Note,

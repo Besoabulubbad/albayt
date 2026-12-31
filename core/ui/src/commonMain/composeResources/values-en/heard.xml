@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The English of ../values/heard.xml, whose comments say where each stands (docs/guides/english-words.md). -->
+<resources>
+    <string name="heard_card">You are listening</string>
+    <string name="heard_card_place">You are listening, %1$s</string>
+    <string name="heard_card_break">You are listening, a break</string>
+    <string name="heard_card_away">The reciter lost their connection. We are waiting for them</string>
+    <string name="heard_dock">Live, recitation</string>
+    <string name="heard_dock_place">Live, recitation, %1$s</string>
+    <string name="heard_dock_break">Live, a break</string>
+    <string name="heard_dock_away">The reciter lost their connection</string>
+    <string name="heard_joining">Connecting the sound</string>
+    <string name="heard_failed">The sound could not be connected. %1$s</string>
+    <string name="heard_elsewhere">This live is heard on another phone of yours.</string>
+    <string name="heard_closed">The sound of the live stopped.</string>
+    <string name="heard_network_title">To hear the live</string>
+    <string name="heard_network_text">The sound of the live comes from a device on this Wi-Fi network, and your phone needs your leave to reach it.</string>
+    <string name="heard_network_allow">Allow</string>
+    <string name="heard_network_later">Not now</string>
+    <string name="heard_network_refused">The sound of the live comes only with your phone’s “Nearby devices” permission.</string>
+</resources>

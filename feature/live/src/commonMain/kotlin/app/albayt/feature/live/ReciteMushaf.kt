@@ -43,6 +43,7 @@ import app.albayt.core.ui.PageFonts
 import app.albayt.core.ui.PageLights
 import app.albayt.core.ui.PageTouch
 import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.mushafTurnsAgainstTheWords
 import app.albayt.feature.live.resources.Res
 import app.albayt.feature.live.resources.recite_here
 import app.albayt.feature.live.resources.recite_page_error
@@ -105,6 +106,7 @@ internal fun ReciteMushaf(
         state = pager,
         modifier = modifier.fillMaxSize().background(AppTheme.page.paper)
             .onGloballyPositioned { area = it.boundsInRoot() },
+        reverseLayout = mushafTurnsAgainstTheWords(),
         beyondViewportPageCount = 1,
     ) { index ->
         val number = index + 1
@@ -145,12 +147,12 @@ private fun Page(
     val page = (state as? ScreenState.Content)?.data
     val scrolled = ScrolledPage(
         top = Space.s6,
-        head = { MushafPageHead(page, format) },
+        head = { MushafPageHead(page) },
         upright = true,
         toShown = lit.shown != null && lit.shown == mushaf.aside?.ayah,
     ) {
         PageCaption(caption, Modifier.padding(top = Space.s6))
-        MushafPageNumber(number, format)
+        MushafPageNumber(number)
     }
     Box(Modifier.fillMaxSize().padding(horizontal = MARGIN)) {
         when {

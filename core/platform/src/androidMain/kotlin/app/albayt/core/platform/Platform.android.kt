@@ -9,6 +9,8 @@ import android.view.accessibility.AccessibilityManager
 import androidx.core.content.pm.PackageInfoCompat
 import app.albayt.core.common.Connections
 import app.albayt.core.common.KeptApart
+import app.albayt.core.localization.KeptLanguage
+import app.albayt.core.localization.LanguageChoice
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -94,6 +96,8 @@ internal class AndroidKeptApart(context: Context) : KeptApart {
 }
 
 actual val platformModule: Module = module {
+    // The app gives the one it began with in its place, which was read before anything else of the app.
+    single<LanguageChoice> { KeptLanguage(get<Context>()) }
     single<ShareSheet> { AndroidShareSheet(get()) }
     single<MotionSettings> { AndroidMotionSettings(get()) }
     single<ScreenReader> { AndroidScreenReader(get()) }

@@ -51,5 +51,20 @@ internal object BoardEvening {
 }
 
 /** A city of the list with an Arabic name, as most of the list's are. */
-internal fun city(id: Long, name: String, country: Country, place: Place, zone: String) =
-    City(id, name, latinName = name, hasArabicName = true, country, region = null, place, zone)
+internal fun city(
+    id: Long,
+    name: String,
+    country: Country,
+    place: Place,
+    zone: String,
+    latinName: String = LATIN_NAMES[name] ?: name,
+) =
+    City(id, name, latinName = latinName, hasArabicName = true, country, region = null, place, zone)
+
+private val LATIN_NAMES = mapOf(
+    "عمّان" to "Amman",
+    "زرقاء" to "Zarqa",
+    "إربد" to "Irbid",
+    "سيدني" to "Sydney",
+    "ترومسو" to "Tromsø",
+)

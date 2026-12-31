@@ -3,6 +3,8 @@ package app.albayt.feature.moon
 import androidx.compose.runtime.Composable
 import app.albayt.core.domain.MomentsAhead
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.localization.within
 import app.albayt.core.model.NotableMoment
 import app.albayt.core.model.Planet
 import app.albayt.core.model.SolarEclipseKind
@@ -83,13 +85,16 @@ internal fun MomentsAhead.isTonight(row: MomentRow): Boolean = tonight?.let { ro
  */
 @Composable
 internal fun momentTitle(row: MomentRow, ahead: MomentsAhead, onDoor: Boolean = false): String {
+    val format = AppFormatter(LocalAppLanguage.current)
     val names = row.moments.mapIndexed { index, moment -> momentName(moment, first = index == 0) }
     val first = if (onDoor && ahead.isTonight(row)) {
         stringResource(Res.string.moon_moment_tonight, names.first())
     } else {
         names.first()
     }
-    return names.drop(1).fold(first) { said, next -> stringResource(Res.string.moon_moment_and, said, next) }
+    return names.drop(
+        1,
+    ).fold(first) { said, next -> stringResource(Res.string.moon_moment_and, said, format.within(next)) }
 }
 
 /** One moment's name. A distance name said after another name is the year's: «وأقرب بدر في السنة». */
@@ -158,7 +163,11 @@ private fun notes(moment: NotableMoment, ahead: MomentsAhead, format: AppFormatt
     is NotableMoment.MoonNearPlanet ->
         listOf(stringResource(Res.string.moon_moment_between, fineDegrees(moment.separation, format)))
     is NotableMoment.SolarEclipse -> listOf(
-        stringResource(Res.string.moon_eclipse_from_city, stringResource(kindName(moment.kind)), ahead.city.name),
+        stringResource(
+            Res.string.moon_eclipse_from_city,
+            stringResource(kindName(moment.kind)),
+            ahead.city.namedWithin(format),
+        ),
         stringResource(Res.string.moon_eclipse_covered, format.percent((moment.obscuration * PERCENT).roundToInt())),
         between(moment.begins, moment.ends, ahead, format),
     )

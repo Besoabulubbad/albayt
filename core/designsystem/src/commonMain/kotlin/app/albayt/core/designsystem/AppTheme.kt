@@ -34,6 +34,7 @@ import app.albayt.core.designsystem.tokens.VerseSizes
 import app.albayt.core.designsystem.tokens.appTextStyles
 import app.albayt.core.localization.AppLanguage
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.localization.speak
 import app.albayt.core.model.TextForm
 import org.jetbrains.compose.resources.Font
 
@@ -116,6 +117,9 @@ fun AppTheme(
     reducedMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    // Before the first word under it: the words' library is told the language apart from the layout, and the two are
+    // one choice ([LanguageChoice]).
+    remember(language) { speak(language) }
     val dark = when (mode) {
         ThemeMode.Light -> false
         ThemeMode.Dark -> true

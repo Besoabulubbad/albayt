@@ -153,7 +153,7 @@ private fun ListenUntil.words(surah: String?, format: AppFormatter): String = wh
     ListenUntil.HizbEnd -> stringResource(Res.string.reader_until_hizb)
     ListenUntil.QuarterEnd -> stringResource(Res.string.reader_until_quarter)
     is ListenUntil.Ayah -> if (surah != null) {
-        stringResource(Res.string.reader_sheet_title, surah, format.digits(key.ayah))
+        stringResource(Res.string.reader_sheet_title, format.surah(surah), format.digits(key.ayah))
     } else {
         stringResource(Res.string.reader_until_ayah)
     }

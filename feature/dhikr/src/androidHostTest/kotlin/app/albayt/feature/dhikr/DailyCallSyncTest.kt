@@ -3,6 +3,8 @@ package app.albayt.feature.dhikr
 import app.albayt.core.domain.DailyCall
 import app.albayt.core.domain.DailyReading
 import app.albayt.core.domain.DailyRules
+import app.albayt.core.localization.AppLanguage
+import app.albayt.core.localization.speak
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.DailyReadingKey
 import app.albayt.core.navigation.HomeKey
@@ -12,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
+import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -28,6 +31,10 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class DailyCallSyncTest {
+
+    /** The language the app is in, as it says it before its first word. */
+    @Before
+    fun theAppInArabic() = speak(AppLanguage.Arabic)
 
     private class Phone(val reminders: KeptReminders = KeptReminders(), val alarms: KeptAlarms = KeptAlarms()) {
         val said get() = reminders.kept[DailyCallSync.DAILY].orEmpty()

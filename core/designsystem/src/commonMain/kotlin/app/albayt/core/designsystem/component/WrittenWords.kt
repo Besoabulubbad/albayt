@@ -60,7 +60,7 @@ internal fun WrittenWords(
         },
         singleLine = maxLines == 1,
         maxLines = maxLines,
-        textStyle = style.copy(color = colors.text),
+        textStyle = style.copy(color = colors.text).inItsDirection(value),
         cursorBrush = SolidColor(colors.accentInk),
         interactionSource = interaction,
         keyboardOptions = keyboard,

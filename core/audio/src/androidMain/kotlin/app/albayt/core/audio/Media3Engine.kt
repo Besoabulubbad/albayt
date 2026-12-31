@@ -15,6 +15,7 @@ import app.albayt.core.audio.download.AndroidRecitationStorage
 import app.albayt.core.audio.download.RecitationDownloadScheduler
 import app.albayt.core.audio.download.RecitationStorage
 import app.albayt.core.audio.download.RecitationWorkerFactory
+import app.albayt.core.localization.inAppLanguage
 import app.albayt.core.model.SoundFailure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -73,7 +74,7 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(title)
-                    .setArtist(context.getString(R.string.recitation_reciter))
+                    .setArtist(context.inAppLanguage().getString(R.string.recitation_reciter))
                     .build(),
             )
             .build()

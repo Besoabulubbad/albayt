@@ -35,6 +35,7 @@ import app.albayt.core.domain.DailyKind
 import app.albayt.core.domain.DailyRules
 import app.albayt.core.domain.DailySitting
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.within
 import app.albayt.feature.dhikr.resources.Res
 import app.albayt.feature.dhikr.resources.daily_back_to_sun
 import app.albayt.feature.dhikr.resources.daily_by_sun
@@ -133,7 +134,11 @@ private fun TimeSheet(
             val follows = time.kind.follows()
             BasicText(
                 if (sitting.bySun && follows != null) {
-                    stringResource(Res.string.daily_sun_line, format.clockAt(sitting.minute), stringResource(follows))
+                    stringResource(
+                        Res.string.daily_sun_line,
+                        format.clockAt(sitting.minute),
+                        format.within(stringResource(follows)),
+                    )
                 } else {
                     format.clockAt(sitting.minute)
                 },

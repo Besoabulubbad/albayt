@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The English of ../values/strings.xml, whose comments say where each stands (docs/guides/english-words.md). -->
+<resources>
+    <string name="person_group_men">Men</string>
+    <string name="person_group_women">Women</string>
+    <string name="person_group_kids">Children</string>
+    <string name="person_group_nature">From nature</string>
+    <string name="person_picture_young_man">Young man</string>
+    <string name="person_picture_young_man_curly">Young man, curly hair</string>
+    <string name="person_picture_young_man_glasses">Young man with glasses</string>
+    <string name="person_picture_man">Man with a light beard</string>
+    <string name="person_picture_father">Man with a beard</string>
+    <string name="person_picture_uncle">Man with a shemagh and a moustache</string>
+    <string name="person_picture_sheikh">Sheikh with a shemagh</string>
+    <string name="person_picture_grandfather">Grandfather with glasses</string>
+    <string name="person_picture_young_woman">Young woman, long hair</string>
+    <string name="person_picture_young_woman_hijab">Young woman in a hijab</string>
+    <string name="person_picture_young_woman_glasses">Young woman with glasses</string>
+    <string name="person_picture_woman_curly">Woman, curly hair</string>
+    <string name="person_picture_woman">Woman, short hair</string>
+    <string name="person_picture_woman_hijab">Woman in a hijab</string>
+    <string name="person_picture_mother">Woman, hair up</string>
+    <string name="person_picture_mother_hijab">Woman in a khimar</string>
+    <string name="person_picture_aunt">Woman in a hijab with glasses</string>
+    <string name="person_picture_niqab">Woman in a niqab</string>
+    <string name="person_picture_grandmother">Grandmother, white hair</string>
+    <string name="person_picture_grandmother_hijab">Grandmother in a hijab</string>
+    <string name="person_picture_boy">Boy</string>
+    <string name="person_picture_boy_curly">Boy, curly hair</string>
+    <string name="person_picture_girl">Girl</string>
+    <string name="person_picture_girl_hijab">Girl in a hijab</string>
+    <string name="person_picture_rose">Rose</string>
+    <string name="person_picture_jasmine">Jasmine</string>
+    <string name="person_picture_olive">Olive branch</string>
+    <string name="person_picture_palm">Palm tree</string>
+    <string name="person_picture_wheat">Ear of wheat</string>
+    <string name="person_picture_pomegranate">Pomegranate</string>
+    <string name="person_picture_apple">Apple</string>
+    <string name="person_picture_grapes">Bunch of grapes</string>
+    <string name="person_picture_lemon">Lemon</string>
+    <string name="person_picture_tree">Tree</string>
+    <string name="person_picture_mountain">Mountain</string>
+    <string name="person_picture_star">Star</string>
+    <string name="person_role_reciter">Reciter</string>
+    <string name="person_role_moderator">Moderator</string>
+    <string name="person_role_senior_moderator">Senior moderator</string>
+    <string name="person_role_owner">General supervisor</string>
+</resources>

@@ -1,9 +1,11 @@
 package app.albayt.core.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.component.AwaitedPage
 import app.albayt.core.designsystem.component.BandMark
@@ -18,6 +20,7 @@ import app.albayt.core.designsystem.printedLineWidth
 import app.albayt.core.designsystem.rememberPageLetters
 import app.albayt.core.designsystem.rememberSurahNameFontFamily
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.AppLanguage
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
@@ -133,24 +136,39 @@ fun MushafPageLines(
  * where the line does not stand inside it already.
  */
 @Composable
-fun MushafPageHead(page: ReaderPage?, format: AppFormatter, margin: Dp? = null) = PageHeadLine(
-    surah = page?.let { stringResource(Res.string.mushaf_surah, it.surah.name) }.orEmpty(),
-    place = page?.let {
-        format.parts(
-            stringResource(Res.string.mushaf_juz, format.digits(it.juz)),
-            stringResource(Res.string.mushaf_hizb, format.digits(it.hizb)),
-        )
-    }.orEmpty(),
-    margin = margin,
-)
+fun MushafPageHead(page: ReaderPage?, margin: Dp? = null) = OnThePaper { print ->
+    PageHeadLine(
+        surah = page?.let { stringResource(Res.string.mushaf_surah, it.surah.name) }.orEmpty(),
+        place = page?.let {
+            print.parts(
+                stringResource(Res.string.mushaf_juz, print.digits(it.juz)),
+                stringResource(Res.string.mushaf_hizb, print.digits(it.hizb)),
+            )
+        }.orEmpty(),
+        margin = margin,
+    )
+}
 
 /** «الصفحة ٢٣» and «من ٦٠٤», at the two ends of the page bar; [margin] as for [MushafPageHead]. */
 @Composable
-fun MushafPageNumber(page: Int, format: AppFormatter, margin: Dp? = null) = PageBar(
-    page = stringResource(Res.string.mushaf_page, format.digits(page)),
-    of = stringResource(Res.string.mushaf_page_of, format.digits(MushafPage.COUNT)),
-    margin = margin,
-)
+fun MushafPageNumber(page: Int, margin: Dp? = null) = OnThePaper { print ->
+    PageBar(
+        page = stringResource(Res.string.mushaf_page, print.digits(page)),
+        of = stringResource(Res.string.mushaf_page_of, print.digits(MushafPage.COUNT)),
+        margin = margin,
+    )
+}
+
+/**
+ * What a printed Mushaf has on its paper beside the text: the lines over and under a page, and a surah's band. It is
+ * the page's own, in Arabic and from the right in every language of the app; its words have no English
+ * (docs/guides/english-words.md).
+ */
+@Composable
+private fun OnThePaper(content: @Composable (print: AppFormatter) -> Unit) =
+    CompositionLocalProvider(LocalLayoutDirection provides Print.language.direction) { content(Print) }
+
+private val Print = AppFormatter(AppLanguage.Arabic)
 
 /**
  * The page's lines for the printed page: the surah bands, the basmala, and the words. Each word goes with its ayah,
@@ -196,8 +214,8 @@ private fun band(surah: Surah, format: AppFormatter) = PrintedLine.Band(
         pluralString(Ayahs, surah.ayahCount, format.digits(surah.ayahCount)),
         stringResource(Res.string.mushaf_order, format.digits(surah.number)),
     ),
-    start = BandMark(stringResource(Res.string.mushaf_band_order), format.digits(surah.number)),
-    end = BandMark(stringResource(Res.string.mushaf_band_ayahs), format.digits(surah.ayahCount)),
+    start = BandMark(stringResource(Res.string.mushaf_band_order), Print.digits(surah.number)),
+    end = BandMark(stringResource(Res.string.mushaf_band_ayahs), Print.digits(surah.ayahCount)),
 )
 
 /**
@@ -220,7 +238,7 @@ private fun spokenAyahs(page: ReaderPage, recited: AyahKey?, format: AppFormatte
     val sajda = stringResource(Res.string.mushaf_sajda_place)
     return signs.ayahs.associateWith { key ->
         val surah = page.bands[key.surah] ?: page.surah
-        val name = stringResource(Res.string.mushaf_ayah_said, surah.name, format.digits(key.ayah))
+        val name = stringResource(Res.string.mushaf_ayah_said, format.surah(surah.name), format.digits(key.ayah))
         PrintedAyah(
             key = key,
             name = if (key == recited) format.parts(now, name) else name,

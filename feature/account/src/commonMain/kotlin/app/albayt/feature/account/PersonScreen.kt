@@ -38,6 +38,7 @@ import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.live.Role
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.opening
 import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.words
 import app.albayt.feature.account.resources.Res
@@ -302,7 +303,9 @@ private fun Given(given: RoleGiven?, name: PersonName?, onIntent: (PersonIntent)
     }
     // A role is given: a change to no role is asked about first, and has no such line.
     val role = given.role.named() ?: return
-    val words = stringResource(Res.string.record_given, stringResource(role), name.inSentence(formatter()))
+    val words = formatter().run {
+        opening(stringResource(Res.string.record_given, stringResource(role), name.inSentence(this)))
+    }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Toast(
             words,

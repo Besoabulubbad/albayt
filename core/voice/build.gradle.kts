@@ -25,6 +25,7 @@ kotlin {
             api(libs.kotlinx.coroutines.core) // the narrow things speak in flows and scopes
         }
         androidMain.dependencies {
+            implementation(project(":core:localization")) // the notifications' words, in the app's language
             // LiveKit's Android library, with WebRTC (ADR 0058). This is the one module of the app that holds it.
             implementation(libs.livekit.android)
             implementation(libs.androidx.core) // ServiceCompat, NotificationCompat, ContextCompat

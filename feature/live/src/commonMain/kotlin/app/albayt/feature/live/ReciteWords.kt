@@ -74,7 +74,7 @@ internal fun portionParts(portion: PortionInMushaf, format: AppFormatter): Pair<
     return when (val announced = portion.portion) {
         is Portion.Hizb -> stringResource(Res.string.recite_hizb, format.digits(announced.number)) to ends
         is Portion.Juz -> stringResource(Res.string.recite_juz, format.digits(announced.number)) to ends
-        is Portion.Surah -> stringResource(Res.string.recite_surah, portion.from.surahName) to null
+        is Portion.Surah -> stringResource(Res.string.recite_surah, format.surah(portion.from.surahName)) to null
         is Portion.Range -> ends to null
     }
 }

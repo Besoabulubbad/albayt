@@ -138,12 +138,12 @@ internal fun HizbSpan.whole(format: AppFormatter): String = stringResource(
 /** «البقرة ، من الصفحة ٢٢ إلى ٣١», or «من البقرة إلى آل عمران ، …» for a hizb that ends in another surah. */
 @Composable
 internal fun HizbSpan.where(format: AppFormatter): String = if (surahName == lastSurahName) {
-    stringResource(Res.string.daily_where, surahName, format.digits(firstPage), format.digits(lastPage))
+    stringResource(Res.string.daily_where, format.surah(surahName), format.digits(firstPage), format.digits(lastPage))
 } else {
     stringResource(
         Res.string.daily_where_two,
-        surahName,
-        lastSurahName,
+        format.surah(surahName),
+        format.surah(lastSurahName),
         format.digits(firstPage),
         format.digits(lastPage),
     )
@@ -152,13 +152,13 @@ internal fun HizbSpan.where(format: AppFormatter): String = if (surahName == las
 /** «البقرة ١٤٢ إلى ٢٠٢», or «البقرة ٢٥٣ إلى آل عمران ١٤»: a finished hizb by its first and last ayah. */
 @Composable
 internal fun HizbSpan.ayahs(format: AppFormatter): String = if (surahName == lastSurahName) {
-    stringResource(Res.string.daily_ayahs, surahName, format.digits(from.ayah), format.digits(to.ayah))
+    stringResource(Res.string.daily_ayahs, format.surah(surahName), format.digits(from.ayah), format.digits(to.ayah))
 } else {
     stringResource(
         Res.string.daily_ayahs_two,
-        surahName,
+        format.surah(surahName),
         format.digits(from.ayah),
-        lastSurahName,
+        format.surah(lastSurahName),
         format.digits(to.ayah),
     )
 }

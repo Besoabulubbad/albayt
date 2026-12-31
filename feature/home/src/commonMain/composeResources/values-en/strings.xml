@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The English of ../values/strings.xml, whose comments say where each stands (docs/guides/english-words.md). -->
+<resources>
+    <string name="home_app_name">Albayt</string>
+    <string name="home_night">Night %1$s of %2$s</string>
+    <string name="home_month_muharram">Muharram</string>
+    <string name="home_month_safar">Safar</string>
+    <string name="home_month_rabi_al_awwal">Rabi al-Awwal</string>
+    <string name="home_month_rabi_al_thani">Rabi al-Thani</string>
+    <string name="home_month_jumada_al_ula">Jumada al-Ula</string>
+    <string name="home_month_jumada_al_akhira">Jumada al-Akhira</string>
+    <string name="home_month_rajab">Rajab</string>
+    <string name="home_month_shaban">Shaban</string>
+    <string name="home_month_ramadan">Ramadan</string>
+    <string name="home_month_shawwal">Shawwal</string>
+    <string name="home_month_dhu_al_qadah">Dhu al-Qadah</string>
+    <string name="home_month_dhu_al_hijjah">Dhu al-Hijjah</string>
+    <string name="home_moon">The moon: %1$s</string>
+    <string name="home_moon_night">The moon: %1$s, %2$s</string>
+    <string name="home_head">%1$s, %2$s, open the moon’s page</string>
+    <string name="home_phase_new">New moon</string>
+    <string name="home_phase_waxing_crescent">Crescent</string>
+    <string name="home_phase_first_quarter">First quarter</string>
+    <string name="home_phase_waxing_gibbous">Waxing gibbous</string>
+    <string name="home_phase_full">Full moon</string>
+    <string name="home_phase_waning_gibbous">Waning gibbous</string>
+    <string name="home_phase_last_quarter">Last quarter</string>
+    <string name="home_phase_waning_crescent">Waning crescent</string>
+    <string name="home_account">My account</string>
+    <string name="home_sign_in">Sign in</string>
+    <string name="home_quran">Quran</string>
+    <string name="home_dhikr">Dhikr</string>
+    <string name="home_live">Live</string>
+</resources>

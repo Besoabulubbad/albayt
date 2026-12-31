@@ -18,6 +18,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.ThemeMode
 import app.albayt.core.domain.Appearance
+import app.albayt.core.localization.spokenLanguage
 import app.albayt.core.platform.AlarmCall
 import app.albayt.core.platform.Alarms
 import app.albayt.feature.dhikr.DailyAlarmPage
@@ -54,7 +55,8 @@ internal fun AlarmScreen(
         onBackCompleted = alarms::stop,
     )
     val call = shown ?: return
-    AppTheme(mode = ThemeMode.Dark, textScale = textScale, reducedMotion = reducedMotion) {
+    // The process speaks the kept language since its start: this page has no graph to ask.
+    AppTheme(ThemeMode.Dark, spokenLanguage(), textScale = textScale, reducedMotion = reducedMotion) {
         SystemBars(Appearance.Dark, dark = true)
         Box(modifier.fillMaxSize().background(AppTheme.colors.bg).safeDrawingPadding()) {
             DailyAlarmPage(

@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import app.albayt.core.designsystem.component.OnAirDock
 import app.albayt.core.designsystem.component.OnAirDockLabels
+import app.albayt.core.localization.AppFormatter
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_loading
 import app.albayt.feature.mushaf.resources.reader_player_reciter
@@ -29,10 +30,15 @@ import org.jetbrains.compose.resources.stringResource
  *   where a tap hides or shows the top bar.
  */
 @Composable
-internal fun RadioDock(radio: RadioOnPage, onIntent: (MushafIntent) -> Unit, reducedMotion: Boolean) {
+internal fun RadioDock(
+    radio: RadioOnPage,
+    format: AppFormatter,
+    onIntent: (MushafIntent) -> Unit,
+    reducedMotion: Boolean,
+) {
     val line = when {
         !radio.heard -> stringResource(Res.string.reader_loading)
-        radio.surah != null -> stringResource(Res.string.reader_radio_now, radio.surah)
+        radio.surah != null -> stringResource(Res.string.reader_radio_now, format.surah(radio.surah))
         else -> stringResource(Res.string.reader_radio_on_air)
     }
     OnAirDock(

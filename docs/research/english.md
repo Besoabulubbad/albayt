@@ -12,6 +12,8 @@ On 28 December 2026 the owner asked for the app in English, and set its limit th
 | The digits, the order of a line, and the side a page begins at | The printed page and all that is printed on it: the surah's band, the marks of juz and hizb, the numbers of the ayahs. They stay as they are, right to left |
 | | A translation of the meanings. The app has none, offers none and leads to none |
 
+On 31 December 2026 the owner added: the app's main language is Arabic, and a person is asked at the first use which language they prefer. So the phone's own language decides nothing. Whoever had the app before the question stays in Arabic, and chooses in the settings.
+
 What a person writes (the title of a live, a message, the name of a collection) stays in the language it was written in.
 
 ## What was tried
@@ -63,12 +65,16 @@ The public pages are in both languages already ([`site/`](../../site/README.md))
 
 ## The order of the work
 
-1. The language as one choice, with the two pagers and the three notices: no word changes, and the Arabic pictures do not move.
-2. The words, a place at a time: the main page and the reader; قُرآن and the shelf; ذِكر and the live; the moon; حسابي last, since it is the largest.
-3. The surahs' names, and the two texts outside the resource files.
-4. The pictures, the reading, then the choice is offered in the settings. Until then `AppLanguage.offered` lists Arabic alone, and no phone shows half a language.
+1. **Done (31 December 2026).** The language as one choice, with the two pagers and the three notices: no word changed, and the Arabic pictures did not move.
+2. **Done (31 December 2026).** The words of every place, the management pages included.
+3. The names, and the texts outside the resource files:
+   - **Done:** the surahs' names, and the cities, regions and countries, in Latin letters.
+   - **Left:** the subjects of a question (the service keeps them; it is sent out on the owner's word), and a version's line in English beside its Arabic one.
+4. **Left:** the reading by somebody whose English is good; the pictures; the words the phone's launcher shows (the app's name, its shortcuts, the names of its widgets), which Android takes in the phone's language and not in the app's, so they stay in Arabic until it is settled how they follow the choice. Then the choice is offered: asked at the first use, and kept in the settings. Until then `AppLanguage.offered` lists Arabic alone, and no phone shows half a language.
+
+On 31 December every page and state that has a kept picture (858) was drawn once in English and its words read. What it found was mended: places named in Arabic, capitals in the middle of a line, a note's full stop at the wrong end, and the Arabic comma in what a screen reader says. Those drawings were a look, not a check: they are not kept, and they are not the reading of step 4.
 
 ## Still open
 
-- **When.** Proposed: after the live and before the stores, since a store page in English that leads to an app in Arabic is a promise not kept. The owner has not said.
-- **What a phone in English shows the first time:** proposed, English, with Arabic one press away in the settings.
+- **When it is offered.** Proposed: before the stores, since a store page in English that leads to an app in Arabic is a promise not kept. The owner has not said.
+- **Who reads the English** before anyone sees it.

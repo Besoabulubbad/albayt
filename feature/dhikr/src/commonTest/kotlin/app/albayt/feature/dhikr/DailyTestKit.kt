@@ -149,7 +149,7 @@ internal class DailyKit(
 
 internal val ZONE = TimeZone.of("Asia/Amman")
 internal val DAILY_DAY = LocalDate(2027, 1, 10)
-private val AMMAN = City(
+internal val AMMAN = City(
     250441,
     "عمّان",
     "Amman",
