@@ -83,15 +83,7 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
         if (player.mediaItemCount == 0) player.pause()
         player.setMediaItem(item)
         player.prepare()
-        // A seek sent while the file is still opening is lost (the files begin with a large cover image): wait until
-        // it is ready and seekable.
-        // Nor is it waited for once Media3 has given up on the file: the player is told it failed at its next look.
-        var waited = 0L
-        fun open() = player.playbackState == Player.STATE_READY && player.isCurrentMediaItemSeekable
-        while (waited < OPEN_MAX_MS && !open() && player.playerError == null) {
-            delay(OPEN_POLL_MS)
-            waited += OPEN_POLL_MS
-        }
+        player.awaitOpen()
     }
 
     override suspend fun play() = onMain { controller().play() }
@@ -107,12 +99,33 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
     override suspend fun stop() = onMain { controller?.empty() ?: Unit }
 
     private suspend fun <T> onMain(block: suspend () -> T): T = withContext(Dispatchers.Main) { block() }
+}
 
-    private companion object {
-        const val OPEN_MAX_MS = 20_000L
-        const val OPEN_POLL_MS = 50L
+/**
+ * Waits until this player's file is open: ready, and one that can be moved in. A seek sent while the file is still
+ * opening is lost (the files begin with a large cover image), and the player would take the file's start for the
+ * recitation's place.
+ *
+ * - **While Media3 says it is fetching the file** (buffering) it is waited for, however long that takes. The wait
+ *   once ended after twenty seconds whatever the player said: on a very slow connection the file was still on its
+ *   way, the seek that followed was lost, and the page went to the surah's first ayah (found on an emulator with
+ *   its connection slowed, 31 December 2026). Whoever waits is shown that the sound is being fetched, and anything
+ *   they press ends the wait.
+ * - **Once Media3 has given up on the file** it is not waited for: the player is told it failed at its next look.
+ * - **In any other state** nothing says the file is on its way, and the wait is [OPEN_MAX_MS] at most, as it was: a
+ *   file that is ready and cannot be moved in is played as it is.
+ */
+internal suspend fun Player.awaitOpen() {
+    fun open() = playbackState == Player.STATE_READY && isCurrentMediaItemSeekable
+    var notFetching = 0L
+    while (notFetching < OPEN_MAX_MS && !open() && playerError == null) {
+        delay(OPEN_POLL_MS)
+        if (playbackState != Player.STATE_BUFFERING) notFetching += OPEN_POLL_MS
     }
 }
+
+private const val OPEN_MAX_MS = 20_000L
+private const val OPEN_POLL_MS = 50L
 
 /** What a Media3 player says of itself, in the app's words: the table on [Media3Engine]. */
 internal fun Player.enginePosition() = EnginePosition(
