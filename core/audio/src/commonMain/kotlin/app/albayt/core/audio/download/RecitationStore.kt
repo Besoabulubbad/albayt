@@ -34,9 +34,19 @@ class RecitationStore internal constructor(
         size(audio(surah))?.takeIf { files.exists(record(surah)) }?.let { surah to it }
     }.toMap()
 
-    /** [surah]'s recitation played from the device, or null when it is not on it. */
+    /** The surahs on the device whose file did not play. */
+    fun damaged(): Set<Int> = SURAHS.filterTo(mutableSetOf()) { files.exists(mark(it)) && files.exists(audio(it)) }
+
+    /** [surah]'s file did not play: it is marked, and not played again. It goes when the person deletes it. */
+    fun markDamaged(surah: Int) = write(mark(surah), "")
+
+    /** [surah]'s whole file is here, and only what says where its ayahs begin does not read. */
+    fun lacksRecord(surah: Int): Boolean =
+        !files.exists(mark(surah)) && size(audio(surah)) == RecitationFiles.bytes(surah) && savedRecord(surah) == null
+
+    /** [surah]'s recitation played from the device, or null when it is not on it, or did not play. */
     fun recitation(surah: Int): SurahRecitation? {
-        if (!files.exists(audio(surah))) return null
+        if (!files.exists(audio(surah)) || files.exists(mark(surah))) return null
         val record = savedRecord(surah) ?: return null
         return record.copy(audioUrl = "file://" + audio(surah).toString().replace(" ", "%20"))
     }
@@ -60,6 +70,7 @@ class RecitationStore internal constructor(
     fun keep(surah: Int): Long {
         files.delete(audio(surah), mustExist = false)
         files.atomicMove(partial(surah), audio(surah))
+        files.delete(mark(surah), mustExist = false)
         return checkNotNull(size(audio(surah)))
     }
 
@@ -69,7 +80,7 @@ class RecitationStore internal constructor(
     }
 
     fun delete(surah: Int) {
-        listOf(audio(surah), partial(surah), record(surah)).forEach { files.delete(it, mustExist = false) }
+        listOf(audio(surah), partial(surah), record(surah), mark(surah)).forEach { files.delete(it, mustExist = false) }
     }
 
     fun freeBytes(): Long = storage.freeBytes()
@@ -88,6 +99,7 @@ class RecitationStore internal constructor(
     private fun audio(surah: Int) = Path(directory, "$surah.mp3")
     private fun partial(surah: Int) = Path(directory, "$surah.mp3.partial")
     private fun record(surah: Int) = Path(directory, "$surah.json")
+    private fun mark(surah: Int) = Path(directory, "$surah.damaged")
 
     private fun size(path: Path): Long? = files.metadataOrNull(path)?.takeIf { it.isRegularFile }?.size
 

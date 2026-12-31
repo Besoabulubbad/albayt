@@ -1151,6 +1151,11 @@ Also decided while building, where the package is silent:
     - A damaged file is told in a sheet with one button, «حسنًا», over whatever page is open, once. Two sentences: that the file was damaged, and what became of what was in it.
     - A name that could not be kept is said in the line under its field, where "this name is taken" stands, and the sheet stays.
     - A collection that is gone is said in the shell's dark line, with the mark of a failure. A city that is gone is said in the row that asks for a city.
+- **A recitation that waits for its connection** (no frame; engineering, 31 December 2026; `docs/specs/screens/listening.md`, "A sound that fails"). Decided, not asked:
+    - The dock and the player bar keep the pause and its ring while they wait, with the cause's sentence in the place the design gave to a failure's.
+    - It waits five minutes. Longer, and a recitation would begin by itself in a room that has moved on.
+    - A surah of «التنزيلات» whose file is damaged keeps the row of one that is here, with its bin, and says the file's sentence. It needs two presses, delete and download: the app does not delete what a person downloaded.
+    - Designer: please draw the waiting, if this is not what you would have.
 - **الإعدادات by place** (A3; the owner, 26 December 2026: "settings looks crowded. Let's rethink it. You are okay if you want to move each page settings in it screen. Or organise them for easier use you do it."; ruled by engineering on his leave, `docs/specs/screens/account.md`). The board's A3 is one page with every control on it. Decided, not asked:
   - **The rows are drawn as the rows of حسابي and «عن البيت» are** (A1, A8): an icon, the name in `label`, one line in `meta`, the chevron. «الخصوصية» and «التحديث» keep the board's own rows, without icons.
   - **The line of a row says its present choice, in the words of the choices themselves.** «المظهر»: «حسب الجهاز ، حجم الخط ١٠٠٪». «عرض الآيات وأسماء السور»: the chosen form, «رسم المصحف». «القمر»: «بداية الشهر من الهلال ، التنبيهات متوقفة».

@@ -106,6 +106,10 @@ sealed interface SoundFailure {
  * [ended] says the recitation stopped by itself, after the last word of an ayah, and why: it reached the end of what
  * it covers (its ayah, its selection, or «استمع حتى»), or the sleep timer ran out. It is null while the recitation
  * is under way, when it [failed], and once the person stops it.
+ *
+ * [held] is set while the recitation waits for a connection that is not there: why it is silent, [SoundFailure.NoConnection]
+ * or [SoundFailure.ConnectionLost]. It is then still under way, [playing] and [loading], and goes on by itself when
+ * the connection is back.
  */
 data class PlaybackState(
     val scope: PlayScope? = null,
@@ -116,6 +120,7 @@ data class PlaybackState(
     val repeat: RecitationRepeat = RecitationRepeat.Off,
     val failure: SoundFailure? = null,
     val ended: RecitationEnd? = null,
+    val held: SoundFailure? = null,
 ) {
     /** The recitation is over because its sound could not be had. It stays where it stopped, to be played on. */
     val failed: Boolean get() = failure != null
@@ -127,7 +132,7 @@ data class PlaybackState(
 /**
  * The recitation on the device and on its way there, by surah: [present] with each file's bytes; [queue] in order, its
  * first being fetched while [running], [fraction] of it done; [failed] ones to try again; [noSpace] when the device is
- * full.
+ * full; [damaged] ones among the present whose file did not play.
  */
 data class RecitationDownloads(
     val present: Map<Int, Long> = emptyMap(),
@@ -136,6 +141,7 @@ data class RecitationDownloads(
     val fraction: Float = 0f,
     val failed: Set<Int> = emptySet(),
     val noSpace: Boolean = false,
+    val damaged: Set<Int> = emptySet(),
 ) {
     val usedBytes: Long get() = present.values.sum()
 

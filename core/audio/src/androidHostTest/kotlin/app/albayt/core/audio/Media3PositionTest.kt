@@ -114,7 +114,6 @@ class Media3PositionTest {
             PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
-            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
             PlaybackException.ERROR_CODE_DECODING_FAILED,
             PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
             PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
@@ -126,6 +125,8 @@ class Media3PositionTest {
             PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
             PlaybackException.ERROR_CODE_IO_NO_PERMISSION,
             PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
+            // The phone's decoder did not start: that says nothing of the file.
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
         ).forEach { assertNull(why(it), "code $it") }
     }
 

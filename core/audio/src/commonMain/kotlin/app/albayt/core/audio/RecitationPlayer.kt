@@ -1,11 +1,10 @@
 package app.albayt.core.audio
 
-import app.albayt.core.audio.download.RecitationStore
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
-import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.common.SystemAppClock
+import app.albayt.core.common.TryAgain
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.PlayScope
 import app.albayt.core.model.PlaybackState
@@ -17,37 +16,19 @@ import app.albayt.core.model.SurahRecitation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-
-/** Where a recitation comes from: one surah's file and its ayahs' timings (ADR 0007). */
-interface RecitationSource {
-    suspend fun surah(surah: Int): AppResult<SurahRecitation>
-}
-
-/** The source's own words for a surah: the answer to keep with a downloaded file, read by `parse` when it is played. */
-internal interface RecitationRecords {
-    suspend fun record(surah: Int): AppResult<String>
-}
-
-/** A downloaded surah is played from the device, with or without a connection; the others from [remote]. */
-internal class DeviceFirstRecitationSource(
-    private val store: RecitationStore,
-    private val remote: RecitationSource,
-    private val dispatchers: DispatcherProvider,
-) : RecitationSource {
-    override suspend fun surah(surah: Int): AppResult<SurahRecitation> =
-        withContext(dispatchers.io) { store.recitation(surah) }?.let { AppResult.Success(it) } ?: remote.surah(surah)
-}
 
 /**
  * Where the engine is in the loaded file, and what it is doing there. The wish to play and the sound are two things,
@@ -120,6 +101,13 @@ interface AudioEngine {
  * ([EnginePosition.why]). The wish to play ends with it, and nothing is tried again until the person asks: play
  * then goes on from the ayah where the sound stopped, with the file fetched anew.
  *
+ * **A connection that fails is waited for** ([connected]; docs/specs/errors.md, "Solve it first"). The recitation is
+ * then held and not over ([PlaybackState.held]): when the connection is back it goes on by itself, from the start of
+ * the ayah where the sound stopped. Where the phone says that it is connected all the while, it is tried twice more,
+ * after two seconds and after four. It fails as above when that does not help, when the connection stays away for
+ * [HOLD], since a sound that begins later than that would surprise, when the sleep timer runs out meanwhile, and
+ * when the person pauses it. Given no [connected], it waits for nothing.
+ *
  * **A sound the phone silences.** A call, or another app's sound, can silence the engine while the wish to play
  * stands. The recitation is then still under way and nothing here ends or pauses it: what happens to the sound is
  * the platform's (on Android, Media3's handling of audio focus), and the player follows what the engine says.
@@ -142,6 +130,7 @@ class RecitationPlayer(
     private val clock: AppClock = SystemAppClock(),
     private val usage: RecitationUsage = RecitationUsage.None,
     private val sound: OneSound = OneSound(),
+    private val connected: Flow<Boolean>? = null,
 ) {
     private val playback = MutableStateFlow(PlaybackState())
 
@@ -170,6 +159,12 @@ class RecitationPlayer(
     private var sleepAt: Instant? = null
     private var countdown: Job? = null
 
+    /** Why the sound has just failed: set where that is seen, and read by [recite], which waits or ends it. */
+    private var failing: SoundFailure? = null
+
+    /** The engine was given a file since it was last emptied: it can be asked to play from outside the app. */
+    private var given = false
+
     /** Another sound gave way to this one: the engine still holds its file, and is emptied before anything else. */
     private var silence = false
 
@@ -186,8 +181,17 @@ class RecitationPlayer(
     /** Exactly [from] to [to] (in Mushaf order), then stop. */
     fun playRange(from: AyahKey, to: AyahKey) = begin(PlayScope.Range(from, to))
 
-    /** Also while the sound is still being fetched: it is then ready, and does not start by itself. */
+    /**
+     * Also while the sound is still being fetched: it is then ready, and does not start by itself. One that is held
+     * for a connection has nothing to be ready: the waiting is over, and it stands as one that failed.
+     */
     fun pause() {
+        playback.value.held?.let {
+            job?.cancel()
+            fail(it)
+            if (given) job = scope.launch { watch() }
+            return
+        }
         if (sound.free(Sound.Recitation)) scope.launch { engine.pause() }
         playback.update { it.copy(playing = false, loading = false) }
     }
@@ -292,32 +296,116 @@ class RecitationPlayer(
         }
         // The wish to play holds from the tap; that no sound comes yet is said until the engine has it.
         playback.update {
-            it.copy(scope = play, current = play.start, playing = true, loading = true, failure = null, ended = null)
+            it.copy(
+                scope = play,
+                current = play.start,
+                playing = true,
+                loading = true,
+                failure = null,
+                ended = null,
+                held = null,
+            )
         }
         job = scope.launch {
             if (silence) {
                 // Before anything is fetched: the other sound is not heard a moment longer.
                 silence = false
+                given = false
                 engine.stop()
             }
-            val surah = load(play.start.surah) ?: return@launch
-            // The surah's record does not hold the ayah asked for: nothing says why.
-            val timing = surah.timing(play.start) ?: return@launch fail(SoundFailure.Unknown)
-            limit = if (play is PlayScope.FromHere) limitAt(play.start, surah) else null
-            limitChanged = false
-            engine.setSpeed(playback.value.speed)
-            seek(timing.fromMs)
-            // Paused while it was being fetched: it stays ready, and waits for the person.
-            if (playback.value.playing) engine.play()
-            follow(play, surah)
-            if (playback.value.ended != null) watch()
+            recite(play)
+            if (playback.value.ended != null || playback.value.failed && given) watch()
         }
     }
 
     /**
-     * After an end the engine is silent, and stays loaded. Play asked for from outside the app (the lock screen, the
-     * notification, a headset) is then taken as the app's own play, so that it is followed, has its limit and its
-     * timer, and is counted: sound is never left to run on with nobody following it.
+     * Recites [play] until it is over: it ended by itself, or its sound failed and waiting did not mend it. A
+     * connection that is back is gone on with from the start of the ayah where the sound stopped.
+     */
+    private suspend fun recite(play: PlayScope) {
+        var hold: Hold? = null
+        val damaged = mutableSetOf<Int>()
+        while (true) {
+            failing = null
+            reciteFrom(playback.value.current ?: play.start, play)
+            val why = failing ?: return
+            heard(sounding = false)
+            // Sound was heard since the last wait: this is a failure of its own, with a wait of its own.
+            val waited = hold?.takeUnless { run?.soundedSince == true } ?: Hold(until = clock.now() + HOLD)
+            hold = waited
+            run?.soundedSince = false
+            // Once for a surah: what fails again is said, and never tried without end.
+            val surah = (playback.value.current ?: play.start).surah
+            if (why == SoundFailure.File && damaged.add(surah) && elsewhere(surah)) continue
+            if (!waited.endsWell(why)) return fail(why)
+            playback.update { it.copy(held = null) }
+        }
+    }
+
+    /** One go at [play], from the start of [from] to its end or to a failure ([failing]). */
+    private suspend fun reciteFrom(from: AyahKey, play: PlayScope) {
+        val surah = load(from.surah) ?: return
+        // The surah's record does not hold the ayah asked for: nothing says why.
+        val timing = surah.timing(from) ?: return gaveUp(SoundFailure.Unknown)
+        limit = if (play is PlayScope.FromHere) limitAt(from, surah) else null
+        limitChanged = false
+        engine.setSpeed(playback.value.speed)
+        seek(timing.fromMs)
+        // Paused while it was being fetched: it stays ready, and waits for the person.
+        if (playback.value.playing) engine.play()
+        follow(play, surah)
+    }
+
+    /**
+     * [surah]'s file kept on the phone did not play. That is said to the [source], and answered is whether the
+     * surah can be asked for again now: with a connection it is, and the sound goes on from the network.
+     */
+    private suspend fun elsewhere(surah: Int): Boolean {
+        source.damaged(surah)
+        val there = connected?.first() == true && playback.value.playing
+        if (there) playback.update { it.copy(loading = true) }
+        return there
+    }
+
+    private fun gaveUp(why: SoundFailure) {
+        failing = why
+    }
+
+    /** The waiting for one failure of the connection: [until] when, and how often it was tried with one there. */
+    private class Hold(val until: Instant, var tries: Int = 0)
+
+    /**
+     * Waits until the sound that failed for [why] is worth asking for again. False when it is not to be waited for,
+     * or no longer.
+     */
+    private suspend fun Hold.endsWell(why: SoundFailure): Boolean {
+        val connection = connected?.takeIf { why == SoundFailure.NoConnection || why == SoundFailure.ConnectionLost }
+        if (connection == null || !playback.value.playing) return false
+        val again = if (connection.first()) shortly() else returned(connection, why)
+        // By the clock, and not by the wait: a phone that slept through it does not begin to recite an hour later.
+        return again && clock.now() < until && !asleep()
+    }
+
+    /** The phone has a connection and the sound's place was not reached: quietly, a few times. */
+    private suspend fun Hold.shortly(): Boolean {
+        if (tries == QUIET_TRIES) return false
+        playback.update { it.copy(loading = true) }
+        delay(TryAgain.FIRST_WAIT * (1 shl tries++))
+        return true
+    }
+
+    /** There is no connection: that is said, and it is waited for. */
+    private suspend fun Hold.returned(connection: Flow<Boolean>, why: SoundFailure): Boolean {
+        tries = 0
+        playback.update { it.copy(held = why, loading = true) }
+        val left = minOf(until, sleepAt ?: until) - clock.now()
+        return withTimeoutOrNull(left) { connection.first { it } } == true
+    }
+
+    /**
+     * After an end, or a failure, the engine is silent and may still hold its file. Play asked for from outside the app
+     * (the lock screen, the notification, a headset) is then taken as the app's own play, so that it is followed, has
+     * its limit and its timer, and is counted: sound is never left to run on with nobody following it.
      */
     private suspend fun watch() {
         // The engine's word that it is playing counts only once it has been seen silent after the stop.
@@ -367,28 +455,29 @@ class RecitationPlayer(
         choices.lastAyah(from)?.takeUnless { it < from } ?: surah.ayahs.last().key
 
     /**
-     * Loads [number]'s recitation into the engine (once per surah), or marks the play failed. A file the engine gave
-     * up on is not taken as loaded: it is fetched anew.
+     * Loads [number]'s recitation into the engine (once per surah), or says why it could not ([failing]). A file the
+     * engine gave up on is not taken as loaded: it is fetched anew.
      */
     private suspend fun load(number: Int): SurahRecitation? {
         loaded?.takeIf { it.surah == number && !engine.position().failed }?.let { return it }
         return when (val result = source.surah(number)) {
             is AppResult.Success -> opened(result.value)
             is AppResult.Failure -> {
-                fail(whyOf(result.error))
+                gaveUp(whyOf(result.error))
                 null
             }
         }
     }
 
     /**
-     * [surah] with its file in the engine; or null, with the play marked failed, when the engine gave up on the file
+     * [surah] with its file in the engine; or null, having said why ([failing]), when the engine gave up on the file
      * while it opened. That is said at once, and the engine is neither sent to a place nor asked to play: an engine
      * asked to play after it gave up opens its file again from the file's start (Media3 behind its session does),
      * and that place would be taken for the recitation's. With no connection the page went to the surah's first
      * ayah so, and play pressed again began from there (found on an emulator, 31 December 2026).
      */
     private suspend fun opened(surah: SurahRecitation): SurahRecitation? {
+        given = true
         engine.load(surah.audioUrl, title = names.title(surah.surah))
         loaded = surah
         val at = engine.position()
@@ -414,7 +503,7 @@ class RecitationPlayer(
 
     private fun fail(why: SoundFailure) {
         endRun(RecitationStop.Error)
-        playback.update { it.copy(loading = false, playing = false, failure = why) }
+        playback.update { it.copy(loading = false, playing = false, failure = why, held = null) }
     }
 
     /**
@@ -446,16 +535,16 @@ class RecitationPlayer(
     }
 
     /**
-     * The engine gave up on the file. The recitation is over and says that it failed, as one whose surah could not
-     * be had. The engine's wish to play ends with it, so nothing sounds by itself later, and its file is no longer
-     * taken as loaded: the next play the person asks for fetches it anew. Nothing is tried again from here.
+     * The engine gave up on the file, and why is said ([failing]), as for one whose surah could not be had. The
+     * engine's wish to play ends with it, so nothing sounds that this player did not ask for, and its file is no
+     * longer taken as loaded: the next play fetches it anew.
      */
     private suspend fun broke(at: EnginePosition) {
         val onPhone = loaded?.onPhone == true
         val sounded = run?.sounded == true
         loaded = null
         engine.pause()
-        fail(
+        gaveUp(
             when (val why = at.why ?: SoundFailure.Unknown) {
                 // A connection that fails before any of the recitation was heard was not there; after, it was lost.
                 SoundFailure.ConnectionLost -> if (sounded) why else SoundFailure.NoConnection
@@ -655,6 +744,9 @@ class RecitationPlayer(
 
         /** Whether any of it was heard, whatever the clock made of how long. */
         var sounded = false
+
+        /** The same, since the last time it was held for a connection. */
+        var soundedSince = false
     }
 
     private fun heard(sounding: Boolean) {
@@ -663,7 +755,10 @@ class RecitationPlayer(
         if (run.sounding) run.listened += now - run.looked
         run.looked = now
         run.sounding = sounding
-        if (sounding) run.sounded = true
+        if (sounding) {
+            run.sounded = true
+            run.soundedSince = true
+        }
     }
 
     /** The recitation under way is over: the timer goes with it, and the counts are told once. */
@@ -687,5 +782,11 @@ class RecitationPlayer(
         const val SETTLE_MAX_MS = 3_000L
         const val SETTLE_SLACK_MS = 300L
         const val SETTLE_AHEAD_MS = 1_500L
+
+        /** How often a sound that fails is asked for again while the phone says that it is connected. */
+        const val QUIET_TRIES = TryAgain.TRIES - 1
+
+        /** How long a recitation waits for its connection before it is over: longer, and its sound would surprise. */
+        val HOLD = 5.minutes
     }
 }

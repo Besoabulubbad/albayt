@@ -13,6 +13,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:localization")) // a surah's name and the digits the phone shows
+            implementation(project(":core:platform")) // whether the phone has a connection
             api(project(":core:model"))
             api(project(":core:common"))
             api(libs.koin.core) // audioModule is public

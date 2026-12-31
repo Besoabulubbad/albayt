@@ -35,6 +35,9 @@ sealed interface SurahStatus {
     data class Waiting(val reason: Reason) : SurahStatus
     data class Coming(val percent: Int) : SurahStatus
     data class Here(val bytes: Long) : SurahStatus
+
+    /** It is here, and its file did not play: it is deleted, and downloaded anew. */
+    data object Damaged : SurahStatus
     data object Failed : SurahStatus
 
     /** What a surah that was asked for waits for: the ones before it, Wi-Fi, any connection, or room. */

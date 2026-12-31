@@ -8,6 +8,7 @@ import app.albayt.core.audio.radio.RadioStations
 import app.albayt.core.common.CorrectedClock
 import app.albayt.core.common.SteadyTime
 import app.albayt.core.common.net
+import app.albayt.core.platform.NetworkInfo
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +42,15 @@ val audioModule: Module = module {
     single { CorrectedClock(phone = get(), steady = get()) }
     single { FunctionRecitationSource(get(), clock = get()) }
     single { RecitationStore(get()) }
-    single<RecitationSource> { DeviceFirstRecitationSource(get(), get<FunctionRecitationSource>(), get()) }
+    single<RecitationSource> {
+        DeviceFirstRecitationSource(
+            store = get(),
+            remote = get<FunctionRecitationSource>(),
+            records = get<FunctionRecitationSource>(),
+            downloader = get(),
+            dispatchers = get(),
+        )
+    }
     single { RecitationDownloader(get(), get<FunctionRecitationSource>(), get(), get(), get()) }
     single { OneSound() }
     single {
@@ -57,6 +66,7 @@ val audioModule: Module = module {
             clock = get(),
             usage = get(),
             sound = get(),
+            connected = get<NetworkInfo>().connected,
         )
         player
     }
