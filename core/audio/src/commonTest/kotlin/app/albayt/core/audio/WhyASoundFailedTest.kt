@@ -6,6 +6,7 @@ import app.albayt.core.model.PlayScope
 import app.albayt.core.model.SoundFailure
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -121,6 +122,65 @@ class WhyASoundFailedTest {
         assertEquals(TEN_S, engine.ms, "from the ayah it failed in")
     }
 
+    /**
+     * Found on an emulator with its network cut (31 December 2026): «استمع» on the eleventh ayah of البقرة said «لا
+     * اتصال الآن.» and the page went to the surah's first ayah, and a play pressed again after a connection was lost
+     * did the same. The engine had given up on the file while it opened and was still asked to play; Media3 then
+     * opens the file again from its start, and that place was taken for the recitation's.
+     */
+    @Test
+    fun a_file_that_cannot_be_opened_fails_at_the_ayah_asked_for_and_the_engine_is_not_asked_to_play() = runAppTest {
+        val closed = Engine().apply {
+            opens = false
+            why = SoundFailure.ConnectionLost
+        }
+        val player = player(Source(), closed)
+        player.playFrom(AyahKey(2, 3))
+        repeat(LOOKS) {
+            advanceTimeBy(TICK + 1)
+            runCurrent()
+            assertEquals(AyahKey(2, 3), player.state.value.current, "the place never moves")
+        }
+        assertEquals(SoundFailure.NoConnection, player.state.value.failure)
+        assertFalse(player.state.value.playing)
+        assertFalse(player.state.value.loading)
+        assertEquals(0, closed.plays, "an engine that gave up opens its file again when it is asked to play")
+        assertTrue(closed.seeks.isEmpty(), "nor is it sent to a place")
+    }
+
+    @Test
+    fun play_pressed_again_while_there_is_still_no_connection_fails_again_at_the_same_ayah() = runAppTest {
+        val engine = Engine()
+        val player = player(Source(), engine, Choices { AyahKey(2, 3) })
+        player.playFrom(AyahKey(2, 1))
+        runCurrent()
+        at(engine, ELEVEN_S)
+        engine.why = SoundFailure.ConnectionLost
+        engine.broken = true
+        at(engine, ELEVEN_S)
+        assertEquals(SoundFailure.ConnectionLost, player.state.value.failure)
+        assertEquals(AyahKey(2, 2), player.state.value.current)
+
+        // Play, with the connection still away: the file cannot be opened.
+        engine.opens = false
+        player.resume()
+        repeat(LOOKS) {
+            advanceTimeBy(TICK + 1)
+            runCurrent()
+            assertEquals(AyahKey(2, 2), player.state.value.current, "the place never moves")
+        }
+        assertEquals(SoundFailure.NoConnection, player.state.value.failure, "nothing of this play was heard")
+
+        // The connection is back: play goes on from the ayah the sound stopped in, not from the surah's start.
+        engine.opens = true
+        player.resume()
+        runCurrent()
+        assertNull(player.state.value.failure)
+        assertEquals(PlayScope.FromHere(AyahKey(2, 2)), player.state.value.scope)
+        assertEquals(TEN_S, engine.ms)
+        assertEquals(1, engine.plays - PLAYS_BEFORE, "asked to play once more, when its file was open")
+    }
+
     /** What the player says after the engine gave up in a surah's middle, saying [why]. */
     private fun TestScope.brokenWith(why: SoundFailure?, onPhone: Boolean): SoundFailure? {
         val engine = Engine()
@@ -136,6 +196,12 @@ class WhyASoundFailedTest {
 
     private companion object {
         const val ELEVEN_S = 11_000L
+
+        /** Enough looks for an engine that was wrongly asked to play to have opened its file again and given up. */
+        const val LOOKS = 40
+
+        /** The one play of the recitation before it failed. */
+        const val PLAYS_BEFORE = 1
         const val TOO_MANY = 429
         const val UNWELL = 503
     }
