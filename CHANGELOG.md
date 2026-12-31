@@ -4,6 +4,14 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.25.4** (31 December 2026, for early versions).
+
+One more of the designer's answers to round 4 ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)), and a fault of 0.25.3 mended.
+
+- **The update's notification takes up a download when the person leaves the app** ([the shell](docs/specs/screens/shell.md), "A download that is under way"). A download the person started goes on with the app off the screen: the notification shows its percent, then «تحديث البيت جاهز» with «ثبّت», or «تعذّر تحديث البيت» with its cause. It goes when the app is opened, where the main page's line says the same. Tried on an emulator with Android 17.
+- **A recitation that cannot begin for want of a connection stays at its ayah** ([listening](docs/specs/screens/listening.md), "A sound that fails"). 0.25.3 said «لا اتصال الآن.» and went to the surah's first ayah, and play pressed again after a lost connection began from there. Found by trying 0.25.3 on an emulator with its network cut; tried again with the change: it stops at its ayah, says why, and goes on from that ayah when the connection is back.
+- **Not tried on a real phone yet:** neither of the two. A phone maker's own rules for work in the background are not Android's. The iPhone's pictures wait for the weekly run.
+
 **Version 0.25.3** (31 December 2026, for early versions).
 
 Three more of the designer's short answers ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)).
