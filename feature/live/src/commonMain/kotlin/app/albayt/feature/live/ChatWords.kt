@@ -25,4 +25,9 @@ internal data class ChatWords(
     /** The tag of a message that answers one of this person's, and of one that names them. */
     val answersMe: String,
     val namesMe: String,
+    /** «اضغط مطولًا على رسالة لتردّ عليها.» */
+    val hint: String,
+    /** What a screen reader is offered of each thing a message's menu may hold; and of taking away one's own. */
+    val acts: Map<ChatAct, String>,
+    val deleteMine: String,
 )

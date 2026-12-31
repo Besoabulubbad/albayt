@@ -71,6 +71,14 @@ class AppSettings(private val preferences: PreferencesRepository) {
 
     suspend fun setAccountLeaveAsked() = preferences.put(ACCOUNT_LEAVE_ASKED, ON)
 
+    /**
+     * Whether this phone has said, once, how a message of a live's chat is answered («اضغط مطولًا على رسالة لتردّ
+     * عليها.», design v10 L4a): the first time a person sees an open chat on it, and never again.
+     */
+    val replyHintShown: Flow<Boolean> = preferences.observe(REPLY_HINT_SHOWN).map { it == ON }
+
+    suspend fun setReplyHintShown() = preferences.put(REPLY_HINT_SHOWN, ON)
+
     suspend fun setAppearance(appearance: Appearance) = preferences.put(APPEARANCE, appearance.name)
 
     suspend fun setEarlyVersions(on: Boolean) =
@@ -89,6 +97,7 @@ class AppSettings(private val preferences: PreferencesRepository) {
         const val EARLY_VERSIONS = "app.earlyVersions"
         const val UPDATE_LEAVE_ASKED = "app.updateLeaveAsked"
         const val ACCOUNT_LEAVE_ASKED = "app.accountLeaveAsked"
+        const val REPLY_HINT_SHOWN = "app.replyHintShown"
         const val ON = "on"
     }
 }

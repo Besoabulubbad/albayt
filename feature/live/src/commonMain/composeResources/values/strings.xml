@@ -129,6 +129,10 @@
     <string name="live_chat_answers_me">ردّ عليك</string>
     <string name="live_chat_names_me">إشارة إليك</string>
     <string name="live_chat_name">اذكر %1$s</string>
+    <!-- Said once on a phone, in the list, the first time an open chat is seen on it (L4a). -->
+    <string name="live_chat_hint">اضغط مطولًا على رسالة لتردّ عليها.</string>
+    <!-- Under the field of one who wrote more at once than the live takes (K6). No countdown. -->
+    <string name="live_chat_too_soon">تمهّل قليلًا</string>
     <!-- Ours: the chat is not built yet, and the page says so -->
 
     <!-- The reciter away, and back (L6b; the answers' point 13) -->

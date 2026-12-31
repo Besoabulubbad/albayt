@@ -58,6 +58,9 @@ import org.jetbrains.compose.resources.stringResource
  * corrected in round 3): a picture fills the circle its letter had.
  */
 enum class PersonCircleSize {
+    /** 20: whose message is answered, in the box that says so (`measure.avatarMini`, L4a). */
+    Mini,
+
     /** 32: in the chat, in a list of people, and for the others on the stage. */
     Small,
 
@@ -281,6 +284,7 @@ private fun MicMark(mic: PersonMic, diameter: Dp, outside: Dp) {
 
 private val PersonCircleSize.diameter: Dp
     get() = when (this) {
+        PersonCircleSize.Mini -> Measure.avatarMini
         PersonCircleSize.Small -> Measure.avatarSmall
         PersonCircleSize.Medium -> Measure.avatar
         PersonCircleSize.Large -> Measure.avatarLarge
@@ -293,10 +297,16 @@ private val PersonCircleSize.micOutside: Dp
 /** The letter's style in a circle of this size. */
 @Composable
 private fun PersonCircleSize.letter(): TextStyle = when (this) {
+    PersonCircleSize.Mini -> letterOf20()
     PersonCircleSize.Small -> letterOf32()
     PersonCircleSize.Medium -> letterOf40()
     PersonCircleSize.Large -> letterOf52()
 }
+
+/** The letter of a circle of 20: `captionStrong` (11, 500), at that size whatever the text size (`.av.xs`). */
+@Composable
+internal fun letterOf20(): TextStyle =
+    AppTheme.text.captionStrong.copy(fontSize = heldSize(TextRoles.captionStrong.sizeSp))
 
 /** The letter of a circle of 32: `metaStrong` (12, 500), growing with the text as far as 130%. */
 @Composable
@@ -349,14 +359,14 @@ internal const val META_SEPARATOR = " ، "
  * ([RoleTag]); the moderator's list of reports uses it for a count (M7).
  */
 @Composable
-fun Tag(text: String, modifier: Modifier = Modifier) {
+fun Tag(text: String, modifier: Modifier = Modifier, toThisPerson: Boolean = false) {
     val colors = AppTheme.colors
     BasicText(
         text = text,
-        style = AppTheme.text.captionStrong.copy(color = colors.onAccentTint),
+        style = AppTheme.text.captionStrong.copy(color = if (toThisPerson) colors.onAccent else colors.onAccentTint),
         maxLines = 1,
         modifier = modifier
-            .background(colors.accentTint, RoundedCornerShape(Radius.pill))
+            .background(if (toThisPerson) colors.accent else colors.accentTint, RoundedCornerShape(Radius.pill))
             .padding(horizontal = Space.s8, vertical = Space.s2),
     )
 }
