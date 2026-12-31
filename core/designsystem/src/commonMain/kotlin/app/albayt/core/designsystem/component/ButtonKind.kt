@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -77,8 +78,9 @@ private fun ButtonKind.disabledLook(): ButtonLook {
 /**
  * A button: a `pill`, 44 visible and at least 48 to touch. [icon] sits before the words, at `iconSmall` (the board's
  * «نزّل كل القرآن», Q10). The words are the button's spoken label, in `button`; a button of words only
- * ([ButtonKind.Text]) has them in `label`. [tall], it is 56 high (the board's `.btn.tall`: the answers of an
- * alarm's page, T5), so a thumb finds it without looking.
+ * ([ButtonKind.Text]) has them in `label`. [said] is what a screen reader hears of it where its words alone do not say
+ * enough («اسأل», which is about the ayah in front of them). [tall], it is 56 high (the board's `.btn.tall`: the
+ * answers of an alarm's page, T5), so a thumb finds it without looking.
  */
 @Composable
 fun Button(
@@ -88,6 +90,7 @@ fun Button(
     kind: ButtonKind = ButtonKind.Primary,
     icon: AppIcon? = null,
     enabled: Boolean = true,
+    said: String? = null,
     tall: Boolean = false,
 ) {
     val shape = RoundedCornerShape(Radius.pill)
@@ -115,6 +118,7 @@ fun Button(
                     .heightIn(min = if (tall) Measure.alarmButton else Measure.button)
                     .background(fill, shape)
                     .then(border)
+                    .then(if (said == null) Modifier else Modifier.semantics { contentDescription = said })
                     .then(click)
                     .padding(horizontal = Measure.buttonPadding, vertical = Space.s8),
                 horizontalArrangement = Arrangement.spacedBy(Space.s6, Alignment.CenterHorizontally),

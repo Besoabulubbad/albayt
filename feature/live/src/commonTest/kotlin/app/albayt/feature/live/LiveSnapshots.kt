@@ -260,10 +260,10 @@ internal val liveSnapshots = listOf(
 
 private const val TITLE = "تلاوة المساء"
 
-private val reciter = OnStage(PersonId("ahmad"), "أحمد", 12, micOpen = true, isReciter = true)
+internal val reciter = OnStage(PersonId("ahmad"), "أحمد", 12, micOpen = true, isReciter = true)
 
 /** Nine on the stage: the reciter, then eight more, some with a picture and some with their letter. */
-private val nine = listOf(reciter) + listOf(
+internal val nine = listOf(reciter) + listOf(
     "خالد" to 9,
     "هدى" to null,
     "سارة" to 25,
@@ -277,7 +277,7 @@ private val nine = listOf(reciter) + listOf(
 }
 
 /** The wheel following the reciter on the [index]th of the sample ayahs. */
-private fun wheel(index: Int) = LiveSamples.wheel(index)
+internal fun wheel(index: Int) = LiveSamples.wheel(index)
 
 /** The nine in a break in which the fourth was let speak, and opened their microphone. */
 private val withOpenMic = nine.mapIndexed { index, person -> if (index == 3) person.copy(micOpen = true) else person }
@@ -290,7 +290,7 @@ private val thirdHizb = PortionInMushaf(
 )
 
 /** The person holding this phone, on the stage. */
-private val me = OnStage(PersonId("me"), "ليلى", 33, micOpen = true, isReciter = false, isMe = true)
+internal val me = OnStage(PersonId("me"), "ليلى", 33, micOpen = true, isReciter = false, isMe = true)
 
 /** The stage they were let onto: the reciter, his microphone open, one more, and themselves. */
 private val seated = listOf(reciter, nine[1], me)
@@ -299,15 +299,15 @@ private val seated = listOf(reciter, nine[1], me)
 private fun recites(level: Float) = VoicesHeard(levels = mapOf(reciter.id to level))
 
 /** Who speaks in a break and how loud, the first of them in the strip's first place. */
-private fun speak(vararg loud: Pair<OnStage, Float>): VoicesHeard {
+internal fun speak(vararg loud: Pair<OnStage, Float>): VoicesHeard {
     val levels = loud.associate { (person, level) -> person.id to level }
     return VoicesHeard(levels, speaking = levels.keys, first = loud.first().first.id)
 }
 
 /** The fixed ayah of a break: the second of the sample ayahs. */
-private fun fixed(why: FixedWhy?) = LiveSamples.wheel(1, fixed = why)
+internal fun fixed(why: FixedWhy?) = LiveSamples.wheel(1, fixed = why)
 
-private fun onAir(
+internal fun onAir(
     place: PlaceShown,
     phase: Phase = Phase.Reciting,
     stage: List<OnStage> = nine,
@@ -375,7 +375,7 @@ private fun Seat(
 )
 
 @Composable
-private fun Live(
+internal fun Live(
     live: OnAirLive,
     returning: Boolean = false,
     people: Boolean = false,
@@ -387,6 +387,7 @@ private fun Live(
     seatSheet: SeatSheet? = null,
     askSheet: AskSheet? = null,
     asks: Boolean = standing != Standing.None,
+    tools: ToolsAre? = null,
     portion: PortionInMushaf? = thirdHizb,
 ) = LiveScreen(
     LiveUiState(
@@ -400,6 +401,7 @@ private fun Live(
         seatSheet = seatSheet,
         asks = asks,
         askSheet = askSheet,
+        tools = tools,
         said = said,
         portion = portion,
     ),

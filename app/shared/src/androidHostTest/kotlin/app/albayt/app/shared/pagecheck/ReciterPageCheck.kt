@@ -1,6 +1,12 @@
 package app.albayt.app.shared.pagecheck
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.PlaceInMushaf
@@ -10,12 +16,16 @@ import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.SubjectId
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.MushafLine
+import app.albayt.core.model.QuranWord
 import app.albayt.core.realtime.Subject
+import app.albayt.core.ui.ScreenState
 import app.albayt.feature.live.Aside
 import app.albayt.feature.live.AskedAyah
 import app.albayt.feature.live.ChatIs
 import app.albayt.feature.live.ChatLine
 import app.albayt.feature.live.Heard
+import app.albayt.feature.live.HisNudge
 import app.albayt.feature.live.JoinRequest
 import app.albayt.feature.live.LiveMushaf
 import app.albayt.feature.live.OnStage
@@ -30,6 +40,7 @@ import app.albayt.feature.live.ReciteUiState
 import app.albayt.feature.live.RecitedLive
 import app.albayt.feature.live.SubjectCount
 import app.albayt.feature.live.Writer
+import app.albayt.feature.mushaf.MushafUiState
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
@@ -92,6 +103,83 @@ internal abstract class ReciterPageCheck : PageCheck() {
         }
     }
 
+    /**
+     * S3c on real pages: a word of every line of [pages] nudged at, one after another. The wavy line stands under its
+     * own word, it changes not one pixel of any letter or mark, and most of it is there to be seen. The page is
+     * compared with itself nudged at the ayah alone, so that everything else of the screen is the same.
+     */
+    protected fun checkNudge(pages: Iterable<Int>, letters: Letters) {
+        assumeFonts(letters)
+        var least = 1f
+        var nudges = 0
+        val found = pages.flatMap { page ->
+            val drawn = draw(page, letters)
+            layOut(drawn.lines, drawn.framed, textScale = 1f) { Reciting(drawn, RECITING) }
+            drawn.state.words(page).mapIndexedNotNull { index, inData ->
+                // Another place in each line, so that beginnings, middles and ends are all among them.
+                val nth = (index * STRIDE % inData.size).let { if (inData[it].isAyahEnd) it - 1 else it }
+                if (nth < 0) return@mapIndexedNotNull null
+                val nudge = HisNudge(inData[nth].ayah, inData[nth].position, PersonId("layla"), "ليلى")
+                fun shows(now: HisNudge): PageReading =
+                    again(drawn.lines, drawn.framed, textScale = 1f) { Reciting(drawn, RECITING, now) }
+                // A page taller than its room comes to the word first, and stays there as the mark goes.
+                shows(nudge)
+                val line = read(shows(nudge.copy(word = null))).lines
+                    .filter { it.line.kind == DrawnLine.Kind.Words }[index]
+                val before = atRest()
+                shows(nudge)
+                val seen = under(line.words[nth].box, line.slot, before, compose.onRoot().captureToImage().toPixelMap())
+                least = minOf(least, seen.left)
+                nudges++
+                "page $page, line ${line.line.number}, word $nth: $seen".takeUnless { seen.isRight }
+            }
+        }
+        println("NUDGE CHECK ${letters.named}: $nudges words, at least ${(least * PERCENT).toInt()} % of a line drawn")
+        assertEquals(emptyList(), found.take(SHOWN), "${found.size} faults")
+    }
+
+    /** What a nudge changed on the screen: how much of the line is [left], and what of it is where it may not be. */
+    private class Under(val left: Float, val beside: Int, val far: Int, val overInk: Int) {
+        val isRight get() = left >= HALF && beside == 0 && far == 0 && overInk == 0
+        override fun toString() = "$left of the line, $beside pixels beside the word, $far far from it, $overInk of ink"
+    }
+
+    /** The screen once two looks at it are one: the frame of pages 1 and 2 is drawn a moment after their words. */
+    private fun atRest(): PixelMap {
+        var before = compose.onRoot().captureToImage()
+        repeat(LOOKS) {
+            Thread.sleep(A_MOMENT)
+            compose.waitForIdle()
+            val now = compose.onRoot().captureToImage()
+            if (now.asAndroidBitmap().sameAs(before.asAndroidBitmap())) return now.toPixelMap()
+            before = now
+        }
+        error("the screen does not come to rest")
+    }
+
+    private fun under(word: Box, slot: Box, before: PixelMap, now: PixelMap): Under {
+        val across = HashSet<Int>()
+        var beside = 0
+        var far = 0
+        var overInk = 0
+        // From the word's own line down: over the page lies the line that says whose the nudge is.
+        for (y in slot.top.toInt() until minOf(before.height, slot.bottom.toInt() + slot.height)) {
+            for (x in 0 until before.width) {
+                if (before[x, y] == now[x, y]) continue
+                across += x
+                if (x < word.left - EDGE || x > word.right + EDGE) beside++
+                if (y < slot.top + slot.height / 2 || y > slot.bottom + slot.height / NEAR) far++
+                if (before[x, y].luminance() < DARK) overInk++
+            }
+        }
+        return Under(across.size / word.width.toFloat(), beside, far, overInk)
+    }
+
+    /** The words of each line of words of [page], as the verse data has them. */
+    private fun MushafUiState.words(page: Int): List<List<QuranWord>> =
+        (pages.getValue(page) as ScreenState.Content).data.page.lines.filterIsInstance<MushafLine.Words>()
+            .map { it.words }
+
     private fun read(reading: PageReading): PageOnScreen =
         (reading as? PageReading.Read)?.page ?: error("not read: ${(reading as PageReading.NotRead).why}")
 
@@ -104,7 +192,7 @@ internal abstract class ReciterPageCheck : PageCheck() {
         lines.flatMap { line -> line.words.map { Triple(it.text, it.box, it.letter) } }
 
     @Composable
-    private fun Reciting(drawn: Drawn, moment: Moment) = ReciteScreen(
+    private fun Reciting(drawn: Drawn, moment: Moment, nudge: HisNudge? = moment.nudgeOn(drawn)) = ReciteScreen(
         state = ReciteUiState(
             title = "تلاوة المساء",
             page = RecitePage.OnAir(moment.live),
@@ -113,11 +201,13 @@ internal abstract class ReciterPageCheck : PageCheck() {
                 pages = drawn.state.pages,
                 fonts = drawn.state.fonts,
                 aside = drawn.state.opening?.takeIf { moment.answers }?.let { Aside(PLACE.key, it, nth = 1) },
+                inFront = drawn.state.opening,
             ),
             busy = moment.busy,
             said = moment.said,
             chat = moment.chat,
             chatSheet = moment.readsChat,
+            nudge = nudge,
         ),
         leaves = PhoneLeaves(moment.microphone, PhoneLeave.NotAsked),
         phone = PhoneAsks({}, {}),
@@ -125,7 +215,14 @@ internal abstract class ReciterPageCheck : PageCheck() {
         still = true,
     )
 
-    /** A moment of a live as its reciter's page is given it. */
+    /** A nudge at the page's first word, or at its ayah alone. */
+    private fun Moment.nudgeOn(drawn: Drawn): HisNudge? = nudged?.let { atAWord ->
+        val word = drawn.state.words(checkNotNull(drawn.state.opening)).first().first()
+        HisNudge(word.ayah, word.position.takeIf { atAWord }, PersonId("layla"), "ليلى")
+    }
+
+    /** A moment of a live as its reciter's page is given it. [nudged]: a moderator just did, at a word or without. */
+    @Suppress("LongParameterList") // one for each thing his page is told
     protected class Moment(
         val live: RecitedLive,
         val microphone: PhoneLeave = PhoneLeave.Allowed,
@@ -134,16 +231,27 @@ internal abstract class ReciterPageCheck : PageCheck() {
         val answers: Boolean = false,
         val chat: ChatIs = ChatIs(),
         val readsChat: Boolean = false,
+        val nudged: Boolean? = null,
     ) {
         override fun toString() = "${live.phase}, ${live.heard}, unheard ${live.unheard}, " +
             "returning ${live.returning}, ${live.listeners} listen, silent ${live.silent}, $microphone, $busy, " +
-            "$said, answers $answers, $chat, reads it $readsChat"
+            "$said, answers $answers, $chat, reads it $readsChat, nudged $nudged"
     }
 
     private companion object {
         const val HAIR = 0.01f
         const val SHOWN = 12
         const val PERCENT = 100
+        const val STRIDE = 5
+        const val LOOKS = 100
+        const val A_MOMENT = 20L
+
+        // How far a stroke's own soft edge may reach, how near the line's foot it stands, what counts as ink, and how
+        // much of the line is to be left.
+        const val EDGE = 3f
+        const val NEAR = 4
+        const val DARK = 0.5f
+        const val HALF = 0.5f
 
         /** The first ayah of a long surah's name: the longest line of words over the page bar. */
         val PLACE = PlaceInMushaf(AyahKey(3, 152), "آل عمران", 69)
@@ -172,6 +280,9 @@ internal abstract class ReciterPageCheck : PageCheck() {
             add(Moment(live(Heard.Yes).copy(place = PLACE, silent = true)))
             add(Moment(live(Heard.Yes).copy(place = PLACE), busy = true))
             add(Moment(live(Heard.Yes).copy(place = PLACE), said = ReciteSaid.WillShow(PLACE)))
+            // A moderator's nudge, at a word and at the ayah alone.
+            add(Moment(live(Heard.Yes).copy(place = PLACE), nudged = true))
+            add(Moment(live(Heard.Yes).copy(place = PLACE), nudged = false))
             add(Moment(live(Heard.Cut).copy(place = PLACE, returning = true)))
             add(Moment(live(Heard.InBreak, Phase.Break)))
             add(Moment(live(Heard.InBreak, Phase.Break).copy(shown = PLACE)))

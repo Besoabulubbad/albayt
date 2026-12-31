@@ -16,10 +16,7 @@ import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.FootPlace
 import app.albayt.core.designsystem.component.FootPlaces
-import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.LiveAct
-import app.albayt.core.designsystem.component.LocalReducedMotion
-import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.PersonMic
 import app.albayt.core.designsystem.component.PersonRole
 import app.albayt.core.designsystem.component.PersonVoice
@@ -27,13 +24,11 @@ import app.albayt.core.designsystem.component.RequestAnswer
 import app.albayt.core.designsystem.component.RequestRow
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.SectionHeader
-import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.component.StageGrid
 import app.albayt.core.designsystem.component.StagePerson
 import app.albayt.core.designsystem.component.StageSeat
 import app.albayt.core.designsystem.component.SystemLine
 import app.albayt.core.designsystem.component.WarningLine
-import app.albayt.core.designsystem.component.lastOf
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.localization.AppFormatter
@@ -46,27 +41,17 @@ import app.albayt.feature.live.resources.recite_accept
 import app.albayt.feature.live.resources.recite_accept_said
 import app.albayt.feature.live.resources.recite_decline
 import app.albayt.feature.live.resources.recite_decline_said
-import app.albayt.feature.live.resources.recite_mute
-import app.albayt.feature.live.resources.recite_mute_note
 import app.albayt.feature.live.resources.recite_no_requests
 import app.albayt.feature.live.resources.recite_place_page
 import app.albayt.feature.live.resources.recite_place_questions
 import app.albayt.feature.live.resources.recite_place_questions_none
 import app.albayt.feature.live.resources.recite_place_room
-import app.albayt.feature.live.resources.recite_remove
-import app.albayt.feature.live.resources.recite_remove_no
-import app.albayt.feature.live.resources.recite_remove_note
-import app.albayt.feature.live.resources.recite_remove_title
-import app.albayt.feature.live.resources.recite_remove_yes
 import app.albayt.feature.live.resources.recite_request
 import app.albayt.feature.live.resources.recite_requests
 import app.albayt.feature.live.resources.recite_requests_all
 import app.albayt.feature.live.resources.recite_requests_first
 import app.albayt.feature.live.resources.recite_stage
 import app.albayt.feature.live.resources.recite_stage_full
-import app.albayt.feature.live.resources.recite_take_down
-import app.albayt.feature.live.resources.recite_take_down_note
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The places of a break, over the foot's own row: the page, the room with how many are on its stage, the questions. */
@@ -243,77 +228,3 @@ private fun Requests(
         }
     }
 }
-
-/**
- * What he may do about a person of the stage (S5, by the rules: "mute, take down, remove", and never the reciter):
- * each with what comes of it. Removing cannot be undone, so it is asked once more in the same sheet.
- */
-@Composable
-internal fun PersonSheet(
-    state: ReciteUiState,
-    format: AppFormatter,
-    onIntent: (ReciteIntent) -> Unit,
-    still: Boolean,
-) {
-    val now = state.live?.stage?.firstOrNull { it.id == state.about?.person }
-    val person = lastOf(now)
-    val removing = lastOf(state.about)?.removing == true
-    ModalSheet(
-        visible = now != null,
-        onDismiss = { onIntent(ReciteIntent.ClosePerson) },
-        reducedMotion = still || LocalReducedMotion.current,
-        actions = {
-            if (removing) {
-                TwoAnswers(
-                    stay = stringResource(Res.string.recite_remove_no),
-                    go = stringResource(Res.string.recite_remove_yes),
-                    enabled = !state.busy,
-                    onStay = { onIntent(ReciteIntent.ClosePerson) },
-                    onGo = { onIntent(ReciteIntent.Remove) },
-                )
-            }
-        },
-    ) {
-        if (person == null) return@ModalSheet
-        if (removing) {
-            SheetText(
-                title = stringResource(Res.string.recite_remove_title),
-                text = format.parts(nameOf(person), stringResource(Res.string.recite_remove_note)),
-            )
-            return@ModalSheet
-        }
-        SheetText(
-            title = nameOf(person),
-            text = stringResource(if (person.micOpen) Res.string.live_mic_open else Res.string.live_mic_closed),
-        )
-        val acts = listOfNotNull(
-            Act(Res.string.recite_mute, Res.string.recite_mute_note, AppIcon.MicClosed, ReciteIntent.Mute)
-                .takeIf { person.micOpen },
-            Act(
-                Res.string.recite_take_down,
-                Res.string.recite_take_down_note,
-                AppIcon.Listeners,
-                ReciteIntent.TakeDown,
-            ),
-            Act(Res.string.recite_remove, Res.string.recite_remove_note, AppIcon.SignOut, ReciteIntent.AskRemove),
-        )
-        RowList(inSheet = true) {
-            acts.forEachIndexed { index, act ->
-                if (index > 0) Divider()
-                ListRow(
-                    title = stringResource(act.title),
-                    subtitle = stringResource(act.note),
-                    icon = act.icon,
-                    onClick = { onIntent(act.asks) }.takeIf { !state.busy },
-                )
-            }
-        }
-    }
-}
-
-private class Act(
-    val title: StringResource,
-    val note: StringResource,
-    val icon: AppIcon,
-    val asks: ReciteIntent,
-)

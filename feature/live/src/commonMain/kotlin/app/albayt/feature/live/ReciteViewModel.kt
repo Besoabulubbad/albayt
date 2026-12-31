@@ -18,6 +18,7 @@ import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.LiveView
+import app.albayt.core.live.Notice
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceAsk
@@ -135,6 +136,10 @@ class ReciteViewModel(
 
     /** Whether the Mac hears him and moves the place, or his own presses do. */
     private var head = PlaceHead.ByHand
+
+    /** Runs for as long as a nudge stands whatever the place does, and whether he read on from it meanwhile. */
+    private var nudgeIsFresh: Job? = null
+    private var readOn = false
     private var returning = false
 
     /** When this live went on air by the phone's own clock, as near as the service's word lets it be told. */
@@ -185,6 +190,7 @@ class ReciteViewModel(
             setState { copy(onThisNetwork = sound.onThisNetwork) }
             launch { open() }
             launch { lives.state.collect(::linked) }
+            launch { lives.told.collect(::told) }
             launch { sound.state.collect { heard() } }
             launch {
                 fonts.surahNames().collect { names -> setState { copy(mushaf = mushaf.copy(surahNames = names)) } }
@@ -224,6 +230,7 @@ class ReciteViewModel(
             ReciteIntent.ShowIt -> pressed()?.let { ayah -> ask(PlaceAsk.ShowAyah(ayah)) { willShow(ayah) } }
             is ReciteIntent.GoTo -> goTo(intent.place)
             is ReciteIntent.Under -> setState { copy(subject = intent.subject) }
+            ReciteIntent.NudgeSeen -> nudgeGoes()
             ReciteIntent.OpenChat -> openChat()
             ReciteIntent.CloseChat -> setState { copy(chatSheet = false) }
             is ReciteIntent.InChat -> chat.does(intent.does)
@@ -367,6 +374,7 @@ class ReciteViewModel(
         faces = seen.faces
         subjects = seen.subjects
         if (this.view?.revision != view.revision) seenAt = clock.now()
+        nudgeStandsIn(view)
         room.value = VoicesOfRoom(seen.voices, view.phase, view.reciter)
         numbers = view.numbers
         val before = this.view
@@ -734,6 +742,53 @@ class ReciteViewModel(
         }
     }
 
+    // A nudge.
+
+    /**
+     * A moderator nudged him, or took it back. The newest stands, with a line that says whose it is; one that is taken
+     * back goes only where it is the one that stands.
+     */
+    private fun told(notice: Notice) {
+        val on = currentState.live
+        when (notice) {
+            is Notice.Nudged -> if (on?.reciting == true) {
+                val faces = (lives.state.value as? LiveLink.In)?.seen?.faces.orEmpty()
+                val at = AyahKey(notice.ayah.surah, notice.ayah.ayah)
+                nudgeGoes()
+                setState { copy(nudge = HisNudge(at, notice.word, notice.by, faces[notice.by]?.name)) }
+                nudgeIsFresh = launch {
+                    delay(NUDGE_STANDS)
+                    if (readOn) nudgeGoes()
+                }
+                sendEffect(ReciteEffect.Nudged)
+            }
+            is Notice.NudgeTakenBack -> if (currentState.nudge?.by == notice.by) nudgeGoes()
+            else -> Unit
+        }
+    }
+
+    /**
+     * "Simply reading on clears it" (S3c); and in a break there is nothing to go back over. The place moves by itself
+     * where the Mac hears him, and may do so in the second the nudge came: it stands for [NUDGE_STANDS] at least,
+     * unless he presses another ayah himself ([isAt]). To come back to the ayah he was nudged at is not reading on.
+     */
+    private fun nudgeStandsIn(now: LiveView) {
+        val nudge = currentState.nudge ?: return
+        when {
+            now.phase != Phase.Reciting -> nudgeGoes()
+            view?.place == now.place -> Unit
+            now.place?.let { AyahKey(it.surah, it.ayah) } == nudge.ayah -> readOn = false
+            nudgeIsFresh?.isActive == true -> readOn = true
+            else -> nudgeGoes()
+        }
+    }
+
+    private fun nudgeGoes() {
+        nudgeIsFresh?.cancel()
+        readOn = false
+        if (currentState.nudge != null) setState { copy(nudge = null) }
+    }
+
     // The chat.
 
     private fun openChat() {
@@ -763,10 +818,13 @@ class ReciteViewModel(
         }
     }
 
-    /** One of the three acts about the person whose sheet is open, which closes once it was done. */
+    /**
+     * One of the three acts about the person whose sheet is open, which closes once it was done. One who left the
+     * stage at that moment is muted and down already: nothing is said.
+     */
     private fun about(act: (PersonId) -> Ask) {
         val person = currentState.about?.person ?: return
-        ask(act(person), soAlready = Refusal.NotOnTheStage) { setState { copy(about = null) } }
+        ask(act(person), soAlready = Refusal.NoSuchPerson) { setState { copy(about = null) } }
     }
 
     /**
@@ -828,6 +886,7 @@ class ReciteViewModel(
     /** The page on screen and the two beside it, so that a turn never shows an empty page. */
     private fun shownPage(page: Int) {
         if (currentState.mushaf.aside == null) goesOnFrom.isAt(page)
+        setState { copy(mushaf = mushaf.copy(inFront = page)) }
         press(null)
         loadAround(page)
     }
@@ -919,6 +978,7 @@ class ReciteViewModel(
     /** He is at [ayah], on the page he is looking at: the place moves there, and the page does not. */
     private fun isAt(ayah: Ayah) {
         press(null)
+        if (currentState.nudge?.ayah != AyahKey(ayah.surah, ayah.ayah)) nudgeGoes()
         followed = ayah
         going.to(ayah, from = view?.place, followed = head != PlaceHead.ByHand)
     }
@@ -978,6 +1038,9 @@ class ReciteViewModel(
         /** The voice server refuses a pass for about two seconds after it took someone's leave (ADR 0058). */
         private val SOUND_AGAIN_AFTER = 2.seconds
         private const val SOUND_TRIES = 3
+
+        /** A nudge stands for this long at least, wherever the place goes by itself meanwhile. */
+        private val NUDGE_STANDS = 10.seconds
 
         /** What the live could not be told of his microphone is told again after this. */
         private val TELL_AGAIN_AFTER = 5.seconds

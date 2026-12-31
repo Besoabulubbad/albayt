@@ -337,6 +337,38 @@
     <string name="recite_resume_note_chat">التشغيل يكمل التلاوة ، ويفتح ميكروفونك ، ويغلق المحادثة</string>
     <string name="recite_resume_note_all">التشغيل يكمل التلاوة ، ويغلق المحادثة والميكروفونات</string>
     <!-- The chat's switch (S3d, S5) -->
+    <!-- M1, M2, M2b, M5: whoever runs the live. No line follows a person's gender, and no name stands in a case -->
+    <string name="live_tool_back">السابقة</string>
+    <string name="live_tool_on">التالية</string>
+    <string name="live_tool_back_said">انقل الموضع إلى الآية السابقة</string>
+    <string name="live_tool_on_said">انقل الموضع إلى الآية التالية</string>
+    <string name="live_tool_stage">طلبات الانضمام والمنصة</string>
+    <string name="live_ask_short">اسأل</string>
+    <string name="live_nudge">نكز القارئ</string>
+    <string name="live_nudge_word">انكز عند هذه الكلمة</string>
+    <string name="live_nudged">نُكز القارئ عند الآية %1$s.</string>
+    <string name="live_nudged_word">نُكز القارئ عند هذه الكلمة ، الآية %1$s.</string>
+    <string name="live_nudge_soon">نكزة واحدة كل عشر ثوانٍ ، انتظر قليلًا.</string>
+    <string name="live_nudge_stays">فات وقت التراجع ، ووصلت النكزة إلى القارئ.</string>
+    <string name="live_nudge_not_sent">تعذّر إرسال النكزة ، %1$s</string>
+    <string name="live_nudge_not_undone">تعذّر التراجع عن النكزة ، %1$s</string>
+    <string name="live_place_not_moved">تعذّر نقل الموضع ، %1$s</string>
+    <string name="live_word_next">علّم الكلمة التالية</string>
+    <string name="live_word_none">أزل العلامة</string>
+    <string name="live_word_marked">الكلمة المعلّمة: %1$s</string>
+    <string name="live_requests_count">طلبات الانضمام %1$s</string>
+    <string name="live_requests_wait">تُجاب الطلبات في الاستراحة.</string>
+    <string name="live_mute">اكتم</string>
+    <string name="live_mute_said">اكتم الميكروفون: %1$s</string>
+    <string name="live_take_down">أنزِل</string>
+    <string name="live_take_down_said">أنزِل عن المنصة: %1$s</string>
+    <string name="live_person_acts">ما يمكن فعله</string>
+    <!-- S3c: on the reciter's page. The name first, as whoever says it; then what it is -->
+    <string name="recite_nudged_word_by">%1$s ، مشرف: نكزة عند هذه الكلمة.</string>
+    <string name="recite_nudged_by">%1$s ، مشرف: نكزة عند الآية %2$s.</string>
+    <string name="recite_nudged_word">نكزة من المشرف عند هذه الكلمة.</string>
+    <string name="recite_nudged">نكزة من المشرف عند الآية %1$s.</string>
+    <string name="recite_nudge_done">تمّ</string>
     <string name="recite_chat">المحادثة</string>
     <string name="recite_chat_on">مفتوحة للجميع</string>
     <string name="recite_chat_off">مغلقة</string>

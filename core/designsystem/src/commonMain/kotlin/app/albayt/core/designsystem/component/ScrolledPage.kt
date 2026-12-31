@@ -59,9 +59,19 @@ internal data class PageFocus(val first: LineSpan, val lines: Int = 1)
  * Scrolls [content] under [page]'s free space and its head. When [focus] (the line of the verse a jump landed on, or
  * of the ayah being recited; or a shown ayah, whole) changes and is not all in sight, it is brought just under that
  * space.
+ *
+ * [nudged], the line of a word its reader was nudged at, is brought into sight as it comes, with the line before it
+ * whole over it: what tells him of it may lie over the top of the page. When it goes nothing moves, since he reads on
+ * from there.
  */
 @Composable
-internal fun PageScroll(page: ScrolledPage, viewport: Int, focus: PageFocus?, content: @Composable () -> Unit) {
+internal fun PageScroll(
+    page: ScrolledPage,
+    viewport: Int,
+    focus: PageFocus?,
+    nudged: LineSpan? = null,
+    content: @Composable () -> Unit,
+) {
     val state = rememberScrollState()
     val top = with(LocalDensity.current) { page.top.toPx() }
     // How far the page's first line is under the free space: the height of its head, once that has been laid out.
@@ -77,6 +87,12 @@ internal fun PageScroll(page: ScrolledPage, viewport: Int, focus: PageFocus?, co
         val line = snapshotFlow { head }.filterNotNull().first() + first.top
         val seen = line >= state.value && top + line + first.height * focus.lines <= state.value + viewport
         if (!seen) state.bringTo((line - first.height * LINE_ABOVE).roundToInt().coerceAtLeast(0), still)
+    }
+    LaunchedEffect(nudged) {
+        val called = nudged ?: return@LaunchedEffect
+        val line = snapshotFlow { head }.filterNotNull().first() + called.top
+        val before = (line - called.height).roundToInt().coerceAtLeast(0)
+        if (before < state.value || top + line + called.height > state.value + viewport) state.bringTo(before, still)
     }
     val room = with(LocalDensity.current) { viewport.toDp() }
     Column(Modifier.fillMaxSize().verticalScroll(state)) {

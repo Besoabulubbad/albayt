@@ -23,6 +23,7 @@ import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.QuranMarks
+import app.albayt.core.model.QuranWord
 import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.Surah
 import app.albayt.core.model.SurahNameFont
@@ -60,7 +61,7 @@ class PageFonts(val own: PageFont?, val basmala: PageFont?, val names: SurahName
 
 /**
  * What stands lit on a page: the ayah that is recited or arrived at, those that are selected, and the one a live's
- * listeners are shown.
+ * listeners are shown; and the one word a moderator nudged its reciter at, which has the wavy line.
  */
 class PageLights(
     val recited: AyahKey? = null,
@@ -71,7 +72,11 @@ class PageLights(
      * ayah that is not heard (the verse a jump landed on).
      */
     val heard: AyahKey? = recited,
+    val nudged: NudgedWord? = null,
 )
+
+/** A word of an ayah by its place in it, from the first: where a moderator nudged the one who recites (S3c). */
+data class NudgedWord(val ayah: AyahKey, val position: Int)
 
 /** What a finger does on a page's words, and where the selected ones stand (null when none is on this page). */
 class PageTouch(
@@ -170,10 +175,13 @@ private fun lines(
                 highlighted = line.which { it == lights.recited },
                 selected = line.which(lights.selected),
                 shown = line.which { it == lights.shown },
+                nudged = line.words.indices.filterTo(HashSet()) { line.words[it].isAt(lights.nudged) },
             )
         }
     }
 }
+
+private fun QuranWord.isAt(nudged: NudgedWord?): Boolean = ayah == nudged?.ayah && position == nudged.position
 
 /** Which of the line's words are of an ayah that [lit] names. */
 private inline fun MushafLine.Words.which(lit: (AyahKey) -> Boolean): Set<Int> =

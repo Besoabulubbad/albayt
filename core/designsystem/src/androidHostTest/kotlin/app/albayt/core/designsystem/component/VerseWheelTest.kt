@@ -12,16 +12,21 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
@@ -60,6 +65,11 @@ class VerseWheelTest {
     private var onHand by mutableStateOf(0..LAST)
     private var reduced by mutableStateOf(false)
     private var holds by mutableStateOf(true)
+
+    /** The place of the word that is marked in the reciter's ayah, for whoever may nudge him, and what they pressed. */
+    private var marks by mutableStateOf(false)
+    private var marked by mutableStateOf<Int?>(null)
+    private val pressedWords = mutableListOf<Int?>()
 
     /** What the page was told of the person's hand, in order: the ayah, and whether the wheel was moving. */
     private val told = mutableListOf<Pair<Int, Boolean>>()
@@ -100,6 +110,13 @@ class VerseWheelTest {
                 }.takeIf { holds },
                 words = WheelWords(NEXT, PREVIOUS, PICK),
                 here = HERE,
+                word = WheelWord(
+                    marked = marked,
+                    onPress = { at: Int? -> pressedWords += at }.takeIf { holds },
+                    next = NEXT_WORD,
+                    none = NO_WORD,
+                    state = marked?.let { "$MARKED $it" },
+                ).takeIf { marks },
                 back = LiveAct(BACK, { browsed = null }),
             )
         }
@@ -318,6 +335,128 @@ class VerseWheelTest {
         assertTrue(told.isEmpty())
     }
 
+    // ---- A word of the ayah the wheel holds, for whoever may nudge the reciter (M2b)
+
+    private fun tap(at: Offset) {
+        compose.onRoot().performTouchInput { click(at) }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun a_press_on_each_word_of_the_recited_ayah_gives_its_place_and_beside_them_none() {
+        marks = true
+        show()
+        val words = wordsOf(START).words
+        words.dropLast(1).forEachIndexed { i, word ->
+            tap(word.box.center)
+            assertEquals(i + 1, pressedWords.last(), "word $i of ${words.size}")
+        }
+        val before = pressedWords.size
+        // The ayah's own mark is no word of it, and neither is the room at the end of its last line.
+        tap(words.last().box.center)
+        tap(Offset(words.last().box.left - 60f, words.last().box.center.y))
+        assertEquals(listOf<Int?>(null, null), pressedWords.drop(before))
+        assertTrue(told.isEmpty(), "the wheel was not taken hold of")
+    }
+
+    @Test
+    fun the_ayah_the_wheel_holds_has_words_to_press_and_a_drag_is_no_press() {
+        marks = true
+        show()
+        drag(by = -(band().height * 0.8f))
+        stands(START + 1)
+        assertEquals(emptyList(), pressedWords, "the drag is no press")
+        tap(wordsOf(START + 1).words.first().box.center)
+        assertEquals(listOf<Int?>(1), pressedWords, "a mistake may be in the ayah before the recited one")
+        pressedWords.clear()
+        browsed = null
+        stands(START)
+        tap(wordsOf(START).words[1].box.center)
+        assertEquals(listOf<Int?>(2), pressedWords)
+        holds = false
+        compose.waitForIdle()
+        tap(wordsOf(START).words[1].box.center)
+        assertEquals(1, pressedWords.size, "a phone that lost the live marks nothing")
+    }
+
+    /** The word under the finger, wherever a long ayah was left in its band. */
+    @Test
+    fun a_long_ayah_that_was_rolled_has_its_words_where_they_are_seen() {
+        marks = true
+        reciter = LONG
+        show()
+        drag(by = -400f)
+        stands(LONG)
+        val inside = band()
+        val seen = wordsOf(LONG).words.withIndex()
+            .filter { (_, word) -> word.box.top > inside.top && word.box.bottom < inside.bottom }
+        assertTrue(seen.first().index > 0, "it was rolled past its first line")
+        for ((i, word) in listOf(seen.first(), seen[seen.size / 2])) {
+            tap(word.box.center)
+            assertEquals(i + 1, pressedWords.last())
+        }
+    }
+
+    /**
+     * The wavy line stands under its own word: only there does a marked ayah differ from the same one unmarked. And it
+     * runs through no letter and no mark.
+     */
+    @Test
+    fun the_marked_word_and_no_other_has_the_line_under_it() {
+        marks = true
+        show()
+        val plain = compose.onRoot().captureToImage().toPixelMap()
+        val words = wordsOf(START).words
+        for (place in listOf(1, 2, words.size - 1)) {
+            marked = place
+            compose.waitForIdle()
+            val now = compose.onRoot().captureToImage().toPixelMap()
+            val changed = (0 until plain.height).flatMap { y ->
+                (0 until plain.width).filter { x -> plain[x, y] != now[x, y] }.map { x -> x to y }
+            }
+            val box = words[place - 1].box
+            assertTrue(changed.isNotEmpty(), "word $place has a line")
+            assertTrue(changed.all { (x, _) -> x + HAIR >= box.left && x - HAIR <= box.right }, "word $place: across")
+            assertTrue(changed.all { (_, y) -> y >= box.center.y && y <= box.bottom + HAIR }, "word $place: under it")
+            assertEquals(0, changed.count { (x, y) -> plain[x, y].luminance() < DARK }, "word $place: of the ink")
+            val reach = changed.maxOf { it.first } - changed.minOf { it.first }
+            assertEquals(box.width, reach.toFloat(), 3 * HAIR, "as long as the word")
+        }
+    }
+
+    @Test
+    fun a_screen_reader_marks_the_word_after_and_takes_the_mark_away() {
+        marks = true
+        show()
+        fun node() = compose.onNodeWithContentDescription(said(START)).fetchSemanticsNode().config
+        fun offered() = node().getOrNull(SemanticsActions.CustomActions).orEmpty()
+        fun does(label: String) = compose.runOnUiThread { offered().first { it.label == label }.action() }
+        assertEquals(listOf(NEXT, PREVIOUS, NEXT_WORD), offered().map { it.label })
+        does(NEXT_WORD)
+        assertEquals(listOf<Int?>(1), pressedWords)
+        marked = 1
+        compose.waitForIdle()
+        assertEquals("$MARKED 1", node().getOrNull(SemanticsProperties.StateDescription))
+        does(NEXT_WORD)
+        does(NO_WORD)
+        assertEquals(listOf<Int?>(1, 2, null), pressedWords)
+        // After the last word there is none.
+        marked = ayah(START).size - 1
+        compose.waitForIdle()
+        assertEquals(listOf(NEXT, PREVIOUS, NO_WORD), offered().map { it.label })
+        // The ayah it is moved to has words of its own to mark, and no mark yet.
+        marked = null
+        compose.waitForIdle()
+        does(NEXT)
+        stands(START + 1)
+        val beside = compose.onNodeWithContentDescription(said(START + 1)).fetchSemanticsNode().config
+        assertEquals(
+            listOf(NEXT, PREVIOUS, NEXT_WORD),
+            beside.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label },
+        )
+        assertEquals(null, beside.getOrNull(SemanticsProperties.StateDescription))
+    }
+
     // ---- The font
 
     @Test
@@ -376,5 +515,10 @@ class VerseWheelTest {
         const val NEXT = "التالية"
         const val PREVIOUS = "السابقة"
         const val PICK = "اختر"
+        const val NEXT_WORD = "علّم الكلمة التالية"
+        const val NO_WORD = "أزل العلامة"
+        const val MARKED = "معلّمة"
+        const val HAIR = 4f
+        const val DARK = 0.5f
     }
 }

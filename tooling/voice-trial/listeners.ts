@@ -22,6 +22,10 @@
  *   /hand?who=0                              asks to join
  *   /mic?who=0&open=1                        opens the microphone of their seat, or closes it (open=0)
  *   /about?who=0&surah=1&ayah=2&subject=0    asks about an ayah
+ *   /role?who=1&is=Moderator                 one of them has this role in the house, or none (is=Member): before /in
+ *   /nudge?who=1&word=4                      as a moderator, nudges the reciter at the ayah he is at, or at a word of it;
+ *                                            sooner than the rules let them nudge again, it waits until they may
+ *   /unnudge?who=1                           takes that back, within the rules' five seconds
  *   /state                                   what each of them is sent: the state, the chat, and what was done to them
  *   /voice?port=18556                        a voice counts in the emulator's microphone from now on (`EmulatorMicrophone`):
  *                                            asked for only while the app has that microphone open; from=178000 begins so far into it
@@ -47,7 +51,7 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import { type Person, allText, did, member } from "../../firebase/functions/emulator/world.ts";
+import { type Person, allText, change, did, member } from "../../firebase/functions/emulator/world.ts";
 import { EmulatorMicrophone } from "./emulator-microphone.ts";
 import { Program } from "./follow-program.ts";
 import { InLive, type Seen, closed, open } from "./in-live.ts";
@@ -177,6 +181,23 @@ const does: Record<string, (url: URL) => Promise<object>> = {
     const ayah = { surah: number(url, "surah", 1), ayah: number(url, "ayah", 2) };
     return { about: ayah, under: subject.name, refused: await one.tries({ ask: "AskAbout", ayah, subject: subject.id }) };
   },
+  // The owner of this house is the app's person, so nobody here can give a role: it is written as the administrator.
+  "/role": async (url) => {
+    const [person, role] = [people[number(url, "who", 1)], url.searchParams.get("is") ?? "Moderator"];
+    await change(`accounts/${person.id}`, { role });
+    return { role };
+  },
+  "/nudge": async (url) => {
+    const one = who(url);
+    const ayah = (await one.see()).view.place;
+    const word = url.searchParams.has("word") ? number(url, "word", 1) : null;
+    let refused = await one.tries({ ask: "Nudge", ayah, word });
+    for (const began = now(); refused === "TooSoon" && now() - began < 11_000; await sleep(500)) {
+      refused = await one.tries({ ask: "Nudge", ayah, word });
+    }
+    return { ayah, word, refused };
+  },
+  "/unnudge": async (url) => ({ refused: await who(url).tries("TakeBackNudge") }),
   "/state": async () => ({
     each: await Promise.all(inside.map(async (one, n) => {
       const seen = await one.see().catch((error: Error) => error.message);

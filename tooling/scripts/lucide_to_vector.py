@@ -59,6 +59,8 @@ ICONS = [
     "hand", "square", "ear", "headphones",
     # A message's menu (L4e): see no more of a person's messages.
     "ban",
+    # A moderator's nudge to the reciter (M1, M2).
+    "pointer",
     # A message of the chat (30 December 2026): «أعجبني», drawn filled once it is one's own, and «لم يعجبني».
     "thumbs-up", "thumbs-down",
     # The same day: «ردّ», a message that answers another.

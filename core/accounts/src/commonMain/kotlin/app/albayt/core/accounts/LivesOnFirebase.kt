@@ -23,6 +23,7 @@ import app.albayt.core.live.crossing.ayahFrom
 import app.albayt.core.live.crossing.liveViewFrom
 import app.albayt.core.live.crossing.noticeFrom
 import app.albayt.core.live.ended
+import app.albayt.core.live.names
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.Face
@@ -181,6 +182,19 @@ internal class LivesOnFirebase(
         var missedLately = 0
         var watching: Job? = null
         var placing: Job? = null
+
+        /**
+         * The faces of whomever a notice named to this phone in this live. One answer brings each, it may be one that
+         * is not held (it arrived late), and the page reads the notice after it: so they stay.
+         */
+        private var named: Map<PersonId, Face> = emptyMap()
+
+        /** [held] from here on, with what [got] says of whom its notices name. */
+        fun meets(got: Got.Cut) {
+            named = named + got.told.mapNotNull { (_, notice) -> notice.names }
+                .mapNotNull { id -> got.seen.faces[id]?.let { id to it } }
+            held = held.copy(faces = named + held.faces)
+        }
     }
 
     /** An answer to one of the two asks. */
@@ -390,6 +404,7 @@ internal class LivesOnFirebase(
         mine.held = withTheChat(mine, got.seen, got.seen)
         mine.every = got.every
         mine.apartEvery = got.apart
+        mine.meets(got)
         following = mine
         shown.value = LiveLink.In(mine.shown())
         got.told.forEach { (_, notice) -> toldHere.tryEmit(notice) }
@@ -416,7 +431,10 @@ internal class LivesOnFirebase(
         val newer = got.number > mine.number || got.number == mine.number && order > mine.asked
         if (newer && got !is Got.Same) mine.asked = order
         mine.held = heldAfter(mine, got, newer)
-        if (got is Got.Cut) paced(mine, got)
+        if (got is Got.Cut) {
+            paced(mine, got)
+            mine.meets(got)
+        }
         val now = mine.held.view
         shown.value = LiveLink.In(mine.shown())
         // After the live it came with, which has the face of whomever a notice names.

@@ -161,7 +161,7 @@ private fun Page(
                     basmala = mushaf.fonts[ReciteViewModel.BASMALA_PAGE],
                     names = mushaf.surahNames,
                 ),
-                lights = PageLights(lit.recited, lit.shown, selected = { it == mushaf.pressed }),
+                lights = PageLights(lit.recited, lit.shown, selected = { it == mushaf.pressed }, nudged = lit.nudged),
                 touch = PageTouch(
                     onTap = { line, word -> onIntent(ReciteIntent.TapWord(number, line, word)) },
                     onLongPress = { line, word -> onIntent(ReciteIntent.HoldWord(number, line, word)) },

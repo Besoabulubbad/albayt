@@ -655,7 +655,13 @@ open class LivesOnFirebaseTest {
         }
         moderator.did(live, PlaceAsk.Nudge(AYAH, word = 2))
         reciter.accounts.refresh()
-        assertEquals(listOf<Pair<PersonId?, Boolean>>(moderator.view.me.person to true), byThen)
+        val her = moderator.view.me.person
+        assertEquals(listOf<Pair<PersonId?, Boolean>>(her to true), byThen)
+        // The next answers do not bring it again, and the page may read the nudge only after them.
+        reciter.did(live, PlaceAsk.MovePlace(AYAH))
+        reciter.accounts.refresh()
+        assertNull((reciter.view.stage.map { it.person } + reciter.view.moderators).find { it == her }, "she listens")
+        assertTrue(her in (reciter.link as LiveLink.In).seen.faces)
     }
 
     @Test

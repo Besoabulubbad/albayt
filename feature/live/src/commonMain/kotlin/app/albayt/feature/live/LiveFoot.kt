@@ -62,10 +62,17 @@ import app.albayt.feature.live.resources.live_mic_later
 import app.albayt.feature.live.resources.live_mic_not_opened
 import app.albayt.feature.live.resources.live_mic_text
 import app.albayt.feature.live.resources.live_mic_title
+import app.albayt.feature.live.resources.live_nudge_not_sent
+import app.albayt.feature.live.resources.live_nudge_not_undone
+import app.albayt.feature.live.resources.live_nudge_soon
+import app.albayt.feature.live.resources.live_nudge_stays
+import app.albayt.feature.live.resources.live_nudged
+import app.albayt.feature.live.resources.live_nudged_word
 import app.albayt.feature.live.resources.live_own_mic
 import app.albayt.feature.live.resources.live_own_mic_elsewhere
 import app.albayt.feature.live.resources.live_own_mic_held
 import app.albayt.feature.live.resources.live_own_mic_opening
+import app.albayt.feature.live.resources.live_place_not_moved
 import app.albayt.feature.live.resources.live_reciter_back
 import app.albayt.feature.live.resources.live_returned
 import app.albayt.feature.live.resources.live_said_accepted
@@ -87,6 +94,7 @@ import app.albayt.feature.live.resources.recite_close_mic
 import app.albayt.feature.live.resources.recite_mic_closed
 import app.albayt.feature.live.resources.recite_mic_open
 import app.albayt.feature.live.resources.recite_mic_refused
+import app.albayt.feature.live.resources.recite_not_done
 import app.albayt.feature.live.resources.recite_open_mic
 import app.albayt.feature.live.resources.recite_open_settings
 import org.jetbrains.compose.resources.stringResource
@@ -103,6 +111,9 @@ internal val Standing.isOpen: Boolean
  * [ask] is what «اسأل عن الآية ١٥٢» says of the ayah in the band (L3a, L3d) or of a break's (L4d): beside the hand,
  * alone where no hand is offered, and over the row of a person on the stage.
  * [chat] is the chat's button, which joins the hand while the live is recited and its chat is on (L3i).
+ *
+ * [stage]: for whoever runs the live, their way to the requests and the stage (M5), in the hand's place and wherever
+ * they stand. Everything else of the foot is theirs as it is a listener's.
  */
 @Composable
 internal fun LiveFoot(
@@ -112,14 +123,15 @@ internal fun LiveFoot(
     level: () -> Float,
     onIntent: (LiveIntent) -> Unit,
     chat: (@Composable () -> Unit)? = null,
+    stage: (@Composable () -> Unit)? = null,
 ) {
     val asks: (@Composable () -> Unit)? = ask?.let { says -> { AskButton(says, enabled, onIntent) } }
     when (standing) {
-        Standing.None -> FootRow(null, chat, asks)
+        Standing.None -> FootRow(stage, chat, asks)
         is Standing.Listens ->
-            FootRow({ HandRound(standing.hand, enabled) { onIntent(LiveIntent.Hand) } }, chat, asks)
+            FootRow(stage ?: { HandRound(standing.hand, enabled) { onIntent(LiveIntent.Hand) } }, chat, asks)
         is Standing.Seated -> Column {
-            FootRow(null, chat, asks)
+            FootRow(stage, chat, asks)
             if (enabled) Refused(standing.microphone, onIntent)
             SeatRow(
                 microphone = ownMicrophone(standing.microphone, enabled, level) { onIntent(LiveIntent.Microphone) },
@@ -132,7 +144,11 @@ internal fun LiveFoot(
 
 /** The round buttons there are, and beside them the wide one: any of the three may be missing, and all of them. */
 @Composable
-private fun FootRow(hand: (@Composable () -> Unit)?, chat: (@Composable () -> Unit)?, wide: (@Composable () -> Unit)?) {
+internal fun FootRow(
+    hand: (@Composable () -> Unit)?,
+    chat: (@Composable () -> Unit)?,
+    wide: (@Composable () -> Unit)?,
+) {
     val rounds: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
             hand?.invoke()
@@ -224,7 +240,7 @@ private fun ownMicrophone(
 @Suppress("CyclomaticComplexMethod") // one line for each thing that is said: the list is the point
 @Composable
 internal fun LiveSaid.words(format: AppFormatter): String = when (this) {
-    is LiveSaid.InChat -> what.words()
+    is LiveSaid.InChat -> what.words(format)
     is LiveSaid.QuestionSent ->
         stringResource(Res.string.live_ask_sent, format.digits(about.ayah.ayah), format.isolate(subject))
     LiveSaid.QuestionAskedBefore -> stringResource(Res.string.live_ask_before)
@@ -247,6 +263,12 @@ internal fun LiveSaid.words(format: AppFormatter): String = when (this) {
     LiveSaid.ClosedByCall -> stringResource(Res.string.live_said_call)
     LiveSaid.ClosedByCut -> stringResource(Res.string.live_said_cut)
     LiveSaid.ReturnedClosed -> stringResource(Res.string.live_said_returned_closed)
+    is LiveSaid.Nudged -> {
+        val at = if (word == null) Res.string.live_nudged else Res.string.live_nudged_word
+        stringResource(at, format.digits(ayah.ayah))
+    }
+    LiveSaid.NudgeTooSoon -> stringResource(Res.string.live_nudge_soon)
+    LiveSaid.NudgeStays -> stringResource(Res.string.live_nudge_stays)
     is LiveSaid.NotDone -> notDone(what, problem)
 }
 
@@ -259,6 +281,10 @@ private fun notDone(what: Pressed, problem: Problem): String = stringResource(
         Pressed.LeaveStage -> Res.string.live_stage_not_left
         Pressed.SendQuestion -> Res.string.live_ask_not_sent
         Pressed.TakeBackQuestion -> Res.string.live_ask_not_undone
+        Pressed.MovePlace -> Res.string.live_place_not_moved
+        Pressed.Nudge -> Res.string.live_nudge_not_sent
+        Pressed.TakeBackNudge -> Res.string.live_nudge_not_undone
+        Pressed.OnTheStage -> Res.string.recite_not_done
     },
     problem.words()?.body.orEmpty(),
 )
@@ -269,6 +295,7 @@ internal val LiveSaid.icon: AppIcon?
         this is LiveSaid.HandSent -> AppIcon.Hand
         this is LiveSaid.QuestionSent -> AppIcon.Done
         this is LiveSaid.InChat -> if (what is ChatSaid.NotDone) AppIcon.Warning else AppIcon.Done
+        this is LiveSaid.Nudged || this == LiveSaid.NudgeTooSoon -> AppIcon.Nudge
         this is LiveSaid.NotDone -> AppIcon.Warning
         saysItIsClosed -> AppIcon.MicClosed
         saysItIsOpen -> AppIcon.MicOpen

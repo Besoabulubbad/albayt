@@ -1,0 +1,207 @@
+# A moderator runs a live from the listener's page (design v10 M1, M2, M2b, M5, M6): the app's side of a drive with three
+# sides (docs/testing/live.md, layer 5). They enter as a listener and are given the role in the middle of the live; they
+# move its place for everyone; they nudge the reciter, take that back, and nudge him at a word; they see who asks while he
+# recites, and in his break accept him, mute him and take him down; a message is deleted, its writer is stopped and then
+# removed; and once the role is taken the page is a listener's again.
+#
+# IT NEEDS THE OTHER SIDES ON THIS MAC, AND A DEVELOPER'S BUILD OVER THE REAL FUNCTIONS (docs/specs/realtime.md, "The
+# real functions in a developer's build"):
+#   VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/reciter.ts"
+#   ./gradlew :app:android:installDirectDebug -Palbayt.emulators=layla -Palbayt.voiceServer=ws://10.0.2.2:17880
+# and is run by its name, with the emulator named (ANDROID_SERIAL=emulator-5556). It is tagged `developer`, and `run.sh`
+# with no name leaves such flows out. The reciter and another listener, «عمر», are that program's. What it is asked for,
+# and what THEY are told, sent and hear is in scripts/reciter.js: a page that says "nudged" over a reciter who was told of
+# nothing fails this flow, and so does a nudge that anybody else is told of.
+#
+# A WORD OF THE AYAH is pressed by its place on the screen, for a screen reader cannot press one: in the middle of the
+# band, on an upright phone at 100%. NO NAME OF A DAY, and no hour: the live is set for now.
+appId: app.albayt
+tags:
+  - developer
+env:
+  RECITER: http://127.0.0.1:17891
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# A made-up person signs in, and chooses a name the first time.
+- extendedWaitUntil:
+    visible: "دخول"
+    timeout: 120000
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Google"
+- extendedWaitUntil:
+    visible: "اختر اسمًا يراه الناس|حسابي"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "اختر اسمًا يراه الناس"
+    commands:
+      - tapOn: "تابع"
+      - extendedWaitUntil:
+          visible: "حسابي"
+          timeout: 30000
+- back
+- tapOn: "ذِكر"
+- extendedWaitUntil:
+    visible: "ادخل البث"
+    timeout: 60000
+- tapOn: "ادخل البث"
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 30000
+
+# A listener has none of it. The role is given while they listen, and the tools are there.
+- assertVisible: "اطلب الانضمام"
+- assertNotVisible: "نكز القارئ"
+- runScript: { file: scripts/reciter.js, env: { DOES: "role?is=Moderator" } }
+- extendedWaitUntil:
+    visible: "نكز القارئ"
+    timeout: 15000
+- takeScreenshot: shots/live-moderator
+
+# M1: the place, on by an ayah and back, as another listener is sent it.
+- tapOn: "انقل الموضع إلى الآية التالية"
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:place=143" } }
+- tapOn: "انقل الموضع إلى الآية السابقة"
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:place=142" } }
+
+# M2: at the ayah, and taken back at once, for that is offered for five seconds.
+- tapOn: "نكز القارئ"
+- tapOn: "تراجع"
+- runScript: { file: scripts/reciter.js, env: { DOES: "nudged:1 142" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "takenBack:1" } }
+# A second before ten seconds are over is answered on the page, and he is told of none.
+- tapOn: "نكز القارئ"
+- extendedWaitUntil:
+    visible: "نكزة واحدة كل عشر ثوانٍ ، انتظر قليلًا."
+    timeout: 5000
+- takeScreenshot: shots/live-moderator-too-soon
+- runScript: { file: scripts/reciter.js, env: { DOES: "nudged:1 142" } }
+
+# M2b: a word of the ayah he is at is marked by a press on it. It is pressed until the ten seconds are over; then the
+# nudge goes to that word, and its mark goes with it.
+- tapOn:
+    point: "50%,45%"
+- extendedWaitUntil:
+    visible: "انكز عند هذه الكلمة"
+    timeout: 5000
+- takeScreenshot: shots/live-moderator-word
+# The line stands for five seconds alone, so it is looked for straight after each press: to wait for the button's words
+# to go takes Maestro longer than that.
+- repeat:
+    times: 15
+    while:
+      true: ${output.saidAtTheWord != true}
+    commands:
+      - tapOn:
+          text: "انكز عند هذه الكلمة"
+          optional: true
+      - runFlow:
+          when:
+            visible: "نُكز القارئ عند هذه الكلمة ، الآية ١٤٢."
+          commands:
+            - takeScreenshot: shots/live-moderator-nudged
+            - evalScript: ${output.saidAtTheWord = true}
+- assertTrue: ${output.saidAtTheWord == true}
+- runScript: { file: scripts/reciter.js, env: { DOES: "nudged:2 142 word" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "takenBack:1" } }
+
+# M5 while he recites: who asks to join stands there, and is answered in the break.
+- runScript: { file: scripts/reciter.js, env: { DOES: hand } }
+- tapOn: "طلبات الانضمام والمنصة"
+- extendedWaitUntil:
+    visible: "تُجاب الطلبات في الاستراحة."
+    timeout: 15000
+- assertVisible: "عمر"
+- takeScreenshot: shots/live-moderator-stage-reciting
+- tapOn: "اقبل الطلب: .*عمر.*"
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:seat=false" } }
+
+# His break, with the sheet open: the same request is accepted by a press, and «عمر» speaks and is heard.
+- runScript: { file: scripts/reciter.js, env: { DOES: break } }
+- extendedWaitUntil:
+    notVisible: "تُجاب الطلبات في الاستراحة."
+    timeout: 15000
+- tapOn: "اقبل الطلب: .*عمر.*"
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:seat=true" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: speak } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:heard=true" } }
+- extendedWaitUntil:
+    visible: "يتحدث الآن"
+    timeout: 15000
+- takeScreenshot: shots/live-moderator-stage
+
+# Muted, he is heard no more, whatever his phone sends; and then he is taken down.
+- tapOn: "اكتم الميكروفون: .*عمر.*"
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:open=false" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:heard=false" } }
+- tapOn: "أنزِل عن المنصة: .*عمر.*"
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:seat=false" } }
+- extendedWaitUntil:
+    visible: "لا طلبات انضمام الآن"
+    timeout: 15000
+- pressKey: Back
+
+# M6: a message is deleted for everyone, and its writer is stopped from writing.
+- runScript: { file: scripts/reciter.js, env: { DOES: "chat?open=1" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "write?text=كلام يُحذف" } }
+- extendedWaitUntil:
+    visible: "عمر ، .* ، كلام يُحذف"
+    timeout: 15000
+- tapOn: "عمر ، خيارات الرسالة"
+- takeScreenshot: shots/live-moderator-message
+- assertNotVisible: "بلّغ.*"
+- tapOn: "احذف الرسالة"
+- runScript: { file: scripts/reciter.js, env: { DOES: "not:كلام يُحذف" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "write?text=كلام بعده" } }
+- extendedWaitUntil:
+    visible: "عمر ، .* ، كلام بعده"
+    timeout: 15000
+- tapOn: "عمر ، خيارات الرسالة"
+- tapOn: "أوقف الكتابة حتى نهاية البث"
+- extendedWaitUntil:
+    visible: "أُوقفت الكتابة حتى نهاية البث: .*عمر.*"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: "refused:StoppedFromWriting write?text=بعد الإيقاف" } }
+
+# Removed from the stage, which is asked once more. He asks and is accepted from beside the chat's field.
+- runScript: { file: scripts/reciter.js, env: { DOES: hand } }
+- tapOn: "طلبات الانضمام والمنصة"
+- tapOn: "اقبل الطلب: .*عمر.*"
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:seat=true" } }
+- extendedWaitUntil:
+    visible: "أنزِل عن المنصة: .*عمر.*"
+    timeout: 15000
+- tapOn: "عمر"
+- takeScreenshot: shots/live-moderator-person
+- tapOn: "أخرِج من البث"
+- assertVisible: "إخراج من البث؟"
+- tapOn: "أخرِج"
+- runScript: { file: scripts/reciter.js, env: { DOES: "sees:removed=true" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "refused:Removed hand" } }
+- pressKey: Back
+
+# The role is taken while he recites: the tools go, and the page is a listener's, in the live as it was.
+- runScript: { file: scripts/reciter.js, env: { DOES: play } }
+- extendedWaitUntil:
+    visible: "نكز القارئ"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: "role?is=Member" } }
+- extendedWaitUntil:
+    notVisible: "نكز القارئ"
+    timeout: 15000
+- assertVisible: "اطلب الانضمام"
+- assertVisible: "مباشر ، تلاوة"
+- takeScreenshot: shots/live-moderator-no-more
+- runScript: { file: scripts/reciter.js, env: { DOES: end } }
+- extendedWaitUntil:
+    visible: "انتهى البث"
+    timeout: 15000

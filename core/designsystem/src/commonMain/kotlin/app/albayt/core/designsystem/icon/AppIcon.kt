@@ -56,6 +56,7 @@ import app.albayt.core.designsystem.resources.ic_pause
 import app.albayt.core.designsystem.resources.ic_pen_line
 import app.albayt.core.designsystem.resources.ic_play
 import app.albayt.core.designsystem.resources.ic_plus
+import app.albayt.core.designsystem.resources.ic_pointer
 import app.albayt.core.designsystem.resources.ic_radio
 import app.albayt.core.designsystem.resources.ic_repeat
 import app.albayt.core.designsystem.resources.ic_repeat_1
@@ -154,6 +155,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Ask(Res.drawable.ic_message_circle_question),
     Chat(Res.drawable.ic_message_circle), // the chat of a live (S3d, L3i, L4d)
     Block(Res.drawable.ic_ban), // see no more of a person's messages (L4e)
+    Nudge(Res.drawable.ic_pointer), // a moderator tells the reciter of a mistake (M1, M2)
     Report(Res.drawable.ic_flag),
     Reply(Res.drawable.ic_reply, drawnFor = LayoutDirection.Ltr), // «ردّ»: it turns back the way the words came from
     Like(Res.drawable.ic_thumbs_up), // «أعجبني», of a message of the chat

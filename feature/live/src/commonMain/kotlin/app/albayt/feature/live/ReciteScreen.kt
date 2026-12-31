@@ -64,6 +64,7 @@ import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.ui.NudgedWord
 import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.words
 import app.albayt.feature.live.resources.Res
@@ -73,7 +74,6 @@ import app.albayt.feature.live.resources.live_ended_not_begun
 import app.albayt.feature.live.resources.live_leave
 import app.albayt.feature.live.resources.live_lost
 import app.albayt.feature.live.resources.live_ok
-import app.albayt.feature.live.resources.live_person_unnamed
 import app.albayt.feature.live.resources.live_pill_lost
 import app.albayt.feature.live.resources.live_retry
 import app.albayt.feature.live.resources.live_returned
@@ -134,13 +134,17 @@ import app.albayt.feature.live.resources.recite_not_done
 import app.albayt.feature.live.resources.recite_not_done_refused
 import app.albayt.feature.live.resources.recite_not_yours
 import app.albayt.feature.live.resources.recite_not_yours_text
+import app.albayt.feature.live.resources.recite_nudge_done
+import app.albayt.feature.live.resources.recite_nudged
+import app.albayt.feature.live.resources.recite_nudged_by
+import app.albayt.feature.live.resources.recite_nudged_word
+import app.albayt.feature.live.resources.recite_nudged_word_by
 import app.albayt.feature.live.resources.recite_open_in_break
 import app.albayt.feature.live.resources.recite_open_mic
 import app.albayt.feature.live.resources.recite_open_settings
 import app.albayt.feature.live.resources.recite_place
 import app.albayt.feature.live.resources.recite_place_none
 import app.albayt.feature.live.resources.recite_refused
-import app.albayt.feature.live.resources.recite_removed
 import app.albayt.feature.live.resources.recite_resume
 import app.albayt.feature.live.resources.recite_resume_note
 import app.albayt.feature.live.resources.recite_resume_note_all
@@ -156,7 +160,6 @@ import app.albayt.feature.live.resources.recite_show_another
 import app.albayt.feature.live.resources.recite_shown
 import app.albayt.feature.live.resources.recite_shown_none
 import app.albayt.feature.live.resources.recite_silent
-import app.albayt.feature.live.resources.recite_stopped_writing
 import app.albayt.feature.live.resources.recite_unheard_closed
 import app.albayt.feature.live.resources.recite_unheard_cut
 import app.albayt.feature.live.resources.recite_unheard_failed_break
@@ -252,19 +255,35 @@ fun ReciteScreen(
                 }
             }
         }
-        PersonSheet(state, format, onIntent, still)
+        val about = state.about
+        PersonActsSheet(
+            person = state.live?.stage?.firstOrNull { it.id == about?.person },
+            removing = about?.removing == true,
+            busy = state.busy,
+            acts = PersonActs(
+                close = { onIntent(ReciteIntent.ClosePerson) },
+                mute = { onIntent(ReciteIntent.Mute) },
+                takeDown = { onIntent(ReciteIntent.TakeDown) },
+                askRemove = { onIntent(ReciteIntent.AskRemove) },
+                remove = { onIntent(ReciteIntent.Remove) },
+            ),
+            format = format,
+            still = still,
+        )
         ChatSheet(state, format, onIntent, still)
         ChatMenuSheet(state.chat.menu, format, { onIntent(ReciteIntent.InChat(it)) }, still, writes = !state.chatSheet)
         EndSheet(state, format, onIntent, still)
         LeaveSheet(state, onIntent, still)
-        // On air it is said over the foot ([OnAir]). Where there is no foot, and over a sheet, at the page's top:
-        // what came of a press in the chat's sheet is said while it is open.
-        if (state.live == null || state.underASheet) {
-            saidWords(
-                state.said,
-                state.live,
-                format,
-            )?.let { SaidToast(it, state.said, Modifier.align(Alignment.TopCenter)) }
+        Column(Modifier.align(Alignment.TopCenter)) {
+            state.nudge?.takeIf { state.live?.reciting == true }?.let { nudge ->
+                val atTheWord = nudge.word != null && state.mushaf.hasInFront(nudge.ayah)
+                NudgeLine(nudge, atTheWord, format, onIntent)
+            }
+            // On air it is said over the foot ([OnAir]). Where there is no foot, and over a sheet, at the page's top:
+            // what came of a press in the chat's sheet is said while it is open.
+            if (state.live == null || state.underASheet) {
+                saidWords(state.said, state.live, format)?.let { SaidToast(it, state.said) }
+            }
         }
     }
 }
@@ -542,8 +561,9 @@ private fun Page(
     modifier: Modifier,
 ) = ReciteMushaf(
     mushaf = state.mushaf,
-    lit = remember(live.going, live.place, live.shown) {
-        LitAyah(live.going ?: live.place?.key, live.shown?.key)
+    lit = remember(live.going, live.place, live.shown, state.nudge) {
+        val word = state.nudge?.takeIf { live.reciting }?.let { at -> at.word?.let { NudgedWord(at.ayah, it) } }
+        LitAyah(live.going ?: live.place?.key, live.shown?.key, word)
     },
     caption = caption(state, live, format),
     barHidden = state.sheet != null,
@@ -779,6 +799,31 @@ private fun endedWords(page: RecitePage.Ended, format: AppFormatter): String? {
     return listOfNotNull(how, lasted).takeIf { it.isNotEmpty() }?.joinToString(" ")
 }
 
+/**
+ * S3c: who nudged him, and where; the word itself has the wavy line on his page. It stays until «تمّ», or until he
+ * reads on. The name stands first, as of one who says it, so that it is never taken for the word. Without a word in
+ * front of him ([atTheWord] is false: the ayah alone, or he has turned the page already) it names the ayah.
+ */
+@Composable
+private fun NudgeLine(nudge: HisNudge, atTheWord: Boolean, format: AppFormatter, onIntent: (ReciteIntent) -> Unit) {
+    val name = nudge.name?.let(format::isolate)
+    val at = format.digits(nudge.ayah.ayah)
+    Toast(
+        text = when {
+            name != null && atTheWord -> stringResource(Res.string.recite_nudged_word_by, name)
+            name != null -> stringResource(Res.string.recite_nudged_by, name, at)
+            atTheWord -> stringResource(Res.string.recite_nudged_word)
+            else -> stringResource(Res.string.recite_nudged, at)
+        },
+        modifier = Modifier
+            .padding(horizontal = Space.s14, vertical = Space.s6)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        icon = AppIcon.Nudge,
+        action = stringResource(Res.string.recite_nudge_done),
+        onAction = { onIntent(ReciteIntent.NudgeSeen) },
+    )
+}
+
 /** «يسمعك المستمعون الآن.», and while nobody listens «صوتك يصل إلى البث الآن.». */
 private fun heardNowWords(live: RecitedLive): StringResource =
     if (live.listeners > 0) Res.string.recite_heard_now else Res.string.recite_sent_now
@@ -799,11 +844,7 @@ private fun saidWords(said: ReciteSaid?, live: RecitedLive?, format: AppFormatte
     )
     is ReciteSaid.WillShow -> stringResource(Res.string.recite_will_show, placeWords(said.place, format))
     is ReciteSaid.NotDone -> notDone(said.problem)
-    is ReciteSaid.DoneInChat -> {
-        val name = said.name ?: stringResource(Res.string.live_person_unnamed)
-        val done = if (said.act == ChatAct.Remove) Res.string.recite_removed else Res.string.recite_stopped_writing
-        stringResource(done, format.isolate(name))
-    }
+    is ReciteSaid.DoneInChat -> doneInChat(said.act, said.name, format)
 }
 
 /** The one line itself, the dark one, said by itself to a screen reader when it comes. */

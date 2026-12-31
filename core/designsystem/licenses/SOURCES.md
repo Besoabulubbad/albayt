@@ -24,7 +24,9 @@ An icon is bundled while a screen uses it or `design/v10/ICONS.md` lists it. On 
 
 `headphones` joined on 27 December 2026, from the same package (`lucide-static@1.82.0`), for the headset row of a reciter's check before a live (design v10 S2). Its path is the package's own, letter for letter. With it the bundled set was 59 Lucide icons and the filled `bookmark-check`.
 
-`ban` joined on the same day, from the same package and in the same way, for «احجب» in a message's menu (design v10 L4e). The same function gave `flag` back byte for byte from that package, which is how the source was checked. With it the bundled set is 60 Lucide icons and the filled `bookmark-check`.
+`ban` joined on the same day, from the same package and in the same way, for «احجب» in a message's menu (design v10 L4e). The same function gave `flag` back byte for byte from that package, which is how the source was checked. With it the bundled set was 60 Lucide icons and the filled `bookmark-check`.
+
+`pointer` joined on 28 December 2026, from the same package and in the same way, for a moderator's nudge to the reciter (design v10 M1, M2, S3c). The same function gave `ban` back byte for byte from that package, which is how the source was checked. With it the bundled set is 61 Lucide icons and the filled `bookmark-check`.
 
 `thumbs-up` and `thumbs-down` joined on 30 December 2026, from the same package (`lucide-static@1.82.0`) and in the same way, for «أعجبني» at a message's end and «لم يعجبني» in its menu (ours; the board draws neither, `docs/design-requests.md`). `thumbs-up` is bundled a second time filled (`ic_thumbs_up_filled.xml`, by the script's `FILLED`, as `bookmark-check` is), for an «أعجبني» that is one's own. Converting the whole set again gave every other file back byte for byte. With them the bundled set was 62 Lucide icons and the two filled ones.
 

@@ -221,6 +221,37 @@ class ListenerChatTest {
             assertTrue(page.shown.chat.lines.none { it is ChatLine.Message })
         }
 
+    /** M6, from the listener's page: what is done to a person is said by what it was, and never as a block. */
+    @Test
+    fun whoever_runs_the_live_takes_a_message_away_and_stops_or_removes_its_writer() = runAppTest { dispatchers ->
+        val page = page(dispatchers, who = Cast.moderator)
+        omarWrites("one")
+        omarWrites("two")
+        fun open(text: String) = inChat(page, ChatIntent.OpenMenu(page.message(text).id))
+        fun done() = assertIs<ChatSaid.Done>(assertIs<LiveSaid.InChat>(page.shown.said).what)
+            .let { it.act to it.writer.id }
+
+        open("one")
+        assertEquals(
+            listOf(ChatAct.Reply, ChatAct.Delete, ChatAct.StopWriting, ChatAct.Remove),
+            page.shown.chat.menu?.acts,
+        )
+        inChat(page, ChatIntent.Do(ChatAct.Delete))
+        assertTrue(page.shown.chat.lines.none { it is ChatLine.Message && it.text == "one" })
+
+        open("two")
+        inChat(page, ChatIntent.Do(ChatAct.StopWriting))
+        assertEquals(ChatAct.StopWriting to Cast.omar.id, done())
+        assertIs<Answer.Refused<*>>(other.lives.ask(live, ChatAsk.Write(MessageId("omar-three"), "three")))
+
+        open("two")
+        inChat(page, ChatIntent.Do(ChatAct.Remove))
+        assertEquals(true, page.shown.chat.menu?.removing, "it is asked once more")
+        inChat(page, ChatIntent.Do(ChatAct.Remove))
+        assertEquals(ChatAct.Remove to Cast.omar.id, done())
+        assertTrue(assertIs<LiveLink.In>(other.lives.state.value).seen.view.me.removed)
+    }
+
     @Test
     fun what_did_not_come_through_is_said_with_its_cause() = runAppTest { dispatchers ->
         val page = page(dispatchers)

@@ -69,6 +69,7 @@ import app.albayt.core.designsystem.component.WheelHelp
 import app.albayt.core.designsystem.component.WheelLook
 import app.albayt.core.designsystem.component.WheelRun
 import app.albayt.core.designsystem.component.WheelVerse
+import app.albayt.core.designsystem.component.WheelWord
 import app.albayt.core.designsystem.component.WheelWords
 import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
 import app.albayt.core.designsystem.component.rememberPageFontFamilies
@@ -78,6 +79,7 @@ import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.domain.LiveVerse
 import app.albayt.core.domain.SoundState
 import app.albayt.core.domain.SoundStop
+import app.albayt.core.live.Ayah
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
@@ -154,6 +156,9 @@ import app.albayt.feature.live.resources.live_wheel_previous
 import app.albayt.feature.live.resources.live_wheel_return
 import app.albayt.feature.live.resources.live_wheel_stopped
 import app.albayt.feature.live.resources.live_wheel_unsure
+import app.albayt.feature.live.resources.live_word_marked
+import app.albayt.feature.live.resources.live_word_next
+import app.albayt.feature.live.resources.live_word_none
 import app.albayt.feature.live.resources.recite_mic_closed
 import app.albayt.feature.live.resources.recite_mic_open
 import org.jetbrains.compose.resources.stringResource
@@ -250,15 +255,59 @@ internal fun LiveScreen(
                 )
             }
         }
-        Sheets(state, format, onIntent, voices, still)
+        Sheets(state, format, room.short, onIntent, voices, still)
+        // As on the reciter's page: over the sheets, or what did not come through would be said behind them.
+        if (state.tools?.hasSheet == true) {
+            SaidLine(state, format, onIntent, Modifier.align(Alignment.TopCenter).padding(top = Space.s6))
+        }
     }
 }
+
+/** M5, and over it what may be done about one person of the stage: for whoever runs the live. */
+@Composable
+private fun RunningSheets(
+    state: LiveUiState,
+    voices: Voices,
+    format: AppFormatter,
+    short: Boolean,
+    onIntent: (LiveIntent) -> Unit,
+    still: Boolean,
+) {
+    val page = state.page as? LivePage.OnAir
+    val live = page?.live
+    val does = { act: ToolIntent -> onIntent(LiveIntent.Tool(act)) }
+    val voiceOf = { person: OnStage ->
+        live?.voiceOf(person, person.isHeard(live, voices), voices) ?: PersonVoice.Still
+    }
+    StageSheet(state, voiceOf, format, onIntent, still, short)
+    val about = state.tools?.about
+    val person = live?.stage?.firstOrNull { it.id == about?.person }
+    PersonActsSheet(
+        person = person,
+        removing = about?.removing == true,
+        busy = state.tools?.busy == true || page?.takesPresses != true,
+        acts = PersonActs(
+            close = { does(ToolIntent.ClosePerson) },
+            mute = { does(ToolIntent.Mute(it)) },
+            takeDown = { does(ToolIntent.TakeDown(it)) },
+            askRemove = { does(ToolIntent.AskRemove) },
+            remove = { does(ToolIntent.Remove(it)) },
+        ),
+        format = format,
+        still = still,
+    )
+}
+
+/** The reciter while he recites, and in a break whoever speaks: as the strip has it. */
+private fun OnStage.isHeard(live: OnAirLive, voices: Voices): Boolean =
+    if (live.phase == Phase.Reciting) isReciter && !live.isMuted else id in voices.speaking
 
 /** Each sheet of the page. The live goes on under them. */
 @Composable
 private fun Sheets(
     state: LiveUiState,
     format: AppFormatter,
+    short: Boolean,
     onIntent: (LiveIntent) -> Unit,
     voices: Voices,
     still: Boolean,
@@ -274,8 +323,14 @@ private fun Sheets(
     LeaveStageSheet(state, onIntent, still)
     AskAyahSheet(state, format, onIntent, still)
     ListenChatSheet(state, format, onIntent, still)
-    ListenerMenuSheet(state, onIntent, still)
+    // Whoever runs the live does other things with a message than whoever listens (M6, L4e).
+    if (state.tools == null) {
+        ListenerMenuSheet(state, onIntent, still)
+    } else {
+        ChatMenuSheet(state.chat.menu, format, { onIntent(LiveIntent.InChat(it)) }, still)
+    }
     PersonSheet(state, onIntent, still)
+    RunningSheets(state, voices, format, short, onIntent, still)
 }
 
 /** The bar: the way back and the title always; the count and the pill while the phone is in the live or entering. */
@@ -406,24 +461,30 @@ private fun ColumnScope.OnAir(
         } else {
             Middle(page, state, format, room.short, onIntent, voices, still)
             // With the chat open over the page it is said there, where they are looking.
-            if (!state.chatSheet) SaidLine(state, format, onIntent, Modifier.align(Alignment.BottomCenter))
+            if (!state.chatSheet && state.tools?.hasSheet != true) {
+                SaidLine(state, format, onIntent, Modifier.align(Alignment.BottomCenter))
+            }
         }
     }
     // While they write the keyboard has a third of the screen, and the foot waits. With the chat on the hand is beside
     // its field (L4a), and a person on the stage has a row of their own under it.
-    if (chats && (room.written || handInTheField(state) != null)) return
-    LiveFoot(
-        standing = state.standing,
-        ask = askOf(state, live, room.short, format),
-        enabled = page.takesPresses,
-        level = voices.ofMe(live),
-        onIntent = onIntent,
-        chat = if (chatsBehind) {
-            { ChatRound(state.chat, format, page.takesPresses) { onIntent(LiveIntent.OpenChat) } }
-        } else {
-            null
-        },
-    )
+    val inTheField = chats && hasHandInTheField(state)
+    val waits = chats && room.written
+    if (waits || inTheField && state.standing !is Standing.Seated) return
+    val enabled = page.takesPresses
+    val ask = askOf(state, live, room.short, format)
+    val chat: (@Composable () -> Unit)? = if (chatsBehind) {
+        { ChatRound(state.chat, format, enabled) { onIntent(LiveIntent.OpenChat) } }
+    } else {
+        null
+    }
+    val tools = state.tools
+    if (tools == null) {
+        LiveFoot(state.standing, ask, enabled, voices.ofMe(live), onIntent, chat)
+    } else {
+        val tooled = ToolsRoom(reciting, room.short, enabled, hasTheHand = !inTheField)
+        ToolsFoot(tools, state.standing, ask, tooled, voices.ofMe(live), format, onIntent, chat)
+    }
 }
 
 /**
@@ -440,7 +501,6 @@ private fun BreakWithChat(
     onIntent: (LiveIntent) -> Unit,
     voices: Voices,
 ) {
-    val hand = handInTheField(state)
     Column(Modifier.fillMaxSize()) {
         if (room.written && !room.tight) WhileWriting(page, state, format, voices, onIntent)
         ChatOfTheLive(
@@ -449,18 +509,38 @@ private fun BreakWithChat(
             onChat = { onIntent(LiveIntent.InChat(it)) },
             modifier = Modifier.weight(1f).fillMaxWidth(),
             over = if (room.written) null else ({ OverTheChat(page, state, format, room.short, onIntent, voices) }),
-            start = hand?.let { { HandRound(it.hand, enabled = page.takesPresses) { onIntent(LiveIntent.Hand) } } },
-            line = { SaidLine(state, format, onIntent) },
+            start = if (hasHandInTheField(state)) {
+                { HandInTheField(state, enabled = page.takesPresses, format, onIntent) }
+            } else {
+                null
+            },
+            line = { if (state.tools?.hasSheet != true) SaidLine(state, format, onIntent) },
         )
     }
 }
 
 /**
- * The hand that stands beside the chat's field (L4a). Somebody who was stopped from writing has no field (L6c), and
+ * Whether a hand stands beside the chat's field (L4a). Somebody who was stopped from writing has no field (L6c), and
  * keeps their hand all the same: it is in the page's foot then.
  */
-private fun handInTheField(state: LiveUiState): Standing.Listens? =
-    (state.standing as? Standing.Listens)?.takeIf { state.chat.writing != Writing.Stopped }
+private fun hasHandInTheField(state: LiveUiState): Boolean =
+    state.chat.writing != Writing.Stopped && (state.tools != null || state.standing is Standing.Listens)
+
+/** The hand there: a listener's own, and for whoever runs the live the one with its number, the way to the stage. */
+@Composable
+private fun HandInTheField(
+    state: LiveUiState,
+    enabled: Boolean,
+    format: AppFormatter,
+    onIntent: (LiveIntent) -> Unit,
+) {
+    val tools = state.tools
+    val listens = state.standing as? Standing.Listens
+    when {
+        tools != null -> StageRound(tools, enabled, format) { onIntent(LiveIntent.Tool(ToolIntent.OpenStage)) }
+        listens != null -> HandRound(listens.hand, enabled) { onIntent(LiveIntent.Hand) }
+    }
+}
 
 /** Over the chat in a break: whether the reciter is away, the strip, the fixed ayah, and the sound's line. */
 @Composable
@@ -753,6 +833,7 @@ private fun Wheel(
                 pick = stringResource(Res.string.live_wheel_pick),
             ),
             here = stringResource(Res.string.live_wheel_here),
+            word = wordOf(state, place.band, page.takesPresses, format, onIntent),
             back = back?.act.takeIf { back?.inFoot == false },
             loudness = voices.ofReciter(page.live),
             // On a short screen the wheel holds the recited ayah and the next (Z3).
@@ -761,6 +842,39 @@ private fun Wheel(
             foot = foot,
         )
     }
+}
+
+/**
+ * The word of the ayah in the [band] that a moderator marked, or has just nudged the reciter at, and the press that
+ * marks one (M2, M2b). Nobody else has any.
+ */
+@Composable
+private fun wordOf(
+    state: LiveUiState,
+    band: LiveVerse,
+    takesPresses: Boolean,
+    format: AppFormatter,
+    onIntent: (LiveIntent) -> Unit,
+): WheelWord? {
+    val tools = state.tools ?: return null
+    val ayah = Ayah(band.key.surah, band.key.ayah)
+    val nudged = (state.said as? LiveSaid.Nudged)?.takeIf { it.ayah == ayah }?.word
+    val marked = tools.marked?.takeIf { it.ayah == ayah }?.word ?: nudged
+    val word = band.ayah.words.firstOrNull { it.position == marked && !it.isAyahEnd }?.text
+    return WheelWord(
+        marked = marked,
+        onPress = if (takesPresses) {
+            { at ->
+                val act = if (at == null) ToolIntent.LetGo else ToolIntent.Mark(MarkedWord(ayah, at))
+                onIntent(LiveIntent.Tool(act))
+            }
+        } else {
+            null
+        },
+        next = stringResource(Res.string.live_word_next),
+        none = stringResource(Res.string.live_word_none),
+        state = word?.let { stringResource(Res.string.live_word_marked, format.isolate(it)) },
+    )
 }
 
 /** «عُد مع القارئ ، الآية ١٥٢», and whether it stands at the wheel's foot or over the wheel's end. */
@@ -1002,7 +1116,7 @@ private fun lastingWords(page: LivePage.OnAir): String? = when {
 /**
  * The one line over the page's foot, for its time, said by itself to a screen reader when it comes: that the phone
  * is back, that the reciter is back, and what became of the person's hand, their seat or their microphone. «ألغِ»
- * takes back the hand that was just raised.
+ * takes back the hand that was just raised, and «تراجع» a question or a nudge.
  */
 @Composable
 internal fun SaidLine(
@@ -1016,7 +1130,7 @@ internal fun SaidLine(
     val cancel = when (said) {
         is LiveSaid.InChat -> stringResource(Res.string.live_chat_undo).takeIf { said.what is ChatSaid.ReportSent }
         is LiveSaid.HandSent -> stringResource(Res.string.live_hand_cancel)
-        is LiveSaid.QuestionSent -> stringResource(Res.string.live_ask_undo)
+        is LiveSaid.QuestionSent, is LiveSaid.Nudged -> stringResource(Res.string.live_ask_undo)
         else -> null
     }
     Box(modifier) {
@@ -1032,6 +1146,7 @@ internal fun SaidLine(
                     when (said) {
                         is LiveSaid.QuestionSent -> LiveIntent.TakeBackQuestion
                         is LiveSaid.InChat -> LiveIntent.TakeBackReport
+                        is LiveSaid.Nudged -> LiveIntent.Tool(ToolIntent.TakeBackNudge)
                         else -> LiveIntent.Hand
                     },
                 )

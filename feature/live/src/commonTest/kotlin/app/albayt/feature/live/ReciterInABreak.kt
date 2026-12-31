@@ -8,6 +8,7 @@ import app.albayt.core.domain.SoundState
 import app.albayt.core.live.Ask
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PresenceAsk
+import app.albayt.core.realtime.Lives
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.CastMember
 import app.albayt.core.realtime.standin.StandInHouse
@@ -36,13 +37,16 @@ abstract class ReciterInABreak {
     protected val beats = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     protected val live = house.scriptedLive
 
-    protected suspend fun TestScope.inABreak(dispatchers: TestDispatcherProvider): ReciteViewModel {
+    protected suspend fun TestScope.inABreak(
+        dispatchers: TestDispatcherProvider,
+        lives: Lives = phone.lives,
+    ): ReciteViewModel {
         phone.signInAs(Cast.reciter)
         phone.schedule.refresh()
         val quran = PagedQuran()
         val page = ReciteViewModel(
             live,
-            phone.lives,
+            lives,
             phone.schedule,
             phone.session,
             ReadMushaf(quran, StillReading()),

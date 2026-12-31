@@ -11,9 +11,11 @@ import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.SubjectId
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.MushafLine
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.SurahNameFont
+import app.albayt.core.ui.NudgedWord
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
@@ -180,7 +182,13 @@ data class LiveMushaf(
     val aside: Aside? = null,
     /** The ayah he held his finger on while reciting, which has its two acts beside it (S3b). */
     val pressed: AyahKey? = null,
-)
+    /** The page in front of him, once a turn to it is over. */
+    val inFront: Int? = null,
+) {
+    /** Whether [ayah] is on the page in front of him. */
+    fun hasInFront(ayah: AyahKey): Boolean = (pages[inFront] as? ScreenState.Content)?.data?.page?.lines.orEmpty()
+        .any { line -> line is MushafLine.Words && line.words.any { it.ayah == ayah } }
+}
 
 /**
  * A page of the Mushaf that an ayah of the questions opened in a break (S6b), beside the one he recites from, which
@@ -188,8 +196,11 @@ data class LiveMushaf(
  */
 data class Aside(val ayah: AyahKey, val page: Int, val nth: Int)
 
-/** What stands lit on the Mushaf page: the recited ayah, or in a break the one the listeners are shown. */
-internal data class LitAyah(val recited: AyahKey?, val shown: AyahKey?)
+/**
+ * What stands lit on the Mushaf page: the recited ayah, or in a break the one the listeners are shown; and the word a
+ * moderator nudged him at (S3c).
+ */
+internal data class LitAyah(val recited: AyahKey?, val shown: AyahKey?, val nudged: NudgedWord? = null)
 
 /** What is asked before the page is left (S7), or that it is left with nothing ended. */
 enum class LeavingSheet {
@@ -216,6 +227,12 @@ sealed interface ReciteSaid {
 }
 
 /**
+ * A moderator's nudge (S3c): a mistake at [ayah], or at the [word] of it they pressed. [by] is whose it is and [name]
+ * what they are called; neither is known where the service does not say.
+ */
+data class HisNudge(val ayah: AyahKey, val word: Int?, val by: PersonId?, val name: String?)
+
+/**
  * The reciter's page of his live (design v10 S2, S3, S3b, S4, S7).
  *
  * - [title] and [portion]: the live's title, and what it recites as it is in the Mushaf; null until each is read.
@@ -223,6 +240,7 @@ sealed interface ReciteSaid {
  * - [place]: where he is in a break; while he recites it is the page. [about]: the person whose acts are open.
  * - [subject]: the one subject the questions are looked at under, or null for all.
  * - [chat]: the live's chat as he has it (S3d, S5); [chatSheet]: it is open over the page while he recites.
+ * - [nudge]: a moderator told him of a mistake (S3c), until he reads on or says that he saw it.
  * - [onThisNetwork]: the voice server is on the house's own Wi-Fi, so that the phone's leave to reach its devices is
  *   needed before a live begins, as the microphone's is.
  */
@@ -239,6 +257,7 @@ data class ReciteUiState(
     val subject: SubjectId? = null,
     val chat: ChatIs = ChatIs(),
     val chatSheet: Boolean = false,
+    val nudge: HisNudge? = null,
     val onThisNetwork: Boolean = false,
 ) : UiState {
     val live: RecitedLive? get() = (page as? RecitePage.OnAir)?.live
@@ -318,6 +337,9 @@ sealed interface ReciteIntent : UiIntent {
     data object AskRemove : ReciteIntent
     data object Remove : ReciteIntent
 
+    /** «تمّ»: he saw where a moderator nudged him. */
+    data object NudgeSeen : ReciteIntent
+
     /** The chat's button in the bar: while he recites, the sheet over the page; in a break, the room. */
     data object OpenChat : ReciteIntent
     data object CloseChat : ReciteIntent
@@ -353,9 +375,15 @@ sealed interface ReciteIntent : UiIntent {
 sealed interface ReciteEffect : UiEffect {
     data object Back : ReciteEffect
 
+    /** A moment that is felt in the hand, once. */
+    sealed interface Felt : ReciteEffect
+
     /** He has begun to be heard: felt once in the hand, besides being said. */
-    data object HeardNow : ReciteEffect
+    data object HeardNow : Felt
 
     /** Nobody hears him, and it will not mend by itself: felt once, since he may not be looking. */
-    data object Unheard : ReciteEffect
+    data object Unheard : Felt
+
+    /** A moderator nudged him: "the phone vibrates once" (S3c). */
+    data object Nudged : Felt
 }

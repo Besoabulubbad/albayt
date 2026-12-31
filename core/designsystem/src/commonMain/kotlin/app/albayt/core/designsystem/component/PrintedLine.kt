@@ -72,7 +72,8 @@ sealed interface PrintedLine {
     /**
      * Words in order; [highlighted] holds the indices shown in `accent` (a jump's verse), [selected] those of the
      * ayah the reader tapped (on `selection`); [shown] those of the ayah a live's reciter shows to the listeners
-     * (S4), outlined; a [centered] line is not justified.
+     * (S4), outlined; [nudged] those a moderator nudged him at (S3c), with a wavy line; a [centered] line is not
+     * justified.
      */
     data class Words(
         val words: List<PrintedWord>,
@@ -80,6 +81,7 @@ sealed interface PrintedLine {
         val highlighted: Set<Int> = emptySet(),
         val selected: Set<Int> = emptySet(),
         val shown: Set<Int> = emptySet(),
+        val nudged: Set<Int> = emptySet(),
     ) : PrintedLine
 
     /** The basmala on its own line, centred and not numbered: its words are of no ayah, and are read out together. */
@@ -202,7 +204,8 @@ fun PrintedPage(
             if (scrolled == null) {
                 content()
             } else {
-                PageScroll(scrolled, viewport, focus(lines, page, frame, scrolled.toShown), content)
+                val nudged = nudged(lines, page, frame)
+                PageScroll(scrolled, viewport, focus(lines, page, frame, scrolled.toShown), nudged, content)
             }
         }
     }
@@ -260,11 +263,14 @@ private fun PageLines(
             }
         }
     }
-    PageStops(remember(lines) { pageStops(lines) }, PlacedWords(slots, spans), taps, area)
+    val placed = PlacedWords(slots, spans)
+    val style = { line: PrintedLine -> if (line is PrintedLine.Basmala) fitted.basmala else fitted.words }
+    NudgedWord(lines, placed, style, printed = !spaced, area)
+    PageStops(remember(lines) { pageStops(lines) }, placed, taps, area)
 }
 
 /** The line's words, if it is a line of words. */
-private fun PrintedLine.words(): List<PrintedWord> = when (this) {
+internal fun PrintedLine.words(): List<PrintedWord> = when (this) {
     is PrintedLine.Words -> words
     is PrintedLine.Basmala -> words
     is PrintedLine.Band -> emptyList()
@@ -281,6 +287,11 @@ private fun focus(lines: List<PrintedLine>, page: PageArea, frame: FrameLayout?,
     if (first < 0) return null
     return PageFocus(span(first, lines.size, page, frame), lines = maxOf(shown.size, 1))
 }
+
+/** The line of the word he was nudged at. */
+private fun nudged(lines: List<PrintedLine>, page: PageArea, frame: FrameLayout?): LineSpan? = lines
+    .indexOfFirst { (it as? PrintedLine.Words)?.nudged?.isNotEmpty() == true }
+    .takeIf { it >= 0 }?.let { span(it, lines.size, page, frame) }
 
 /** Where line [index] of the page's [count] is. */
 private fun span(index: Int, count: Int, page: PageArea, frame: FrameLayout?): LineSpan {
@@ -545,8 +556,9 @@ private class WordProbe(private val line: Int, private val probe: PageProbe) {
  * to the last, the gaps between them included, as a selected ayah reads in the printed page; the
  * [PrintedLine.Words.highlighted] words (the ayah being recited, or the one arrived at) stand on a band of the accent
  * tint, drawn over it (the board's Q3 and Q4); the [PrintedLine.Words.shown] words (the ayah a live's listeners are
- * shown in a break) on a band of their own with a line around it (`.shw`, S4). A centred line's words are [spaced]
- * when their font does not carry the printed space itself.
+ * shown in a break) on a band of their own with a line around it (`.shw`, S4). The line under a nudged word is the
+ * page's to draw ([NudgedWord]). A centred line's words are [spaced] when their font does not carry the printed space
+ * itself.
  *
  * The line gives a screen reader nothing itself: what it draws may be a font's codes, and an ayah is read whole, not
  * line by line. The page's stops ([PageStops]) say its words. So the line clears what is under it, and each word holds

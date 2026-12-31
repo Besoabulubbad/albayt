@@ -4,7 +4,6 @@ import app.albayt.core.live.Asker
 import app.albayt.core.live.Holder
 import app.albayt.core.live.HouseAsk
 import app.albayt.core.live.LiveState
-import app.albayt.core.live.Notice
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.RequestAsk
@@ -17,7 +16,6 @@ import app.albayt.core.live.decideRequest
 import app.albayt.core.live.findsAPerson
 import app.albayt.core.live.houseRefusal
 import app.albayt.core.live.named
-import app.albayt.core.live.names
 import app.albayt.core.live.seenBy
 import app.albayt.core.live.seesEmails
 import app.albayt.core.live.seesFullNames
@@ -144,12 +142,12 @@ internal fun Ledger.schedule(person: PersonId?): ScheduleState.Known = ScheduleS
     asOf = now,
 )
 
-/** The live as the rules cut it for [viewer], with the faces of the people that cut names, and of those [told] does. */
-internal fun Ledger.seen(live: LiveState, viewer: Asker, told: List<Notice> = emptyList()): SeenLive {
+/** The live as the rules cut it for [viewer], with the faces of the people it names, and of those a notice [named]. */
+internal fun Ledger.seen(live: LiveState, viewer: Asker, named: Set<PersonId> = emptySet()): SeenLive {
     val view = live.seenBy(viewer, blocked[viewer.id].orEmpty())
     return SeenLive(
         view = view,
-        faces = (view.named + told.mapNotNull { it.names }).mapNotNull { id -> face(id)?.let { id to it } }.toMap(),
+        faces = (view.named + named).mapNotNull { id -> face(id)?.let { id to it } }.toMap(),
         subjects = subjectsOf[live.id].orEmpty().filter { it.id in view.subjects },
         voices = if (!namesVoices) {
             emptyMap()

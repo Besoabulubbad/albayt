@@ -34,6 +34,12 @@
  *   /react?text=...&as=Like                that other listener says «أعجبني» of the message with these words, or
  *                                          «لم يعجبني» (as=Dislike), or takes it back (no `as`)
  *   /liked                                 what he and that listener are each sent of it, for the last five messages
+ *   /role?is=Moderator                     he owns the house, and gives the app's person this role, or takes it (is=Member)
+ *   /told                                  the nudges he was told of: how many, the last one's ayah, word and name, how many
+ *                                          were taken back; and how many of all these «عمر» was told of
+ *   /hand?up=1                             «عمر» asks to join the stage, or takes his hand back (up=0)
+ *   /speak                                 in a seat he opens his microphone, once in each, and sends a tone of his own
+ *   /sees                                  what «عمر» is sent of the live and of himself, and whether the reciter hears him
  *   /kept?text=...                         whether the service holds these words anywhere, in any document
  *   /gone                                  his phone is cut off: it says nothing more, and leaves the sound
  *   /back                                  it is there again, by the way a phone comes back
@@ -48,13 +54,14 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import { allText, did, member } from "../../firebase/functions/emulator/world.ts";
+import { allText, did, look, member } from "../../firebase/functions/emulator/world.ts";
 import { EmulatorMicrophone } from "./emulator-microphone.ts";
 import { Program, anEar } from "./follow-program.ts";
 import { InLive, type Seen, closed, house } from "./in-live.ts";
 import { PITCHES, PORT, VOICE, identity, now, sleep } from "./world.ts";
 
 const RECITER = 400;
+const OMAR = 1000;
 const emulator = Number(process.argv[2] ?? 0);
 /** How many listen beside the app: a live whose reciter is away is over at once when fewer than three do. */
 const LISTENERS = Number(process.env.LISTENERS ?? 1);
@@ -87,9 +94,9 @@ while (more.length < LISTENERS - 1) {
 let microphone: EmulatorMicrophone | null = null;
 // Each says that it is there, as the app does; and the live is read by it.
 let away = false;
-const shows = (seen: Seen): Seen => (held = seen.view ? seen : held);
-setInterval(() => void (away ? ear : reciter).see().then(shows).catch(() => {}), 1000);
-setInterval(() => void [ear, ...more].forEach((one) => one.see().catch(() => {})), 5000);
+const shows = (seen: Seen | null): Seen => (held = seen ?? held);
+setInterval(() => void (away ? ear : reciter).follow().then(shows).catch(() => {}), 1000);
+setInterval(() => void [ear, ...more].forEach((one) => one.follow().catch(() => {})), 5000);
 
 /** The app's phone in the live's sound: who is there and is none of this program's. */
 const mine = () => [...ear.sound.room.remoteParticipants.keys()].find((who) => who !== reciter.name && !more.some((one) => one.name === who));
@@ -253,6 +260,42 @@ async function writesTo(url: URL) {
 }
 const another = () => writes(`رسالة رقم ${(written += 1).toLocaleString("ar-EG", { useGrouping: false })} عن هذه الآية`);
 
+// The app's person runs the live too (M1, M2, M5): what they need of others, and what each of these is sent of it.
+const moderated: Record<string, (url: URL) => Promise<object>> = {
+  "/role": async (url) => {
+    const kept = (await look(`liveStates/${live}`)) as { people: Record<string, unknown> };
+    const theirs = Object.keys(kept.people).find((id) => ![reciter, ear, ...more].some((one) => one.who.id === id));
+    if (theirs === undefined) throw new Error("the app's person is not in the live");
+    const is = url.searchParams.get("is") ?? "Moderator";
+    await did("house", top.token, { ask: "give", of: theirs, to: is });
+    return { is };
+  },
+  "/told": async () => {
+    await Promise.all([reciter.follow().then(shows), ear.follow()]);
+    const nudges = reciter.told.filter(({ what }) => what === "Nudged");
+    const last = nudges.at(-1);
+    return {
+      nudges: nudges.length,
+      last: last === undefined ? null : { ayah: last.ayah?.ayah, word: last.word ?? null, by: last.name },
+      takenBack: reciter.told.filter(({ what }) => what === "NudgeTakenBack").length,
+      toOmar: ear.told.filter(({ what }) => what.startsWith("Nudge")).length,
+    };
+  },
+  "/hand": async (url) => ({ refused: await ear.tries(url.searchParams.get("up") === "0" ? "TakeBackHand" : "RaiseHand") }),
+  "/speak": async () => {
+    const refused = await ear.tries("OpenMic");
+    if (refused === null) await ear.sound.speakOnceGiven(OMAR);
+    return { refused };
+  },
+  "/sees": async () => {
+    const { phase, place, stage, me } = (await ear.see()).view;
+    const seat = stage.find(({ person }) => person === omar.id);
+    // A tone of his own, by the reciter's ear: a closed microphone's silence is handed out as frames too.
+    const heard = now() - (reciter.sound.lastHeard(ear.name, OMAR) ?? Number.NEGATIVE_INFINITY) < 1000;
+    return { phase, place: place?.ayah ?? null, seat: seat !== undefined, open: seat?.micOpen === true, heard, stopped: me.stoppedWriting, removed: me.removed };
+  },
+};
+
 // Where he is, for a wheel that has to turn.
 const place = (url: URL) => asked({ ask: "MovePlace", ayah: { surah, ayah: Number(url.searchParams.get("ayah") ?? 143) } });
 
@@ -318,6 +361,7 @@ const chats: Record<string, (url: URL) => Promise<object>> = {
 
 const does: Record<string, (url: URL) => Promise<object>> = {
   ...chats,
+  ...moderated,
   ...(ears === null ? {} : hears),
   "/place": place,
   "/state": async () => ({

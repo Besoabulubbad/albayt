@@ -95,11 +95,24 @@ export interface Seen {
   };
   subjects: { id: string; name: string }[];
   faces: Record<string, { name?: string | null }>;
+  told?: Notice[];
+}
+
+/** What a person is told inside a live, by the rules' own word for whom it is. */
+export interface Notice {
+  what: string;
+  ayah?: { surah: number; ayah: number };
+  word?: number | null;
+  person?: string | null;
 }
 
 /** One person in one live, on one phone: what they ask of the service, and the sound they are in. */
 export class InLive {
   sound!: Phone;
+  /** All that this person was told, in order, since they [follow]; each with the name that came with it. */
+  readonly told: (Notice & { name: string | null })[] = [];
+  private holds: number | null = null;
+  private looking: Promise<unknown> = Promise.resolve();
   readonly who: Person;
   readonly live: string;
   constructor(who: Person, live: string) {
@@ -115,7 +128,22 @@ export class InLive {
     assert.ok(called.result?.done ?? called.result?.refused, JSON.stringify(called));
     return called.result?.refused ?? null;
   };
-  see = async () => (await did("house", this.who.token, { ask: "seeLive", live: this.live, phone: `phone-${this.who.id}` })) as unknown as Seen;
+  private looks = (more: object = {}) => ({ ask: "seeLive", live: this.live, phone: `phone-${this.who.id}`, ...more });
+  see = async () => (await did("house", this.who.token, this.looks())) as unknown as Seen;
+  /**
+   * Looks as the app does: it says which state it holds, and is told once of what came since. The live as it is now,
+   * or null where nothing of it changed. One look at a time, so that nothing is told twice.
+   */
+  follow = (): Promise<Seen | null> => {
+    const looked = this.looking.then(async () => {
+      const seen = (await did("house", this.who.token, this.looks(this.holds === null ? {} : { newer: this.holds }))) as unknown as Seen;
+      this.holds = seen.number;
+      this.told.push(...(seen.told ?? []).map((each) => ({ ...each, name: seen.faces[each.person ?? ""]?.name ?? null })));
+      return seen.view ? seen : null;
+    });
+    this.looking = looked.catch(() => {});
+    return looked;
+  };
   pass = async () => ((await did("voicePass", this.who.token, { ask: "live", live: this.live, phone: `phone-${this.who.id}` })) as { pass: string }).pass;
   /** Joins the sound with a pass of its own, as the app does. */
   hears = async (): Promise<Phone> => (this.sound = await Phone.join(await this.pass()));

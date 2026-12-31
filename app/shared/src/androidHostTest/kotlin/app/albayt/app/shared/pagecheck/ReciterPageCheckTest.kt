@@ -46,6 +46,15 @@ internal class ReciterPageCheckTest : ReciterPageCheck() {
     @Config(qualifiers = Screen.ZOOMED)
     fun no_word_moves_through_a_whole_live_at_200() = still(textScale = 2f)
 
+    @Test
+    @Config(qualifiers = Screen.ZOOMED)
+    fun a_nudge_is_under_its_own_word_and_hides_none_of_it_in_the_printed_fonts() = checkNudge(SAMPLE, Letters.Printed)
+
+    @Test
+    @Config(qualifiers = Screen.ZOOMED)
+    fun a_nudge_is_under_its_own_word_and_hides_none_of_it_in_the_fallback_font() =
+        checkNudge(SAMPLE, Letters.Fallback)
+
     /** The bar over the page is where a longer word would first go under another. */
     @Test
     @Config(qualifiers = Screen.NARROW)

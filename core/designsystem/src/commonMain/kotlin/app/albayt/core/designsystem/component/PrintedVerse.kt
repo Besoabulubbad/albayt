@@ -26,6 +26,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.AppTheme
@@ -206,6 +207,19 @@ internal class PlacedVerse(
     /** How many lines it has. */
     val lines: Int get() = (height / line).roundToInt()
 
+    /**
+     * The word [at] a place of the verse, as a finger means it: the one it is on, or the nearest on that line within
+     * the room between two words. Null beside every word, and on the ayah's mark.
+     */
+    fun wordAt(at: Offset): Int? {
+        val near = line * NEAR
+        return words.indices
+            .filter { at.y in words[it].box.top..words[it].box.bottom }
+            .map { it to maxOf(words[it].box.left - at.x, at.x - words[it].box.right, 0f) }
+            .filter { (_, away) -> away <= near }
+            .minByOrNull { (_, away) -> away }?.first
+    }
+
     /** Whether the line that [box] stands in is one that is shown. */
     fun inRoom(box: Rect): Boolean = lifted == null || (box.center.y - lifted) in 0f..height.toFloat()
 
@@ -317,13 +331,44 @@ private fun DrawScope.drawWhole(verse: PlacedVerse, look: VerseLook) {
 }
 
 /**
+ * The wavy line under the [word] of [verse] at that place in it (the board's `.nz`), clear of the ink of its line and
+ * of the next one's marks, whose letters [measurer] lays out anew ([Ink]).
+ */
+internal fun DrawScope.underWord(verse: PlacedVerse, word: Int, color: Color, measurer: TextMeasurer) {
+    val box = verse.words.getOrNull(word)?.box?.takeIf(verse::inRoom) ?: return
+    val near = Rect(box.left - box.height, box.top, box.right + box.height, box.bottom + box.height / 2)
+    val beside = verse.drawn.map { verse.words[it] }.filter { it.box.overlaps(near) }.map {
+        val style = it.layout.layoutInput.style
+        val direction = it.layout.layoutInput.layoutDirection
+        val letters = measurer.measure(
+            it.drawn,
+            style,
+            overflow = TextOverflow.Visible,
+            softWrap = false,
+            maxLines = 1,
+            layoutDirection = direction,
+        )
+        Ink(letters, it.topLeft)
+    }
+    translate(top = -(verse.lifted ?: 0f)) {
+        wavyLine(Offset(box.left, box.top + box.height * UNDER_WORD), box.width, color, beside)
+    }
+}
+
+/**
  * Where the letters stand in a line's height. The page fonts' own line box is 1.91 of the letter, 1.24 of it above
  * the line the letters stand on (design answers, round 3, point 3).
  */
 private const val BASELINE = 1.24f / 1.91f
 
+/** How far from a word a finger still means it, as a part of a line's height. */
+private const val NEAR = 0.1f
+
 /** How many of the printed gap stand between two words that Digital Khatt draws. */
 private const val FALLBACK_GAPS = 2
+
+/** Where in a line's height the wavy line under a word stands: under the lowest marks, over the next line's highest. */
+private const val UNDER_WORD = 0.93f
 
 /** Where the band sits in the line's height: from 30% to 84% (the board's `.sr .hl`). */
 private const val BAND_TOP = 0.3f

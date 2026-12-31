@@ -5,6 +5,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -493,7 +494,8 @@ fun EmptyState(
 /**
  * A line of confirmation (the board's `.toast`): a `text` fill with `bg` words in `chip`, radius `option`, with the
  * second shadow since it floats. An optional icon leads, and an optional action follows, underlined. From large text
- * (150%) the action goes under the words, at the line's end. The caller shows it above the dock for four seconds.
+ * (150%) the action goes under the words, at the line's end: but not in a room as wide as a phone on its side, which
+ * has the width for both and no height to give. The caller shows it above the dock for four seconds.
  */
 @Composable
 fun Toast(
@@ -502,6 +504,24 @@ fun Toast(
     icon: AppIcon? = null,
     action: String? = null,
     onAction: (() -> Unit)? = null,
+) {
+    if (action != null && LocalDensity.current.fontScale >= TextScales.large) {
+        BoxWithConstraints(modifier) {
+            ToastLine(text, Modifier, icon, action, onAction, under = maxWidth < SIDE_BY_SIDE)
+        }
+    } else {
+        ToastLine(text, modifier, icon, action, onAction, under = false)
+    }
+}
+
+@Composable
+private fun ToastLine(
+    text: String,
+    modifier: Modifier,
+    icon: AppIcon?,
+    action: String?,
+    onAction: (() -> Unit)?,
+    under: Boolean,
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.option)
@@ -517,7 +537,6 @@ fun Toast(
     } else {
         null
     }
-    val under = does != null && LocalDensity.current.fontScale >= TextScales.large
     Column(
         modifier = modifier
             .fillMaxWidth()

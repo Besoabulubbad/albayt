@@ -6,6 +6,10 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -64,6 +68,7 @@ import org.robolectric.Shadows
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -94,7 +99,15 @@ class LiveReciterJourneyTest {
     class AppScreen : ComponentActivity() {
         override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
-            setContent { App() }
+            setContent { CompositionLocalProvider(LocalHapticFeedback provides Felt) { App() } }
+        }
+    }
+
+    /** What the phone was made to feel, in order. */
+    private object Felt : HapticFeedback {
+        val all = CopyOnWriteArrayList<HapticFeedbackType>()
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+            all += hapticFeedbackType
         }
     }
 
@@ -139,6 +152,7 @@ class LiveReciterJourneyTest {
         allowsTheMicrophoneAndBegins()
         saysWhereHeIsAndChoosesAnAyah()
         closesHisMicrophoneAndOpensIt()
+        isNudgedAndReadsOn()
         pausesAndGoesOn()
         letsSomeoneSpeakInTheBreak()
         answersAQuestionInTheBreak()
@@ -225,6 +239,29 @@ class LiveReciterJourneyTest {
         tap(OPEN_MIC)
         see(MIC_OPEN)
         until { seen().stage.single().micOpen }
+    }
+
+    /** S3c: a moderator hears a mistake. The phone is felt once, one line says whose, and reading on clears it. */
+    private fun isNudgedAndReadsOn() {
+        val khalid = house.phone("khalids-phone")
+        val asks = { ask: Ask -> runBlocking { assertIs<Answer.Done<*>>(khalid.lives.ask(setLive(), ask)) } }
+        runBlocking { khalid.signInAs(Cast.moderator) }
+        asks(PresenceAsk.Enter())
+        Felt.all.clear()
+        asks(PlaceAsk.Nudge(Ayah(1, 2), word = 2))
+        see("\u2068خالد\u2069 ، مشرف: نكزة عند هذه الكلمة.")
+        assertEquals(listOf(HapticFeedbackType.LongPress), Felt.all.toList())
+        tap("تمّ")
+        gone("\u2068خالد\u2069 ، مشرف: نكزة عند هذه الكلمة.")
+
+        runBlocking { house.pass(10.seconds) }
+        asks(PlaceAsk.Nudge(Ayah(1, 2)))
+        see("\u2068خالد\u2069 ، مشرف: نكزة عند الآية ٢.")
+        pressAyah(3)
+        gone("\u2068خالد\u2069 ، مشرف: نكزة عند الآية ٢.")
+        pressAyah(2)
+        see("موضعك عند المستمعين: الفاتحة ٢")
+        asks(PresenceAsk.Leave)
     }
 
     private fun pausesAndGoesOn() {
