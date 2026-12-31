@@ -48,6 +48,7 @@ import app.albayt.core.designsystem.resources.ic_log_out
 import app.albayt.core.designsystem.resources.ic_map_pin
 import app.albayt.core.designsystem.resources.ic_message_circle
 import app.albayt.core.designsystem.resources.ic_message_circle_question
+import app.albayt.core.designsystem.resources.ic_message_square_off
 import app.albayt.core.designsystem.resources.ic_mic
 import app.albayt.core.designsystem.resources.ic_mic_off
 import app.albayt.core.designsystem.resources.ic_minus
@@ -158,6 +159,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Like(Res.drawable.ic_thumbs_up), // «أعجبني», of a message of the chat
     Liked(Res.drawable.ic_thumbs_up_filled), // the same once it is one's own: drawn filled, so not by colour alone
     Dislike(Res.drawable.ic_thumbs_down), // «لم يعجبني», in a message's menu
+    ChatOff(Res.drawable.ic_message_square_off), // stop a person's writing until the live ends (M6)
     MicOpen(Res.drawable.ic_mic), // a person's microphone is open: the mark on their circle (L3c, S5)
     MicClosed(Res.drawable.ic_mic_off), // and closed
     Listeners(Res.drawable.ic_users), // how many are listening: the live's card (W2), and the stage

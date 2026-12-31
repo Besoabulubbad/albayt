@@ -71,6 +71,23 @@ internal val listenerChatSnapshots = listOf(
         val own = ChatMenu(sarasMessage.copy(mine = true), listOf(ChatAct.Reply, ChatAct.Delete))
         Listens(aBreakWith(theChat().copy(menu = own)))
     },
+    // A visitor's menu has no «ردّ»: the head and the second card are all there is.
+    SnapshotCase("live_chatMenuVisitor") {
+        val reads = theChat().copy(
+            writing = Writing.NeedsAccount,
+            menu = ChatMenu(sarasMessage, listOf(ChatAct.Dislike, ChatAct.Report, ChatAct.Block)),
+        )
+        Listens(aBreakWith(reads))
+    },
+    // Said once on a phone, in the list, the first time an open chat is seen on it (L4a).
+    SnapshotCase("live_chatHint") {
+        val lines = theChat().lines.let { it.take(2) + ChatLine.Hint + it.drop(2) }
+        Listens(aBreakWith(theChat().copy(lines = lines)))
+    },
+    // The eleventh message within fifteen seconds: the words are in the field again, and it sends nothing (K6).
+    SnapshotCase("live_chatTooSoon") {
+        Listens(aBreakWith(theChat().copy(draft = "شكرًا", typed = 5, tooSoon = true)))
+    },
     // A message is being answered, and a name is being written: both stand over the field.
     SnapshotCase("live_chatAnswering", fullMatrix = true) {
         val answering = theChat().let { it.copy(lines = it.lines + anAnswer.copy(mayReact = true)) }.copy(

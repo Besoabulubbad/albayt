@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.component.BarChat
+import app.albayt.core.designsystem.component.ChatMenuList
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.component.MenuItem
-import app.albayt.core.designsystem.component.MenuList
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
@@ -98,10 +98,10 @@ internal fun ChatSheet(
 }
 
 /**
- * The ⋮ of a message for whoever runs the live, and of one's own (M6): what may be done with it and with who wrote it,
- * as the rules give it ([ChatMenu.acts]). Removing a person is asked once more, in the same sheet, since it cannot be
- * undone. It is titled with the writer's name alone: no line puts a name in a grammatical case or follows a person's
- * gender.
+ * The menu of a message for whoever runs the live, and of one's own, opened by a long press on it and by its ⋮ (M6,
+ * L4f): the message at its head, «ردّ» first and alone, then what may be done with it and with who wrote it, as the
+ * rules give it ([ChatMenu.acts]). No row is red. Removing a person is asked once more, in the same sheet, since it
+ * cannot be undone: there the button is. No line puts a name in a grammatical case or follows a person's gender.
  */
 @Composable
 internal fun ChatMenuSheet(
@@ -137,11 +137,14 @@ internal fun ChatMenuSheet(
                 text = format.parts(name, stringResource(Res.string.recite_remove_note)),
             )
         } else {
-            MenuList(
+            ChatMenuList(
+                name = name,
+                words = shown.message.text,
+                picture = shown.message.by.picture,
                 // Where he has no field (while he recites, S3d) there is nothing to answer with.
-                items = shown.acts.filter { writes || it != ChatAct.Reply }
+                first = ChatAct.Reply.takeIf { writes && it in shown.acts }?.item(shown.message.mine, onChat),
+                items = shown.acts.filter { it != ChatAct.Reply }
                     .mapNotNull { act -> act.item(shown.message.mine, onChat) },
-                title = name,
                 note = stringResource(Res.string.live_chat_menu_note),
             )
         }
@@ -159,7 +162,7 @@ private fun ChatAct.item(mine: Boolean, onChat: (ChatIntent) -> Unit): MenuItem?
             onClick = act,
         )
         ChatAct.StopWriting -> MenuItem(
-            AppIcon.MicClosed,
+            AppIcon.ChatOff,
             stringResource(Res.string.live_chat_stop),
             stringResource(Res.string.live_chat_stop_note),
             act,

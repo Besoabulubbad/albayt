@@ -25,7 +25,7 @@ fun EntryProviderScope<NavKey>.liveEntries(navigator: Navigator) {
  */
 val liveModule: Module = module {
     single { WhatTakesAMicrophone(get(), get()) }
-    single { ChatMemory() }
+    single { ChatMemory(get()) }
     // Two pages, one kind of argument: each is asked for by its own type.
     viewModel { (live: String) ->
         LiveViewModel(

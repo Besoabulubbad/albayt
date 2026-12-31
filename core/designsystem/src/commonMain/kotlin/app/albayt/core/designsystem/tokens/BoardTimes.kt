@@ -21,11 +21,18 @@ internal object BoardTimes {
      * follows.
      */
     /**
-     * How long a message of the chat stays marked after a press on what answers it brought its reader there. Ours
-     * (docs/design-requests.md, "Decided, not asked"): long enough to find it among its neighbours, and gone before
-     * it is taken for one whose menu is open.
+     * How long a message of the chat stays marked after a press on what answers it brought its reader there
+     * (`chat.answeredShownMs`, L4i), and how long its going takes at the end of that (`chat.answeredFadeMs`).
      */
-    val answeredShown: Duration = 1600.milliseconds
+    val answeredShown: Duration = ChatLimits.answeredShownMs.milliseconds
+    val answeredFade: Duration = ChatLimits.answeredFadeMs.milliseconds
+
+    /**
+     * How long a finger rests on a message of the chat before the message is washed. Ours (docs/design-requests.md,
+     * "Decided, not asked"): the wait a list that scrolls gives every press, so that a finger that only moves the
+     * list washes nothing on its way.
+     */
+    val pressShows: Duration = 40.milliseconds
 
     val stepHoldWait: Duration = 400.milliseconds
     val stepRepeatFirst: Duration = 160.milliseconds

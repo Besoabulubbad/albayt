@@ -44,6 +44,11 @@ data class ChatIs(
     val replyingTo: Quoted? = null,
     /** The people whose name the letters after «@» begin: one of them may be put into the words. */
     val names: List<Writer> = emptyList(),
+    /**
+     * This person wrote more at once than the live takes ([LiveNumbers.messagesAtOnce]): what they sent last is in
+     * the field again, and nothing is sent until the guard's time has passed («تمهّل قليلًا»).
+     */
+    val tooSoon: Boolean = false,
 ) {
     override fun toString() = "ChatIs(open $isOpen, ${lines.size} lines, $typed typed, $writing, $unread new)"
 }
@@ -70,6 +75,9 @@ sealed interface ChatLine {
     /** The chat was opened for the [nth] time, by the reciter or, while he was away, by a moderator. */
     data class Opened(val nth: Int, val byTheReciter: Boolean) : ChatLine
 
+    /** «اضغط مطولًا على رسالة لتردّ عليها.»: said once on a phone, the first time an open chat is seen on it. */
+    data object Hint : ChatLine
+
     /** A message: the person's words as they typed them. [mine]: this person's own. [reported]: by this person. */
     data class Message(
         val id: MessageId,
@@ -94,6 +102,8 @@ sealed interface ChatLine {
         val toMe: ToMe? = null,
         /** This person may answer it now: it has arrived, the chat is on, and the service knows an answer. */
         val mayReply: Boolean = false,
+        /** What its menu holds for this person, in the menu's order. */
+        val acts: List<ChatAct> = emptyList(),
     ) : ChatLine {
         override fun toString() = "Message(${id.value}, by ${by.id.value}, $sending)"
     }
@@ -175,6 +185,9 @@ sealed interface ChatIntent {
 
     /** Something is done with the message whose menu is open. */
     data class Do(val act: ChatAct) : ChatIntent
+
+    /** The same with the message [id], by one of its own actions: a screen reader's way past the long press. */
+    data class DoWith(val id: MessageId, val act: ChatAct) : ChatIntent
 
     /** The reciter's switch, and a moderator's while he is away. */
     data class Turn(val open: Boolean) : ChatIntent

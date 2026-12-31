@@ -2,22 +2,17 @@ package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -41,7 +36,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
@@ -49,13 +43,11 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Measure
-import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
@@ -71,8 +63,9 @@ import app.albayt.core.designsystem.tokens.TextScales
  * - **Under it,** in `caption`: at the start a [note] («أغلق القارئ المحادثة»), which a screen reader hears when it
  *   comes; at the end the [count], once there is one («٢٨٠ / ٣٠٠»), which it does not.
  *
- * - **Over it** stands what the page puts there ([above]): the message that is answered ([ChatReplying]), the people
- *   whose name is being written ([ChatNames]).
+ * - **Over it** stands what the page puts there ([above]): the message that is answered ([ChatReplying], L4g), the
+ *   people whose name is being written ([ChatNames], L4h). The hairline over the foot is then over them, and the
+ *   field has no line of its own.
  * - **It takes the focus** when [focus] becomes another thing that is not nothing (a message chosen to be answered):
  *   whoever chose it goes on writing, and need not press the field first.
  *
@@ -105,85 +98,6 @@ fun ChatField(
         SendButton(send, onSend)
     }
     if (note != null || count != null) UnderTheField(note, count)
-}
-
-/**
- * Over the field while a message is answered (ours; the board draws none): a thin line, [title] («ردّ على سارة») in
- * `captionStrong` and one line of the answered [words] in `caption`, and at the end the ✕ that lets it go, 48 to
- * touch, which a screen reader hears as [cancel]. It is heard when it comes.
- */
-@Composable
-fun ChatReplying(title: String, words: String, cancel: String, onCancel: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    val text = AppTheme.text
-    Row(
-        modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(Space.s8),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.fillMaxHeight().padding(vertical = Space.s6).width(Border.strong).background(colors.line))
-        Column(
-            Modifier.weight(1f).clearAndSetSemantics {
-                contentDescription = title + META_SEPARATOR + words
-                liveRegion = LiveRegionMode.Polite
-            },
-        ) {
-            BasicText(
-                title,
-                style = text.captionStrong.copy(color = colors.text),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            BasicText(
-                words,
-                style = text.caption.copy(color = colors.textMuted).inItsDirection(words),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        Box(
-            Modifier
-                .size(Size.tapTarget)
-                .semantics { contentDescription = cancel }
-                .tappable(CircleShape, Role.Button, onCancel),
-            Alignment.Center,
-        ) { Icon(AppIcon.Close, contentDescription = null, tint = colors.textMuted, size = Size.iconSmall) }
-    }
-}
-
-/**
- * Over the field while a name is written after «@» (ours): the people it may be, in a row that scrolls, each their
- * circle of 32 and their name in `label` inside a thin pill, 48 to touch. A press puts the name into the words.
- */
-@Composable
-fun ChatNames(people: List<ChatName>, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Radius.pill)
-    Row(
-        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(Space.s8),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        people.forEach { person ->
-            TouchTarget(
-                Modifier
-                    .tappable(shape, Role.Button, { onPick(person.key) })
-                    .clearAndSetSemantics { contentDescription = person.said },
-            ) {
-                Row(
-                    Modifier
-                        .border(Border.hairline, colors.line, shape)
-                        .padding(start = Space.s4, end = Space.s12, top = Space.s4, bottom = Space.s4),
-                    horizontalArrangement = Arrangement.spacedBy(Space.s8),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PersonCircle(person.name, picture = person.picture, size = PersonCircleSize.Small)
-                    BasicText(person.name, style = AppTheme.text.label.copy(color = colors.text), maxLines = 1)
-                }
-            }
-        }
-    }
 }
 
 /**

@@ -13,10 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -151,6 +153,64 @@ class ListenerChatScreenTest {
         becomes(aBreakWith(theChat()).copy(person = PersonMenu(sara, listOf(ChatAct.Report, ChatAct.Block))))
         compose.onNode(hasText("بلّغ", substring = true) and button).performClick()
         assertEquals<LiveIntent>(LiveIntent.Report, asked.last())
+    }
+
+    @Test
+    fun a_messages_menu_has_the_message_at_its_head_and_the_answer_first_and_alone() {
+        show(aBreakWith(theChat().copy(menu = ChatMenu(sarasMessage, forAListener))))
+        // The person sees what they act on: whose it is and its words, heard as the sheet's heading.
+        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        val head = compose.onNode(hasContentDescription("سارة ، ${sarasMessage.text}") and heading).getBoundsInRoot()
+        val reply = compose.onNode(hasText("ردّ") and button).getBoundsInRoot()
+        val next = compose.onNode(hasText("لم يعجبني", substring = true) and button).getBoundsInRoot()
+        assertTrue(head.bottom <= reply.top && reply.bottom < next.top, "the head, «ردّ», then the others apart")
+        gone("تُحذف كل الرسائل عند نهاية البث.")
+
+        // One's own: «ردّ», «احذف», and that every message goes at the live's end.
+        val own = ChatMenu(sarasMessage.copy(mine = true), listOf(ChatAct.Reply, ChatAct.Delete))
+        becomes(aBreakWith(theChat().copy(menu = own)))
+        see("تُحذف كل الرسائل عند نهاية البث.")
+        compose.onNode(hasText("احذف") and button).performClick()
+        assertEquals(chat(ChatIntent.Do(ChatAct.Delete)), asked.last())
+
+        // A visitor answers nothing: their menu has no «ردّ».
+        val visitors = ChatMenu(sarasMessage, listOf(ChatAct.Dislike, ChatAct.Report, ChatAct.Block))
+        becomes(aBreakWith(theChat().copy(writing = Writing.NeedsAccount, menu = visitors)))
+        assertEquals(0, compose.onAllNodes(hasText("ردّ") and button).fetchSemanticsNodes().size)
+        compose.onNode(hasText("بلّغ", substring = true) and button).assertIsDisplayed()
+    }
+
+    @Test
+    fun a_screen_reader_does_what_a_messages_menu_holds_by_the_messages_own_actions() {
+        val lines = theChat().lines.map {
+            if ((it as? ChatLine.Message)?.id?.value == "2") it.copy(acts = forAListener) else it
+        }
+        show(aBreakWith(theChat().copy(lines = lines)))
+        val offered = compose.onNode(hasContentDescription("سارة ، ٨:٢٤", substring = true) and hasAnyCustomAction)
+            .fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("ردّ", "لم يعجبني", "بلّغ", "احجب"), offered.map { it.label })
+        offered[2].action()
+        assertEquals(chat(ChatIntent.DoWith(MessageId("2"), ChatAct.Report)), asked.last())
+    }
+
+    private val hasAnyCustomAction = SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)
+
+    @Test
+    fun the_list_says_once_how_a_message_is_answered_and_one_who_floods_is_told_to_slow_down() {
+        val lines = theChat().lines.let { it.take(2) + ChatLine.Hint + it.drop(2) }
+        show(aBreakWith(theChat().copy(lines = lines)))
+        see("اضغط مطولًا على رسالة لتردّ عليها.")
+        gone("تمهّل قليلًا")
+
+        becomes(aBreakWith(theChat().copy(draft = "شكرًا", typed = 5, tooSoon = true)))
+        see("تمهّل قليلًا")
+        gone("اضغط مطولًا")
+        // The words are in the field, and the button sends nothing.
+        compose.onNode(hasContentDescription("أرسل الرسالة") and button).assertIsNotEnabled()
+        becomes(aBreakWith(theChat().copy(draft = "شكرًا", typed = 5)))
+        gone("تمهّل قليلًا")
+        act("أرسل الرسالة").performClick()
+        assertEquals(chat(ChatIntent.Send), asked.last())
     }
 
     @Test

@@ -26,9 +26,11 @@ import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -67,6 +69,8 @@ class ChatPiecesTest {
     private val menus = mutableListOf<String>()
     private val again = mutableListOf<String>()
     private val liked = mutableListOf<String>()
+    private val acted = mutableListOf<String>()
+    private var menuOpen by mutableStateOf(false)
 
     private fun said(numbers: IntRange): List<ChatEntry> = numbers.map { message("$it") }
 
@@ -98,6 +102,8 @@ class ChatPiecesTest {
                         { again += it },
                         { came -> "end $came" },
                         onLike = { liked += it },
+                        held = menuOpen,
+                        onAct = { message, act -> acted += "$message $act" },
                     )
                 }
             }
@@ -300,6 +306,73 @@ class ChatPiecesTest {
     }
 
     @Test
+    fun while_a_messages_menu_is_open_the_list_does_not_move_and_what_comes_waits_under_the_pill() {
+        show()
+        menuOpen = true
+        compose.waitForIdle()
+        comes(message("31"), message("32"))
+        assertTrue(sees("30") && !sees("32"), "the list stays under the finger")
+        assertTrue(pill("end 2"), "what came waits under the pill, counted")
+        // The menu closes: the reader is where they were, and the pill is the way down.
+        menuOpen = false
+        compose.waitForIdle()
+        assertTrue(sees("30") && !sees("32"))
+        compose.onNodeWithText("end 2").performClick()
+        compose.waitForIdle()
+        assertTrue(sees("32"))
+        // What this person sends takes them to it, whatever is open.
+        menuOpen = true
+        compose.waitForIdle()
+        comes(message("33", mine = true))
+        assertTrue(sees("33"))
+    }
+
+    @Test
+    fun a_screen_reader_is_given_what_the_menu_holds_as_the_messages_own_actions() {
+        val acts = listOf(ChatActSaid("reply", "ردّ"), ChatActSaid("report", "بلّغ"))
+        entries = said(1..2) + message("3").copy(acts = acts)
+        show()
+        val offered = compose.onNode(hasContentDescription(said("3"))).fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions]
+        assertEquals(listOf("ردّ", "بلّغ"), offered.map { it.label })
+        offered.last().action()
+        assertEquals(listOf("3 report"), acted)
+        // A message with nothing to do has none.
+        val second = compose.onNode(hasContentDescription(said("2"))).fetchSemanticsNode()
+        assertTrue(SemanticsActions.CustomActions !in second.config)
+    }
+
+    @Test
+    fun the_people_a_name_may_be_are_a_list_of_rows_each_with_the_whole_name_and_the_tag_of_who_runs_the_live() {
+        val picked = mutableListOf<String>()
+        val long = "عبد الرحمن عبد العزيز السالم"
+        compose.setContent {
+            AppTheme {
+                ChatNames(
+                    listOf(
+                        ChatName("1", "ليلى", "اذكر ليلى", 33, PersonRole.Moderator),
+                        ChatName("2", long, "اذكر $long"),
+                    ) + (3..8).map { ChatName("$it", "اسم $it", "اذكر اسم $it") },
+                    { picked += it },
+                )
+            }
+        }
+        val least = with(compose.density) { 48.dp.roundToPx() }
+        val first = compose.onNode(hasContentDescription("اذكر ليلى") and button)
+        val second = compose.onNode(hasContentDescription("اذكر $long") and button)
+        assertTrue(first.fetchSemanticsNode().size.height >= least, "rows of 48")
+        // One under the other, each the list's whole width.
+        assertTrue(second.fetchSemanticsNode().positionInRoot.y >= first.fetchSemanticsNode().positionInRoot.y + least)
+        assertEquals(first.fetchSemanticsNode().size.width, second.fetchSemanticsNode().size.width)
+        // Four are seen at once, and the rest scroll.
+        val list = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        assertEquals(least * 4, list.fetchSemanticsNode().size.height)
+        compose.onNode(hasContentDescription("اذكر اسم 8")).performScrollTo().performClick()
+        second.performScrollTo().performClick()
+        assertEquals(listOf("8", "2"), picked)
+    }
+
+    @Test
     fun over_the_field_an_answer_is_let_go_and_a_name_is_chosen_and_the_field_is_written_in_at_once() {
         var words by mutableStateOf("شكرًا @ع")
         var answered by mutableStateOf<String?>(null)
@@ -315,7 +388,8 @@ class ChatPiecesTest {
                         onSend = {},
                         focus = answered,
                         above = {
-                            answered?.let { ChatReplying("ردّ على سارة", it, "إلغاء الردّ", { answered = null }) }
+                            val letGo = { answered = null }
+                            answered?.let { ChatReplying("سارة", "ردّ على سارة", it, "إلغاء الردّ", letGo) }
                             ChatNames(
                                 listOf(ChatName("omar", "عمر", "اذكر عمر"), ChatName("ali", "علي", "اذكر علي", 12)),
                                 { picked += it },
