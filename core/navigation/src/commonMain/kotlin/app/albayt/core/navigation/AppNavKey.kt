@@ -210,6 +210,9 @@ enum class SearchDoor { Index, Reader }
  */
 @Serializable data object DailyTimesKey : AppNavKey
 
+/** «ابدأ من حزب آخر» (T4, Q1b): the Mushaf's sixty hizbs, one of which is put in hand. From «أوقات التلاوة». */
+@Serializable data object DailyHizbsKey : AppNavKey
+
 /** «إذاعة القرآن» (R1): the radio's own page, opened from its card on ذِكر and from its dock on the main page. */
 @Serializable data object RadioKey : AppNavKey
 

@@ -168,7 +168,16 @@ class DailyReadingJourneyTest {
         compose.onNode(hasContentDescription(TIMES) and button).performClick()
         see("التلاوات")
         see("الحزب ٢ من ٦٠")
-        see("ابدأ من حزب آخر")
+
+        // Another hizb is chosen from the Mushaf's own sixty, and asked about once before the place moves.
+        compose.onNode(hasText("ابدأ من حزب آخر") and button).performScrollTo().performClick()
+        see("الجزء ١")
+        compose.onNode(hasText("البقرة ، الآية ١٤٢") and button).performClick()
+        see("تبدأ من الحزب ٣؟")
+        assertEquals(DailyPlace(hizb = 2), kept.place, "the question moves nothing")
+        compose.onNode(hasText("ابدأ من هنا") and button).performClick()
+        see("الحزب ٣ من ٦٠")
+        assertEquals(DailyPlace(hizb = 3), kept.place)
     }
 
     @Test

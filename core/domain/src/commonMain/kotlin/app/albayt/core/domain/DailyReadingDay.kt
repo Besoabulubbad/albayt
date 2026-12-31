@@ -202,7 +202,10 @@ class DailyReading(
             DailySitting(time, minute, DailyRules.bySun(time, sun), at)
         }.sortedBy { it.minute }
 
-    /** The hizb of [number] with its pages, for «ابدأ من حزب آخر»; null while the Mushaf's parts cannot be read. */
+    /** The Mushaf's sixty hizbs in its order, for «ابدأ من حزب آخر»; null while its parts cannot be read. */
+    suspend fun spans(): List<HizbSpan>? = (hizbs() as? AppResult.Success)?.value
+
+    /** The hizb of [number] with its pages; null while the Mushaf's parts cannot be read. */
     suspend fun span(number: Int): HizbSpan? =
         (hizbs() as? AppResult.Success)?.value?.firstOrNull { it.number == number }
 

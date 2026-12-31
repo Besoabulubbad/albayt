@@ -70,7 +70,7 @@ class DailyTimesScreenTest {
                 DailyIntent.Switch(DailyRules.DAWN, on = false),
                 DailyIntent.Add,
                 DailyIntent.Sound,
-                DailyIntent.Hizb.Open,
+                DailyIntent.OpenHizbs,
                 DailyIntent.OpenCity,
             ),
             sent,

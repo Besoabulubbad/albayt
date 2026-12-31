@@ -42,6 +42,7 @@ import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.BlockedKey
 import app.albayt.core.navigation.CollectionKey
+import app.albayt.core.navigation.DailyHizbsKey
 import app.albayt.core.navigation.DailyReadingKey
 import app.albayt.core.navigation.DailyTimesKey
 import app.albayt.core.navigation.DhikrKey
@@ -682,7 +683,7 @@ class DockJourneyTest {
         DhikrKey -> Place(Walk.Dhikr, listOf(Step(DHIKR)), landmark = "تلاوة اليوم", dock = false, dial = true)
         // «تلاوة اليوم», from its card on ذِكر: it holds no control of the radio or of a live, so each has its dock.
         DailyReadingKey -> daily()
-        DailyTimesKey -> dailyTimes()
+        DailyTimesKey, DailyHizbsKey -> dailyTimes(hizbs = key == DailyHizbsKey)
         RadioKey -> Place(
             Walk.Dhikr,
             listOf(Step(DHIKR), Step(RADIO_CARD, asAScreenReaderDoes = true)),
@@ -778,9 +779,20 @@ class DockJourneyTest {
         live = true,
     )
 
-    /** «أوقات التلاوة», from its row in الإعدادات: a page of the reading, with the same two docks. */
-    private fun dailyTimes() =
-        account("التلاوات", Step(ACCOUNT), Step(SETTINGS), Step("تلاوة اليوم")).copy(radio = true, live = true)
+    /**
+     * «أوقات التلاوة», from its row in الإعدادات, and from it the page of the sixty [hizbs]: pages of the reading,
+     * with the same two docks.
+     */
+    private fun dailyTimes(hizbs: Boolean): Place {
+        val times = account(
+            "التلاوات",
+            Step(ACCOUNT),
+            Step(SETTINGS),
+            Step("تلاوة اليوم"),
+        ).copy(radio = true, live = true)
+        if (!hizbs) return times
+        return times.copy(way = times.way + Step("ابدأ من حزب آخر", scrolledTo = true), landmark = "الجزء ١")
+    }
 
     private fun everyLive() =
         Place(Walk.WayIn, listOf(Step(DHIKR), Step("الكل")), landmark = "مواعيد البث", dock = false)

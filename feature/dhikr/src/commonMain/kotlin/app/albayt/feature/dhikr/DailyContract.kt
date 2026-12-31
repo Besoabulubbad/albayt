@@ -11,13 +11,13 @@ import app.albayt.core.ui.UiState
 
 /**
  * «تلاوة اليوم» (ADR 0062, docs/specs/screens/daily-reading.md; the board's T0 to T7): the first opening, the day's
- * page, «أتممت الحزب», and «أوقات التلاوة», which is a page of its own on the same state.
+ * page, «أتممت الحزب», «أوقات التلاوة» and «ابدأ من حزب آخر», which are pages of their own on the same state.
  *
  * - [loading] until the day is first read; [failed] where the Mushaf's parts could not be read.
  * - [day] is today as the rules give it; it is kept on screen while a sheet changes it. [upcoming] is the
  *   recitation that comes next, and [city] the name of the city the sun's times are for.
  * - [time] is the id of the recitation whose sheet is open.
- * - [startFrom] is the hizb «ابدأ من حزب آخر» shows.
+ * - [hizbs] are the Mushaf's sixty, once «ابدأ من حزب آخر» has read them; [startFrom] is the one it asks about.
  * - [finished] is the hizb that was just finished in the Mushaf: while it stands, the page is «أتممت الحزب».
  * - [asking], the sheet before the phone's question about notifications is up.
  */
@@ -28,6 +28,7 @@ data class DailyUiState(
     val upcoming: DailyUpcoming? = null,
     val city: String? = null,
     val time: String? = null,
+    val hizbs: List<HizbSpan>? = null,
     val startFrom: HizbSpan? = null,
     val finished: HizbSpan? = null,
     val asking: Boolean = false,
@@ -69,6 +70,9 @@ sealed interface DailyIntent : UiIntent {
 
     /** The sliders in the bar: «أوقات التلاوة». */
     data object OpenTimes : Way
+
+    /** The row «ابدأ من حزب آخر». */
+    data object OpenHizbs : Way
 
     /** A recitation's row. */
     data class OpenTime(val id: String) : DailyIntent
@@ -117,12 +121,15 @@ sealed interface DailyIntent : UiIntent {
         data object NotNow : Leave
     }
 
-    /** «ابدأ من حزب آخر» and its sheet. */
+    /** The page «ابدأ من حزب آخر». */
     sealed interface Hizb : DailyIntent {
-        data object Open : Hizb
-        data class Step(val by: Int) : Hizb
+        /** The page came on screen: the day is read, and the sixty with it. */
+        data object Shown : Hizb
 
-        /** «ابدأ من هنا»: the hizb shown is in hand, at its first page. */
+        /** A hizb's row: the page asks once before the place moves, and only closes where it is there already. */
+        data class Ask(val number: Int) : Hizb
+
+        /** «ابدأ من هنا»: the hizb asked about is in hand, at its first page, and the page closes. */
         data object Start : Hizb
     }
 }
@@ -135,6 +142,9 @@ sealed interface DailyEffect : UiEffect {
 
     /** «أوقات التلاوة». */
     data object OpenTimes : DailyEffect
+
+    /** «ابدأ من حزب آخر». */
+    data object OpenHizbs : DailyEffect
 
     /** Open the Mushaf at [page] in the reading's mode. */
     data class Read(val page: Int) : DailyEffect

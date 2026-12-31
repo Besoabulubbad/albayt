@@ -2,6 +2,7 @@ package app.albayt.feature.dhikr
 
 import app.albayt.core.common.AppResult
 import app.albayt.core.domain.DailyCall
+import app.albayt.core.domain.DailyDay
 import app.albayt.core.domain.DailyKind
 import app.albayt.core.domain.DailyReading
 import app.albayt.core.domain.DailyRules
@@ -34,6 +35,9 @@ class DailyViewModel(private val reading: DailyReading) :
     /** Whether the sheet before the phone's question was shown in this visit. It is not shown twice. */
     private var asked = false
 
+    /** Whether this is the page of the sixty hizbs, which reads them with the day. */
+    private var listed = false
+
     init {
         watch()
         launch(twiceIsSafe = true) { reading.chosenCity.collect { city -> setState { copy(city = city?.name) } } }
@@ -47,13 +51,25 @@ class DailyViewModel(private val reading: DailyReading) :
                     is AppResult.Success -> {
                         val day = read.value
                         setState {
-                            copy(loading = false, failed = false, day = day, upcoming = day.upcoming(reading.now()))
+                            copy(
+                                loading = false,
+                                failed = false,
+                                day = day,
+                                upcoming = day.upcoming(reading.now()),
+                                finished = finished.takeUnless { anotherInHand(day) },
+                            )
                         }
                     }
                     is AppResult.Failure -> setState { copy(loading = false, failed = true) }
                 }
             }
         }
+    }
+
+    /** Whether the hizb «أتممت الحزب» names as the next is no longer the one in hand: another was chosen since. */
+    private fun DailyUiState.anotherInHand(now: DailyDay): Boolean {
+        val next = (finished ?: return false).number % DailyRules.HIZBS + 1
+        return day?.hizb?.number == next && now.hizb.number != next
     }
 
     override fun handle(intent: DailyIntent) {
@@ -77,12 +93,14 @@ class DailyViewModel(private val reading: DailyReading) :
         DailyIntent.Back -> DailyEffect.Back
         DailyIntent.OpenCity -> DailyEffect.OpenCity
         DailyIntent.OpenTimes -> DailyEffect.OpenTimes
+        DailyIntent.OpenHizbs -> DailyEffect.OpenHizbs
         DailyIntent.Sound -> DailyEffect.ChooseSound
     }
 
     private fun retry() {
         setState { copy(loading = true, failed = false) }
         watch()
+        if (listed) list()
     }
 
     /** A press that changes what is kept, from a row outside a sheet. */
@@ -184,22 +202,34 @@ class DailyViewModel(private val reading: DailyReading) :
 
     private fun hizb(intent: DailyIntent.Hizb) {
         when (intent) {
-            DailyIntent.Hizb.Open -> show(currentState.day?.hizb?.number ?: return)
-            is DailyIntent.Hizb.Step -> show(
-                ((currentState.startFrom?.number ?: return) + intent.by).coerceIn(1, DailyRules.HIZBS),
-            )
+            DailyIntent.Hizb.Shown -> {
+                listed = true
+                watch()
+                list()
+            }
+            is DailyIntent.Hizb.Ask -> {
+                val asked = currentState.hizbs?.firstOrNull { it.number == intent.number } ?: return
+                // The place is already there: nothing would move, so nothing is asked.
+                if (currentState.day?.let { it.hizb.number == asked.number && it.page == asked.firstPage } == true) {
+                    sendEffect(DailyEffect.Back)
+                } else {
+                    setState { copy(startFrom = asked) }
+                }
+            }
             DailyIntent.Hizb.Start -> {
                 val chosen = currentState.startFrom ?: return
-                setState { copy(startFrom = null, finished = null) }
-                write { reading.startFrom(chosen.number) }
+                setState { copy(startFrom = null) }
+                write {
+                    reading.startFrom(chosen.number)
+                    sendEffect(DailyEffect.Back)
+                }
             }
         }
     }
 
-    private fun show(hizb: Int) {
-        launch(twiceIsSafe = true) {
-            reading.span(hizb)?.let { span -> setState { copy(startFrom = span, time = null) } }
-        }
+    /** The sixty. Where they cannot be read the day cannot either, and the page says so once ([watch]). */
+    private fun list() {
+        launch(twiceIsSafe = true) { reading.spans()?.let { read -> setState { copy(hizbs = read) } } }
     }
 
     internal companion object {

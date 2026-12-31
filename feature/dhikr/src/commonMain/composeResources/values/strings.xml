@@ -355,8 +355,13 @@
     <string name="daily_place_at">%1$s ، الصفحة %2$s</string>
     <string name="daily_start_from">ابدأ من حزب آخر</string>
     <string name="daily_start_here">ابدأ من هنا</string>
-    <string name="daily_less_hizb">الحزب السابق</string>
-    <string name="daily_more_hizb">الحزب التالي</string>
+    <!-- The page of the sixty hizbs: a juz's band, where a hizb begins, and what a screen reader hears of a page -->
+    <string name="daily_juz">الجزء %1$s</string>
+    <string name="daily_begins_at">%1$s ، الآية %2$s</string>
+    <string name="daily_page">الصفحة %1$s</string>
+    <!-- Its one question: %1$s the hizb; then where it begins, and the place the person is at -->
+    <string name="daily_start_ask">تبدأ من الحزب %1$s؟</string>
+    <string name="daily_start_ask_line">من %1$s ، الصفحة %2$s. موضعك الآن الحزب %3$s ، الصفحة %4$s.</string>
     <string name="daily_city">المدينة</string>
     <string name="daily_city_line">أوقات التلاوة من شمسها</string>
     <!-- T7: the two leaves -->

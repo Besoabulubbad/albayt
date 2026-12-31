@@ -74,7 +74,9 @@ internal val dailySnapshots = listOf(
         Times(day(read = 3, dawnAt = 5 * 60), time = DailyRules.DAWN, leaves = DailyLeaves(clock = false))
     },
     SnapshotCase("daily_leave", fullMatrix = true) { Daily(day(read = 0), asking = true) },
-    SnapshotCase("daily_startFrom", fullMatrix = true) { Times(day(read = 3), startFrom = third.copy(number = 7)) },
+    // «ابدأ من حزب آخر»: the sixty by Q1b's rows, open at the hizb in hand's juz; and its one question.
+    SnapshotCase("daily_hizbs", fullMatrix = true) { Hizbs(day(read = 3)) },
+    SnapshotCase("daily_startFrom", fullMatrix = true) { Hizbs(day(read = 3), startFrom = hizbs[6]) },
     // T5, the alarm's page, whole: the sun under the horizon, over it, on it, and the line alone for a time of
     // one's own, which here cannot wait; and an alarm that a version before these words set.
     SnapshotCase("daily_alarmDawn", fullMatrix = true, screen = SnapshotScreen.Page) { Alarm("Dawn", "الفجر") },
@@ -110,6 +112,22 @@ internal val fourth = third.copy(
     from = AyahKey(2, 203),
     to = AyahKey(2, 252),
 )
+
+/** The Mushaf's first ten hizbs, each at the ayah and the page it begins at. */
+internal val hizbs: List<HizbSpan> = listOf(
+    Triple("الفاتحة", AyahKey(1, 1), 1),
+    Triple("البقرة", AyahKey(2, 75), 11),
+    Triple("البقرة", AyahKey(2, 142), 22),
+    Triple("البقرة", AyahKey(2, 203), 32),
+    Triple("البقرة", AyahKey(2, 253), 42),
+    Triple("آل عمران", AyahKey(3, 15), 51),
+    Triple("آل عمران", AyahKey(3, 93), 62),
+    Triple("آل عمران", AyahKey(3, 171), 72),
+    Triple("النساء", AyahKey(4, 24), 82),
+    Triple("النساء", AyahKey(4, 88), 92),
+).mapIndexed { index, (surah, from, page) ->
+    HizbSpan(index + 1, firstPage = page, lastPage = page + 9, surahName = surah, from = from, to = from)
+}
 
 private const val BETWEEN_OWN = 45
 
@@ -195,8 +213,11 @@ private fun Times(
     day: DailyDay,
     leaves: DailyLeaves = DailyLeaves(),
     time: String? = null,
-    startFrom: HizbSpan? = null,
-) = DailyTimesScreen(dailyState(day, time, startFrom), {}, leaves = leaves, still = true)
+) = DailyTimesScreen(dailyState(day, time), {}, leaves = leaves, still = true)
+
+@Composable
+private fun Hizbs(day: DailyDay, startFrom: HizbSpan? = null) =
+    DailyHizbsScreen(dailyState(day, startFrom = startFrom).copy(hizbs = hizbs), {}, still = true)
 
 @Composable
 private fun Alarm(look: String, name: String, time: String = "٦:١٠ ص", canWait: Boolean = true) = DailyAlarmPage(

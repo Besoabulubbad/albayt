@@ -34,7 +34,6 @@ import app.albayt.core.domain.DailyCall
 import app.albayt.core.domain.DailyKind
 import app.albayt.core.domain.DailyRules
 import app.albayt.core.domain.DailySitting
-import app.albayt.core.domain.HizbSpan
 import app.albayt.core.localization.AppFormatter
 import app.albayt.feature.dhikr.resources.Res
 import app.albayt.feature.dhikr.resources.daily_back_to_sun
@@ -46,12 +45,7 @@ import app.albayt.feature.dhikr.resources.daily_exact_line
 import app.albayt.feature.dhikr.resources.daily_exact_title
 import app.albayt.feature.dhikr.resources.daily_leave_text
 import app.albayt.feature.dhikr.resources.daily_leave_title
-import app.albayt.feature.dhikr.resources.daily_less_hizb
-import app.albayt.feature.dhikr.resources.daily_more_hizb
 import app.albayt.feature.dhikr.resources.daily_own_time
-import app.albayt.feature.dhikr.resources.daily_place_at
-import app.albayt.feature.dhikr.resources.daily_start_from
-import app.albayt.feature.dhikr.resources.daily_start_here
 import app.albayt.feature.dhikr.resources.daily_sun_line
 import app.albayt.feature.dhikr.resources.daily_time
 import app.albayt.feature.dhikr.resources.live_leave_allow
@@ -65,8 +59,8 @@ import app.albayt.feature.dhikr.resources.plan_more_minute
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The sheets of «تلاوة اليوم»: one recitation's (the board's T4b), «ابدأ من حزب آخر», and the one that asks before
- * the phone's question about notifications (T7, in the manner of X1). Each keeps what it last showed while it goes
+ * The sheets of «تلاوة اليوم»: one recitation's (the board's T4b), and the one that asks before the
+ * phone's question about notifications (T7, in the manner of X1). Each keeps what it last showed while it goes
  * away, so its words do not empty as it closes.
  */
 @Composable
@@ -86,15 +80,6 @@ internal fun DailySheets(
         reducedMotion = calm,
     ) {
         sitting?.let { TimeSheet(it, format, leaves, onIntent) }
-    }
-    var hizb by remember { mutableStateOf<HizbSpan?>(null) }
-    state.startFrom?.let { hizb = it }
-    ModalSheet(
-        visible = state.startFrom != null,
-        onDismiss = { onIntent(DailyIntent.CloseSheet) },
-        reducedMotion = calm,
-    ) {
-        hizb?.let { HizbSheet(it, format, onIntent) }
     }
     ModalSheet(
         visible = state.asking,
@@ -246,25 +231,4 @@ private fun Steppers(minute: Int, format: AppFormatter, onIntent: (DailyIntent) 
         lessLabel = stringResource(Res.string.plan_less_minute),
         moreLabel = stringResource(Res.string.plan_more_minute),
     )
-}
-
-/** «ابدأ من حزب آخر»: a stepper over the Mushaf's hizbs, each with where it begins, and «ابدأ من هنا». */
-@Composable
-private fun HizbSheet(span: HizbSpan, format: AppFormatter, onIntent: (DailyIntent) -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s10)) {
-        SheetTitle(stringResource(Res.string.daily_start_from))
-        Stepper(
-            value = span.name(format),
-            onLess = { onIntent(DailyIntent.Hizb.Step(-1)) }.takeIf { span.number > 1 },
-            onMore = { onIntent(DailyIntent.Hizb.Step(1)) }.takeIf { span.number < DailyRules.HIZBS },
-            lessLabel = stringResource(Res.string.daily_less_hizb),
-            moreLabel = stringResource(Res.string.daily_more_hizb),
-            line = stringResource(Res.string.daily_place_at, span.surahName, format.digits(span.firstPage)),
-        )
-        Button(
-            stringResource(Res.string.daily_start_here),
-            { onIntent(DailyIntent.Hizb.Start) },
-            Modifier.fillMaxWidth(),
-        )
-    }
 }
