@@ -13,6 +13,7 @@ appId: app.albayt
 # otherwise carry over from another drive.
 - launchApp:
     clearState: true
+- runFlow: parts/first-use.yaml
 - runFlow:
     when:
       visible: "حسنًا"

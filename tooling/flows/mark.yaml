@@ -2,6 +2,7 @@
 appId: app.albayt
 ---
 - launchApp
+- runFlow: parts/first-use.yaml
 - runFlow:
     when:
       visible: "حسنًا"

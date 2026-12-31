@@ -31,6 +31,7 @@ tags:
 # The app's process is ended and started again, so that the house is at its first moment.
 - launchApp:
     clearState: true
+- runFlow: parts/first-use.yaml
 - runFlow:
     when:
       visible: "حسنًا"

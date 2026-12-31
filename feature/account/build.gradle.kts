@@ -6,6 +6,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            api(project(":core:localization")) // SettingsViewModel takes the language's choice
             api(project(":core:common")) // SettingsViewModel takes the clock
             api(project(":core:platform")) // AppUpdates, which the update's row shows
             api(project(":core:model")) // how the month is counted is part of the settings' state

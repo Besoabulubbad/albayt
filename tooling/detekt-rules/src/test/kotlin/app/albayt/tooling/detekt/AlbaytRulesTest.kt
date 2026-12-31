@@ -141,6 +141,7 @@ class AlbaytRulesTest {
         assertEquals(3, InsetsOnlyInOwners(Config.empty).findings(code, "HomeScreen.kt").size)
         assertTrue(InsetsOnlyInOwners(Config.empty).findings(code, "AppScaffold.kt").isEmpty())
         assertTrue(InsetsOnlyInOwners(Config.empty).findings(code, "AlarmScreen.kt").isEmpty())
+        assertTrue(InsetsOnlyInOwners(Config.empty).findings(code, "FirstQuestion.kt").isEmpty())
         assertTrue(InsetsOnlyInOwners(Config.empty).findings(code, "/repo/core/ui/src/AppScaffold.kt").isEmpty())
         val custom = InsetsOnlyInOwners(TestConfig("allowedFiles" to listOf("Custom.kt")))
         assertTrue(custom.findings(code, "Custom.kt").isEmpty())

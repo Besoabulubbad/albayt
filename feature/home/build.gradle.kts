@@ -6,6 +6,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            api(project(":core:localization")) // the language that is asked for and answered
             api(project(":core:model")) // the moon as the main page shows it
             api(project(":core:common")) // HomeViewModel takes the DispatcherProvider
             api(project(":core:realtime")) // HomeViewModel follows the session for the head's way to the account

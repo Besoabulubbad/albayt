@@ -12,13 +12,17 @@ class KeptLanguage : LanguageChoice {
     private val defaults = NSUserDefaults.standardUserDefaults
     private val now = MutableStateFlow(offeredLanguage(defaults.stringForKey(KEY)))
 
+    private val asking = MutableStateFlow(defaults.stringForKey(KEY) == null)
+
     override val language: StateFlow<AppLanguage> = now.asStateFlow()
+    override val asks: StateFlow<Boolean> = asking.asStateFlow()
 
     override fun choose(language: AppLanguage) {
         val chosen = offeredLanguage(language.tag)
         defaults.setObject(chosen.tag, KEY)
         speak(chosen)
         now.value = chosen
+        asking.value = false
     }
 
     private companion object {

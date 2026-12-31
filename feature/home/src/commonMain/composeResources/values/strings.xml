@@ -41,4 +41,15 @@
     <string name="home_dhikr">ذِكر</string>
     <!-- At the end of ذِكر's row while a live is on air (H1b) -->
     <string name="home_live">مباشر</string>
+
+    <!-- The question at the first use (the owner, 31 December 2026). It is asked in both languages at once, so its
+         English stands here beside its Arabic, and values-en has none of it. -->
+    <string name="language_app">البيت</string>
+    <string name="language_app_in_english">Albayt</string>
+    <string name="language_title">بأي لغة تكون الصفحات؟</string>
+    <string name="language_title_in_english">Which language for the pages?</string>
+    <string name="language_arabic">العربية</string>
+    <string name="language_english">English</string>
+    <string name="language_note">القرآن بالعربية في اللغتين. وتغيّر اللغة متى شئت من الإعدادات.</string>
+    <string name="language_note_in_english">The Quran is in Arabic in both. You can change the language in the settings whenever you like.</string>
 </resources>

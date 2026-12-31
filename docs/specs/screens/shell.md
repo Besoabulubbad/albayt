@@ -2,6 +2,20 @@
 
 Part of [the screens' page](../screens.md), which lists every part and where it is. Each screen's decisions are written here when it is built; the board draws it, and these are the decisions on top of the board.
 
+### The first use: which language
+
+Built 31 December 2026, on the owner's word that day: "main language of the app is Arabic. And we should ask users first use which language they prefer" ([ADR 0014](../../adr/0014-language-ready.md)). No frame of the design draws it; what was chosen is in [the design requests](../../design-requests.md).
+
+- **It is the first thing the app shows** on a phone it was newly put on: the mark and the name, «بأي لغة تكون الصفحات؟» with "Which language for the pages?", and two buttons, «العربية» and "English". One press answers, and the app opens on the main page in that language.
+- **«العربية» is first, and is the page's one main action.** The page is laid out right to left. Each line stands in both languages, since nobody knows yet which is read, and each button is in its own.
+- **A note says what does not change:** the Quran is in Arabic in both, and the language can be changed in الإعدادات.
+- **Nothing of the app begins before the answer:** no page, no line under the head, no download of the pages' fonts. What a widget or a notification asked for waits, and opens after it.
+- **It is asked until it is answered.** Closed without an answer, the app asks again the next time.
+- **Whoever had the app before is not asked,** and stays in Arabic. The app knows them by Android's own two times: a phone where it was updated since it was put there. So a person who puts it on a phone, never answers and then updates it is not asked again either; they have Arabic, and the choice in الإعدادات. On the iPhone, which nobody has yet, it asks whenever nothing was chosen.
+- **Back closes the app,** as on the main page.
+- **Every size:** in the column on a tablet; on a phone on its side the two buttons stand beside each other, so that both are seen; it scrolls when the text is large.
+- **Checked by** `KeptLanguageTest` (asked until answered, never after an update), `LanguageJourneyTest` (asked first, each answer, and الإعدادات there and back) and the pictures `language_question`. The scripted flows answer it with «العربية» (`tooling/flows/parts/first-use.yaml`).
+
 ### A failure no page answers: the shell's line
 
 Built 25 December 2026 ([errors.md](../errors.md), "Nothing the net takes is silent"). The board has no frame for it; the designer answered it in round 5 ("A failure that belongs to no page"): the same dark line, with the mark of a failure in the place of the check, for six seconds, and no red.

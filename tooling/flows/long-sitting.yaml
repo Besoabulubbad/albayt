@@ -12,6 +12,7 @@ tags:
 ---
 - launchApp:
     stopApp: true
+- runFlow: parts/first-use.yaml
 - tapOn: "قُرآن"
 - tapOn: "البقرة"
 - waitForAnimationToEnd

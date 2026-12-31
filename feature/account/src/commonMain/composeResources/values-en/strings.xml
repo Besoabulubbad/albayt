@@ -75,6 +75,7 @@
     <string name="rules_5">Moderators delete what goes against this, and may stop someone from writing or remove them from the live.</string>
     <string name="rules_6">Report what offends, and block those whose messages you do not want to see.</string>
     <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_appearance_system">As the device</string>
     <string name="settings_appearance_light">Light</string>

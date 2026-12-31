@@ -3,6 +3,7 @@ package app.albayt.feature.account
 import app.albayt.core.domain.DailyRules
 import app.albayt.core.domain.DailyTime
 import app.albayt.core.domain.Look
+import app.albayt.core.localization.AppLanguage
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.TextForm
@@ -63,12 +64,14 @@ data class UpdateRow(
  *   which names what an account keeps.
  * - [blocked] is how many people the signed-in person blocked, on the row «المحجوبون» (A3); null, and no row, for
  *   everyone else.
+ * - [language] is the language of the app's own pages (ADR 0014), chosen here.
  * - [house] is the row on top of the page (O1), for the two who have one; null for everyone else, so in every
  *   published build.
  */
 data class SettingsUiState(
     val look: Look? = null,
     val update: UpdateRow,
+    val language: AppLanguage = AppLanguage.Arabic,
     val earlyVersions: Boolean = false,
     val updateNotices: Boolean? = null,
     val moonReminders: Boolean? = null,
@@ -127,6 +130,9 @@ sealed interface SettingsIntent : UiIntent {
 
     /** «طلبات التلاوة», for a «مشرف أول». */
     data object OpenRequests : SettingsIntent
+
+    /** «اللغة»: the language of the app's pages. */
+    data class ChooseLanguage(val language: AppLanguage) : SettingsIntent
 
     /** The row «المظهر». */
     data object OpenAppearance : SettingsIntent

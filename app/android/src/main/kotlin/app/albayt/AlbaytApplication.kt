@@ -15,6 +15,7 @@ import app.albayt.core.common.NotificationLookOwner
 import app.albayt.core.firebase.keepWordsOutOfCrashReports
 import app.albayt.core.localization.KeptLanguage
 import app.albayt.core.localization.LanguageChoice
+import app.albayt.core.localization.neverUpdated
 import app.albayt.core.localization.speak
 import app.albayt.core.platform.inAlarmProcess
 import org.koin.android.ext.koin.androidContext
@@ -40,7 +41,7 @@ class AlbaytApplication :
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        language = KeptLanguage(base)
+        language = KeptLanguage(base, firstUse = base::neverUpdated)
         speak(language.language.value)
     }
 

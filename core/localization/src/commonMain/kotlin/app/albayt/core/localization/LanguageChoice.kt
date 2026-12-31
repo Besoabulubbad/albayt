@@ -12,6 +12,13 @@ import kotlinx.coroutines.flow.StateFlow
 interface LanguageChoice {
     val language: StateFlow<AppLanguage>
 
+    /**
+     * Whether the person has still to be asked: at the app's first use on this phone, until they answer (the owner,
+     * 31 December 2026). Whoever had the app before it asked is not asked: they stay in Arabic, and may choose
+     * another in الإعدادات.
+     */
+    val asks: StateFlow<Boolean>
+
     /** Only a language that is offered can be chosen ([AppLanguage.offered]). */
     fun choose(language: AppLanguage)
 }
