@@ -30,6 +30,8 @@ import app.albayt.core.ui.lines
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -76,7 +78,7 @@ import kotlin.time.Instant
 @Suppress("LongParameterList")
 class ScheduleViewModel(
     private val schedule: Schedule,
-    private val session: Session,
+    session: Session,
     notices: Notices,
     private val beside: LiveBeside,
     private val radio: Radio,
@@ -111,19 +113,18 @@ class ScheduleViewModel(
     private var soundFailures = 0
 
     init {
-        launch {
-            schedule.state.collect { state ->
-                val made = part(state)
-                setState { copy(part = made) }
-                if (nothingLeftToMend(state)) forget()
-            }
-        }
         // Who looks decides what is offered: a reminder to someone signed in, the reciter's line to who may recite.
         // A live's «mine» follows it, so the schedule is read again for whoever is there now.
+        //
+        // A reading takes time (each surah it names is read from the phone), so the two are read as one, and only
+        // the newest reading is shown: one begun for the schedule as it was, or before the person was known, is
+        // dropped when a newer begins. Read apart, the older could end last and stay on the page, and a reciter
+        // whose live was on air was left without the line that takes him back to it.
         launch {
-            session.state.collect { state ->
-                val made = part(schedule.state.value)
-                setState { copy(viewer = viewer(state), part = made) }
+            combine(schedule.state, session.state) { lives, who -> lives to who }.collectLatest { (lives, who) ->
+                val made = part(lives, who)
+                setState { copy(viewer = viewer(who), part = made) }
+                if (nothingLeftToMend(lives)) forget()
             }
         }
         launch { notices.state.collect { state -> setState { copy(told = told(state)) } } }
@@ -294,14 +295,14 @@ class ScheduleViewModel(
     }
 
     /** The schedule as the page shows it, with its surahs named; and its dead end counted, once in a visit. */
-    private suspend fun part(state: ScheduleState): LivePart {
+    private suspend fun part(state: ScheduleState, who: SessionState): LivePart {
         val part = when (state) {
             ScheduleState.NotHere -> LivePart.NotHere
             ScheduleState.Loading -> LivePart.Loading
             is ScheduleState.Unknown -> LivePart.Unknown(state.cause)
             is ScheduleState.Known -> LivePart.Known(
-                onAir = state.lives.filter { it.phase.running }.map { it.onAir() },
-                coming = state.lives.filter { it.phase.toCome }.map { it.toCome() },
+                onAir = state.lives.filter { it.phase.running }.map { it.onAir(who) },
+                coming = state.lives.filter { it.phase.toCome }.map { it.toCome(who) },
                 now = clock.now(),
                 zone = clock.timeZone,
             )
@@ -319,9 +320,10 @@ class ScheduleViewModel(
         LivePart.NotHere, LivePart.Loading -> null
     }
 
-    private suspend fun LiveCard.onAir() = LiveOnAir(id, title, reciter.name, announced(portion), listeners, mine())
+    private suspend fun LiveCard.onAir(who: SessionState) =
+        LiveOnAir(id, title, reciter.name, announced(portion), listeners, mine(who))
 
-    private suspend fun LiveCard.toCome() = LiveToCome(
+    private suspend fun LiveCard.toCome(who: SessionState) = LiveToCome(
         id = id,
         title = title,
         reciter = reciter.name,
@@ -330,11 +332,10 @@ class ScheduleViewModel(
         repeat = repeat,
         soon = phase == Phase.AboutToBegin,
         reminded = reminded,
-        mine = mine(),
+        mine = mine(who),
     )
 
-    private fun LiveCard.mine(): Boolean =
-        reciter.id == (session.state.value as? SessionState.SignedIn)?.account?.id
+    private fun LiveCard.mine(who: SessionState): Boolean = reciter.id == (who as? SessionState.SignedIn)?.account?.id
 
     private suspend fun announced(portion: Portion): Announced = when (portion) {
         is Portion.Hizb -> Announced.Hizb(portion.number)

@@ -156,6 +156,8 @@ Built 26 December 2026 (stage 5, version 14 of [its map](../stage-5-map.md), in 
   | none of these | as above | «بث جديد» |
 
   In the first two «بث جديد» stands at the head of «ما حدّدته من بث». The rules let a live begin earlier than ten minutes before its hour; no button offers it (S0: "when its time comes"). The card of his own live on air has «عُد إلى بثك» in the place of «انضم للبث»: he returns to his live, and does not listen to it.
+
+  **The line follows the newest of two things: the schedule, and who the person is** (31 December 2026). Whose a live is cannot be said before the person is known, and making the page's lives takes a moment, since each surah they name is read from the phone. The schedule and the person are therefore read as one, and a reading is dropped when a newer one begins. Before this they were read apart, and one begun earlier could end last and stay on the page: a reciter who opened the app while his live was on air could be left with no «بثك مباشر الآن» and no «عُد إلى بثك», until the schedule was next read: at the next minute's asking, or when the page was opened again, and longer on a phone that could not ask. It was found by a test of the running app that waited thirty seconds for that line, once in the night's two dozen whole checks. `ScheduleNewestReadingTest` holds every reading and lets them end in every order there is; both of its tests failed before the change.
 - **An owner changes and cancels another person's live** by the rules and in the service, and has no page for it yet: these rows are the lives the person set.
 
 **The page (S1)**
