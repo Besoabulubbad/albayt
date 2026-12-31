@@ -45,4 +45,5 @@
     <string name="person_role_moderator">Moderator</string>
     <string name="person_role_senior_moderator">Senior moderator</string>
     <string name="person_role_owner">General supervisor</string>
+    <string name="sheet_close">Close</string>
 </resources>

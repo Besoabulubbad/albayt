@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -82,7 +83,8 @@ fun SearchField(
     ) {
         Icon(AppIcon.Search, contentDescription = null, tint = colors.textMuted, size = Size.icon)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty()) FieldHint(placeholder)
+            // The field says the same words as its name.
+            if (value.isEmpty()) FieldHint(placeholder, Modifier.clearAndSetSemantics { })
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,

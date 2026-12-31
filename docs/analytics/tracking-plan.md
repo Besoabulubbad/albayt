@@ -92,6 +92,16 @@ The app sends only the events of this page. Firebase Analytics adds these on its
 
 The switch's words say «لا موقع». A country and a region are not a person's place, but they are not nothing, so the words are put to the owner and the designer ([design-requests.md](../design-requests.md), round 2). Counting on our own service, once it is hosted, would keep no place at all.
 
+### Read on a phone, 1 January 2027
+
+The published 0.30.1 was walked through on an emulator, nobody signed in, and each package was read as it was handed over to be sent (`FA-SVC`): the first opening, the search with and without a result, the references, the reader, the radio, the moon and its city, the settings. This is what the library says it hands over, not a reading of the encrypted connection.
+
+- **The app's own events were these and no others:** `screen_view`, `search`, `search_open_result`, `index_tab`, `screen_state`, `ayah_select`, `radio_play`, `moon_city` (`how`: `list`), `setting_change`. Each carried codes from "Parameter values" alone: no words of a search, no surah or ayah, no city.
+- **The field for an advertising number was empty in every one of our packages.**
+- **What the library added** is what "What Firebase adds by itself" names. On an emulator the phone's language and its distance from world time are in each package, and its model is not.
+- **The switch turned off:** nothing was counted on the pages opened after it, and what waited on the phone was wiped at once.
+- **Not read yet:** a crash report; the events of a person who is signed in, and of a live.
+
 ## Questions and the events that answer them
 
 | # | Question | Events (parameters) |

@@ -56,4 +56,7 @@
     <string name="person_role_moderator">مشرف</string>
     <string name="person_role_senior_moderator">مشرف أول</string>
     <string name="person_role_owner">مشرف عام</string>
+
+    <!-- What a screen reader hears of the dimmed page beside a sheet: pressed, it closes the sheet. -->
+    <string name="sheet_close">أغلق</string>
 </resources>

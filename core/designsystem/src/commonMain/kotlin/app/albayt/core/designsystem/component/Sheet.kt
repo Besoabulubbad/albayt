@@ -43,8 +43,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -54,6 +57,8 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
+import app.albayt.core.designsystem.resources.Res
+import app.albayt.core.designsystem.resources.sheet_close
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Easings
@@ -63,6 +68,7 @@ import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Shares
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.ceil
 
 /**
@@ -127,7 +133,7 @@ fun SheetSurface(
 /**
  * A modal sheet over `scrim`: it slides up at `base` with `standard` and leaves with `leaving`; with
  * [reducedMotion] it only appears and goes (every duration is 0, design answers §25). Tapping the scrim calls
- * [onDismiss].
+ * [onDismiss]; a screen reader meets it after the sheet, as «أغلق».
  *
  * The rules for its size (design answers, "Sizes"; the board's Z5) hold for every sheet:
  * - It is never taller than `share.sheetMaxHeight` of its room, so the page under it always shows. What is taller
@@ -169,7 +175,8 @@ fun ModalSheet(
     val focus = LocalFocusManager.current
     var written by remember { mutableStateOf(false) }
     LaunchedEffect(visible) { if (!visible && written) focus.clearFocus() }
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+    val close = stringResource(Res.string.sheet_close)
+    Box(modifier.fillMaxSize().semantics { isTraversalGroup = true }, contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(
             visible && scrim,
             modifier = Modifier.reachingPastThePage(LocalColumnSides.current, LocalStripAbovePage.current),
@@ -180,7 +187,12 @@ fun ModalSheet(
                 Modifier
                     .fillMaxSize()
                     .background(AppTheme.colors.scrim)
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+                    // After the sheet, whose own parts are at 0.
+                    .semantics {
+                        contentDescription = close
+                        traversalIndex = 1f
+                    },
             )
         }
         AnimatedVisibility(visible, Modifier.onFocusChanged { written = it.hasFocus }, enter = enter, exit = exit) {

@@ -165,9 +165,9 @@ fun FactCard(
                     if (line != null) BasicText(line, style = AppTheme.text.meta.copy(color = colors.textMuted))
                 }
             }
-            if (action != null && !under) Chip(action, selected = true, onClick = onAction)
+            if (action != null && !under) Chip(action, selected = true, onClick = onAction, action = true)
         }
-        if (action != null && under) Chip(action, selected = true, onClick = onAction)
+        if (action != null && under) Chip(action, selected = true, onClick = onAction, action = true)
     }
 }
 

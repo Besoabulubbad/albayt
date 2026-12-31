@@ -112,11 +112,12 @@ private fun MonthCellBox(
             .heightIn(min = BoardMeasure.monthCell)
             .background(if (cell.tonight || selected) colors.surface else Color.Transparent, shape)
             .border(Border.strong, if (cell.tonight) colors.accentInk else Color.Transparent, shape)
+            // The press stands before the words: words that clear what is under them would take the press with it.
+            .tappable(shape, Role.Button, onClick)
             .clearAndSetSemantics {
                 contentDescription = cell.spoken
                 this.selected = selected
             }
-            .tappable(shape, Role.Button, onClick)
             .padding(top = Space.s8, bottom = Space.s4),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s2),

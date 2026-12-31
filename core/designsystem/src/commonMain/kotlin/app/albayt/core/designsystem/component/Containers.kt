@@ -207,7 +207,8 @@ private fun Modifier.pressedAsARow(trailing: RowTrailing, onClick: (() -> Unit)?
         trailing is RowTrailing.Toggle && onClick == null -> toggles(trailing, shape)
         trailing is RowTrailing.Bell -> toggles(trailing.asToggle(), shape)
         onClick != null -> tappable(shape, Role.Button, onClick, ringInside = true)
-        else -> this
+        // A row that is only read is heard as one: its title with what stands under it.
+        else -> semantics(mergeDescendants = true) {}
     }
 }
 
