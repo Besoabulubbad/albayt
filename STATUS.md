@@ -5,7 +5,7 @@
   <img src="docs/face/ayah-009-105.webp" alt="سورة التوبة ، الآية ١٠٥">
 </picture>
 
-**Updated 30 December 2026.** What is being done now, the path from here to the finish in order, and what is waited on. It changes with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. What each stage must prove is in [the plan](docs/plan.md).
+**Updated 31 December 2026.** What is being done now, the path from here to the finish in order, and what is waited on. It changes with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. What each stage must prove is in [the plan](docs/plan.md).
 
 ## At a glance
 
@@ -27,19 +27,22 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.19.1, on 27 December 2026 |
-| Published to early versions | 0.24.1, on 30 December 2026 |
-| Being prepared | What the trial of «تلاوة اليوم» left owed: its alarm on a phone that restarted and was not unlocked. Then the live's moderators. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
+| Published to early versions | 0.25.1, on 31 December 2026 |
+| Being prepared | What the designer's answers still ask: the switch for the update's notification, what a screen reader is told on the Mushaf page, the reader's bars at large text, and the Moon's words. What the trial of «تلاوة اليوم» left owed: its alarm on a phone that restarted and was not unlocked. Then the live's moderators. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.24.1 brings** (for early versions)
+**What 0.25.1 brings** (for early versions; 0.25.0 is left free for a version for everyone)
 
-- **«تلاوة اليوم» opens** (the general supervisor, 30 December 2026; [ADR 0062](docs/adr/0062-the-daily-reading-three-times-a-day-with-an-alarm.md), [its page](docs/specs/screens/daily-reading.md)). Its card on ذِكر is a button now, and behind it is a page of its own: the hizb in hand and where the person stopped, «ابدأ» or «تابع من الصفحة», the day's recitations with their times, and the whole reading as sixty hizbs.
-- **Three recitations a day, «الفجر», «الصباح» and «المساء»,** a hizb at each. Their times follow the sun over the city of the Moon's page (before the light, a little after sunrise, at sunset) and move with it day by day; a time set by hand stays until «عُد إلى وقت الشمس». A person may add times of their own, six in all, and turn any off. «حزبان في اليوم: تختم القرآن في شهر.» is said once, with «لا نعدّ الأيام التي فاتتك.»; nothing is counted against anybody.
-- **Each recitation calls as the person chose:** not at all, with a notification that is heard, or with an alarm. The alarm is the app's own, set as the phone's next alarm: at its minute it lights a locked and sleeping phone with a page of its own (the sun where it stands, the time, the hizb and the page it goes on from) and sounds until it is answered: «اقرأ الآن», «بعد عشر دقائق», «ليس الآن». Nothing calls before the first «ابدأ».
-- **The Mushaf has a mode for it.** A bar under the page says «الحزب ٣ ، الصفحة ٤ من ١٠»; a page is counted when it is turned; «توقّف هنا» keeps the place, and the last page has «أتممت الحزب». Wherever the person stopped is where every door opens again: the card, the page, a notification, the alarm.
-- **Kept on the phone only,** and said in «ما نحفظه عنك» and on the privacy page: the place, the times, what was read today. Nothing of it is counted or sent.
-- **A real alarm was fired on an emulator before this version,** its clock moved through a whole day: on a locked, sleeping phone at its minute; each of the three answers; with the app open, in the background and ended; over a phone in use; unanswered (quiet at five minutes); found late (twenty minutes: silent; five: it rings); after an update of the app and after a restart. The day was filmed. Four faults were found that no test had shown, and mended: «اقرأ الآن» on a locked phone opened nothing; a press that reached an ended app opened the main page; the notification came silent; an unanswered alarm could ring minutes past its five.
-- **One fault found and owed:** after a restart, the alarms return when the phone is first unlocked, not before ("Owed", below).
-- **The iPhone** has the page, the times and the mode in the Mushaf, and no call of either kind yet: the iPhone app does not remind at all so far.
+The designer's answers to round 5 came on 30 December 2026 ([ADR 0063](docs/adr/0063-design-v10-rounds-4-and-5.md)): everything built that month without a drawing was drawn, and this version is those drawings built.
+
+- **«تلاوة اليوم» as drawn** ([its page](docs/specs/screens/daily-reading.md)). The card on ذِكر says the hizb in hand and the next recitation. The first opening shows the three recitations with their times and one «ابدأ». The day has a ring of page marks around the hizb. The Mushaf has the reading's own two bars and closes when a hizb is finished, with «أتممت الحزب ٣» and «اقرأ من الحزب ٤ الآن». The times are a page of their own, «أوقات التلاوة», also reached from الإعدادات; a recitation's time is set on the phone's own clock. The alarm's page is always dark, with the sun against the horizon.
+- **The chat of a live as drawn** ([the live's page](docs/specs/screens/live.md), "The chat"). A long press on a message opens its menu, one sheet with the message at its head and «ردّ» first and alone; the ⋮ opens the same. What a message answers is one box inside it, with the answered person's picture, and the same box stands over the field while a person answers. A press on it leads to the answered message, which is marked for a moment. A name is chosen from a short list over the field. The chat says once how a message is answered, and tells one who writes too fast to slow down, with their words back in the field.
+- **The live's page as drawn.** «في البث» says what is recited as a row, then who is on the stage, three by three, and how many listen at its foot. A connection that is cut is said on the tint for as long as it lasts, and no longer covers the hand and the question; the return is the dark line over the foot, for the reciter too, whose bar keeps its state and its clock in sight. The ring and the bars of a voice rise at once and fall gently.
+- **The recited verse keeps its place through a cut** (the general supervisor's rule of 30 December 2026). The drawing puts the cut's line under the bar and moves the page down; while the live is recited the line has the stage's strip's room instead, and nothing moves.
+- **The main page** has its two doors a little above the middle, in the thumb's reach.
+- **The app's icon and the opening mark** are redrawn inside Android's safe circle.
+- **Left to the general supervisor, and built as the designer chose until they say otherwise:** the ⋮ kept beside the long press; «لم يعجبني» counted only for those who run the live; one hizb to a recitation, with «اقرأ من الحزب ٤ الآن»; no line tying the hizb to the live; the page named «أوقات التلاوة»; all three recitations beginning as a notification; the alarm's page always dark; the main page's doors above the middle.
+- **Where the app keeps its own:** «الصباح» is twenty minutes after sunrise, the Mushaf's light page is the cream chosen on 30 December 2026, and a notification is heard.
+- **Not tried on a real phone yet,** and the iPhone's pictures wait for the weekly run.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 
@@ -122,7 +125,8 @@ Small things a version left behind. Each is taken up with the next change to its
 - **With a screen reader:** the Moon pages, the two pages with large drawings, «ما نحفظه عنك» and the line about counting.
 - **Shapes of screen:** the app turned on its side on a device, with a camera cut-out and the keyboard; a real tablet; a top bar that scrolls away on a short screen; pictures on a phone on its side of the pages that have none.
 - **Usage counts:** what leaves the phone read on the network; a crash report seen arriving with no words in it; `permission_answer` and `screen_state` on the pages that do not send them yet; the events of a live.
-- **«تلاوة اليوم»:** after a restart of the phone its alarms are set again only when the phone is first unlocked, so a phone that restarted in the night and stayed locked does not ring at dawn; the alarm heard and seen on a real phone, by hand; the alarm and the notification on the iPhone; its pages as the designer draws them again (round 5).
+- **«تلاوة اليوم»:** after a restart of the phone its alarms are set again only when the phone is first unlocked, so a phone that restarted in the night and stayed locked does not ring at dawn; the alarm heard and seen on a real phone, by hand; the alarm and the notification on the iPhone; the alarm's sound rising over twenty seconds; «ابدأ من حزب آخر» through the index of أحزاب.
+- **From the designer's answers** ([design-requests.md](docs/design-requests.md), the list at its top): round 4's points 6 to 10, and the small answers under "Decided, not asked".
 - **The iPhone:** everything step 2 lists.
 - **The causes of a failure** in the Moon, the update and حسابي ([errors.md](docs/specs/errors.md), versions 7 to 9).
 - **What was paid** is in [CHANGELOG.md](CHANGELOG.md), "Owed and paid".
