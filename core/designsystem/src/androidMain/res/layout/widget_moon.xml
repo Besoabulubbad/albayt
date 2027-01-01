@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- القمر (design v10 G1, G2; ADR 0066): the sky as the moon's page draws it, over the whole widget, and the words under the
+     moon or beside it, where the code says. -->
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    style="@style/WidgetRoot">
+
+    <ImageView
+        android:id="@+id/widget_ground"
+        style="@style/WidgetShape"
+        android:src="@drawable/widget_ground" />
+
+    <ImageView
+        android:id="@+id/widget_sky"
+        style="@style/WidgetShape"
+        android:scaleType="centerCrop"
+        android:importantForAccessibility="yes" />
+
+    <LinearLayout
+        android:id="@+id/widget_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="bottom|center_horizontal"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <ImageView
+            android:id="@+id/widget_night"
+            style="@style/WidgetWord" />
+
+        <ImageView
+            android:id="@+id/widget_line"
+            style="@style/WidgetWord.Muted" />
+
+        <ImageView
+            android:id="@+id/widget_line_2"
+            style="@style/WidgetWord.Muted" />
+    </LinearLayout>
+</FrameLayout>

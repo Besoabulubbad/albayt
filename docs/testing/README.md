@@ -186,16 +186,17 @@ Editing a table in a `.sq` file alone fails the build (`verifyCommonMainUserData
 
 ## Outside the app
 
-The widgets and the icon's shortcuts ([their page](../specs/screens/outside.md), [ADR 0065](../adr/0065-widgets-in-the-apps-own-letters.md)). The stage's gate is that each opens the right place.
+The widgets and the icon's shortcuts ([their page](../specs/screens/outside.md), [ADR 0065](../adr/0065-widgets-in-the-apps-own-letters.md), [ADR 0066](../adr/0066-each-widget-is-as-its-person-wants-it.md)). The stage's gate is that each opens the right place.
 
 | What | Where | How |
 |---|---|---|
-| Each form's look: light, dark, the largest text, the least room; read from the right; colours held to the palettes; every part's words and every door's press | `WidgetPicturesTest` (`:core:designsystem`) | the views as a home screen lays them out, exact to the pixel |
-| What each widget says, that it says it anew when that changes, the one moment each waits for, a widget nobody placed, a press on a dial left behind | `HomeWidgetsTest` (`:app:shared`) | the app's own graph, Quran and sky; Robolectric's home screen and alarms |
+| Each widget's look in seven rooms: light, dark, the largest text, each ground and its words' contrast, a clear ground, an older phone; read from the right; colours held to the palettes; every part's words and every door's press | `WidgetPicturesTest` (`:core:designsystem`) | the views as a home screen lays them out, exact to the pixel |
+| What each widget says, that it says it anew when that changes, the one moment each waits for, a widget nobody placed, a press on a dial left behind, each widget's own choice kept, forgotten and carried over | `HomeWidgetsTest` (`:app:shared`) | the app's own graph, Quran and sky; Robolectric's home screen and alarms |
+| A widget's settings: what each offers, what a press chooses, the least phone at twice the text, and as a screen reader meets it | `WidgetSettingsTest` (`:app:shared`) | the page itself, in Compose |
 | Each door and each shortcut: its place, the pages behind it, its count without a word of what was read | `WidgetDoorsTest`, `AskedFromOutsideTest` | the shell's own entry |
 | The day of a search | `LastSearchesTest` (`:core:domain`) | a clock across midnight |
 
-**By hand on the emulator, for a change to them:** every door from the home screen; the dial with the app closed (`adb shell am kill app.albayt`), and with no network; dark mode; `font_scale` 1.8; each widget resized; a city chosen; the clock moved a day on (`adb shell cmd alarm set-time`).
+**By hand on the emulator, for a change to them:** every door from the home screen; the dial with the app closed (`adb shell am kill app.albayt`), and with no network; dark mode; `font_scale` 1.8; each widget resized; each choice of its settings, by the gear and by a long press; a city chosen; the clock moved a day on (`adb shell cmd alarm set-time`).
 
 ## The daily reading
 

@@ -43,7 +43,7 @@ The package of 30 December is `design/v10/` since that night. It answers round 4
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
 - **The stars on the Moon page** (1 January 2027; the owner asked for stars, and the rest is ours): the real ones around the moon and not a pattern; 45 degrees of sky to a phone's width; points from 0.6 to 1.8 in radius, in `white` turning to `moonSun` where a star is warm; no twinkling; none behind a word or among the cards; the top bar there without a ground of its own.
-- **The moon that leans** (the same day; the owner asked that it match the real one): also in the main page's head, and not among the nights of the month nor on the widget. A moon that is down is drawn as it will rise.
+- **The moon that leans** (the same day; the owner asked that it match the real one): also in the main page's head, and, since 1 January 2027, on the widget; not among the nights of the month. A moon that is down is drawn as it will rise.
 - **«أغلق», what a screen reader hears of the dimmed page beside a sheet** (1 January 2027). It could be pressed and said nothing. It is met after the sheet, so the sheet is heard first.
 - **The announcement line as a notification** (1 January 2027; ADR 0054, amended a fourth time; [account.md](specs/screens/account.md), «أرسله تنبيهًا»). No frame draws it.
   - **It is a second button and not a second switch:** outlined, under the line's caption, there only while everyone sees the very words in the field. A switch would send again with each correction.
@@ -997,7 +997,7 @@ Also decided while building, where the package is silent:
   - **Where the dock shows** is the ADR's list. The page of a required update (U4) had no dock before and has none now. The dock no longer shows under the Moon's pages, so it is never drawn dark in a light app: that look is gone from the shell, not hidden.
   - **Not built, and why:** no pull or swipe closes the bar or the dock (the ADR weighed it); nothing on a page without the dock says that a recitation is playing. If the owner misses that, it is a question for him, not a mend.
 - **The radio's dial and the cards of the ذِكر page (R1, R2, W2c, E3),** as the design system draws them (stage 4, version 4 of [its map](specs/stage-4-map.md)), where the board draws one thing two ways or does not draw it. These are looks only: nothing here says where "on air now" comes from or what a switch does.
-  - **Two drawings of the dial.** R1, the widget (G1) and the card of E3 share one rule: 36 ticks with every third one long, an accent dot, and a button of 0.42 of the dial. The card of W2c, and of the six other frames that show the ذِكر page with a connection, has 24 ticks with every sixth long, one thick accent tick, and a larger button (37 of 64). The page's dial and the widget's follow R1; the card's follows W2c, the frame the board marks "build now". From E3 the card takes what E3 alone shows, the dial off: faded to `share.faded`, with the play and without its accent mark.
+  - **Two drawings of the dial.** R1, the widget (G1) and the card of E3 share one rule: 36 ticks with every third one long, an accent dot, and a button of 0.42 of the dial. The card of W2c, and of the six other frames that show the ذِكر page with a connection, has 24 ticks with every sixth long, one thick accent tick, and a larger button (37 of 64). The page's dial follows R1, and so does the widget's but for its button, smaller since 1 January 2027 at the owner's word; the card's follows W2c, the frame the board marks "build now". From E3 the card takes what E3 alone shows, the dial off: faded to `share.faded`, with the play and without its accent mark.
   - **The accent mark** stays while the radio is stopped, as W2b draws it, and is left out only while the dial is off. It stands where the board draws it, never moves and marks nothing (the map's point 24).
   - **The button's glyph is the board's:** the play, and the two bars while the station plays. Whether it is to be a stop is still open (the map's point 22).
   - **While the sound is fetched** the dial takes the ring of round 4's point 4, a gap away from its button, with the two bars inside. On the card that ring's room is where the four long ticks end, so they are drawn short for as long as it turns.
@@ -1203,6 +1203,14 @@ Also decided while building, where the package is silent:
   - **Text grows to 1.3 of its size** and no further, in a room that does not grow.
   - **The doors' list icon** is not turned round, as the board draws it.
   - Designer: please draw the radio's medium widget, and قُرآن's on tall cells, if this is not what you would have.
+- **The widgets made one's own** (1 January 2027; [ADR 0066](adr/0066-each-widget-is-as-its-person-wants-it.md)). The owner asked for larger words, the radio's design kept with a smaller button, a way to its reciter, the Moon page's new moon, the daily reading, and a widget's colour and transparency. Engineering chose:
+  - **The radio's button** is a third of the dial, and never under 32 dp; it was 0.42 of it.
+  - **«تلاوة اليوم» is a card under the search,** and comes before the three doors where there is room for one of them alone.
+  - **قُرآن's widget has no title any more:** its room went to the card. A screen reader still hears «قُرآن».
+  - **Six grounds** instead of any colour, each held to its words' contrast, and transparency in steps of twenty.
+  - **The moon has no colours to choose:** it is a sky.
+  - **The settings are a page of ours over the person's wallpaper,** with the widget in its own size above the choices.
+  - Designer: please look at the settings page and at قُرآن's card, which no frame shows.
 
 - **The question of the language at the first use, and «اللغة» in الإعدادات** (31 December 2026; [the page](specs/screens/shell.md)). That the app asks, and that Arabic is its main language, is the owner's decision. The look is engineering's, since no frame has it:
   - **The page** is the head of «عن البيت» (the mark, the name) over the question, two buttons and a note, in the middle of the screen. Every line is in both languages, the Arabic over the English, at one size: neither is a translation in small print.

@@ -1,76 +1,137 @@
 package app.albayt.core.designsystem.widget
 
 import android.app.PendingIntent
-import android.content.Context
-import android.view.View
+import android.graphics.Bitmap
+import android.view.Gravity
 import android.widget.RemoteViews
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.R
-import app.albayt.core.designsystem.component.MoonKey
-import app.albayt.core.designsystem.component.MoonPictures
-import kotlinx.coroutines.Dispatchers
-import kotlin.math.roundToInt
+import app.albayt.core.designsystem.component.MoonTurn
+import app.albayt.core.designsystem.component.PageStar
+import kotlin.math.min
 
-/** The moon as it is drawn: how much is lit, whether it grows, and whether it is seen from south of the equator. */
-class WidgetMoon(val lit: Float, val waxing: Boolean, val southernSky: Boolean)
+/** The moon as it is drawn: how much is lit, whether it grows, how it leans, and the stars that are around it now. */
+class WidgetMoon(val lit: Float, val waxing: Boolean, val turn: MoonTurn, val stars: List<PageStar>)
 
 /**
- * What the widget of the moon says. The small one: [night] over [line]. The medium one: [nightOfMonth] over [lit] and
- * [riseAndSet]. Where no night is known the phase stands in its place, and is not said twice.
+ * What the widget of the moon says. Under the moon: [night] and [line], or its [phase] alone where that is too long;
+ * in a wide room, and beside the moon: [nightOfMonth], [lit] and [riseAndSet]. Where no night is known the phase
+ * stands in its place, and is not said twice.
  */
 class MoonWidgetSays(
     val title: String,
     val night: String,
     val line: String?,
+    val phase: String,
     val nightOfMonth: String,
     val lit: String?,
     val riseAndSet: String?,
 )
 
-/** The widget of the moon (design v10 G1, G2): always dark, and the whole of it [opens] the moon's page. */
-suspend fun moonWidget(context: Context, moon: WidgetMoon, says: MoonWidgetSays, opens: PendingIntent): WidgetForms {
-    val words = WidgetWords(context)
-    suspend fun RemoteViews.moon(side: Dp) {
-        val pixels = (side.value * context.resources.displayMetrics.density).roundToInt()
-        val key = MoonKey.of(pixels, moon.lit, moon.waxing, moon.southernSky)
-        setImageViewBitmap(R.id.widget_moon, MoonPictures.make(key, Dispatchers.Default).asAndroidBitmap())
-        setOnClickPendingIntent(R.id.widget_root, opens)
+/**
+ * The widget of the moon (design v10 G1, G2; ADR 0066), as the moon's own page draws it: the moon leaning as the one
+ * outside does, its light, and the stars around it, each in its place. Always dark, whatever colour [drawing] asks for;
+ * only how much of its ground is there is the person's. The whole of it [opens] the moon's page.
+ */
+suspend fun moonWidget(
+    drawing: WidgetDrawing,
+    moon: WidgetMoon,
+    says: MoonWidgetSays,
+    opens: PendingIntent,
+): RemoteViews {
+    val dark = WidgetDrawing(
+        drawing.context,
+        drawing.room,
+        drawing.look.copy(colour = WidgetColour.Dark),
+        drawing.rtl,
+    )
+    val room = drawing.room
+    val beside = room.width >= BESIDE && room.width >= room.height * BESIDE_SHARE
+    val asked = WidgetWords.asked(drawing.context, drawing.look.text)
+    val scale = if (beside) {
+        WidgetScale(room, WIDE_BOARD, fixed = BOARD - WIDE_WORDS, words = WIDE_WORDS, asked)
+    } else {
+        WidgetScale(room, BOARD, fixed = BOARD - WORDS, words = WORDS, asked)
     }
-    suspend fun small(headed: Boolean) = RemoteViews(context.packageName, R.layout.widget_moon_small).apply {
-        moon(SmallMoon)
-        word(words, R.id.widget_title, says.title, WidgetWord.Head, SmallRoom)
-        word(words, R.id.widget_night, says.night, WidgetWord.Night, SmallRoom)
-        word(words, R.id.widget_line, says.line, WidgetWord.Small, SmallRoom)
-        if (!headed) setViewVisibility(R.id.widget_title, View.GONE)
-    }
-    val medium = RemoteViews(context.packageName, R.layout.widget_moon_medium).apply {
-        moon(MediumMoon)
-        word(words, R.id.widget_title, says.title, WidgetWord.Head, MediumRoom)
-        word(words, R.id.widget_night, says.nightOfMonth, WidgetWord.Title, MediumRoom)
-        word(words, R.id.widget_line, says.lit, WidgetWord.Small, MediumRoom)
-        word(words, R.id.widget_line_2, says.riseAndSet, WidgetWord.Small, MediumRoom)
-    }
-    return WidgetForms(
-        listOf(
-            WidgetForm(SmallSide, SmallSide, small(headed = false)),
-            WidgetForm(SmallSide, HeadedHeight, small(headed = true)),
-            WidgetForm(MediumWidth, SmallSide, medium),
-        ),
+    val sheet = WidgetSheet(dark, R.layout.widget_moon, scale)
+    sheet.views.setOnClickPendingIntent(R.id.widget_root, opens)
+    sheet.views.setContentDescription(R.id.widget_sky, says.title)
+    val (middle, radius, words) = if (beside) sheet.beside(room, says, drawing.rtl) else sheet.over(room, says)
+    val sky = moonSky(drawing.context, moon, Size(room.width, room.height), middle, radius, words)
+    sheet.views.setImageViewBitmap(R.id.widget_sky, sky.asAndroidBitmap())
+    return sheet.views
+}
+
+/** Where the moon stands in the widget, and the words no star stands behind: all in dp from the top left. */
+private data class MoonPlaced(val middle: Offset, val radius: Float, val words: Rect)
+
+/** The moon in the middle, and the words under it. */
+private fun WidgetSheet.over(room: WidgetRoom, says: MoonWidgetSays): MoonPlaced {
+    val inside = room.width - 2 * EDGE
+    val whole = room.width >= BESIDE
+    val short = says.line?.let { if (fits(it, WidgetWord.Small, inside)) it else says.phase }
+    val written = listOf(
+        word(R.id.widget_night, if (whole) says.nightOfMonth else says.night, WidgetWord.Main, inside),
+        word(R.id.widget_line, if (whole) says.lit else short, WidgetWord.Small, inside, WidgetInk.Muted),
+        word(R.id.widget_line_2, says.riseAndSet.takeIf { whole }, WidgetWord.Small, inside, WidgetInk.Muted),
+    )
+    padding(R.id.widget_content, EDGE, EDGE, EDGE, FOOT)
+    views.setInt(R.id.widget_content, "setGravity", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+    val (wide, high) = sizeOf(written)
+    val top = room.height - FOOT - high
+    val radius = min(top - OVER - UNDER, room.width - 2 * EDGE) / 2
+    val left = (room.width - wide) / 2
+    return MoonPlaced(
+        middle = Offset(room.width / 2, (OVER + top - UNDER) / 2),
+        radius = radius,
+        words = Rect(left, top, left + wide, room.height),
     )
 }
 
-/**
- * What the small moon is drawn at: it takes the room its cells leave it, 62 on the board and more on a phone whose
- * cells are taller, and a picture made smaller stays sharp where one made larger does not.
- */
-private val SmallMoon = 132.dp
-private val MediumMoon = 104.dp
-private val SmallSide = 110.dp
-private val HeadedHeight = 142.dp
+/** The moon at the start, and the words beside it. */
+private fun WidgetSheet.beside(room: WidgetRoom, says: MoonWidgetSays, rtl: Boolean): MoonPlaced {
+    val radius = min(room.height - 2 * EDGE, room.width * MOON_SHARE) / 2
+    val taken = 2 * radius + EDGE + AFTER_MOON
+    val inside = room.width - taken - EDGE
+    val written = listOf(
+        word(R.id.widget_night, says.nightOfMonth, WidgetWord.Main, inside),
+        word(R.id.widget_line, says.lit, WidgetWord.Small, inside, WidgetInk.Muted),
+        word(R.id.widget_line_2, says.riseAndSet, WidgetWord.Small, inside, WidgetInk.Muted),
+    )
+    padding(R.id.widget_content, taken, EDGE, EDGE, EDGE)
+    views.setInt(R.id.widget_content, "setGravity", Gravity.CENTER_VERTICAL or Gravity.START)
+    val (wide, high) = sizeOf(written)
+    val top = (room.height - high) / 2
+    fun across(fromStart: Float) = if (rtl) room.width - fromStart else fromStart
+    val (one, other) = across(taken) to across(taken + wide)
+    return MoonPlaced(
+        middle = Offset(across(EDGE + radius), room.height / 2),
+        radius = radius,
+        words = Rect(min(one, other), top, maxOf(one, other), top + high),
+    )
+}
 
-/** Where the widest line, the rise with the set, has its room beside the moon. */
-private val MediumWidth = 270.dp
-private val SmallRoom = 126.dp
-private val MediumRoom = 168.dp
+private fun WidgetSheet.sizeOf(written: List<Bitmap?>): Pair<Float, Float> =
+    written.maxOf(::widthOf) to written.map(::heightOf).sum()
+
+private const val BOARD = 154f
+private const val WIDE_BOARD = 324f
+
+/** The moon stands beside its words in a room this wide, and this much wider than it is high. */
+private const val BESIDE = 270f
+private const val BESIDE_SHARE = 1.4f
+private const val EDGE = 16f
+
+/** Over the moon, between it and the words, and under them. */
+private const val OVER = 14f
+private const val UNDER = 6f
+private const val FOOT = 11f
+private const val AFTER_MOON = 18f
+private const val MOON_SHARE = 0.36f
+
+/** The heights of the two lines under the moon and of the three beside it, at the board's size. */
+private const val WORDS = 52f
+private const val WIDE_WORDS = 72f

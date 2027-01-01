@@ -145,6 +145,9 @@ sealed interface WidgetDoor {
     data object Juz : WidgetDoor
     data object Shelf : WidgetDoor
     data class Surah(val number: Int) : WidgetDoor
+
+    /** «تلاوة اليوم»: the Mushaf at the [page] the reading goes on from, or its own page before the beginning. */
+    data class Daily(val page: Int? = null) : WidgetDoor
     data object Radio : WidgetDoor
     data object Moon : WidgetDoor
 }
@@ -155,13 +158,16 @@ private fun WidgetDoor.path(): List<AppNavKey> = when (this) {
     WidgetDoor.Juz -> listOf(QuranHubTabKey(IndexDoor.Juz))
     WidgetDoor.Shelf -> listOf(QuranHubTabKey(IndexDoor.Shelf))
     is WidgetDoor.Surah -> listOf(QuranHubKey, MushafKey(verseKey = "$number:1"))
+    is WidgetDoor.Daily ->
+        listOfNotNull(DhikrKey, DailyReadingKey, page?.let { MushafKey(page = it, daily = true) })
     WidgetDoor.Radio -> listOf(DhikrKey, RadioKey)
     WidgetDoor.Moon -> listOf(MoonKey)
 }
 
 /**
  * The press as it is counted (`widget_open`): which door, never which surah and never what was searched for. The
- * tracking plan has no value for the radio's page, whose opening is counted as every page's is, through the widget.
+ * tracking plan has no value for the radio's page nor for the daily reading. The radio's opening is counted as every
+ * page's is, through the widget; the reading's is not counted at all.
  */
 private fun WidgetDoor.count(): AnalyticsEvent? = when (this) {
     is WidgetDoor.Search -> AnalyticsEvent.WidgetOpen(WidgetCode.Quran, WidgetLink.Search)
@@ -169,6 +175,6 @@ private fun WidgetDoor.count(): AnalyticsEvent? = when (this) {
     WidgetDoor.Juz -> AnalyticsEvent.WidgetOpen(WidgetCode.Quran, WidgetLink.Juz)
     WidgetDoor.Shelf -> AnalyticsEvent.WidgetOpen(WidgetCode.Quran, WidgetLink.Shelf)
     is WidgetDoor.Surah -> AnalyticsEvent.WidgetOpen(WidgetCode.Quran, WidgetLink.Surah)
-    WidgetDoor.Radio -> null
+    is WidgetDoor.Daily, WidgetDoor.Radio -> null
     WidgetDoor.Moon -> AnalyticsEvent.WidgetOpen(WidgetCode.Moon, WidgetLink.Moon)
 }

@@ -13,7 +13,11 @@ import app.albayt.app.shared.appModules
 import app.albayt.core.analytics.AnalyticsSink
 import app.albayt.core.common.AppClock
 import app.albayt.core.data.CityRepository
+import app.albayt.core.designsystem.widget.WidgetColour
+import app.albayt.core.designsystem.widget.WidgetLook
+import app.albayt.core.designsystem.widget.WidgetText
 import app.albayt.core.domain.CityChoice
+import app.albayt.core.domain.DailyReading
 import app.albayt.core.domain.GetOnAirNow
 import app.albayt.core.domain.Radio
 import app.albayt.core.domain.SearchQuranText
@@ -37,6 +41,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -66,7 +71,8 @@ class HomeWidgetsTest {
             HomeWidget.Radio to Station::class.java,
             HomeWidget.Moon to Moon::class.java,
         ),
-        Activity::class.java,
+        window = Activity::class.java,
+        settings = Activity::class.java,
     )
 
     private inline fun <reified T : Any> of(): T = GlobalContext.get().get()
@@ -146,13 +152,14 @@ class HomeWidgetsTest {
         val doors = listOf("ابحث في القرآن", "الفهرس", "الأجزاء", "المرجعيات")
         assertTrue(said(id).containsAll(doors + listOf("الكهف", "يس", "الملك")))
         assertTrue(said(id).none { "بحثت" in it })
-        assertEquals(emptyList(), alarms, "nothing on it changes with the clock")
 
         runBlocking { of<SearchQuranText>().remember("الصبر والصلاة") }
         saysInTime(HomeWidget.Quran, id, "الصبر والصلاة، اليوم")
         assertTrue("آخر ما بحثت عنه" in said(id))
         assertTrue("الكهف" !in said(id))
         // «اليوم» is another day's after midnight.
+        now = Instant.parse("2026-12-31T20:59:00Z")
+        draw(HomeWidget.Quran)
         assertEquals("2026-12-31T21:00:00Z", moment())
         now = Instant.parse("2026-12-31T21:00:00Z")
         draw(HomeWidget.Quran)
@@ -160,10 +167,49 @@ class HomeWidgetsTest {
     }
 
     @Test
+    fun quran_has_the_day_s_reading_from_where_the_person_is() {
+        val id = place(HomeWidget.Quran, width = 372, height = 200)
+        assertTrue(said(id).any { it.startsWith("تلاوة اليوم، ثلاث تلاوات في اليوم") }, "${said(id)}")
+
+        runBlocking { of<DailyReading>().shown(page = 5) }
+        saysInTime(HomeWidget.Quran, id, "الحزب ١ ، من الصفحة ٥")
+        // With no city the evening's time is the one that is given until there is one; once it has come, the next is
+        // tomorrow's, and the widget waits for that moment.
+        val before = said(id).filter { "تلاوة اليوم" in it }
+        now = Instant.parse(moment())
+        draw(HomeWidget.Quran)
+        assertNotEquals(before, said(id).filter { "تلاوة اليوم" in it })
+    }
+
+    @Test
+    fun each_widget_is_as_the_person_wants_that_one() {
+        val (one, other) = List(2) { place(HomeWidget.Quran, width = 372, height = 200) }
+        val choice = WidgetChoice(WidgetLook(WidgetColour.Paper, clear = 40, text = WidgetText.Large), extra = false)
+        HomeWidgets.choose(context, HomeWidget.Quran, one, choice)
+        val until = System.nanoTime() + WAIT
+        while (said(one).any { "تلاوة اليوم" in it }) check(System.nanoTime() < until) { "${said(one)}" }
+        draw(HomeWidget.Quran)
+        assertTrue(said(other).any { "تلاوة اليوم" in it }, "the other is as it was")
+        assertEquals(choice, runBlocking { HomeWidgets.chosen(one) })
+
+        runBlocking { HomeWidgets.moved(intArrayOf(one), intArrayOf(77)) }
+        assertEquals(choice, runBlocking { HomeWidgets.chosen(77) }, "on another phone it has another number")
+        assertEquals(WidgetChoice(), runBlocking { HomeWidgets.chosen(one) })
+        runBlocking { HomeWidgets.forget(intArrayOf(77)) }
+        assertEquals(WidgetChoice(), runBlocking { HomeWidgets.chosen(77) }, "nothing is kept of one that left")
+    }
+
+    @Test
+    fun what_cannot_be_read_of_a_choice_is_as_it_is_at_first() {
+        assertEquals(WidgetChoice(), WidgetChoice.read("Purple,140,Huge,maybe"))
+        assertEquals(WidgetChoice(), WidgetChoice.read("Paper"))
+    }
+
+    @Test
     fun the_radio_names_the_surah_on_air_until_the_next_begins() {
         val id = place(HomeWidget.Radio, width = 372, height = 200)
         val first = assertNotNull(runBlocking { of<GetOnAirNow>()() })
-        assertTrue(said(id).containsAll(listOf("علي جابر", "شغّل الإذاعة")))
+        assertTrue(said(id).containsAll(listOf("علي جابر", "شغّل الإذاعة", "خيارات الإذاعة")))
         assertTrue(said(id).containsAll(listOf("الآن: سورة ${first.surah}", "بعدها: سورة ${first.next}")))
         assertEquals(first.changesAt.toString(), moment())
         now = first.changesAt
@@ -195,6 +241,14 @@ class HomeWidgetsTest {
         now = Instant.parse(moment())
         draw(HomeWidget.Moon)
         assertTrue(said(id).any { it.startsWith("الليلة ٢٣ من") }, "${said(id)}")
+    }
+
+    @Test
+    fun a_moon_that_is_up_is_drawn_again_each_half_hour_since_it_turns_with_the_sky() {
+        runBlocking { of<CityChoice>().choose(of<CityRepository>().search("عمّان", limit = 1).first()) }
+        now = Instant.parse("2027-01-01T05:00:00Z")
+        val id = place(HomeWidget.Moon, width = 372, height = 200)
+        assertEquals("2027-01-01T05:30:00Z", moment())
     }
 
     private fun moment(): String = Instant.fromEpochMilliseconds(alarms.single().triggerAtMs).toString()

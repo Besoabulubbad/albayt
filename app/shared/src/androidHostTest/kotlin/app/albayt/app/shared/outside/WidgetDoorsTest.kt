@@ -4,6 +4,7 @@ import android.content.Intent
 import app.albayt.app.shared.AppEntry
 import app.albayt.app.shared.WidgetDoor
 import app.albayt.core.analytics.Entry
+import app.albayt.core.navigation.DailyReadingKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.IndexDoor
 import app.albayt.core.navigation.MoonKey
@@ -33,6 +34,8 @@ class WidgetDoorsTest {
         WidgetDoor.Juz,
         WidgetDoor.Shelf,
         WidgetDoor.Surah(18),
+        WidgetDoor.Daily(),
+        WidgetDoor.Daily(25),
         WidgetDoor.Radio,
         WidgetDoor.Moon,
     )
@@ -49,6 +52,8 @@ class WidgetDoorsTest {
         assertNull(WidgetDoorIntent.read(Intent(Intent.ACTION_MAIN)))
         assertNull(WidgetDoorIntent.read(Intent("app.albayt.widget.door.OTHER")))
         assertNull(WidgetDoorIntent.read(Intent("app.albayt.widget.door.SURAH").putExtra("surah", 115)))
+        val noPage = Intent("app.albayt.widget.door.DAILY").putExtra("page", 605)
+        assertEquals(WidgetDoor.Daily(), WidgetDoorIntent.read(noPage), "the reading's own page")
     }
 
     @Test
@@ -66,6 +71,8 @@ class WidgetDoorsTest {
                 listOf(QuranHubTabKey(IndexDoor.Juz)),
                 listOf(QuranHubTabKey(IndexDoor.Shelf)),
                 listOf(QuranHubKey, MushafKey(verseKey = "18:1")),
+                listOf(DhikrKey, DailyReadingKey),
+                listOf(DhikrKey, DailyReadingKey, MushafKey(page = 25, daily = true)),
                 listOf(DhikrKey, RadioKey),
                 listOf(MoonKey),
             ),
@@ -73,7 +80,7 @@ class WidgetDoorsTest {
         )
         assertEquals(
             listOf("search", "search", "index", "juz", "shelf", "surah").map { "widget_open{widget=quran, link=$it}" } +
-                listOf(null, "widget_open{widget=moon, link=moon}"),
+                listOf(null, null, null, "widget_open{widget=moon, link=moon}"),
             opened.map { it.count?.toString() },
         )
     }

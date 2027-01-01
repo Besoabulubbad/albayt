@@ -40,6 +40,11 @@ sealed class HomeScreenWidget(private val widget: HomeWidget) : AppWidgetProvide
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
         working { HomeWidgets.refresh(context, widget) }
 
+    override fun onDeleted(context: Context, ids: IntArray) = working { HomeWidgets.forget(ids) }
+
+    override fun onRestored(context: Context, oldIds: IntArray, newIds: IntArray) =
+        working { HomeWidgets.moved(oldIds, newIds) }
+
     override fun onDisabled(context: Context) = HomeWidgets.removed(context, widget)
 
     /** Keeps the process for the work, which ends within the ten seconds a broadcast has. */
@@ -71,4 +76,5 @@ internal val homeWidgetParts = HomeWidgetParts(
         HomeWidget.Moon to MoonWidget::class.java,
     ),
     window = MainActivity::class.java,
+    settings = WidgetSettingsActivity::class.java,
 )

@@ -102,6 +102,28 @@
     <string name="outside_radio_play">شغّل الإذاعة</string>
     <string name="outside_radio_needs_connection">الإذاعة تحتاج اتصالًا</string>
     <string name="outside_radio_failed">تعذّر تشغيل الإذاعة</string>
+    <!-- The settings of one widget (ADR 0066) -->
+    <string name="outside_moon">القمر</string>
+    <string name="outside_radio_settings">خيارات الإذاعة</string>
+    <string name="outside_look_line">كما يظهر على شاشتك الرئيسية</string>
+    <string name="outside_look_reciter">القارئ</string>
+    <string name="outside_look_colour">اللون</string>
+    <string name="outside_look_phone">مثل الهاتف</string>
+    <string name="outside_look_light">فاتح</string>
+    <string name="outside_look_dark">داكن</string>
+    <string name="outside_look_paper">ورقي</string>
+    <string name="outside_look_lamp">أصفر</string>
+    <string name="outside_look_wallpaper">من خلفيتك</string>
+    <string name="outside_look_clear">شفافية الخلفية</string>
+    <string name="outside_look_percent">%1$s٪</string>
+    <string name="outside_look_text">حجم الخط</string>
+    <string name="outside_look_text_large">كبير</string>
+    <string name="outside_look_text_largest">أكبر</string>
+    <string name="outside_look_daily">تلاوة اليوم</string>
+    <string name="outside_look_stars">النجوم حول القمر</string>
+    <string name="outside_look_shown">ظاهرة</string>
+    <string name="outside_look_hidden">مخفية</string>
+    <string name="outside_look_done">تم</string>
     <!-- the file the person's own things are kept in was damaged (docs/specs/errors.md, version 6) -->
     <string name="shell_mended_title">تلف الملف الذي يحفظ مرجعياتك وإعداداتك.</string>
     <string name="shell_mended_part">استعدنا منه كل ما أمكن قراءته ، وقد ينقص بعض ما فيه. وأبقينا الملف التالف على هاتفك.</string>

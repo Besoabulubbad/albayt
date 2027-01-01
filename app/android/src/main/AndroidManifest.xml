@@ -89,6 +89,19 @@
             </intent-filter>
         </activity>
 
+        <!-- The settings of one widget (ADR 0066), over the person's wallpaper. Android opens it for the home screen in
+             the app's own name, so it is not exported. -->
+        <activity
+            android:name=".WidgetSettingsActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Bayt.OverWallpaper">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- The widgets of the home screen (design v10 G1, G2; ADR 0065). Not exported: the system and the app's own
              presses reach them all the same. -->
         <receiver

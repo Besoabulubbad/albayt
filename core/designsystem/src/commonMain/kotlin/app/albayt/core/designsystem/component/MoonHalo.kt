@@ -10,11 +10,14 @@ import kotlin.math.sqrt
 @Composable
 internal fun moonHalo(key: MoonKey): ImageBitmap {
     val phase = key.copy(side = HALO_SIDE, lean = 0)
-    return remember(phase) {
-        val pixels = haloPixels(HALO_SIDE, phase.sun)
-        if (phase.southernSky) pixels.reverse()
-        pictureOf(pixels, HALO_SIDE)
-    }
+    return remember(phase) { haloPicture(phase) }
+}
+
+/** The light around the moon of [key], worked out here and now. */
+internal fun haloPicture(key: MoonKey): ImageBitmap {
+    val pixels = haloPixels(HALO_SIDE, key.sun)
+    if (key.southernSky) pixels.reverse()
+    return pictureOf(pixels, HALO_SIDE)
 }
 
 /**

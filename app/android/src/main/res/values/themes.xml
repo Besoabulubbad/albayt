@@ -9,4 +9,10 @@
     <style name="Theme.Bayt" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
+
+    <!-- A window that shows the person's wallpaper where it draws nothing: a widget's settings (ADR 0066). -->
+    <style name="Theme.Bayt.OverWallpaper">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowShowWallpaper">true</item>
+    </style>
 </resources>

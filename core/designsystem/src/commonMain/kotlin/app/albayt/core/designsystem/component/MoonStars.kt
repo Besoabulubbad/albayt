@@ -15,12 +15,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -63,26 +66,11 @@ internal fun MoonStars(stars: List<PageStar>, lit: Float, under: Dp, modifier: M
             val radius = BoardMeasure.pageMoon.toPx() / 2
             val middle = Offset(size.width / 2, size.height - under.toPx() - radius)
             val fade = StarsFade.toPx()
-            val points = stars.mapNotNull { star ->
-                val at = middle + Offset(star.across, -star.up) * (1.dp.toPx() / DEGREES_A_DP)
-                val fromEdge = (at - middle).let { hypot(it.x, it.y) } - radius
-                val shown = ((size.height - at.y) / fade).coerceIn(0f, 1f) *
-                    (1 - sqrt(lit) * exp(-fromEdge / (radius * DROWNED)))
-                val inside = at.x in 0f..size.width && at.y in 0f..size.height && fromEdge > 1.dp.toPx()
-                if (!inside || shown <= 0f) null else pointOf(star, at, sizeOf(star).toPx(), shown)
-            }
+            val points = starPoints(stars, lit, size, middle, radius) { at -> (size.height - at.y) / fade }
             val near = NearAWord.toPx()
             val beyond = FadeByAWord.toPx()
             onDrawBehind {
-                points.forEach { point ->
-                    val kept = words?.shown(point.at, near, beyond) ?: 1f
-                    if (kept > 0f) {
-                        if (point.glow != null) {
-                            drawCircle(point.glow, point.radius * GLOW_REACH, point.at, alpha = kept)
-                        }
-                        drawCircle(point.colour, point.radius, point.at, alpha = kept)
-                    }
-                }
+                points.forEach { star(it, kept = words?.shown(it.at, near, beyond) ?: 1f) }
             }
         },
     )
@@ -118,7 +106,7 @@ internal class WordsOverStars {
 }
 
 /** How far [point] is from the rectangle; 0 inside it. */
-private fun Rect.distanceTo(point: Offset): Float =
+internal fun Rect.distanceTo(point: Offset): Float =
     hypot(max(max(left - point.x, point.x - right), 0f), max(max(top - point.y, point.y - bottom), 0f))
 
 /** The words over the stars of the [MoonPageFrame] this is in; null anywhere else. */
@@ -134,9 +122,37 @@ internal fun Modifier.clearOfStars(inset: Dp = 0.dp): Modifier {
     return onGloballyPositioned { words.put(word, Rect(it.positionInRoot(), it.size.toSize()).deflate(within)) }
 }
 
-private class Point(val at: Offset, val radius: Float, val colour: Color, val glow: Brush?)
+/** A star as it is drawn in a sky. */
+internal class StarPoint(val at: Offset, val radius: Float, val colour: Color, val glow: Brush?)
 
-private fun pointOf(star: PageStar, at: Offset, radius: Float, shown: Float): Point {
+/**
+ * The [stars] in a sky of [size] whose moon of [radius] stands at [middle]: none behind its disc, the faint ones beside
+ * it drowned by its light ([lit]), and each as strong as [strength] says for its place (1 or more is whole).
+ */
+@Suppress("LongParameterList") // the sky and the moon in it
+internal fun Density.starPoints(
+    stars: List<PageStar>,
+    lit: Float,
+    size: Size,
+    middle: Offset,
+    radius: Float,
+    strength: (Offset) -> Float,
+): List<StarPoint> = stars.mapNotNull { star ->
+    val at = middle + Offset(star.across, -star.up) * (1.dp.toPx() / DEGREES_A_DP)
+    val fromEdge = (at - middle).let { hypot(it.x, it.y) } - radius
+    val shown = strength(at).coerceIn(0f, 1f) * (1 - sqrt(lit) * exp(-fromEdge / (radius * DROWNED)))
+    val inside = at.x in 0f..size.width && at.y in 0f..size.height && fromEdge > 1.dp.toPx()
+    if (!inside || shown <= 0f) null else pointOf(star, at, sizeOf(star).toPx(), shown)
+}
+
+/** Draws [point], as much of it as is [kept]. */
+internal fun DrawScope.star(point: StarPoint, kept: Float = 1f) {
+    if (kept <= 0f) return
+    if (point.glow != null) drawCircle(point.glow, point.radius * GLOW_REACH, point.at, alpha = kept)
+    drawCircle(point.colour, point.radius, point.at, alpha = kept)
+}
+
+private fun pointOf(star: PageStar, at: Offset, radius: Float, shown: Float): StarPoint {
     val colour = colourOf(star, shown)
     val glow = if (star.magnitude < BRIGHT) {
         val beside = colour.copy(alpha = colour.alpha * GLOW)
@@ -144,7 +160,7 @@ private fun pointOf(star: PageStar, at: Offset, radius: Float, shown: Float): Po
     } else {
         null
     }
-    return Point(at, radius, colour, glow)
+    return StarPoint(at, radius, colour, glow)
 }
 
 /** From 0.6 for the faintest the eye sees to 1.8 for the brightest. */
@@ -174,7 +190,7 @@ private const val GLOW = 0.35f
 private const val GLOW_REACH = 4f
 
 /** No star is this near a word, and from there it takes this much more for one to be whole. */
-private val NearAWord = Space.s4
-private val FadeByAWord = Space.s12
+internal val NearAWord = Space.s4
+internal val FadeByAWord = Space.s12
 
 private const val LAST_MAGNITUDE = 5.5f

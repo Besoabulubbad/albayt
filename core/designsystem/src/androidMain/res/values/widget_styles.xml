@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What the widgets' layouts share. A word is a picture of itself in the app's own font (WidgetWords), tinted here so
-     that one picture serves the light home screen and the dark one. -->
+     that one picture serves the light home screen and the dark one; a ground the person chose tints it from the code. -->
 <resources>
     <style name="WidgetRoot">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:layoutDirection">rtl</item>
-        <item name="android:paddingStart">14dp</item>
-        <item name="android:paddingEnd">14dp</item>
-        <item name="android:paddingTop">13dp</item>
-        <item name="android:paddingBottom">13dp</item>
-        <item name="android:clipToOutline">true</item>
+    </style>
+    <!-- A shape that fills the room of what stands on it: a picture, so that its colour and its clearness can be told. -->
+    <style name="WidgetShape">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:scaleType">fitXY</item>
+        <item name="android:importantForAccessibility">no</item>
     </style>
     <style name="WidgetWord">
         <item name="android:layout_width">wrap_content</item>
@@ -20,12 +22,6 @@
     </style>
     <style name="WidgetWord.Muted">
         <item name="android:tint">@color/widget_text_muted</item>
-    </style>
-    <style name="WidgetWord.Moon">
-        <item name="android:tint">@color/widget_moon_text</item>
-    </style>
-    <style name="WidgetWord.MoonMuted">
-        <item name="android:tint">@color/widget_moon_text_muted</item>
     </style>
     <style name="WidgetIcon">
         <item name="android:scaleType">fitCenter</item>
