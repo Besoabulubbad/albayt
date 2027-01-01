@@ -2,7 +2,7 @@
 <!-- «المرجعيات»: the shelf as the index's third tab, and one collection opened (design v10 Q1c, Q9, E1). Where a word is not design/v10/COPY.md's, the line over it says whose it is (docs/design-requests.md, "Decided, not asked"). -->
 <resources>
     <!-- The tab (Q1c) -->
-    <string name="shelf_collections">مجموعاتي للدراسة</string>
+    <string name="shelf_collections">دراساتي</string>
     <string name="shelf_new">جديدة</string>
     <string name="shelf_bookmarks">علاماتي</string>
     <!-- A bookmark's row: «البقرة ١٥٣» is the formatter's; a run kept together reads «الملك ١ إلى ٥» (Q1c) -->
@@ -14,20 +14,12 @@
     <string name="shelf_open_mushaf">افتح المصحف</string>
     <!-- One part of the shelf empty while the other is not: E1's sentence, said of that part alone (ours) -->
     <string name="shelf_no_bookmarks">علّم آية في المصحف ، فتجدها هنا.</string>
-    <string name="shelf_no_collections">اجمع آيات تدرسها في مجموعة ، فتجدها هنا.</string>
+    <string name="shelf_no_collections">اجمع ما تدرسه في دراسة ، فتجده هنا.</string>
     <string name="shelf_no_notes">اكتب ملاحظة على آية في المصحف ، فتجدها هنا.</string>
     <!-- What cannot be read (design answers §24: what went wrong, and «أعد المحاولة»); the sentences are ours, after the index's -->
     <string name="shelf_error">تعذّر فتح المرجعيات.</string>
-    <string name="shelf_collection_error">تعذّر فتح المجموعة.</string>
+    <string name="shelf_collection_error">تعذّر فتح الدراسة.</string>
     <string name="shelf_retry">أعد المحاولة</string>
-
-    <!-- How many ayahs a collection holds: «آية واحدة»، «آيتان»، «٧ آيات»، «١٢ آية» (Q1c, Q9; the index's forms) -->
-    <string name="shelf_ayahs_zero">لا آيات</string>
-    <string name="shelf_ayahs_one">آية واحدة</string>
-    <string name="shelf_ayahs_two">آيتان</string>
-    <string name="shelf_ayahs_few">%1$s آيات</string>
-    <string name="shelf_ayahs_many">%1$s آية</string>
-    <string name="shelf_ayahs_other">%1$s آية</string>
 
     <!-- The day something was kept (Q1c, Q9: «اليوم», «أمس», «الجمعة»); an older day is written as the Moon pages write a day -->
     <string name="shelf_today">اليوم</string>
@@ -85,12 +77,12 @@
     <string name="shelf_note_delete_title">حذف الملاحظة</string>
     <string name="shelf_note_delete_body">تُحذف هذه الملاحظة من جهازك ولا تعود.</string>
 
-    <!-- Asking for a collection's name, as «أضف إلى مجموعة» asks in the reader (docs/specs/screens.md) -->
-    <string name="shelf_collection_new">مجموعة جديدة</string>
-    <string name="shelf_collection_name">اسم المجموعة</string>
+    <!-- Asking for a study's name, as «أضف إلى دراسة» asks in the reader (docs/specs/screens/study.md) -->
+    <string name="shelf_collection_new">دراسة جديدة</string>
+    <string name="shelf_collection_name">اسم الدراسة</string>
     <!-- Also the line under a note's field once it holds all it may -->
     <string name="shelf_collection_name_limit">حتى %1$s حرفًا.</string>
-    <string name="shelf_collection_name_taken">لديك مجموعة بهذا الاسم.</string>
+    <string name="shelf_collection_name_taken">لديك دراسة بهذا الاسم.</string>
     <string name="shelf_collection_add">أضف</string>
 
     <!-- One collection opened. The board draws no such page: every word from here on is ours -->
@@ -99,20 +91,30 @@
     <string name="shelf_surah_number">السورة %1$s</string>
     <string name="shelf_collection_empty_body">أضف إليها آيات من المصحف ، فتجدها هنا.</string>
     <!-- What a screen reader says of the ⋮ in the top bar, and of the ⋮ of an ayah's row («خيارات البقرة ٤٥») -->
-    <string name="shelf_collection_menu">خيارات المجموعة</string>
+    <string name="shelf_collection_menu">خيارات الدراسة</string>
     <string name="shelf_verse_menu">خيارات %1$s</string>
     <string name="shelf_rename">أعد التسمية</string>
     <string name="shelf_rename_save">احفظ</string>
-    <string name="shelf_delete">احذف المجموعة</string>
+    <string name="shelf_delete">احذف الدراسة</string>
     <string name="shelf_move_up">حرّك لأعلى</string>
     <string name="shelf_move_down">حرّك لأسفل</string>
-    <string name="shelf_remove">أزل من المجموعة</string>
+    <string name="shelf_remove">أزل من الدراسة</string>
     <!-- The question before a collection is deleted, and before an ayah is taken out of one -->
     <string name="shelf_delete_title">حذف «%1$s»</string>
-    <string name="shelf_delete_body">تُحذف هذه المجموعة من جهازك ولا تعود. علاماتك تبقى كما هي.</string>
+    <string name="shelf_delete_body">تُحذف هذه الدراسة من جهازك ولا تعود. علاماتك وملاحظاتك تبقى كما هي.</string>
     <string name="shelf_delete_yes">احذف</string>
     <string name="shelf_keep">أبقِها</string>
-    <string name="shelf_remove_title">إزالة %1$s من المجموعة</string>
-    <string name="shelf_remove_body">تخرج الآية من هذه المجموعة وحدها. علامتها ومجموعاتها الأخرى تبقى كما هي.</string>
+    <string name="shelf_remove_title">إزالة %1$s من الدراسة</string>
+    <string name="shelf_remove_body">تخرج الآية من هذه الدراسة وحدها. علامتها وملاحظتها ودراساتها الأخرى تبقى كما هي.</string>
     <string name="shelf_remove_yes">أزل</string>
+    <!-- A study's words (Q9): the walk to go on with, the page's two parts, and a word's row. «أضف كلمة» is the board's «أضف كلمة أو بحثًا» until a search can be kept in a study -->
+    <string name="shelf_go_on">تابع من حيث توقفت</string>
+    <string name="shelf_go_on_place">الموضع %1$s من %2$s</string>
+    <string name="shelf_go_on_yes">تابع</string>
+    <string name="shelf_part_words">الكلمات</string>
+    <string name="shelf_part_ayahs">الآيات</string>
+    <string name="shelf_word_stopped">توقفت عند %1$s</string>
+    <string name="shelf_word_finished">بلغت آخرها</string>
+    <string name="shelf_word_add">أضف كلمة</string>
+    <string name="shelf_no_words">أضف كلمة لتبدأ.</string>
 </resources>

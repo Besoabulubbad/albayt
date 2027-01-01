@@ -50,8 +50,10 @@ data class MushafUiState(
     val saved: Boolean = false,
     val note: SelectionNote? = null,
     val moreOpen: Boolean = false,
+    /** Whether «دراسة» is open in this build: «ادرس» in «المزيد», and «الدراسة مباشرة» in the settings. */
+    val studyOpen: Boolean = false,
     val notice: Notice? = null,
-    /** «أضف إلى مجموعة» (Q3d) while it is open over the selection. */
+    /** «أضف إلى دراسة» (Q3d) while it is open over the selection. */
     val collecting: Collecting? = null,
     val fonts: Map<Int, PageFont> = emptyMap(),
     val fontsProgress: FontsProgress? = null,
@@ -144,8 +146,8 @@ data class MushafUiState(
 data class SelectionNote(val place: NotePlace, val surahName: String, val firstLine: String? = null)
 
 /**
- * «أضف إلى مجموعة» (design v10 Q3d): the person's [collections] (null until they are read), the ones [holding] every
- * selected ayah, which carry the check, and «مجموعة جديدة»: the [name] typed for it, and whether it is being asked
+ * «أضف إلى دراسة» (design v10 Q3d): the person's [collections] (null until they are read), the ones [holding] every
+ * selected ayah, which carry the check, and «دراسة جديدة»: the [name] typed for it, and whether it is being asked
  * for ([naming]) in place of the list.
  */
 data class Collecting(
@@ -209,14 +211,15 @@ data class AyahSpan(val from: AyahKey, val to: AyahKey) {
 
 /**
  * The reading settings as chosen in «إعدادات القراءة» (design v10 Q5; ADR 0023): the page's colour, its margins,
- * whether the screen stays on while the reader is in front («أبقِ الشاشة مضيئة»), and whether the bars hide by
- * themselves («أخفِ الأشرطة وحدها»).
+ * whether the screen stays on while the reader is in front («أبقِ الشاشة مضيئة»), whether the bars hide by themselves
+ * («أخفِ الأشرطة وحدها»), and whether a tap on an ayah opens its study at once («الدراسة مباشرة»).
  */
 data class ReadingLook(
     val margins: PageMargins = PageMargins.Narrow,
     val theme: PageTheme = PageTheme.System,
     val hideBars: Boolean = true,
     val keepScreenOn: Boolean = true,
+    val tapOpensStudy: Boolean = false,
 )
 
 /** One reading setting as chosen in «إعدادات القراءة». Choosing what is chosen already changes nothing. */
@@ -225,6 +228,9 @@ sealed interface ReadingChoice {
     data class Theme(val theme: PageTheme) : ReadingChoice
     data class KeepScreenOn(val on: Boolean) : ReadingChoice
     data class HideBars(val on: Boolean) : ReadingChoice
+
+    /** «الضغط على آية يفتح»: its study, or its tools. */
+    data class TapOpens(val study: Boolean) : ReadingChoice
 
     /** A choice of one of the two listening rows, made in the row's own sheet: the settings show again after it. */
     sealed interface Listening : ReadingChoice
@@ -266,7 +272,7 @@ data class ListeningRows(
 )
 
 /**
- * The line of confirmation after an action (design v10 Q3c). [Saved] offers «أضف إلى مجموعة» and stays five
+ * The line of confirmation after an action (design v10 Q3c). [Saved] offers «أضف إلى دراسة» and stays five
  * seconds; the others say what happened and stay four. [RadioFailed] and [RadioNeedsConnection] say why the radio
  * that was playing under the page is over, in the words of its own page (R1).
  */
@@ -320,6 +326,9 @@ sealed interface MushafIntent : UiIntent {
     /** «ملاحظة»: the page the note of the selection's place is written on. */
     data object OpenNote : SheetAction
 
+    /** «ادرس»: the study of the one ayah selected. */
+    data object Study : SheetAction
+
     /** «علامة»: every selected ayah gets its bookmark; when they all have it («محفوظة»), it is taken off them. */
     data object ToggleSave : SheetAction
     data class Share(val text: String) : SheetAction
@@ -362,7 +371,7 @@ sealed interface MushafIntent : UiIntent {
     /** «أتممت الحزب», on its last page: the hizb is finished, and the next is in hand. */
     data object FinishHizb : Daily
 
-    /** «أضف إلى مجموعة» (Q3d), which the line that says an ayah was saved opens. */
+    /** «أضف إلى دراسة» (Q3d), which the line that says an ayah was saved opens. */
     sealed interface Collect : MushafIntent
 
     /** The sheet of the person's collections opens over the selection, or closes. */
@@ -371,7 +380,7 @@ sealed interface MushafIntent : UiIntent {
     /** A tap on a collection's row: the selected ayahs go into it, or, when it holds them all, come out of it. */
     data class InCollection(val id: String) : Collect
 
-    /** «مجموعة جديدة» asks for its name ([asking]), or the asking is closed and the list shows again. */
+    /** «دراسة جديدة» asks for its name ([asking]), or the asking is closed and the list shows again. */
     data class NameCollection(val asking: Boolean) : Collect
     data class NameTyped(val text: String) : Collect
 

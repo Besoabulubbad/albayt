@@ -12,16 +12,10 @@
     <string name="reader_copy">انسخ</string>
     <!-- Shared and copied with the verse, after it -->
     <string name="reader_share_ref">سورة %1$s ، الآية %2$s</string>
-    <!-- The line after «علامة» (Q3c), and its way to the sheet of collections (Q3d) -->
+    <!-- The line after «علامة» (Q3c), and its way to the sheet «أضف إلى دراسة» (Q3d), which is core:ui's -->
     <string name="reader_notice_saved">حُفظت في العلامات.</string>
     <string name="reader_notice_removed">أُزيلت من العلامات.</string>
-    <string name="reader_collect">أضف إلى مجموعة</string>
-    <string name="reader_collection_new">مجموعة جديدة</string>
-    <!-- Asking for the new collection's name: not drawn on the board (design-requests, "Decided, not asked") -->
-    <string name="reader_collection_name">اسم المجموعة</string>
-    <string name="reader_collection_name_limit">حتى %1$s حرفًا.</string>
-    <string name="reader_collection_name_taken">لديك مجموعة بهذا الاسم.</string>
-    <string name="reader_collection_add">أضف</string>
+    <string name="reader_collect">أضف إلى دراسة</string>
     <string name="reader_notice_copied">نُسخت الآية</string>
     <string name="reader_notice_copied_many">نُسخت الآيات</string>
     <!-- The Mushaf's own pages (ADR 0013): the line while a page waits for its font, and the reader's one question on mobile data, in the words of the board's Q10b. The choice it speaks of is in «التنزيلات». -->
@@ -71,6 +65,13 @@
     <string name="reader_note">ملاحظة</string>
     <string name="reader_note_write">اكتب ملاحظة على هذه الآية</string>
     <string name="reader_note_write_run">اكتب ملاحظة على هذه الآيات</string>
+    <!-- «ادرس» (Q3b); its line is ours until the similar ayahs are built: the board's is «كلماتها والآيات المتشابهة» -->
+    <string name="reader_study">ادرس</string>
+    <string name="reader_study_what">كلماتها وجذورها</string>
+    <!-- What a tap on an ayah opens (Q5) -->
+    <string name="reader_tap_opens">الضغط على آية يفتح</string>
+    <string name="reader_tap_tools">أدوات الآية</string>
+    <string name="reader_tap_study">الدراسة مباشرة</string>
     <!-- A range of ayahs chosen by two long presses, as copy and share name it (Quran.com-like; design-requests §9, 39). -->
     <string name="reader_range_title_across">%1$s %2$s – %3$s %4$s</string>
     <string name="reader_range_ref">سورة %1$s ، الآيات %2$s–%3$s</string>

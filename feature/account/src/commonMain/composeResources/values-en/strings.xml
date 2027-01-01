@@ -51,14 +51,14 @@
     <string name="account_save_failed">It could not be saved</string>
     <string name="account_failed_because">%1$s. %2$s</string>
     <string name="leave_title">Sign out of your account?</string>
-    <string name="leave_text">What is on your phone stays on it: your bookmarks, collections and notes. You return to your account whenever you sign in again.</string>
+    <string name="leave_text">What is on your phone stays on it: your bookmarks, studies and notes. You return to your account whenever you sign in again.</string>
     <string name="leave_yes">Sign out</string>
     <string name="leave_no">Not now</string>
     <string name="leave_busy">Signing out</string>
     <string name="leave_failed">You could not be signed out</string>
     <string name="delete_title">Delete your account?</string>
     <string name="delete_text">Your name, picture, sign-in email and role are deleted now, and none of it can be brought back. If you sign in after that, it is a new account with a new number.</string>
-    <string name="delete_stays">Your account number stays reserved with no owner, and so do the lines of the roles’ record, with a mark in place of your name. With Google: its backups for up to 180 days, the database as it was an hour ago, and the network address you signed in from for a few weeks. What is on your phone stays on it: your bookmarks, collections and notes.</string>
+    <string name="delete_stays">Your account number stays reserved with no owner, and so do the lines of the roles’ record, with a mark in place of your name. With Google: its backups for up to 180 days, the database as it was an hour ago, and the network address you signed in from for a few weeks. What is on your phone stays on it: your bookmarks, studies and notes.</string>
     <string name="delete_yes">Delete my account</string>
     <string name="delete_busy">Deleting</string>
     <string name="delete_failed">It could not be deleted</string>
@@ -259,7 +259,7 @@
     <string name="keep_ours_deleted">When you delete your account they are deleted at once, and five stay: your account number, reserved with no owner; the lines of the roles’ record, with a mark in place of your name; Google’s backups for up to 180 days; the database as it was an hour ago, for those who run the project alone; and the network address you signed in from, in Google’s log for a few weeks.</string>
     <string name="keep_phone">On your phone</string>
     <string name="keep_phone_text">They stay on your phone and do not reach us. If your phone’s backup is on, they are kept with it so that you find them on your new phone.</string>
-    <string name="keep_phone_shelf">Your notes, collections and bookmarks</string>
+    <string name="keep_phone_shelf">Your notes, studies and bookmarks</string>
     <string name="keep_phone_search">Your last searches, and your city</string>
     <string name="keep_phone_daily">Your reading times, and where you stopped</string>
     <string name="keep_told">So that news of an update reaches you</string>

@@ -206,7 +206,7 @@ class KeyboardRoomTest {
     }
 
     private companion object {
-        const val FIELD = "اسم المجموعة"
+        const val FIELD = "اسم الدراسة"
         const val FOOT = "أسفل الصفحة"
         const val KEEP = "احفظ"
         const val SCREEN = 844f

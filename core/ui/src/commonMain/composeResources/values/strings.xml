@@ -45,7 +45,7 @@
     <string name="problem_permission_location_off">خدمة الموقع متوقفة في هاتفك ، شغّلها أو اختر مدينتك من القائمة.</string>
     <string name="problem_permission_install">لم يسمح هاتفك بتثبيت التحديث.</string>
     <!-- gone, by the thing -->
-    <string name="problem_gone_collection">هذه المجموعة لم تعد موجودة.</string>
+    <string name="problem_gone_collection">هذه الدراسة لم تعد موجودة.</string>
     <string name="problem_gone_city">مدينتك لم تعد في القائمة ، اختر مدينة أخرى.</string>
     <string name="problem_gone_recitation">لم تعد هذه التلاوة متاحة من مصدرها.</string>
 

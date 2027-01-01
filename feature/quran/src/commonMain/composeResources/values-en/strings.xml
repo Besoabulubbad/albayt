@@ -49,6 +49,7 @@
     <string name="search_open_juz">Open juz %1$s</string>
     <string name="search_open_hizb">Open hizb %1$s</string>
     <string name="search_open_surah">Open Surah %1$s</string>
+    <string name="search_study_word">Study this word</string>
     <string name="search_ayah_of">Ayah %1$s of %2$s</string>
     <string name="search_ayahs_of">Ayahs %1$s of %2$s</string>
     <string name="search_place_hint">Type a surah and an ayah to open it directly.</string>

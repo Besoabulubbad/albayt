@@ -12,6 +12,7 @@ import app.albayt.core.audio.download.RecitationDownloader
 import app.albayt.core.audio.download.RecitationDownloaderOwner
 import app.albayt.core.common.NotificationLook
 import app.albayt.core.common.NotificationLookOwner
+import app.albayt.core.domain.StudyDoor
 import app.albayt.core.firebase.keepWordsOutOfCrashReports
 import app.albayt.core.localization.KeptLanguage
 import app.albayt.core.localization.LanguageChoice
@@ -61,6 +62,7 @@ class AlbaytApplication :
         // has nothing to add there (DeveloperBuild).
         val extra = module {
             single<LanguageChoice> { language }
+            single { StudyDoor(open = resources.getBoolean(R.bool.study_open)) }
         } + homeWidgetsModule + Flavor.modules(this) + DeveloperBuild.modules(this)
         val koin = initKoin(extra) { androidContext(this@AlbaytApplication) }.koin
         Flavor.started(this, koin)

@@ -11,6 +11,7 @@ import app.albayt.core.common.AppResult
 import app.albayt.core.domain.CollectionNames
 import app.albayt.core.domain.Shelf
 import app.albayt.core.domain.ShelfContent
+import app.albayt.core.domain.StudyDoor
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.MushafKey
@@ -35,6 +36,7 @@ class ShelfViewModel(
     private val shelf: Shelf,
     private val clock: AppClock,
     private val analytics: Analytics,
+    private val door: StudyDoor? = null,
 ) : ScreenViewModel<ShelfUiState, ShelfIntent, ShelfEffect>(ShelfUiState()) {
 
     private var reading: Job? = null
@@ -101,7 +103,7 @@ class ShelfViewModel(
     private fun ShelfContent.shown(): ShelfShown {
         val now = clock.now()
         return ShelfShown(
-            collections = collections,
+            collections = collections.map { ShelfStudy(it, KeptDay.of(it.changedAt, now, clock.timeZone)) },
             bookmarks = bookmarks.map { row ->
                 val day = KeptDay.of(row.run.keptAt, now, clock.timeZone)
                 ShelfBookmark(row.run.first, row.run.last, row.surahName, row.page, day)
@@ -110,6 +112,7 @@ class ShelfViewModel(
                 ShelfNote(row.place, row.surahName, row.firstLine, KeptDay.of(row.changedAt, now, clock.timeZone))
             },
             notedAyahs = notedAyahs,
+            words = door?.open == true,
         )
     }
 
@@ -139,7 +142,8 @@ class ShelfViewModel(
         }
     }
 
-    private fun ShelfUiState.collections(): List<VerseCollection> = this.shelf.dataOrNull?.collections.orEmpty()
+    private fun ShelfUiState.collections(): List<VerseCollection> =
+        this.shelf.dataOrNull?.collections.orEmpty().map { it.collection }
 
     /** How many collections the person has, as the tracking plan counts them. */
     private fun bucket(count: Int): CountBucket = when {

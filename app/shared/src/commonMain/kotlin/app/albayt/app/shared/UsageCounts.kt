@@ -82,6 +82,9 @@ import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.SignInKey
 import app.albayt.core.navigation.SourcesKey
+import app.albayt.core.navigation.StudyAyahKey
+import app.albayt.core.navigation.StudyWalkKey
+import app.albayt.core.navigation.StudyWordKey
 import app.albayt.core.navigation.WallpaperKey
 import app.albayt.core.navigation.WallpapersKey
 import app.albayt.core.navigation.WhatWeKeepKey
@@ -138,6 +141,8 @@ internal fun screenName(key: AppNavKey): ScreenName? = when (key) {
     DownloadsKey -> ScreenName.Downloads
     is CollectionKey -> ScreenName.Collection
     is NoteKey -> ScreenName.Note
+    // The tracking plan has no name for the pages of «دراسة» yet: nothing is sent from them (ADR 0069).
+    is StudyAyahKey, is StudyWordKey, is StudyWalkKey -> null
     DhikrKey -> ScreenName.Dhikr
     RadioKey -> ScreenName.Radio
     // The daily reading is on the phone alone, and the tracking plan has no name for its page (ADR 0062).

@@ -62,6 +62,7 @@
     <string name="search_open_juz">افتح الجزء %1$s</string>
     <string name="search_open_hizb">افتح الحزب %1$s</string>
     <string name="search_open_surah">افتح سورة %1$s</string>
+    <string name="search_study_word">ادرس هذه الكلمة</string>
     <!-- The end of that row (design v10 Q6b): «الآية ٥٢ من ٧٨», and for a run of ayahs «الآيات ٢١٩–٢٢٠ من ٢٨٦» -->
     <string name="search_ayah_of">الآية %1$s من %2$s</string>
     <string name="search_ayahs_of">الآيات %1$s من %2$s</string>

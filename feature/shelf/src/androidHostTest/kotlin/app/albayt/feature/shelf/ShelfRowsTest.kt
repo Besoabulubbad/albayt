@@ -51,8 +51,8 @@ class ShelfRowsTest {
     private val sent = mutableListOf<ShelfIntent>()
 
     private val collections = listOf(
-        VerseCollection("c1", "آيات الصبر", isDefault = false, verseCount = 12, changedAt = Instant.DISTANT_PAST),
-        VerseCollection("c2", "الدعاء في القرآن", isDefault = false, verseCount = 2, changedAt = Instant.DISTANT_PAST),
+        ShelfStudy(VerseCollection("c1", "آيات الصبر", false, 12, Instant.DISTANT_PAST, wordCount = 2), KeptDay.Today),
+        ShelfStudy(VerseCollection("c2", "الدعاء في القرآن", false, 2, Instant.DISTANT_PAST), KeptDay.Yesterday),
     )
     private val bookmarks = listOf(
         ShelfBookmark(AyahKey(2, 153), AyahKey(2, 153), "البقرة", 23, KeptDay.Today),
@@ -126,7 +126,7 @@ class ShelfRowsTest {
     @Test
     fun the_way_to_a_new_collection_is_beside_its_heading() {
         show(kept)
-        val heading = compose.onNodeWithText("مجموعاتي للدراسة").getUnclippedBoundsInRoot()
+        val heading = compose.onNodeWithText("دراساتي").getUnclippedBoundsInRoot()
         val new = compose.onNode(hasText("جديدة") and clickable)
         val button = new.getUnclippedBoundsInRoot()
         // Right to left: the heading starts at the right, and the way on ends the same line at the left.
@@ -139,7 +139,7 @@ class ShelfRowsTest {
     fun what_is_not_built_is_not_drawn() {
         show(kept)
         // The chips, the rows of «ادرس» and the «الكل» beside «علاماتي» wait for their places.
-        listOf("الكل", "العلامات", "المجموعات", "الملاحظات", "ادرس", "الآيات المتشابهة", "البحث المتقدّم")
+        listOf("الكل", "العلامات", "الدراسات", "الملاحظات", "ادرس", "الآيات المتشابهة", "البحث المتقدّم")
             .forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
     }
 
@@ -214,7 +214,7 @@ class ShelfRowsTest {
         compose.onAllNodesWithText("لا شيء هنا بعد").assertCountEquals(0)
 
         show(ShelfUiState(ScreenState.Content(ShelfShown(emptyList(), bookmarks))))
-        compose.onNodeWithText("اجمع آيات تدرسها في مجموعة ، فتجدها هنا.").assertExists()
+        compose.onNodeWithText("اجمع ما تدرسه في دراسة ، فتجده هنا.").assertExists()
         compose.onNode(hasText("جديدة") and clickable).assertExists()
         // No note yet: the part is there, with what will stand in it, and no count of nothing.
         compose.onNodeWithText("ملاحظاتي").assertExists()
@@ -225,7 +225,7 @@ class ShelfRowsTest {
     @Test
     fun a_shelf_with_notes_alone_still_has_its_three_parts() {
         show(ShelfUiState(ScreenState.Content(ShelfShown(emptyList(), emptyList(), notes, notedAyahs = 6))))
-        compose.onNodeWithText("اجمع آيات تدرسها في مجموعة ، فتجدها هنا.").assertExists()
+        compose.onNodeWithText("اجمع ما تدرسه في دراسة ، فتجده هنا.").assertExists()
         compose.onNodeWithText("علّم آية في المصحف ، فتجدها هنا.").assertExists()
         compose.onNode(hasText("البقرة ١٥٢") and clickable).assertExists()
         compose.onAllNodesWithText("لا شيء هنا بعد").assertCountEquals(0)
@@ -234,7 +234,7 @@ class ShelfRowsTest {
     @Test
     fun the_sheet_of_a_new_collection_takes_a_name_and_its_button_waits_for_one() {
         show(kept.copy(naming = TypedName()))
-        compose.onNodeWithText("مجموعة جديدة").assertExists()
+        compose.onNodeWithText("دراسة جديدة").assertExists()
         compose.onNodeWithText("حتى ٤٠ حرفًا.").assertExists()
         compose.onNode(isNotEnabled() and hasText("أضف")).assertExists()
         compose.onNode(hasSetTextAction()).performTextInput("الشكر")
@@ -248,7 +248,7 @@ class ShelfRowsTest {
         assertEquals(listOf<ShelfIntent>(ShelfIntent.NameDone), sent)
 
         show(kept.copy(naming = TypedName("آيات الصبر", taken = true)))
-        compose.onNodeWithText("لديك مجموعة بهذا الاسم.").assertExists()
+        compose.onNodeWithText("لديك دراسة بهذا الاسم.").assertExists()
         compose.onNode(isNotEnabled() and hasText("أضف")).assertExists()
     }
 

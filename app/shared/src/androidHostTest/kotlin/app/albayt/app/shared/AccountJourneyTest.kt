@@ -191,7 +191,7 @@ class AccountJourneyTest {
     private fun signsOutAfterBeingAsked() {
         tap(SIGN_OUT)
         see("تخرج من حسابك؟")
-        see("ما على هاتفك يبقى عليه: علاماتك ومجموعاتك وملاحظاتك. وتعود إلى حسابك متى دخلت من جديد.")
+        see("ما على هاتفك يبقى عليه: علاماتك ودراساتك وملاحظاتك. وتعود إلى حسابك متى دخلت من جديد.")
         tap("ليس الآن")
         gone("تخرج من حسابك؟")
         assertIs<SessionState.SignedIn>(phone.session.state.value)

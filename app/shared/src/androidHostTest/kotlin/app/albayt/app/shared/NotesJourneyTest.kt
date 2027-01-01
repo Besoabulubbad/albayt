@@ -260,7 +260,7 @@ class NotesJourneyTest {
 
     @Test
     fun an_ayah_of_a_collection_shows_its_note_and_a_note_is_written_from_the_collection_s_page() {
-        // A collection of two ayahs, made as «أضف إلى مجموعة» makes one; the second has a note already.
+        // A collection of two ayahs, made as «أضف إلى دراسة» makes one; the second has a note already.
         runBlocking {
             GlobalContext.get().get<AyahActions>().newCollection(COLLECTION, listOf(AyahKey(1, 2), AyahKey(1, 5)))
             GlobalContext.get().get<NotesRepository>().put(NotePlace(1, 5, 5), ON_THE_FIFTH)
@@ -419,7 +419,7 @@ class NotesJourneyTest {
         const val NOTE_MENU = "خيارات الملاحظة"
         const val DELETE_NOTE = "احذف الملاحظة"
         const val COLLECTION = "آيات الحمد"
-        const val COLLECTION_MENU = "خيارات المجموعة"
+        const val COLLECTION_MENU = "خيارات الدراسة"
 
         /** What the person writes. */
         const val FIRST = "أول ما كتبت عن هذه الآية"

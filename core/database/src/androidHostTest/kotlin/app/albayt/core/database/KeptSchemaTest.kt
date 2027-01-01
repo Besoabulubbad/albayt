@@ -40,6 +40,8 @@ class KeptSchemaTest {
         "as-v0.9.0-made-it/1.db" to "7f35f4141aff02729bf2106d211e4dd5ac19ab0b2bdb34d31ead5edeac389ca5",
         // Version 2 (25 December 2026): version 1 and the table of notes, `note`, which migration 1 adds.
         "2.db" to "e2083d8561950fcd2ce409a620a5398607b4783190b5f1435399ed02c8a672bc",
+        // Version 3 (1 January 2027): version 2 and the words of a study, `study_word`, which migration 2 adds.
+        "3.db" to "044337911bb5072dbb0afe5a2df4b738e6342590d139954ee451740f69e09c01",
     )
 
     @Test
@@ -94,22 +96,25 @@ class KeptSchemaTest {
     }
 
     @Test
-    fun the_table_of_notes_has_one_form_whether_a_phone_was_updated_or_began_with_it() {
-        // SQLite keeps a table's own words in the file. The migration and Notes.sq make the table with the same
+    fun a_table_a_migration_adds_has_one_form_whether_a_phone_was_updated_or_began_with_it() {
+        // SQLite keeps a table's own words in the file. The migration and the .sq file make the table with the same
         // words, so no second form of this schema is on phones (as happened to version 1 with a comment).
-        fun File.wordsOfTheTable(): String = read { db ->
-            db.rawQuery("SELECT sql FROM sqlite_master WHERE name = 'note'", null).use { found ->
+        fun File.wordsOfTheTable(table: String): String = read { db ->
+            db.rawQuery("SELECT sql FROM sqlite_master WHERE name = '$table'", null).use { found ->
                 found.moveToFirst()
                 found.getString(0)
             }
         }
-        val fresh = madeToday().wordsOfTheTable()
-        assertTrue("CREATE TABLE note" in fresh, fresh)
-        keptSchemas().filter { it.version == 1 }.forEach { kept ->
-            val file = aPhoneAt(kept)
-            openedByTheApp()
-            val migrated = file.wordsOfTheTable()
-            assertEquals(fresh, migrated, "A phone updated from $kept made the table of notes in other words.")
+        // Each table a migration made, with the version it came with.
+        mapOf("note" to 2, "study_word" to 3).forEach { (table, since) ->
+            val fresh = madeToday().wordsOfTheTable(table)
+            assertTrue("CREATE TABLE $table" in fresh, fresh)
+            keptSchemas().filter { it.version < since }.forEach { kept ->
+                val file = aPhoneAt(kept)
+                openedByTheApp()
+                val migrated = file.wordsOfTheTable(table)
+                assertEquals(fresh, migrated, "A phone updated from $kept made the table $table in other words.")
+            }
         }
     }
 

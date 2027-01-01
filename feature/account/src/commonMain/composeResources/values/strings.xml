@@ -70,14 +70,14 @@
 
     <!-- The question before خروج. No frame draws it; engineering's words (docs/design-requests.md) -->
     <string name="leave_title">تخرج من حسابك؟</string>
-    <string name="leave_text">ما على هاتفك يبقى عليه: علاماتك ومجموعاتك وملاحظاتك. وتعود إلى حسابك متى دخلت من جديد.</string>
+    <string name="leave_text">ما على هاتفك يبقى عليه: علاماتك ودراساتك وملاحظاتك. وتعود إلى حسابك متى دخلت من جديد.</string>
     <string name="leave_yes">خروج</string>
     <string name="leave_no">ليس الآن</string>
     <string name="leave_busy">جارٍ الخروج</string>
     <string name="leave_failed">تعذّر الخروج</string>
     <string name="delete_title">تحذف حسابك؟</string>
     <string name="delete_text">يُحذف الآن اسمك وصورتك وبريد دخولك ودورك ، ولا يُستعاد شيء منها. وإن دخلت بعدها فهو حساب جديد برقم جديد.</string>
-    <string name="delete_stays">يبقى رقم حسابك محجوزًا بلا صاحب ، وسطور سجلّ الأدوار بعلامة مكان اسمك. وعند Google: نُسخها الاحتياطية حتى ١٨٠ يومًا ، وقاعدة البيانات كما كانت قبل ساعة ، وعنوان اتصال دخولك بضعة أسابيع. وما على هاتفك يبقى عليه: علاماتك ومجموعاتك وملاحظاتك.</string>
+    <string name="delete_stays">يبقى رقم حسابك محجوزًا بلا صاحب ، وسطور سجلّ الأدوار بعلامة مكان اسمك. وعند Google: نُسخها الاحتياطية حتى ١٨٠ يومًا ، وقاعدة البيانات كما كانت قبل ساعة ، وعنوان اتصال دخولك بضعة أسابيع. وما على هاتفك يبقى عليه: علاماتك ودراساتك وملاحظاتك.</string>
     <string name="delete_yes">احذف حسابي</string>
     <string name="delete_busy">جارٍ الحذف</string>
     <string name="delete_failed">تعذّر الحذف</string>
@@ -324,7 +324,7 @@
     <string name="keep_ours_deleted">حين تحذف حسابك تُحذف فورًا ، ويبقى خمسة: رقم حسابك محجوزًا بلا صاحب ، وسطور سجلّ الأدوار بعلامة مكان اسمك ، ونُسخ Google الاحتياطية حتى ١٨٠ يومًا ، وقاعدة البيانات كما كانت قبل ساعة لمن يدير المشروع وحده ، وعنوان الاتصال الذي جاء منه دخولك في سجل Google بضعة أسابيع.</string>
     <string name="keep_phone">على هاتفك</string>
     <string name="keep_phone_text">تبقى على هاتفك ولا تصل إلينا. إن كان النسخ الاحتياطي في هاتفك يعمل ، حُفظت معه لتجدها في هاتفك الجديد.</string>
-    <string name="keep_phone_shelf">ملاحظاتك ومجموعاتك وعلاماتك</string>
+    <string name="keep_phone_shelf">ملاحظاتك ودراساتك وعلاماتك</string>
     <string name="keep_phone_search">آخر ما بحثت عنه ، ومدينتك</string>
     <!-- The daily reading (ADR 0062): its times and its place are on the phone alone -->
     <string name="keep_phone_daily">أوقات تلاوتك ، وأين وقفت فيها</string>

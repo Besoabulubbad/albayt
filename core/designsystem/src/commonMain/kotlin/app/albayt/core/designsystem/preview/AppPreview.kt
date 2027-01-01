@@ -2,6 +2,7 @@ package app.albayt.core.designsystem.preview
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -21,10 +22,16 @@ import kotlin.coroutines.EmptyCoroutineContext
  * runners, so previews and baselines are the same pixels.
  *
  * A variant with a height is a whole screen: [content] is a page, put in its column as the app's shell puts it
- * ([PageColumn]). [night] says the page is one of the always-dark ones, whose sides are dark with it.
+ * ([PageColumn]). [night] says the page is one of the always-dark ones, whose sides are dark with it; [wide], that
+ * it is one the shell gives the whole width.
  */
 @Composable
-fun AppPreview(variant: PreviewVariant, night: Boolean = false, content: @Composable () -> Unit) {
+fun AppPreview(
+    variant: PreviewVariant,
+    night: Boolean = false,
+    wide: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val density = LocalDensity.current
     CompositionLocalProvider(
         LocalDensity provides Density(density.density, variant.fontScale),
@@ -32,8 +39,9 @@ fun AppPreview(variant: PreviewVariant, night: Boolean = false, content: @Compos
     ) {
         AppTheme(mode = variant.theme, language = variant.language) {
             val height = variant.heightDp
-            if (height == null) {
-                Box(Modifier.width(variant.widthDp.dp).background(AppTheme.colors.bg)) {
+            val room = if (height == null) Modifier else Modifier.height(height.dp)
+            if (height == null || wide) {
+                Box(Modifier.width(variant.widthDp.dp).then(room).background(AppTheme.colors.bg)) {
                     content()
                 }
             } else {

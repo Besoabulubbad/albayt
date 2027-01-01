@@ -5,11 +5,14 @@ import app.albayt.core.common.failureOf
 import app.albayt.core.common.map
 import app.albayt.core.data.CollectionsRepository
 import app.albayt.core.data.NotesRepository
+import app.albayt.core.data.StudyWordsRepository
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.KeptVerse
+import app.albayt.core.model.KeptWord
 import app.albayt.core.model.Note
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.quran.QuranReader
+import app.albayt.core.quran.QuranStudy
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -69,8 +72,8 @@ object BookmarkRuns {
 data class BookmarkRow(val run: BookmarkRun, val surahName: String, val page: Int)
 
 /**
- * What the shelf holds (design v10 Q1c): the [collections] the person named, the last made first; their
- * [bookmarks], the last kept first; and their [notes], the last changed first, written on [notedAyahs] different
+ * What the shelf holds (design v10 Q1c): the [collections] the person named, their studies, the last worked on first;
+ * their [bookmarks], the last kept first; and their [notes], the last changed first, written on [notedAyahs] different
  * ayahs in all. «العلامات» is not one of the collections: its ayahs are the bookmarks.
  */
 data class ShelfContent(
@@ -88,6 +91,9 @@ data class ShelfContent(
  * ready to draw in any form of a list's verses ([FoundAyah], ADR 0050) with nothing lit. [otherNames] are the names
  * of the person's other collections: the ones this one cannot be renamed to. [notes] is the first line of the note
  * on each of its ayahs that has one of its own: a note belongs to the ayah, so it shows wherever the ayah is.
+ *
+ * It is a study (ADR 0069): [words] are the words it gathers from, in the order they were added, and [goOn] is the
+ * one whose walk was last gone on with and is not at its end («تابع من حيث توقفت»).
  */
 data class OpenCollection(
     val id: String,
@@ -95,6 +101,8 @@ data class OpenCollection(
     val verses: List<FoundAyah>,
     val otherNames: List<String> = emptyList(),
     val notes: Map<AyahKey, String> = emptyMap(),
+    val words: List<StudyWordRow> = emptyList(),
+    val goOn: StudyWordRow? = null,
 )
 
 /**
@@ -111,6 +119,8 @@ class Shelf(
     private val collections: CollectionsRepository,
     private val actions: AyahActions,
     private val notes: NotesRepository,
+    private val words: StudyWordsRepository,
+    private val study: QuranStudy,
 ) {
     /** The page each bookmark's first ayah is printed on, once read: it never changes. */
     private val pages = HashMap<AyahKey, Int>()
@@ -122,7 +132,7 @@ class Shelf(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun content(): Flow<AppResult<ShelfContent>> = collections.collections()
         .flatMapLatest { all ->
-            val named = all.filterNot { it.isDefault }.asReversed()
+            val named = all.filterNot { it.isDefault }.asReversed().sortedByDescending { it.changedAt }
             val saved = all.firstOrNull { it.isDefault }
             val kept = if (saved == null) flowOf(emptyList<KeptVerse>()) else collections.kept(saved.id)
             combine(kept, notes.notes()) { verses, written -> gathered(named, BookmarkRuns.of(verses), written) }
@@ -134,22 +144,37 @@ class Shelf(
      * collection: it was deleted. «العلامات» is not a collection, and is never given.
      */
     fun collection(id: String): Flow<AppResult<OpenCollection?>> =
-        combine(actions.collections(), collections.verses(id), notes.notes()) { all, verses, written ->
-            opened(id, all, verses.map { it.key }, written)
+        combine(
+            actions.collections(),
+            collections.verses(id),
+            notes.notes(),
+            words.words(id),
+        ) { all, verses, written, kept ->
+            opened(id, all, verses.map { it.key }, written, kept)
         }.catch { emit(AppResult.Failure(failureOf(it))) }
 
+    @Suppress("ReturnCount") // one early failure exit per data source, via orReturn
     private suspend fun opened(
         id: String,
         all: List<VerseCollection>,
         keys: List<AyahKey>,
         written: List<Note>,
+        kept: List<KeptWord>,
     ): AppResult<OpenCollection?> {
         val collection = all.firstOrNull { it.id == id } ?: return AppResult.Success(null)
         val others = all.filterNot { it.id == id }.map { it.name.orEmpty() }
         // An ayah's own note: the one written on that ayah alone, not one on a run it stands in.
         val own = written.filter { it.place.single && it.place.first in keys }
             .associate { it.place.first to NoteWords.firstLine(it.words) }
-        return verses.of(keys).map { OpenCollection(id, collection.name.orEmpty(), it, others, own) }
+        val rows = kept.map { row(it).orReturn { failure -> return failure } }
+        val goOn = kept.zip(rows).filter { (_, row) -> row.stoppedAt != null && !row.finished }
+            .maxByOrNull { (word, _) -> word.walkedAt ?: Instant.DISTANT_PAST }?.second
+        return verses.of(keys).map { OpenCollection(id, collection.name.orEmpty(), it, others, own, rows, goOn) }
+    }
+
+    /** A kept word with its places counted, and where among them its walk stopped. */
+    private suspend fun row(kept: KeptWord): AppResult<StudyWordRow> = study.placesOf(kept.word).map { places ->
+        StudyWordRow(kept.word, places.places.size, kept.stoppedAt?.let(places::numberOf))
     }
 
     /**

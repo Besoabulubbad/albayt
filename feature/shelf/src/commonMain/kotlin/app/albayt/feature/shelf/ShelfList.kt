@@ -26,7 +26,6 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.localization.written
-import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.platform.MotionSettings
 import app.albayt.core.ui.CollectEffects
@@ -34,15 +33,10 @@ import app.albayt.core.ui.Plural
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.pluralString
 import app.albayt.core.ui.problem
+import app.albayt.core.ui.studyHolds
 import app.albayt.core.ui.words
 import app.albayt.feature.shelf.resources.Res
 import app.albayt.feature.shelf.resources.shelf_ayah_run
-import app.albayt.feature.shelf.resources.shelf_ayahs_few
-import app.albayt.feature.shelf.resources.shelf_ayahs_many
-import app.albayt.feature.shelf.resources.shelf_ayahs_one
-import app.albayt.feature.shelf.resources.shelf_ayahs_other
-import app.albayt.feature.shelf.resources.shelf_ayahs_two
-import app.albayt.feature.shelf.resources.shelf_ayahs_zero
 import app.albayt.feature.shelf.resources.shelf_bookmarks
 import app.albayt.feature.shelf.resources.shelf_collection_add
 import app.albayt.feature.shelf.resources.shelf_collection_new
@@ -118,14 +112,12 @@ internal fun shelfList(
 }
 
 /**
- * The shelf's lines (design v10 Q1c): «مجموعاتي للدراسة» with «جديدة» and the collections as cards, two to a line,
+ * The shelf's lines (design v10 Q1c): «دراساتي» with «جديدة» and the studies as cards, two to a line,
  * then «علاماتي» and the bookmarks as one list, then «ملاحظاتي» and the notes as one list. With nothing kept, the
  * empty shelf's words and «افتح المصحف» (E1).
  * While it is read, grey blocks once the wait has lasted; if it cannot be read, that is said with «أعد المحاولة».
  *
- * The board's chips are not drawn: only «الكل» is on it, and no document says what the others would show. Nor are
- * the rows of «ادرس» and the «الكل» beside «علاماتي»: their places are not built (docs/specs/screens.md). The
- * board's row «ملاحظاتي» of «ادرس» leads to a page of the notes; here the notes are on the shelf itself.
+ * The rows of «أدوات الدراسة» are not drawn until the places they open are built (docs/specs/screens/study.md).
  */
 private fun LazyListScope.shelfRows(
     state: ShelfUiState,
@@ -170,10 +162,11 @@ private fun LazyListScope.kept(shown: ShelfShown, format: AppFormatter, onIntent
     if (shown.collections.isEmpty()) {
         item(key = "shelf:no-collections") { PartLine(stringResource(Res.string.shelf_no_collections)) }
     }
-    items(shown.collections.chunked(CARDS_IN_LINE), key = { "shelf:c${it.first().id}" }, contentType = { CARDS }) {
+    val lines = shown.collections.chunked(CARDS_IN_LINE)
+    items(lines, key = { "shelf:c${it.first().collection.id}" }, contentType = { CARDS }) {
         CollectionCardLine(
-            first = card(it.first(), format, onIntent),
-            second = it.getOrNull(1)?.let { second -> card(second, format, onIntent) },
+            first = card(it.first(), shown, format, onIntent),
+            second = it.getOrNull(1)?.let { second -> card(second, shown, format, onIntent) },
             modifier = Modifier.padding(bottom = Space.cardGap),
         )
     }
@@ -255,13 +248,15 @@ private fun bookmarkTitle(row: ShelfBookmark, format: AppFormatter): String = if
 
 @Composable
 private fun card(
-    collection: VerseCollection,
+    study: ShelfStudy,
+    shown: ShelfShown,
     format: AppFormatter,
     onIntent: (ShelfIntent) -> Unit,
 ): CollectionCardWords = CollectionCardWords(
-    name = collection.name.orEmpty(),
-    details = pluralString(Ayahs, collection.verseCount, format.digits(collection.verseCount)),
-    onClick = { onIntent(ShelfIntent.OpenCollection(collection.id)) },
+    name = study.collection.name.orEmpty(),
+    details = studyHolds(if (shown.words) study.collection.wordCount else 0, study.collection.verseCount, format),
+    day = keptDay(study.day, format),
+    onClick = { onIntent(ShelfIntent.OpenCollection(study.collection.id)) },
 )
 
 /**
@@ -300,16 +295,6 @@ private fun ShelfSheets(
 
 /** The room above and below a heading (the board's `.sec`). */
 private fun Modifier.sectionSpace(): Modifier = padding(top = Space.s8, bottom = Space.s6)
-
-/** «لا آيات»، «آية واحدة»، «آيتان»، «٧ آيات»، «١٢ آية». */
-internal val Ayahs = Plural(
-    Res.string.shelf_ayahs_zero,
-    Res.string.shelf_ayahs_one,
-    Res.string.shelf_ayahs_two,
-    Res.string.shelf_ayahs_few,
-    Res.string.shelf_ayahs_many,
-    Res.string.shelf_ayahs_other,
-)
 
 /** «ملاحظة واحدة»، «ملاحظتان»، «٧ ملاحظات»، «١٢ ملاحظة». */
 private val NotesCounted = Plural(

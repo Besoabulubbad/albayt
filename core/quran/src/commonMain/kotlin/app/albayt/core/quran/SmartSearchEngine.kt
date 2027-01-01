@@ -30,7 +30,7 @@ internal class SmartSearchEngine(private val vocabulary: SearchVocabulary) {
             step = step,
             ayahs = sets.matches(chosen),
             counts = found.mapValues { it.value.size },
-            places = if (words.size == 1 && step != null) chosen.values.sumOf { it.size } else null,
+            places = if (words.size == 1 && step != null) sets.places(chosen) else null,
             quoted = quoted,
             droppedWords = query.dropped,
             corrections = corrections,

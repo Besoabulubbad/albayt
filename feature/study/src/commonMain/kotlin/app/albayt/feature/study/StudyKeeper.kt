@@ -1,0 +1,119 @@
+package app.albayt.feature.study
+
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problems
+import app.albayt.core.domain.AyahActions
+import app.albayt.core.domain.CollectionNames
+import app.albayt.core.domain.Studying
+import app.albayt.core.model.AyahKey
+import app.albayt.core.model.StudyWord
+import app.albayt.core.ui.StudyName
+import app.albayt.core.ui.StudyPick
+import app.albayt.core.ui.StudyPicked
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+
+/** What «إلى دراسة» puts in a study: an ayah, or a word. */
+internal sealed interface ToKeep {
+    data class Verse(val key: AyahKey) : ToKeep
+    data class Word(val word: StudyWord) : ToKeep
+}
+
+/** How a page's ViewModel starts work: what it reads, and what the person asked to be kept (`ScreenViewModel`). */
+internal class PageWork(val read: (suspend () -> Unit) -> Job, val write: ((Cause) -> Unit, suspend () -> Unit) -> Job)
+
+/**
+ * «إلى دراسة» of the three pages (design v10 Q3d): the sheet's state while it is open, and what is done in it. What
+ * could not be kept: a new name stays in its sheet with why; the rest is said by the app's shell, over the page.
+ */
+internal class StudyKeeper(
+    private val studying: Studying,
+    private val actions: AyahActions,
+    private val work: PageWork,
+) {
+    private val open = MutableStateFlow<StudyPick?>(null)
+    private var keeping: ToKeep? = null
+    private var following: Job? = null
+
+    /** The sheet; null while it is closed. */
+    val pick: StateFlow<StudyPick?> = open.asStateFlow()
+
+    fun open(what: ToKeep) {
+        keeping = what
+        open.value = StudyPick(null, emptySet(), StudyName("", CollectionNames.MAX_LENGTH), naming = false)
+        following?.cancel()
+        following = work.read {
+            combine(studying.studies(), holding(what), ::Pair).collect { (studies, holding) ->
+                open.update { it?.copy(studies = studies, holding = holding) }
+            }
+        }
+    }
+
+    private fun holding(what: ToKeep): Flow<Set<String>> = when (what) {
+        is ToKeep.Verse -> actions.holding(listOf(what.key))
+        is ToKeep.Word -> studying.studiesWith(what.word)
+    }
+
+    fun picked(picked: StudyPicked) = when (picked) {
+        StudyPicked.Closed -> close()
+        is StudyPicked.In -> turn(picked.studyId)
+        is StudyPicked.Naming -> open.update { it?.copy(naming = picked.asking) }
+        is StudyPicked.Typed -> open.update { it?.copy(name = typed(picked.text, it)) }
+        StudyPicked.Named -> named()
+    }
+
+    fun close() {
+        following?.cancel()
+        open.value = null
+    }
+
+    /** A study's row: what is being added goes in, or comes out when it is in it. */
+    private fun turn(studyId: String) {
+        val what = keeping ?: return
+        val adding = studyId !in (open.value ?: return).holding
+        work.write(Problems::unanswered) {
+            when (what) {
+                is ToKeep.Verse -> actions.setCollected(listOf(what.key), studyId, adding)
+                is ToKeep.Word -> studying.setKept(studyId, what.word, adding)
+            }
+        }
+    }
+
+    /** The name as the field keeps it: no longer than a name may be, and said to be taken when a study has it. */
+    private fun typed(text: String, pick: StudyPick): StudyName {
+        val name = CollectionNames.typed(text)
+        val taken = pick.studies.orEmpty().any { CollectionNames.same(it.name.orEmpty(), name) }
+        return pick.name.copy(
+            text = name,
+            usable = !taken && CollectionNames.kept(name) != null,
+            taken = taken,
+            failed = null,
+        )
+    }
+
+    /** «أضف»: the study is made with this in it. The list comes back at once, and the new study shows in it. */
+    private fun named() {
+        val what = keeping ?: return
+        val asked = open.value?.takeIf { it.naming && it.name.usable } ?: return
+        open.update { it?.copy(naming = false) }
+        val again = { change: StudyName.() -> StudyName ->
+            open.update { it?.copy(naming = true, name = asked.name.change()) }
+        }
+        work.write({ cause -> again { copy(failed = cause) } }) {
+            val made = when (what) {
+                is ToKeep.Verse -> actions.newCollection(asked.name.text, listOf(what.key))
+                is ToKeep.Word -> studying.newStudy(asked.name.text, what.word)
+            }
+            if (made == null) {
+                again { copy(taken = true, usable = false) }
+            } else {
+                open.update { it?.copy(name = StudyName("", CollectionNames.MAX_LENGTH)) }
+            }
+        }
+    }
+}

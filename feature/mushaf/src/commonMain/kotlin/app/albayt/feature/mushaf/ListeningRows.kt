@@ -73,7 +73,7 @@ internal fun ListeningRowsOfSettings(
 
 /**
  * The choices of a listening row, in a sheet that takes the place of «إعدادات القراءة» (not drawn on the board:
- * docs/design-requests.md, "Decided, not asked"). It is the sheet of «أضف إلى مجموعة» (Q3d): the row's name as its
+ * docs/design-requests.md, "Decided, not asked"). It is the sheet of «أضف إلى دراسة» (Q3d): the row's name as its
  * head, one list, and a still check on the choice that holds, which a screen reader hears as selected.
  *
  * A press chooses and goes back to the settings, where the row says it. The choice that holds goes back too, so

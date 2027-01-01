@@ -18,6 +18,7 @@ import app.albayt.core.domain.WayOn
 import app.albayt.core.domain.WordsRule
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.RevelationPlace
+import app.albayt.core.model.StudyWord
 import app.albayt.core.model.Surah
 import app.albayt.core.model.TextForm
 import app.albayt.core.testing.SnapshotCase
@@ -57,6 +58,11 @@ internal val quranHubSnapshots = listOf(
     },
     SnapshotCase("search_list_bare", fullMatrix = true) {
         SearchScreen(several.copy(form = TextForm.Bare), {})
+    },
+    // «ادرس هذه الكلمة» over the results (Q6), for a typed word that two words of the text are written as.
+    SnapshotCase("search_list_study", fullMatrix = true) {
+        val words = listOf(StudyWord.Form("حَمْد", "حمد"), StudyWord.Written("لَهُمْ"))
+        SearchScreen(several.copy(studies = words), {})
     },
     SnapshotCase("search_widened", fullMatrix = true) { SearchScreen(widened, {}) },
     SnapshotCase("search_place_nothing") { SearchScreen(placeOnly, {}) },

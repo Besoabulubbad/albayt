@@ -444,7 +444,7 @@ class KeptThoughThePageClosedTest {
         return reader
     }
 
-    /** A collection that holds two ayahs of الفاتحة, made as «أضف إلى مجموعة» makes it. Answers its id. */
+    /** A collection that holds two ayahs of الفاتحة, made as «أضف إلى دراسة» makes it. Answers its id. */
     private fun aCollectionOfTwo(): String = runBlocking {
         actions.newCollection(NAME, listOf(FIRST, SECOND))
         collections.collections().first().first { it.name == NAME }.id

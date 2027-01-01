@@ -25,6 +25,7 @@ import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.Radio
 import app.albayt.core.domain.ReadMushaf
 import app.albayt.core.domain.ReaderSettings
+import app.albayt.core.domain.StudyDoor
 import app.albayt.core.domain.UntilAnswer
 import app.albayt.core.domain.settingValue
 import app.albayt.core.model.AyahKey
@@ -42,6 +43,7 @@ import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.SearchDoor
+import app.albayt.core.navigation.StudyAyahKey
 import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.platform.ScreenReader
 import app.albayt.core.ui.ScreenState
@@ -91,7 +93,8 @@ class MushafViewModel(
     private val radio: Radio,
     private val beside: LiveBeside,
     private val daily: DailyReading? = null,
-) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
+    private val door: StudyDoor? = null,
+) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState(studyOpen = door?.open == true)) {
 
     private val mushafFonts = downloads.fonts
     private var savedJob: Job? = null
@@ -126,8 +129,14 @@ class MushafViewModel(
         // Only the reader the daily reading opened counts pages and has its bar (ADR 0062).
         dailyMode?.let { reading -> launch(twiceIsSafe = true) { reading.day.collect(::onDaily) } }
         launch {
-            combine(settings.margins, settings.theme, settings.hideBars, settings.keepScreenOn, ::ReadingLook)
-                .collect { setState { copy(look = it) } }
+            combine(
+                settings.margins,
+                settings.theme,
+                settings.hideBars,
+                settings.keepScreenOn,
+                settings.tapOpensStudy,
+                ::ReadingLook,
+            ).collect { setState { copy(look = it) } }
         }
         launch { listeningRows().collect { setState { copy(listening = it) } } }
         launch { screenReader.on.collect { on -> setState { copy(screenReader = on) } } }
@@ -286,7 +295,7 @@ class MushafViewModel(
     }
 
     private fun selecting(intent: MushafIntent.Selecting) = when (intent) {
-        is MushafIntent.TapWord -> keyAt(intent.page, intent.line, intent.word)?.let(::select) ?: Unit
+        is MushafIntent.TapWord -> keyAt(intent.page, intent.line, intent.word)?.let(::tapped) ?: Unit
         is MushafIntent.LongPressWord -> keyAt(intent.page, intent.line, intent.word)?.let(::mark) ?: Unit
     }
 
@@ -304,6 +313,7 @@ class MushafViewModel(
             setState { copy(moreOpen = open) }
         }
         MushafIntent.OpenNote -> openNote()
+        MushafIntent.Study -> currentState.selection?.from?.let(::study) ?: Unit
         MushafIntent.ToggleSave -> toggleSave()
         is MushafIntent.Share -> {
             used(AyahAction.Share)
@@ -348,7 +358,8 @@ class MushafViewModel(
         val look = currentState.look ?: return
         when (choice) {
             is ReadingChoice.Listening -> return chooseListening(choice)
-            is ReadingChoice.Margins -> Unit
+            // Not in the tracking plan.
+            is ReadingChoice.Margins, is ReadingChoice.TapOpens -> Unit
             is ReadingChoice.Theme -> counted(Setting.PageColour, choice.theme.code(), choice.theme != look.theme)
             is ReadingChoice.KeepScreenOn ->
                 counted(Setting.KeepScreenOn, onOff(choice.on), choice.on != look.keepScreenOn)
@@ -360,6 +371,7 @@ class MushafViewModel(
                 is ReadingChoice.Theme -> settings.setTheme(choice.theme)
                 is ReadingChoice.KeepScreenOn -> settings.setKeepScreenOn(choice.on)
                 is ReadingChoice.HideBars -> settings.setHideBars(choice.on)
+                is ReadingChoice.TapOpens -> settings.setTapOpensStudy(choice.study)
                 is ReadingChoice.Listening -> Unit
             }
         }
@@ -459,6 +471,21 @@ class MushafViewModel(
         return words.words.getOrNull(word)?.ayah
     }
 
+    /**
+     * A tap on an ayah. With «الدراسة مباشرة» chosen it opens the ayah's study, over the ayah selected: Back from the
+     * study arrives at it with its bar. A long press still only selects.
+     */
+    private fun tapped(key: AyahKey) {
+        select(key)
+        val chosen = currentState.studyOpen && currentState.look?.tapOpensStudy == true
+        if (chosen && currentState.selection?.contains(key) == true) study(key)
+    }
+
+    private fun study(key: AyahKey) {
+        setState { copy(moreOpen = false) }
+        sendEffect(MushafEffect.Open(StudyAyahKey(key.surah, key.ayah)))
+    }
+
     /** A tap: inside the selection it clears it; elsewhere it selects that one ayah (moving any selection there). */
     private fun select(key: AyahKey) {
         if (currentState.selection?.contains(key) == true) {
@@ -546,7 +573,7 @@ class MushafViewModel(
     }
 
     /**
-     * The line that says the selection was saved offers «أضف إلى مجموعة» for that selection, so it goes when the
+     * The line that says the selection was saved offers «أضف إلى دراسة» for that selection, so it goes when the
      * selection changes or is cleared; any other line stays its time.
      */
     private fun Notice?.ofThisSelection(): Notice? = takeUnless { it == Notice.Saved }
@@ -578,7 +605,7 @@ class MushafViewModel(
     }
 
     /**
-     * «أضف إلى مجموعة» (Q3d) opens over the selection: the person's collections, and which of them hold every
+     * «أضف إلى دراسة» (Q3d) opens over the selection: the person's collections, and which of them hold every
      * selected ayah, both live. The line that led here goes.
      */
     private fun openCollections() {

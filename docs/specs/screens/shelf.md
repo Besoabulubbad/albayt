@@ -2,6 +2,19 @@
 
 Part of [the screens' page](../screens.md), which lists every part and where it is. Each screen's decisions are written here when it is built; the board draws it, and these are the decisions on top of the board.
 
+### Studies: what a collection is since 1 January 2027 (Q1c)
+
+**A collection is a study** ([ADR 0069](../../adr/0069-the-study-of-a-word-and-a-collection-is-a-study.md)). Everything kept in one is where it was; it is called «دراسة», and where the study is open it also holds words. Where this section and the ones below differ, this one is right: read «دراسة» where they write «مجموعة», in every title, question and line («دراساتي», «دراسة جديدة», «احذف الدراسة»).
+
+- **A card** says what the study holds and the day it was last worked on: «كلمتان ، ١٢ آية», «اليوم». The last worked on comes first. An ayah, a word or a name changed is work, and so is a step of a walk.
+- **One study opened** has two parts, «الكلمات» and «الآيات». It opens on «الكلمات», and on «الآيات» while it has ayahs and no word.
+  - **«تابع من حيث توقفت»** stands over the words while a walk was begun and not finished: the word, «الموضع ١٢ من ٨٣», and «تابع».
+  - **A word's row** says its places and where its walk stopped: «٨٣ موضعًا ، توقفت عند ١٢», or «بلغت آخرها». A press goes on with the walk; a word with one place opens its page.
+  - **«أضف كلمة»** opens the search. With no word yet, «أضف كلمة لتبدأ.» stands over it.
+  - **«الآيات»** is the list it was.
+- **Where the study is closed** (a version for everyone) a study has no parts: it is its ayahs alone. A word kept on an early version stays kept, and is not shown.
+- **«أدوات الدراسة»** (Q1c) is not drawn until its rows lead somewhere.
+
 ### «المرجعيات»: the shelf's tab, and one collection opened (Q1c, Q9, E1)
 
 Built 25 December 2026 (stage 3, versions 3 and 4 of [its map](../stage-3-map.md)). The board draws the tab (Q1c) and the empty shelf (E1); it draws no page for one collection, so that page is ours. Notes joined the same day ("Notes", below). These are the decisions on top of the board; the ones the documents left open are logged in [design-requests.md](../../design-requests.md), "Decided, not asked".
@@ -19,7 +32,7 @@ Built 25 December 2026 (stage 3, versions 3 and 4 of [its map](../stage-3-map.md
   - A run does not go past its surah's end: the ayahs of the next surah are a row of their own.
   - A bookmark taken off in the middle of a run leaves two rows.
   - The row opens at its first ayah, says the page of its first ayah, and the day its last ayah was kept.
-- **A bookmark's day** is «اليوم», «أمس», then the weekday alone for two to six days ago («الجمعة»), then the day and its month («٣ أكتوبر»), with the year once that is more than half a year ago («٢٣ ديسمبر ٢٠٢٥»). A day is the calendar's, on the phone's own clock. A card says no day: Q1c draws none on a card.
+- **A bookmark's day** is «اليوم», «أمس», then the weekday alone for two to six days ago («الجمعة»), then the day and its month («٣ أكتوبر»), with the year once that is more than half a year ago («٢٣ ديسمبر ٢٠٢٥»). A day is the calendar's, on the phone's own clock. A study's card says its day the same way.
 - **What is on the board and not drawn,** each because its place does not exist yet (a control whose place does not exist is not drawn):
   - **The chips** «الكل», «العلامات», «المجموعات», «الملاحظات». Only «الكل» is drawn as chosen and no document says what the others show; nothing is drawn until there is a true set of filters.
   - **The rows of «ادرس»:** «البحث المتقدّم» (it has no page of its own yet) and «الآيات المتشابهة». Its third row, «ملاحظاتي», led to a page of the notes: the notes are on the shelf itself, as its third part.
@@ -108,7 +121,7 @@ Built 25 December 2026 (stage 3, version 5 of [its map](../stage-3-map.md)). The
 
 **Not built yet, for notes**
 
-- **«ملاحظاتي» inside «دراسة»** (Q8's third part) comes with «دراسة».
+- **«ملاحظاتي» inside «دراسة»:** a study's findings come with the last of its four versions.
 - **The count of notes on a collection's card** («١٢ آية ، ٣ ملاحظات»). A note is the ayah's; whether a card counts the notes of its ayahs is to be seen in use.
 - **A page of all notes, and the chip «الملاحظات».** The shelf lists every note itself.
 - **A mark on a noted ayah of the Mushaf's page.**

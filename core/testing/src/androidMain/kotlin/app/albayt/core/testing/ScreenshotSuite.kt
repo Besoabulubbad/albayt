@@ -62,7 +62,11 @@ abstract class ScreenshotSuite(private val case: SnapshotCase, private val varia
     fun screenshot() {
         composeRule.setContent {
             Box(Modifier.testTag(SNAPSHOT_TAG)) {
-                AppPreview(variant, night = case.screen == SnapshotScreen.NightPage) { case.content() }
+                AppPreview(
+                    variant,
+                    night = case.screen == SnapshotScreen.NightPage,
+                    wide = case.screen == SnapshotScreen.WidePage,
+                ) { case.content() }
             }
         }
         composeRule.onNodeWithTag(SNAPSHOT_TAG).captureRoboImage(

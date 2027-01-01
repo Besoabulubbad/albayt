@@ -213,6 +213,21 @@ enum class SearchDoor { Index, Reader, Widget, Shortcut }
  */
 @Serializable data class NoteKey(val surah: Int, val fromAyah: Int, val toAyah: Int) : AppNavKey
 
+/**
+ * One ayah studied (Q8): its words with their roots. Opened from «ادرس» in the reader's «المزيد», or by a press on an
+ * ayah where the person chose «الدراسة مباشرة». Going on to the next ayah stays on the same page.
+ */
+@Serializable data class StudyAyahKey(val surah: Int, val ayah: Int) : AppNavKey
+
+/** One word studied (C1, C1b): every place of the form or the root that [word] names (`StudyWord.code`). */
+@Serializable data class StudyWordKey(val word: String) : AppNavKey
+
+/**
+ * «موضعًا موضعًا» (C5): the places of [word] one at a time. Opened from a study ([studyId]), it goes on where that
+ * study stopped and remembers where it stops; opened from a word's own page it begins at the first.
+ */
+@Serializable data class StudyWalkKey(val word: String, val studyId: String? = null) : AppNavKey
+
 /** ذِكر (W2c): the page of the radio and, with its stage, of the live. The main page's row «ذِكر» opens it. */
 @Serializable data object DhikrKey : AppNavKey
 

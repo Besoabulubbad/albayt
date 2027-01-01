@@ -23,6 +23,8 @@ internal data class IndexedAyah(
     val meccan: Boolean,
     val roots: List<String?>,
     val lemmas: List<String?>,
+    /** Per Mushaf word: its form's name with its marks, as the study tells two forms apart. */
+    val forms: List<String?>,
     val groups: List<IntRange>,
     /** Per Mushaf word: the word as the Mushaf draws it (Digital Khatt), a second drawing for search. */
     val mushafTexts: List<String>,
@@ -88,6 +90,7 @@ internal class QuranTextIndex(
         meccan = meccan,
         roots = words.map { it.root },
         lemmas = words.map { it.lemma },
+        forms = words.map { it.form },
         groups = text.groups,
         mushafTexts = words.map { it.text },
         shapes = words.map { it.stem?.text ?: it.text },
@@ -106,7 +109,8 @@ internal class QuranTextIndex(
     /** Every Mushaf word with its root, lemma and stem, each of which is prepared once and shared by its words. */
     private fun wordsByAyah(queries: QuranQueries): Map<AyahKey, List<IndexedWord>> {
         val roots = queries.allRoots { id, letters -> id to rootForm(letters) }.executeAsList().toMap()
-        val lemmas = queries.allLemmas { id, clean -> id to lemmaForm(clean) }.executeAsList().toMap()
+        val lemmas = queries.allLemmas { id, text, clean -> id to Lemma(formName(text), lemmaForm(clean)) }
+            .executeAsList().toMap()
         val stems = queries.allStems { id, text -> id to Stem(text, QuranText.skeleton(text)) }.executeAsList().toMap()
         val byAyah = HashMap<AyahKey, MutableList<IndexedWord>>()
         var last: AyahKey? = null
@@ -124,7 +128,12 @@ internal class QuranTextIndex(
     }
 
     /** A Mushaf word as search reads it: [root] and [lemma] in their search forms. */
-    private class IndexedWord(val text: String, val root: String?, val lemma: String?, val stem: Stem?)
+    private class IndexedWord(val text: String, val root: String?, named: Lemma?, val stem: Stem?) {
+        val lemma = named?.letters
+        val form = named?.name
+    }
+
+    private class Lemma(val name: String, val letters: String)
 
     private class Stem(val text: String, val letters: String)
 }

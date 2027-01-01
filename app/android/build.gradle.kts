@@ -129,6 +129,12 @@ android {
 }
 
 androidComponents {
+    // «دراسة» stands on data whose owner has not yet said that it may be handed out in this way (ADR 0069): it is open
+    // in a version for the earlier place alone, which a build for one house is, and in a developer's build.
+    onVariants { variant ->
+        val open = forOneHouse || variant.buildType == "debug"
+        variant.resValues.put(variant.makeResValueKey("bool", "study_open"), ResValue(open.toString()))
+    }
     // The stand-in for the service, in a developer's build alone and only when asked for
     // (`-Palbayt.standIn=true`, or the name of one of its people): off by default, and no other build reads it.
     onVariants(selector().withBuildType("debug")) { variant ->
@@ -203,6 +209,8 @@ dependencies {
     implementation(project(":app:shared"))
     implementation(project(":core:audio")) // RecitationDownloaderOwner, for the transfer service (ADR 0034)
     implementation(project(":core:common")) // the notifications' look
+    implementation(project(":core:designsystem")) // the widgets' layouts while they wait, named by this app's manifest
+    implementation(project(":core:domain")) // whether «دراسة» is open in this build, and the switch «النسخ المبكرة»
     implementation(project(":core:firebase")) // keeps words out of crash reports, from the first moment
     implementation(project(":core:platform")) // the opening an alarm's «اقرأ الآن» starts (ADR 0062)
     "debugImplementation"(project(":core:realtime")) // a developer's build can bind the stand-in for the service
@@ -211,7 +219,6 @@ dependencies {
     "directImplementation"(platform(libs.firebase.bom))
     "directImplementation"(libs.firebase.messaging)
     "directImplementation"(libs.firebase.common) // FirebaseApp: is Firebase there at all
-    "directImplementation"(project(":core:domain")) // the switch «النسخ المبكرة»
     // The session and the person's own account on Firebase (ADR 0054, ADR 0057). Only the app that has the switch
     // «النسخ المبكرة» offers the way in, so only it holds the sign-in's libraries.
     "directImplementation"(project(":core:accounts"))

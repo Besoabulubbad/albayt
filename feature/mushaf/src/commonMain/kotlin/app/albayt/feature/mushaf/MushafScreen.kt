@@ -161,7 +161,7 @@ fun MushafScreen(
             onDismiss = { onIntent(MushafIntent.More(open = false)) },
             reducedMotion = reducedMotion,
         ) {
-            if (note != null) MoreSheet(note, format, onIntent)
+            if (note != null) MoreSheet(note, state.studyOpen, format, onIntent)
         }
         CollectionSheets(state, format, onIntent, reducedMotion)
         ModalSheet(
@@ -197,7 +197,7 @@ private fun SettingsSheets(
         reducedMotion = reducedMotion,
     ) {
         val rows = SettingsRows(listening, PagesStatus(state.fontsProgress, state.mobileData))
-        ReadingSettingsSheet(look, rows, format, onIntent)
+        ReadingSettingsSheet(look, rows, state.studyOpen, format, onIntent)
     }
     // What the sheet showed stays in it while it leaves.
     val row = lastOf(choosing)

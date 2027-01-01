@@ -100,9 +100,9 @@ class WrittenPagesTest {
         assertTrue(page.isNotEmpty())
         compose.onNode(spoken).performSemanticsAction(SemanticsActions.OnClick)
         phone.tap("علامة")
-        phone.tap("أضف إلى مجموعة")
-        phone.tap("مجموعة جديدة")
-        assertWritten("اسم المجموعة", inSight = listOf("أضف"))
+        phone.tap("أضف إلى دراسة")
+        phone.tap("دراسة جديدة")
+        assertWritten("اسم الدراسة", inSight = listOf("أضف"))
         assertEquals(page, words(), "the Mushaf's page under the sheet")
     }
 
@@ -113,13 +113,13 @@ class WrittenPagesTest {
         phone.open(QuranHubKey)
         phone.tap("المرجعيات")
         phone.tap("جديدة")
-        assertWritten("اسم المجموعة", inSight = listOf("أضف"))
+        assertWritten("اسم الدراسة", inSight = listOf("أضف"))
         phone.back()
-        phone.gone("مجموعة جديدة")
+        phone.gone("دراسة جديدة")
         phone.tap("آيات الحمد")
-        phone.tap("خيارات المجموعة")
+        phone.tap("خيارات الدراسة")
         phone.tap("أعد التسمية")
-        assertWritten("اسم المجموعة", inSight = listOf("احفظ"))
+        assertWritten("اسم الدراسة", inSight = listOf("احفظ"))
     }
 
     // ---- القمر

@@ -132,6 +132,23 @@ fun OpenPlaceRow(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
 }
 
 /**
+ * The slim row «ادرس هذه الكلمة» over the results (the board's `.srq` in Q6): as [OpenPlaceRow], with the icon of a
+ * word and, at its end, what the typed word is studied as («رَّحْمَٰن ، الجذر ر ح م»).
+ */
+@Composable
+fun StudyWordLine(text: String, word: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    SlimRow(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        meta = word,
+        leading = { Icon(AppIcon.Word, contentDescription = null, tint = colors.text, size = Size.iconMedium) },
+        end = { Icon(AppIcon.Forward, contentDescription = null, tint = colors.textMuted, size = Size.iconSmall) },
+    )
+}
+
+/**
  * A recent search (the board's `.srq` in Q6c): the clock and × in `textMuted`, the words in `label`. The row
  * searches for its words again. × takes this one search out of the list: it is drawn 14 wide at the row's end, as
  * on the board, inside its own whole 48 target, and a screen reader hears [removeLabel].

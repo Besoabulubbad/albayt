@@ -6,14 +6,14 @@ private typealias Links = Map<AyahKey, Map<Int, String>>
 
 /**
  * The repair of slipped links (docs/specs/search-rules.md §1) written a second time from the raw files, so a fault in
- * the database build's own repair shows up as a disagreement. [lemmas] are «id|spelling».
+ * the database build's own repair shows up as a disagreement. [lemmas] are «id|spelling|name».
  */
 internal class OracleRepair(private val mushaf: Links, private val roots: Links, private val lemmas: Links) {
 
     private class Word(val key: AyahKey, val at: Int, val drawn: String, val root: String?, var lemma: String?)
 
-    /** Every word's root, and every word's lemma as «id|spelling» cut to its spelling. */
-    fun links(): Pair<Links, Links> {
+    /** Every word's root, and of every word's lemma its spelling, and its name with its marks. */
+    fun links(): Triple<Links, Links, Links> {
         val words = mushaf.flatMap { (key, drawings) ->
             // The last word of an ayah is its end marker.
             (0 until drawings.keys.max()).map { w ->
@@ -24,7 +24,11 @@ internal class OracleRepair(private val mushaf: Links, private val roots: Links,
         }
         dropSlipped(words)
         fillGaps(words)
-        return collect(words) { it.root } to collect(words) { word -> word.lemma?.substringAfter('|') }
+        return Triple(
+            collect(words) { it.root },
+            collect(words) { word -> word.lemma?.let(::spelling) },
+            collect(words) { word -> word.lemma?.substringAfterLast('|') },
+        )
     }
 
     private fun dropSlipped(words: List<Word>) {
@@ -34,7 +38,7 @@ internal class OracleRepair(private val mushaf: Links, private val roots: Links,
                 val mine = of.count { it.root == word.root }
                 val others = of.filter { it.root != word.root }.groupBy { it.root }.values
                 val another = others.maxOfOrNull { it.size } ?: 0
-                val letters = letters(word.lemma.orEmpty().substringAfter('|'))
+                val letters = letters(word.lemma?.let(::spelling).orEmpty())
                 mine <= another && !(letters.length > 1 && letters(word.drawn).contains(letters))
             }
         }
@@ -48,6 +52,8 @@ internal class OracleRepair(private val mushaf: Links, private val roots: Links,
             if (answers.size == 1) same.forEach { it.lemma = answers.single() }
         }
     }
+
+    private fun spelling(lemma: String) = lemma.split('|')[1]
 
     private fun letters(text: String) = OracleText.normalise(text).filter { it != 'ا' && !it.isWhitespace() }
 

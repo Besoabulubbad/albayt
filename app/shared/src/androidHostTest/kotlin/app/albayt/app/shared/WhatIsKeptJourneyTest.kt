@@ -156,14 +156,14 @@ class WhatIsKeptJourneyTest {
         // Room was made: the same press, with nothing typed again.
         full.room = true
         tap("أضف")
-        gone("مجموعة جديدة")
+        gone("دراسة جديدة")
         tap(NAME)
-        see("خيارات المجموعة")
+        see("خيارات الدراسة")
 
         val id = runBlocking { full.collections().first().single { it.name == NAME }.id }
         runBlocking { full.delete(id) }
-        see("هذه المجموعة لم تعد موجودة.")
-        gone("خيارات المجموعة")
+        see("هذه الدراسة لم تعد موجودة.")
+        gone("خيارات الدراسة")
     }
 
     private fun shows(label: String): Boolean =

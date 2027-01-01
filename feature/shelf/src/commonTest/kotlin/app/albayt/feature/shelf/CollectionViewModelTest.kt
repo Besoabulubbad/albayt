@@ -8,13 +8,20 @@ import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.OpenCollection
 import app.albayt.core.domain.Shelf
+import app.albayt.core.domain.StudyDoor
+import app.albayt.core.domain.StudyWordRow
 import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PageFont
+import app.albayt.core.model.StudyWord
 import app.albayt.core.model.TextForm
+import app.albayt.core.model.WordRange
 import app.albayt.core.navigation.MushafKey
+import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.navigation.StudyWalkKey
+import app.albayt.core.navigation.StudyWordKey
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
@@ -59,9 +66,19 @@ class CollectionViewModelTest {
         return actions.collections().first().first().id
     }
 
-    private fun TestScope.viewModel(id: String): CollectionViewModel {
-        val shelf = Shelf(quran, collections, actions, notes)
-        val model = CollectionViewModel(id, shelf, VerseListLook(settings, fonts), Analytics(sent))
+    private val patience = StudyWord.Form("صَبْر", "صبر")
+    private val rare = StudyWord.Form("كَوْثَر", "كثر")
+    private val words = StudyWordsInMemory()
+    private val study = FewWords(
+        mapOf(
+            patience to listOf(WordRange(sabr, 1, 1), WordRange(kursi, 2, 2), WordRange(mulk, 1, 1)),
+            rare to listOf(WordRange(mulk, 2, 2)),
+        ),
+    )
+
+    private fun TestScope.viewModel(id: String, door: StudyDoor? = StudyDoor(open = true)): CollectionViewModel {
+        val shelf = Shelf(quran, collections, actions, notes, words, study)
+        val model = CollectionViewModel(id, shelf, VerseListLook(settings, fonts), Analytics(sent), door)
         testScheduler.advanceUntilIdle()
         return model
     }
@@ -403,5 +420,49 @@ class CollectionViewModelTest {
 
     private companion object {
         const val EMPTY = "screen_state{screen_name=collection, state=empty}"
+    }
+
+    @Test
+    fun a_study_with_words_opens_on_them_and_the_part_is_the_person_s_from_then_on() = runAppTest {
+        val id = collection(sabr)
+        words.setKept(id, patience, kept = true)
+        val model = viewModel(id)
+        assertEquals(StudyPart.Words, model.state.value.part)
+        assertEquals(listOf(StudyWordRow(patience, 3, null)), model.open.words)
+        model.onIntent(CollectionIntent.Show(StudyPart.Ayahs))
+        words.setKept(id, rare, kept = true)
+        idle()
+        assertEquals(StudyPart.Ayahs, model.state.value.part, "a change of the study does not turn the page")
+        assertEquals(2, model.open.words.size)
+    }
+
+    @Test
+    fun a_study_with_no_word_opens_on_its_ayahs() = runAppTest {
+        assertEquals(StudyPart.Ayahs, viewModel(collection(sabr)).state.value.part)
+    }
+
+    @Test
+    fun a_word_s_row_goes_on_with_its_walk_and_a_word_with_one_place_opens_its_page() = runAppTest {
+        val id = collection()
+        words.setKept(id, patience, kept = true)
+        words.setKept(id, rare, kept = true)
+        val model = viewModel(id)
+        model.onIntent(CollectionIntent.OpenWord(model.open.words.first()))
+        assertEquals(CollectionEffect.Navigate(StudyWalkKey(patience.code, id)), model.effects.first())
+        model.onIntent(CollectionIntent.OpenWord(model.open.words.last()))
+        assertEquals(CollectionEffect.Navigate(StudyWordKey(rare.code)), model.effects.first())
+        model.onIntent(CollectionIntent.AddWord)
+        assertEquals(CollectionEffect.Navigate(MushafSearchKey()), model.effects.first())
+    }
+
+    @Test
+    fun where_the_study_is_closed_its_page_is_of_ayahs_alone() = runAppTest {
+        val id = collection(sabr)
+        words.setKept(id, patience, kept = true)
+        listOf(null, StudyDoor(open = false)).forEach { door ->
+            val model = viewModel(id, door)
+            assertEquals(StudyPart.Ayahs, model.state.value.part)
+            assertEquals(false, model.state.value.words, "no word is spoken of")
+        }
     }
 }

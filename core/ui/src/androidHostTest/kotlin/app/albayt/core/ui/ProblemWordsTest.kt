@@ -143,7 +143,7 @@ class ProblemWordsTest {
                     SETTINGS,
                 )
                 NamedLine.InstallRefused -> Triple(Cause.Permission, "لم يسمح هاتفك بتثبيت التحديث.", null)
-                NamedLine.CollectionGone -> Triple(Cause.Gone, "هذه المجموعة لم تعد موجودة.", BACK)
+                NamedLine.CollectionGone -> Triple(Cause.Gone, "هذه الدراسة لم تعد موجودة.", BACK)
                 NamedLine.CityGone -> Triple(Cause.Gone, "مدينتك لم تعد في القائمة ، اختر مدينة أخرى.", null)
             }
         }

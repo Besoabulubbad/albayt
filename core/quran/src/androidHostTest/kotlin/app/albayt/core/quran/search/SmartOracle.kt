@@ -216,10 +216,14 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
             step = step,
             counts = found.mapValues { it.value.size },
             found = collect(chosen),
-            places = if (q.size == 1 && step != null) chosen.values.sumOf { it.size } else null,
+            places = if (q.size == 1 && step != null) printed(chosen) else null,
             corrections = corrections,
         )
     }
+
+    /** §10: the printed words among the lit ones, each named by where its ayah's own list of printed words has it. */
+    private fun printed(found: Map<Int, Set<Int>>): Int =
+        found.flatMap { (a, lit) -> lit.map { w -> a to ayahs[a].groups.indexOfFirst { w in it } } }.distinct().size
 
     /** §5 steps 2–5 into [found]; returns step 5's corrections. */
     private fun ladder(

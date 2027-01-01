@@ -29,15 +29,20 @@ data class ShelfBookmark(
  */
 data class ShelfNote(val place: NotePlace, val surahName: String, val firstLine: String, val day: KeptDay)
 
+/** A card of «دراساتي»: the study, and the [day] it was last worked on, as it is said today. */
+data class ShelfStudy(val collection: VerseCollection, val day: KeptDay)
+
 /**
- * What the shelf shows while something is kept: the [collections], the last made first; the [bookmarks], the last
+ * What the shelf shows while something is kept: the [collections], the last worked on first; the [bookmarks], the last
  * kept first; and the [notes], the last changed first, which stand on [notedAyahs] different ayahs in all.
+ * [words] is whether a card says how many words its study gathers from: not where «دراسة» is closed.
  */
 data class ShelfShown(
-    val collections: List<VerseCollection>,
+    val collections: List<ShelfStudy>,
     val bookmarks: List<ShelfBookmark>,
     val notes: List<ShelfNote> = emptyList(),
     val notedAyahs: Int = 0,
+    val words: Boolean = false,
 )
 
 /**

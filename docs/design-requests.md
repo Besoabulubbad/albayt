@@ -8,7 +8,7 @@ Rounds 1 to 6 are answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design/v10
 
 ### Round 6: answered on 1 January 2027
 
-The package is `design/v10/` since that day. It corrects what was built since round 5, and draws three new parts: the study of the Quran with a new search, wallpapers, and verses as a video. They are built in seven early versions, in the order of [ADR 0067](adr/0067-round-6-study-wallpapers-and-clips.md). **The first two, the corrections and the wallpapers, are built;** the five after them are what the app owes to this round.
+The package is `design/v10/` since that day. It corrects what was built since round 5, and draws three new parts: the study of the Quran with a new search, wallpapers, and verses as a video. They are built in seven early versions, in the order of [ADR 0067](adr/0067-round-6-study-wallpapers-and-clips.md). **The first three, the corrections, the wallpapers and a word with its places, are built;** the four after them are what the app owes to this round.
 
 **Found right as it was built:** the moon's widget and the Moon page's sky, the language question, the moderators' tools, the location and the other leaves, a file of a newer version. The fault the designer saw in an English page, an English word in the printed band over a surah, was in a picture of 28 December: the band is held to Arabic by `EnglishWordsTest`. The picture with the fifteenth night over a last quarter was a sample.
 
@@ -23,6 +23,21 @@ The package is `design/v10/` since that day. It corrects what was built since ro
 - **The shelf marks the wallpaper that is up** only while the phone says it is unchanged.
 - **The row in a widget's settings** keeps what was chosen, as «تم» does, and then opens the wallpapers: the person left the page by it, and nothing they chose is lost.
 - **What came of a press stands over the foot,** not on it: the button stays in reach.
+
+**What engineering chose with the study of a word** ([ADR 0069](adr/0069-the-study-of-a-word-and-a-collection-is-a-study.md), [the pages](specs/screens/study.md))
+
+- **A form is a lemma with its marks,** so «عِلْم» and «عَلِمَ» are two studies. Words with a root and no form are the last row of the root, «بلا صيغة», which is ours; a word with no root is studied as it is written.
+- **The search's row «ادرس هذه الكلمة»** is one for each form the typed letters may be, three at most.
+- **A walk is remembered inside a study alone,** and its place is kept when the person moves, not when the page opens. Finished, it begins from the first place.
+- **The walk always has the row «إلى دراسة»,** with the names of the studies that hold the ayah. The row of sections comes with the sections.
+- **«السياق» goes none, one, two, none.** The walk starts with one on each side, as agreed; Q8 with none, as drawn.
+- **A finger drawn to the right goes on** in the walk, as a page of the Mushaf is turned.
+- **The ayah's card on Q8 stays over the words** while it takes half the height or less.
+- **Two halves** for Q8 on a screen wider than the column.
+- **A word with one place** has no «موضعًا موضعًا», and a word with no root no chips.
+- **A study opens on its words,** or on its ayahs while it has no word. A word is taken out by the sheet «إلى دراسة».
+- **Not drawn until they lead somewhere:** «أدوات الدراسة» on the shelf, and the parts of Q8 and C1 that come with the next versions. «ادرس» says «كلماتها وجذورها» until there are similar ayahs.
+- **The icon of «موضعًا موضعًا» is never mirrored:** it holds digits.
 
 **What engineering chose inside these corrections**
 

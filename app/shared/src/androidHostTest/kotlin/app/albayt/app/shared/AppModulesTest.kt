@@ -6,11 +6,14 @@ import app.albayt.core.analytics.ScreenName
 import app.albayt.core.designsystem.wallpaper.Wallpaper
 import app.albayt.core.domain.FirstAyahOfAPlace
 import app.albayt.core.domain.PlaceWords
+import app.albayt.core.domain.StudyDoor
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
+import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.SearchDoor
+import app.albayt.core.navigation.StudyWalkKey
 import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.Realtime
 import app.albayt.core.realtime.Schedule
@@ -28,6 +31,9 @@ import app.albayt.feature.live.ReciteViewModel
 import app.albayt.feature.mushaf.MushafViewModel
 import app.albayt.feature.quran.SearchViewModel
 import app.albayt.feature.shelf.NoteViewModel
+import app.albayt.feature.study.AyahStudyViewModel
+import app.albayt.feature.study.WalkViewModel
+import app.albayt.feature.study.WordStudyViewModel
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
@@ -74,6 +80,12 @@ class AppModulesTest {
                 // the app, they take those too; the iPhone has none yet, so the module may be without them.
                 definition<WallpapersViewModel>(String::class, WidgetsOutside::class),
                 definition<WallpaperViewModel>(Wallpaper::class, WidgetsOutside::class),
+                // Whether «دراسة» is open is the build's own word, not a definition.
+                definition<StudyDoor>(Boolean::class),
+                // The pages of «دراسة» take what is studied; the three ways to them may be in a build without them.
+                definition<AyahStudyViewModel>(AyahKey::class),
+                definition<WordStudyViewModel>(String::class),
+                definition<WalkViewModel>(StudyWalkKey::class),
                 // ذِكر's live part and the page of every live take the screen whose dead ends they count.
                 definition<ScheduleViewModel>(ScreenName::class),
                 // The page that sets a live takes the live whose page it is, or none, and the rules' own numbers.

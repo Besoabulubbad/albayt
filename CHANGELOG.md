@@ -4,6 +4,16 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.36.1** (1 January 2027, for early versions).
+
+Wallpapers that go with the widgets, the second of the designer's sixth round ([ADR 0068](docs/adr/0068-the-app-sets-the-phones-wallpaper.md)).
+
+- **«الخلفيات» in الإعدادات:** twenty, in the widgets' own four colours, drawn for the phone's own screen ([account.md](docs/specs/screens/account.md)).
+- **Each is seen whole, with the widgets on it,** before it is chosen. Then «أين تكون؟»: the home screen, the lock screen, or both.
+- **The widgets take its colour** at the same press, unless that is turned off.
+- **From a widget's settings,** «خلفية تناسب هذا اللون» opens those of its colour ([outside.md](docs/specs/screens/outside.md)).
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.35.1** (1 January 2027, for early versions).
 
 The designer's sixth round, its corrections ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)).

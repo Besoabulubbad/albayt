@@ -94,7 +94,15 @@ data class VerseCollection(
     val isDefault: Boolean,
     val verseCount: Int,
     val changedAt: Instant,
+    /** How many words the study gathers from ([KeptWord]). */
+    val wordCount: Int = 0,
 )
+
+/**
+ * A word a study gathers from (design v10 Q9): the [word], the place its walk stopped at ([stoppedAt], a printed word
+ * as its content words; null while nobody has walked it), and when that was.
+ */
+data class KeptWord(val word: StudyWord, val stoppedAt: WordRange? = null, val walkedAt: Instant? = null)
 
 /** A verse in a collection, in the reader's order: the whole verse, or the [quote] saved from a door. */
 data class CollectedVerse(val key: AyahKey, val quote: WordRange?, val note: String?)

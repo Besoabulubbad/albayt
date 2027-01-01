@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.albayt.core.domain.PlaceWords
+import app.albayt.core.domain.StudyDoor
+import app.albayt.core.domain.Studying
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.IndexDoor
 import app.albayt.core.navigation.MushafSearchKey
@@ -37,6 +39,7 @@ val quranHubModule: Module = module {
     viewModel { (tab: IndexTab) -> QuranIndexViewModel(get(), get(), get(), get(), tab) }
     viewModelOf(::DownloadsViewModel)
     viewModel { (query: String?, from: SearchDoor?, words: PlaceWords) ->
-        SearchViewModel(query, from, words, get(), get(), get(), get())
+        val studying = if (get<StudyDoor>().open) get<Studying>() else null
+        SearchViewModel(query, from, words, get(), get(), get(), get(), studying)
     }
 }

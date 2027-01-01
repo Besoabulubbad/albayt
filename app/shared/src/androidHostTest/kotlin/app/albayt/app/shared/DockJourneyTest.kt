@@ -30,6 +30,7 @@ import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.domain.Radio
+import app.albayt.core.domain.Studying
 import app.albayt.core.live.PartAccess
 import app.albayt.core.live.PartId
 import app.albayt.core.model.AyahKey
@@ -37,6 +38,7 @@ import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.NotePlace
 import app.albayt.core.model.RadioState
 import app.albayt.core.model.SoundFailure
+import app.albayt.core.model.StudyWord
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
@@ -89,6 +91,9 @@ import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.SignInKey
 import app.albayt.core.navigation.SourcesKey
+import app.albayt.core.navigation.StudyAyahKey
+import app.albayt.core.navigation.StudyWalkKey
+import app.albayt.core.navigation.StudyWordKey
 import app.albayt.core.navigation.WallpaperKey
 import app.albayt.core.navigation.WallpapersKey
 import app.albayt.core.navigation.WhatWeKeepKey
@@ -104,6 +109,7 @@ import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.testing.FakeNetworkInfo
 import app.albayt.core.testing.FakeVoice
 import app.albayt.core.testing.RecordingSink
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.DeserializationStrategy
@@ -244,8 +250,8 @@ class DockJourneyTest {
 
     @Test
     fun the_dock_is_on_the_main_page_and_on_every_page_of_the_quran_and_the_reader_keeps_its_own_bar() {
-        // A collection's page is one of قُرآن's: one is made, as «أضف إلى مجموعة» makes it, so that its card is there.
-        runBlocking { GlobalContext.get().get<AyahActions>().newCollection(COLLECTION, listOf(AyahKey(1, 2))) }
+        // A collection's page is one of قُرآن's: one is made, as «أضف إلى دراسة» makes it, so that its card is there.
+        aStudyIsKept()
         // So is the page of a note: one is kept, so that its row is on the shelf.
         runBlocking { GlobalContext.get().get<NotesRepository>().put(NotePlace(1, 2, 2), "ملاحظة") }
         startARecitation()
@@ -336,9 +342,10 @@ class DockJourneyTest {
 
     @Test
     fun the_radios_dock_is_on_the_main_page_and_in_the_reader_and_on_no_other_page_of_the_quran() {
-        runBlocking { GlobalContext.get().get<AyahActions>().newCollection(COLLECTION, listOf(AyahKey(1, 2))) }
+        aStudyIsKept()
         runBlocking { GlobalContext.get().get<NotesRepository>().put(NotePlace(1, 2, 2), "ملاحظة") }
         startTheRadio()
+        answerAboutTheFonts()
         walkWithTheRadio(Walk.Quran)
     }
 
@@ -401,9 +408,10 @@ class DockJourneyTest {
 
     @Test
     fun a_lives_dock_is_on_the_main_page_and_the_reader_and_no_other_page_of_the_quran_with_a_service_and_a_voice() {
-        runBlocking { GlobalContext.get().get<AyahActions>().newCollection(COLLECTION, listOf(AyahKey(1, 2))) }
+        aStudyIsKept()
         runBlocking { GlobalContext.get().get<NotesRepository>().put(NotePlace(1, 2, 2), "ملاحظة") }
         hearALive()
+        answerAboutTheFonts()
         walkWithALive(Walk.Quran)
     }
 
@@ -659,13 +667,15 @@ class DockJourneyTest {
      * One press on the way to a page: on what says [label], or on what a screen reader is told [label] of. A thing
      * that holds another button in its middle is pressed [asAScreenReaderDoes], by its own action: the radio's card,
      * whose middle is its dial. A word a card also says among its own is pressed where it stands [alone]: the
-     * reciter's «ابدأ» on ذِكر, which the daily reading's card ends with before the reading is begun.
+     * reciter's «ابدأ» on ذِكر, which the daily reading's card ends with before the reading is begun. An ayah of the
+     * page is pressed by [part] of what is said of it: its place, before its words.
      */
     private data class Step(
         val label: String,
         val scrolledTo: Boolean = false,
         val asAScreenReaderDoes: Boolean = false,
         val alone: Boolean = false,
+        val part: Boolean = false,
     )
 
     /**
@@ -732,7 +742,16 @@ class DockJourneyTest {
         is MushafSearchKey -> quran("بحث متقدم", dock = true, QURAN, SEARCH)
         DownloadsKey -> quran("صفحات المصحف", dock = true, QURAN, "خيارات أخرى", "التنزيلات")
         // A collection opened from the shelf, which is the index's third tab.
-        is CollectionKey -> quran("خيارات المجموعة", dock = true, QURAN, "المرجعيات", COLLECTION)
+        is CollectionKey -> quran("خيارات الدراسة", dock = true, QURAN, "المرجعيات", COLLECTION)
+        // «دراسة» is of قُرآن's pages: a word's walk from its row in a study, and from there every place of it; an ayah
+        // from the reader, by «ادرس».
+        is StudyWalkKey -> quran("خيارات الموضع", dock = true, QURAN, "المرجعيات", COLLECTION, ROOT)
+        is StudyWordKey ->
+            quran(EACH_FORM, dock = true, QURAN, "المرجعيات", COLLECTION, ROOT, "خيارات الموضع", "كل مواضعها")
+        is StudyAyahKey -> quran("السياق", dock = true, QURAN).copy(
+            way = listOf(Step(QURAN), Step(FIRST_SURAH), Step("$AYAH،", asAScreenReaderDoes = true, part = true)) +
+                listOf("المزيد", "ادرس").map(::Step),
+        )
         // The page a note is written on, opened from its row on the shelf: one of قُرآن's pages.
         is NoteKey -> quran("خيارات الملاحظة", dock = true, QURAN, "المرجعيات", NOTED)
         // The reader has its own bar for a recitation, and holds the radio's dock, or a live's, in that bar's slot.
@@ -971,9 +990,33 @@ class DockJourneyTest {
         assertEquals(1, voice.passes.size, "joined once, and never left on the way")
     }
 
+    /** A study with an ayah and a root, as «إلى دراسة» keeps them: its card, its page and the walk of its word. */
+    private fun aStudyIsKept() = runBlocking {
+        val koin = GlobalContext.get()
+        koin.get<AyahActions>().newCollection(COLLECTION, listOf(AyahKey(1, 2)))
+        val study = koin.get<AyahActions>().studies().first().single()
+        koin.get<Studying>().setKept(study.id, StudyWord.Root("حمد"), kept = true)
+    }
+
+    /** The test phone is on mobile data: the reader's one question, which covers its page, is answered first. */
+    private fun answerAboutTheFonts() {
+        tap(QURAN)
+        tap(FIRST_SURAH)
+        tap("على Wi-Fi فقط")
+        gone("على Wi-Fi فقط")
+        home()
+    }
+
     private fun press(step: Step) {
-        see(step.label)
-        val said = compose.onNode(if (step.alone) hasTextExactly(step.label) else saying(step.label))
+        val one = when {
+            step.part -> hasContentDescription(step.label, substring = true)
+            step.alone -> hasTextExactly(step.label)
+            else -> saying(step.label)
+        }
+        compose.waitUntil("«${step.label}» to press", WAIT) {
+            compose.onAllNodes(one).fetchSemanticsNodes().isNotEmpty()
+        }
+        val said = compose.onNode(one)
         if (step.scrolledTo) said.performScrollTo()
         if (step.asAScreenReaderDoes) said.performSemanticsAction(SemanticsActions.OnClick) else said.performClick()
         compose.waitForIdle()
@@ -1098,7 +1141,7 @@ class DockJourneyTest {
     }
 
     /** Waits for [label]; with [part], for something whose words hold it. */
-    private fun see(label: String, part: Boolean = false) = compose.waitUntil(WAIT) {
+    private fun see(label: String, part: Boolean = false) = compose.waitUntil("«$label» to show", WAIT) {
         val held = if (part) hasText(label, substring = true) else saying(label)
         compose.onAllNodes(held).fetchSemanticsNodes().isNotEmpty()
     }
@@ -1201,6 +1244,10 @@ class DockJourneyTest {
 
         /** The collection the walk of قُرآن opens: its name, as its card says it. */
         const val COLLECTION = "آيات الحمد"
+        const val EACH_FORM = "كل صيغة تُدرس وحدها. اضغط صيغة لترى مواضعها."
+
+        /** The letters stand apart by a space that does not let a line break. */
+        const val ROOT = "الجذر ح\u00A0م\u00A0د"
 
         /** The note the walk of قُرآن opens: its place, as its row on the shelf says it. */
         const val NOTED = "الفاتحة ٢"
@@ -1279,6 +1326,10 @@ class DockJourneyTest {
                             // Nor can a live's page without its live: the walk reaches it through the live's card.
                             type == LiveKey::class.java -> LiveKey(live = "")
                             type == ReciteKey::class.java -> ReciteKey(live = "")
+                            // Nor can a page of «دراسة» without what is studied: the walk reaches it by presses.
+                            type == StudyAyahKey::class.java -> StudyAyahKey(surah = 1, ayah = 2)
+                            type == StudyWordKey::class.java -> StudyWordKey(word = "")
+                            type == StudyWalkKey::class.java -> StudyWalkKey(word = "")
                             type == WallpaperKey::class.java -> WallpaperKey("Door-Dark", dark = true)
                             else -> type.getDeclaredConstructor().newInstance()
                         }

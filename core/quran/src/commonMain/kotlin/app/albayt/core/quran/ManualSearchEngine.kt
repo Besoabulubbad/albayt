@@ -14,7 +14,7 @@ internal class ManualSearchEngine(private val vocabulary: SearchVocabulary, priv
         }
         return ManualResult(
             ayahs = sets.matches(found),
-            places = if (typed.words.size == 1) found.values.sumOf { it.size } else null,
+            places = if (typed.words.size == 1) sets.places(found) else null,
             droppedWords = typed.dropped,
             roots = asked.flatMap { it.roots }.distinct(),
             corrections = if (found.isEmpty() && !query.typing) corrections(typed.words, query) else emptyMap(),

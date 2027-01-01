@@ -185,11 +185,13 @@ Built 28 December 2026, in a build that has a sound for a live ([live-heard-besi
 
 ### The ayah bar, «علامة» and «أضف إلى مجموعة» (Q3, Q3c, Q3d)
 
+**Since 1 January 2027 a collection is called «دراسة»** ([shelf.md](shelf.md), "Studies"): the sheet is «أضف إلى دراسة», its last row «دراسة جديدة», and the field «اسم الدراسة». The rules are those below.
+
 Built 24 December 2026, as the board draws them. Selecting is as before: a tap selects an ayah, a long press on another extends the selection, a tap on it again or Back clears it.
 
 - **The bar** has, from its start: «استمع», «انسخ», «شارك», «علامة», «المزيد». It replaces the order استمع، احفظ، شارك، انسخ، المزيد and the word «احفظ».
   - There is no «مجموعة» button on the bar (Q3c says so). The way to the collections is the line that follows «علامة».
-  - «المزيد» opens the board's sheet (Q3b) with «ملاحظة» since notes were built ("Notes", above). «ادرس» joins with «دراسة». It is on the bar while the selected ayahs are of one surah: a note is written on ayahs of one surah, and the sheet holds nothing else.
+  - «المزيد» opens the board's sheet (Q3b) with «ملاحظة» since notes were built ("Notes", above). Under it is «ادرس» while one ayah is selected and the study is open ([study.md](study.md)). «المزيد» is on the bar while the selected ayahs are of one surah: a note is written on ayahs of one surah.
   - **The bar follows «حجم النص»** like every other word. It is a window of its own, and on Android it used to take the phone's text size only. At large text it wraps to two rows, as Q3 says, and it is never wider than the page less 8 at each side.
 - **«علامة» saves at once** and the button says «محفوظة», with its mark filled. A second tap takes the bookmark off. With several ayahs selected it sets the bookmark on all of them, and says «محفوظة» once they all have it.
 - **A bookmark is apart from the collections.** «علامة» puts the ayah in «العلامات» and nowhere else; taking it off leaves the ayah in every collection it is in. A collection's check does not make an ayah «محفوظة». Ayahs saved by earlier versions are bookmarks.
@@ -219,5 +221,5 @@ Built 24 December 2026, as the board draws them. Selecting is as before: a tap s
 
 - **The way to put an ayah in a collection is only the saved line,** as on the board. For an ayah that is already «محفوظة», that means taking the bookmark off and setting it again. (The shelf lists the bookmarks and the collections, and renames, deletes and reorders a collection, since 25 December 2026: "«المرجعيات»" above. It does not put an ayah in one.)
 - ~~**A note on an ayah in a collection** comes with notes.~~ Built: "Notes", above.
-- **Nothing in Q3, Q3c or Q3d only opens the shelf or a collection's page,** so no control was left out for that reason. Left out for theirs: «ادرس», and the switch «قراءة ، دراسة» of the top bar.
+- **Nothing in Q3, Q3c or Q3d only opens the shelf or a collection's page,** so no control was left out for that reason. The switch «قراءة ، دراسة» of the top bar is no longer in the design: round 6 opens the study from «ادرس».
 - **What is typed for a name does not outlive the app being killed** while the sheet is open: it is kept with the screen's state, as the selection is, and not in what the phone saves for a killed app.

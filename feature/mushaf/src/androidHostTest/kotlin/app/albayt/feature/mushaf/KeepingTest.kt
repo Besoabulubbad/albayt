@@ -42,8 +42,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
- * «علامة», its line and «أضف إلى مجموعة» on the real screen (docs/specs/screens.md, "«علامة» and «أضف إلى
- * مجموعة»"): the bar in the board's order and words, the line at the page's foot with its way on, the sheet of
+ * «علامة», its line and «أضف إلى دراسة» on the real screen (docs/specs/screens.md, "«علامة» and «أضف إلى
+ * دراسة»"): the bar in the board's order and words, the line at the page's foot with its way on, the sheet of
  * collections with its checks, and the asking for a new collection's name.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -83,7 +83,7 @@ class KeepingTest {
         val words = listOf("استمع", "انسخ", "شارك", "علامة", "المزيد")
         val order = words.sortedByDescending { compose.onNodeWithText(it).getBoundsInRoot().left }
         assertEquals(words, order)
-        listOf("احفظ", "مجموعة", "ملاحظة", "ادرس").forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
+        listOf("احفظ", "دراسة", "ملاحظة", "ادرس").forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
 
         compose.onNodeWithText("علامة").performClick()
         assertEquals(MushafIntent.ToggleSave, intents.last())
@@ -101,7 +101,7 @@ class KeepingTest {
         assertTrue(line.bottom <= pageBar.top, "over the page bar: $line, $pageBar")
         assertTrue(line.top > HALF, "at the foot, not the head: $line")
 
-        compose.onNodeWithText("أضف إلى مجموعة").performClick()
+        compose.onNodeWithText("أضف إلى دراسة").performClick()
         assertEquals(MushafIntent.Collections(open = true), intents.last())
     }
 
@@ -127,10 +127,10 @@ class KeepingTest {
         state = state.copy(notice = Notice.Removed)
         show()
         compose.onNodeWithText("أُزيلت من العلامات.").assertExists()
-        compose.onAllNodesWithText("أضف إلى مجموعة").assertCountEquals(0)
+        compose.onAllNodesWithText("أضف إلى دراسة").assertCountEquals(0)
         state = state.copy(notice = Notice.Copied)
         compose.onNodeWithText("نُسخت الآية").assertExists()
-        compose.onAllNodesWithText("أضف إلى مجموعة").assertCountEquals(0)
+        compose.onAllNodesWithText("أضف إلى دراسة").assertCountEquals(0)
     }
 
     @Test
@@ -172,7 +172,7 @@ class KeepingTest {
             ),
         )
         show()
-        compose.onNodeWithText("أضف إلى مجموعة").assert(isHeading())
+        compose.onNodeWithText("أضف إلى دراسة").assert(isHeading())
         compose.onNodeWithText("٤ آيات").assertExists()
         compose.onNodeWithText("٣ آيات").assertExists()
         // The check is said in the phone's own word.
@@ -185,7 +185,7 @@ class KeepingTest {
         assertEquals(MushafIntent.InCollection("b"), intents.last())
         compose.onNodeWithText("الصبر").performClick()
         assertEquals(MushafIntent.InCollection("a"), intents.last())
-        compose.onNodeWithText("مجموعة جديدة").performClick()
+        compose.onNodeWithText("دراسة جديدة").performClick()
         assertEquals(MushafIntent.NameCollection(asking = true), intents.last())
     }
 
@@ -193,7 +193,7 @@ class KeepingTest {
     fun before_any_collection_the_sheet_has_only_the_way_to_make_one() {
         state = state.copy(collecting = Collecting(collections = emptyList()))
         show()
-        compose.onNodeWithText("مجموعة جديدة").assertExists()
+        compose.onNodeWithText("دراسة جديدة").assertExists()
         compose.onAllNodes(hasContentDescription("المرجعيات")).assertCountEquals(0)
     }
 
@@ -224,10 +224,10 @@ class KeepingTest {
             collecting = Collecting(listOf(collection("a", "الصبر", 4)), name = taken, naming = true),
         )
         show()
-        compose.onNodeWithText("لديك مجموعة بهذا الاسم.").assertExists()
+        compose.onNodeWithText("لديك دراسة بهذا الاسم.").assertExists()
         compose.onAllNodesWithText("حتى ٤٠ حرفًا.").assertCountEquals(0)
         compose.onNode(hasSetTextAction())
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "لديك مجموعة بهذا الاسم."))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "لديك دراسة بهذا الاسم."))
         compose.onNode(isNotEnabled() and hasText("أضف")).assertExists()
     }
 

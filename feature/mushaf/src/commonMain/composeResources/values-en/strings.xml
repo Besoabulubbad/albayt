@@ -12,12 +12,7 @@
     <string name="reader_share_ref">Surah %1$s, ayah %2$s</string>
     <string name="reader_notice_saved">Saved in your bookmarks.</string>
     <string name="reader_notice_removed">Removed from your bookmarks.</string>
-    <string name="reader_collect">Add to a collection</string>
-    <string name="reader_collection_new">New collection</string>
-    <string name="reader_collection_name">The collection’s name</string>
-    <string name="reader_collection_name_limit">Up to %1$s letters.</string>
-    <string name="reader_collection_name_taken">You have a collection with this name.</string>
-    <string name="reader_collection_add">Add</string>
+    <string name="reader_collect">Add to a study</string>
     <string name="reader_notice_copied">Ayah copied</string>
     <string name="reader_notice_copied_many">Ayahs copied</string>
     <string name="reader_fonts_progress">The Mushaf’s exact font is coming, %1$s of %2$s</string>
@@ -108,4 +103,9 @@
     <string name="reader_daily_last_note">Press when you finish it, or turn the page</string>
     <string name="reader_daily_done">I finished the hizb</string>
     <string name="reader_daily_end">End of hizb %1$s</string>
+    <string name="reader_study">Study</string>
+    <string name="reader_study_what">Its words and their roots</string>
+    <string name="reader_tap_opens">Pressing an ayah opens</string>
+    <string name="reader_tap_tools">The ayah’s tools</string>
+    <string name="reader_tap_study">Its study</string>
 </resources>
