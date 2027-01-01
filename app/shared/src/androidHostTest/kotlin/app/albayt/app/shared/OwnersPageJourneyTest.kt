@@ -24,8 +24,10 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
 import app.albayt.core.common.AppClock
 import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.live.PartAccess
 import app.albayt.core.live.PartId
 import app.albayt.core.live.RoleRefusal
+import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.SessionState
 import app.albayt.core.realtime.refusalOrNull
 import app.albayt.core.realtime.standInModule
@@ -283,10 +285,10 @@ class OwnersPageJourneyTest {
         val (sara, nour) = runBlocking {
             house.phone("sara").also { it.signInAs(Cast.sara) } to house.phone("nour").also { it.signInAs(Cast.nour) }
         }
-        fun has(phone: StandInPhone) = STUDY in phone.house.state.value.open
+        fun has(phone: StandInPhone) = STUDY in phone.house.state.value.open.orEmpty()
         opensTheOwnersPageFromTheSettings()
         tap(PARTS)
-        see("لم يصل قسم «دراسة» إلى البيت بعد. ما تختاره هنا يُحفظ ، ويعمل يوم يصل.")
+        see("قسم «دراسة» في النسخ المبكرة وحدها الآن. ما تختاره هنا يعمل فيها ، ويبقى يوم يصل إلى الجميع.")
 
         // Closing it is asked about first. «تراجع» changes nothing; the other answer closes it on every phone.
         press("مغلق")
@@ -324,6 +326,29 @@ class OwnersPageJourneyTest {
         tap(RECORD)
         see("فُتح قسم «دراسة» لحساب: ${isolated("سارة")}")
         see("أُغلق قسم «دراسة»")
+    }
+
+    /** Q8L: the ways into «دراسة» on a member's phone are locked as an owner closes it, and open again. */
+    @Test
+    fun a_members_ways_into_the_study_are_locked_while_it_is_closed_and_what_is_kept_is_not() {
+        startAs(Cast.sara, RecordingSink())
+        val owner = runBlocking { house.phone("owner").also { it.signInAs(Cast.owner) } }
+        fun set(access: PartAccess) = assertIs<Answer.Done<Unit>>(runBlocking { owner.house.setPart(STUDY, access) })
+        tap("قُرآن")
+        tap("المرجعيات")
+        see("قارن كلمتين")
+        compose.waitForIdle()
+        assertEquals(0, saying("قريبًا"))
+        set(PartAccess.Closed)
+        until { saying("قريبًا") == SHELF_TOOLS }
+        // Pressed, a locked row opens nothing: the shelf is still there, with its way to a new study.
+        compose.onNodeWithText("قارن كلمتين").performClick()
+        compose.waitForIdle()
+        assertEquals(SHELF_TOOLS, saying("قريبًا"))
+        set(PartAccess.Everyone)
+        gone("قريبًا")
+        tap("قارن كلمتين")
+        see("اكتب كلمتين لتقارن بينهما.")
     }
 
     /** O7 and O8: what a live offers its listeners from the next one on, and the line everyone is told. */
@@ -536,6 +561,9 @@ class OwnersPageJourneyTest {
     }
 
     private companion object {
+        /** «بحث متقدم», «قارن كلمتين» and «الآيات المتشابهة». */
+        const val SHELF_TOOLS = 3
+
         const val PHONE = "this-phone"
         const val QURAN = "قُرآن"
         const val ACCOUNT = "حسابي"

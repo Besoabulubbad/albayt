@@ -1,0 +1,23 @@
+-- What a person wrote on a root (design v10 C4; docs/specs/screens/study.md), on the device: one note for a root, by
+-- its letters, with a note's rules (Notes.sq). It belongs to the root and to no study, so it stays when a study goes.
+--
+-- Made by migration 3 (migrations/3.sqm), with these very words (see StudyParts.sq).
+
+CREATE TABLE root_note (
+    root TEXT NOT NULL PRIMARY KEY,
+    words TEXT NOT NULL,
+    written_at INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL
+);
+
+noteOn:
+SELECT words, written_at, changed_at FROM root_note WHERE root = ?;
+
+insertNoteOn:
+INSERT INTO root_note (root, words, written_at, changed_at) VALUES (?, ?, ?, ?);
+
+changeNoteOn:
+UPDATE root_note SET words = ?, changed_at = ? WHERE root = ?;
+
+deleteNoteOn:
+DELETE FROM root_note WHERE root = ?;

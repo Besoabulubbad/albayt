@@ -217,7 +217,7 @@ class ShelfJourneyTest {
         compose.onNodeWithContentDescription(COLLECTION_MENU).performClick()
         tap("احذف الدراسة")
         see("حذف «$NEW_NAME»")
-        see("تُحذف هذه الدراسة من جهازك ولا تعود. علاماتك وملاحظاتك تبقى كما هي.")
+        see("تُحذف هذه الدراسة وأقسامها وخلاصاتها من جهازك ولا تعود. ملاحظاتك وعلاماتك تبقى كما هي.")
         tap("احذف")
         see(BOOKMARKS)
         gone(NEW_NAME)
@@ -239,16 +239,18 @@ class ShelfJourneyTest {
 
         tap("جديدة")
         see("دراسة جديدة")
-        compose.onNode(hasSetTextAction()).performTextInput(NAME)
-        tap("أضف")
+        see("سؤالها ، إن شئت")
+        compose.onNode(hasSetTextAction() and hasContentDescription("اسم الدراسة")).performTextInput(NAME)
+        compose.onNode(hasSetTextAction() and hasContentDescription(ASKED_HERE)).performTextInput(QUESTION)
+        tap("ابدأ")
         gone("دراسة جديدة")
-        see(NAME)
-        see("لا آيات")
         until { "collection_create{count=1}" in sent.events }
 
-        tap(NAME)
+        // It opens at once, over its words, with the question it asks.
         see(COLLECTION_MENU)
-        see("أضف إليها آيات من المصحف ، فتجدها هنا.")
+        see(QUESTION)
+        tap("الآيات")
+        see("أضف إليها آيات من المصحف أو من مواضع كلمة ، فتجدها هنا.")
         // Back from a collection's page is the shelf, where it was opened from.
         back()
         see(BOOKMARKS)
@@ -318,6 +320,8 @@ class ShelfJourneyTest {
 
     private companion object {
         const val QURAN = "قُرآن"
+        const val ASKED_HERE = "ما الذي تريد أن تفهمه؟"
+        const val QUESTION = "أين وردت؟"
         const val FIRST_SURAH = "الفاتحة"
         const val SHELF = "المرجعيات"
         const val EMPTY = "لا شيء هنا بعد"

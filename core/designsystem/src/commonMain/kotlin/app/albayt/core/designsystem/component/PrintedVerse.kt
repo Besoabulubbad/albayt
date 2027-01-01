@@ -1,11 +1,13 @@
 package app.albayt.core.designsystem.component
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -16,6 +18,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -59,6 +62,8 @@ import kotlin.math.roundToInt
  * or its last; the verse is laid out whole all the same, so a line is never broken another way for being cut. In a
  * room too low for those lines it shows as many whole lines as fit: a line is never cut through.
  *
+ * Where a word may be chosen (a finding's ayah, Q9d), [onWord] is given the place of the word a finger presses.
+ *
  * It draws and holds nothing for a screen reader: what is drawn may be a font's codes. Its row says the verse.
  */
 @Composable
@@ -71,6 +76,7 @@ internal fun PrintedVerse(
     share: Float = VerseSizes.searchResult,
     ink: Color? = null,
     lines: VerseLines? = null,
+    onWord: ((Int) -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
     // In the dark theme the band is transparent and the matched words carry the accent instead.
@@ -95,10 +101,18 @@ internal fun PrintedVerse(
         }
     }
     val told = toldToProbe { placed }
+    val press = if (onWord != null) Modifier.pressedByWord({ placed }, onWord) else Modifier
     Layout(
-        modifier = modifier.fillMaxWidth().drawBehind { placed?.let { draw(it, look) } }.then(told),
+        modifier = modifier.fillMaxWidth().then(press).drawBehind { placed?.let { draw(it, look) } }.then(told),
         measurePolicy = policy,
     )
+}
+
+/** A press on a word of the verse as it is laid out. Beside every word it does nothing. */
+@Composable
+private fun Modifier.pressedByWord(placed: () -> PlacedVerse?, onWord: (Int) -> Unit): Modifier {
+    val pressed by rememberUpdatedState(onWord)
+    return pointerInput(Unit) { detectTapGestures { at -> placed()?.wordAt(at)?.let { pressed(it) } } }
 }
 
 /**

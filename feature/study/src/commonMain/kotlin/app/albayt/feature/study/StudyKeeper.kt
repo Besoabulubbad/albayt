@@ -4,9 +4,12 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problems
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.CollectionNames
+import app.albayt.core.domain.StudyParts
 import app.albayt.core.domain.Studying
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.StudySection
 import app.albayt.core.model.StudyWord
+import app.albayt.core.ui.SectionPressed
 import app.albayt.core.ui.StudyName
 import app.albayt.core.ui.StudyPick
 import app.albayt.core.ui.StudyPicked
@@ -16,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 
 /** What «إلى دراسة» puts in a study: an ayah, a word or a search, or every ayah a search found. */
@@ -43,6 +47,7 @@ internal class StudyKeeper(
     private val studying: Studying,
     private val actions: AyahActions,
     private val work: PageWork,
+    private val parts: StudyParts? = null,
 ) {
     private val open = MutableStateFlow<StudyPick?>(null)
     private var keeping: ToKeep? = null
@@ -57,14 +62,25 @@ internal class StudyKeeper(
     fun open(what: ToKeep) {
         keeping = what
         added.clear()
-        open.value = StudyPick(null, emptySet(), StudyName("", CollectionNames.MAX_LENGTH), naming = false)
+        open.value = StudyPick(
+            null,
+            emptySet(),
+            StudyName("", CollectionNames.MAX_LENGTH),
+            naming = false,
+            ayah = (what as? ToKeep.Verse)?.key,
+        )
         following?.cancel()
         following = work.read {
-            combine(studying.studies(), holding(what), ::Pair).collect { (studies, holding) ->
-                open.update { it?.copy(studies = studies, holding = holding) }
-            }
+            combine(studying.studies(), holding(what), sections(what), ::Triple)
+                .collect { (studies, holding, sections) ->
+                    open.update { it?.copy(studies = studies, holding = holding, sections = sections) }
+                }
         }
     }
+
+    /** One ayah is filed under the sections of a study from the same sheet; nothing else is. */
+    private fun sections(what: ToKeep): Flow<Map<String, List<StudySection>>> =
+        parts?.takeIf { what is ToKeep.Verse }?.sections() ?: flowOf(emptyMap())
 
     private fun holding(what: ToKeep): Flow<Set<String>> = when (what) {
         is ToKeep.Verse -> actions.holding(listOf(what.key))
@@ -75,6 +91,7 @@ internal class StudyKeeper(
     fun picked(picked: StudyPicked) = when (picked) {
         StudyPicked.Closed -> close()
         is StudyPicked.In -> turn(picked.studyId)
+        is StudyPicked.Section -> file(picked.studyId, picked.pressed)
         is StudyPicked.Naming -> open.update { it?.copy(naming = picked.asking) }
         is StudyPicked.Typed -> open.update { it?.copy(name = typed(picked.text, it)) }
         StudyPicked.Named -> named()
@@ -83,6 +100,18 @@ internal class StudyKeeper(
     fun close() {
         following?.cancel()
         open.value = null
+    }
+
+    private fun file(studyId: String, pressed: SectionPressed) {
+        val (parts, key) = (parts ?: return) to ((keeping as? ToKeep.Verse)?.key ?: return)
+        work.write(Problems::unanswered) {
+            when (pressed) {
+                is SectionPressed.In -> parts.file(pressed.sectionId, key, pressed.filed)
+                SectionPressed.None -> parts.unfile(studyId, key)
+                // The sheet has no way to a new section: a study's own page and a walk in it have.
+                SectionPressed.New -> Unit
+            }
+        }
     }
 
     /** A study's row: what is being added goes in, or comes out when it is in it. */

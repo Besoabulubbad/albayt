@@ -1,0 +1,66 @@
+-- Schema version 3 to 4 (1 January 2027): what a person concludes in a study and how they order it gets tables of its
+-- own: a study's question, its ties to other studies and its sections (StudyParts.sq); its findings, with what each
+-- rests on and every wording it had (Findings.sq); and the notes on roots (RootNotes.sq). No row of any table that was
+-- there is moved or changed, and every new table starts empty.
+
+CREATE TABLE study_question (
+    study_id TEXT NOT NULL PRIMARY KEY,
+    words TEXT NOT NULL,
+    changed_at INTEGER NOT NULL
+);
+
+CREATE TABLE study_tie (
+    study_id TEXT NOT NULL,
+    other_id TEXT NOT NULL,
+    tied_at INTEGER NOT NULL,
+    PRIMARY KEY (study_id, other_id)
+);
+
+CREATE TABLE study_section (
+    id TEXT NOT NULL PRIMARY KEY,
+    study_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    made_at INTEGER NOT NULL
+);
+
+CREATE TABLE section_ayah (
+    section_id TEXT NOT NULL,
+    surah INTEGER NOT NULL,
+    ayah INTEGER NOT NULL,
+    filed_at INTEGER NOT NULL,
+    PRIMARY KEY (section_id, surah, ayah)
+);
+
+CREATE TABLE finding (
+    id TEXT NOT NULL PRIMARY KEY,
+    study_id TEXT NOT NULL,
+    words TEXT NOT NULL,
+    written_at INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL
+);
+
+CREATE TABLE finding_ayah (
+    finding_id TEXT NOT NULL,
+    surah INTEGER NOT NULL,
+    ayah INTEGER NOT NULL,
+    first_word INTEGER,
+    last_word INTEGER,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (finding_id, surah, ayah)
+);
+
+CREATE TABLE finding_wording (
+    id TEXT NOT NULL PRIMARY KEY,
+    finding_id TEXT NOT NULL,
+    words TEXT NOT NULL,
+    worded_at INTEGER NOT NULL,
+    replaced_at INTEGER NOT NULL
+);
+
+CREATE TABLE root_note (
+    root TEXT NOT NULL PRIMARY KEY,
+    words TEXT NOT NULL,
+    written_at INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL
+);

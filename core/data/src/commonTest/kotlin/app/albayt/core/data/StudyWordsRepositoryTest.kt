@@ -29,7 +29,14 @@ class StudyWordsRepositoryTest : PlatformTest() {
 
     private val clock = FakeClock()
     private val database by lazy { inMemoryUserDatabase() }
-    private val studies by lazy { LocalCollectionsRepository(database, clock, TestDispatcherProvider()) }
+    private val studies by lazy {
+        LocalCollectionsRepository(
+            database,
+            RecordedErasing(),
+            clock,
+            TestDispatcherProvider(),
+        )
+    }
     private val words by lazy { LocalStudyWordsRepository(database, clock, TestDispatcherProvider()) }
 
     private val form = StudyWord.Form("صَلَوٰة", "صلو")
@@ -97,5 +104,22 @@ class StudyWordsRepositoryTest : PlatformTest() {
         assertEquals(KeptSearch(one, search, clock.now()), words.searches().first().first())
         val study = studies.collections().first().first { it.id == one }
         assertEquals(listOf(1, 1), listOf(study.wordCount, study.searchCount))
+    }
+
+    @Test
+    fun a_word_moves_to_its_place_and_keeps_where_its_walk_stopped() = runAppTest {
+        val study = studies.create("الصلاة")
+        val other = StudyWord.Root("صبر")
+        listOf(form, root, other).forEach { words.setKept(study, it, kept = true) }
+        words.stopAt(study, other, place)
+        clock.millis = 9_000
+        words.move(study, other, 0)
+        assertEquals(listOf(other, form, root), words.words(study).first().map { it.word })
+        assertEquals(place, words.words(study).first().first().stoppedAt)
+        assertEquals(clock.now(), studies.collections().first().single().changedAt)
+        // A word put in afterwards still goes last; one the study does not hold is not put in it.
+        words.move(study, StudyWord.Root("رحم"), 0)
+        words.setKept(study, StudyWord.Root("نور"), kept = true)
+        assertEquals(listOf(other, form, root, StudyWord.Root("نور")), words.words(study).first().map { it.word })
     }
 }

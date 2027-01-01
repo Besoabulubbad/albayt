@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The day something was kept (Q1c, Q9: «اليوم», «أمس», «الجمعة»); an older day is written as the Moon pages write a day -->
+<resources>
+    <string name="day_today">اليوم</string>
+    <string name="day_yesterday">أمس</string>
+    <string name="day_weekday_monday">الاثنين</string>
+    <string name="day_weekday_tuesday">الثلاثاء</string>
+    <string name="day_weekday_wednesday">الأربعاء</string>
+    <string name="day_weekday_thursday">الخميس</string>
+    <string name="day_weekday_friday">الجمعة</string>
+    <string name="day_weekday_saturday">السبت</string>
+    <string name="day_weekday_sunday">الأحد</string>
+    <string name="day_date">%1$s %2$s</string>
+    <string name="day_date_year">%1$s %2$s %3$s</string>
+    <string name="day_january">يناير</string>
+    <string name="day_february">فبراير</string>
+    <string name="day_march">مارس</string>
+    <string name="day_april">أبريل</string>
+    <string name="day_may">مايو</string>
+    <string name="day_june">يونيو</string>
+    <string name="day_july">يوليو</string>
+    <string name="day_august">أغسطس</string>
+    <string name="day_september">سبتمبر</string>
+    <string name="day_october">أكتوبر</string>
+    <string name="day_november">نوفمبر</string>
+    <string name="day_december">ديسمبر</string>
+</resources>

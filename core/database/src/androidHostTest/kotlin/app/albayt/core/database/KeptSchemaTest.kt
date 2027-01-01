@@ -42,6 +42,9 @@ class KeptSchemaTest {
         "2.db" to "e2083d8561950fcd2ce409a620a5398607b4783190b5f1435399ed02c8a672bc",
         // Version 3 (1 January 2027): version 2 and the words of a study, `study_word`, which migration 2 adds.
         "3.db" to "044337911bb5072dbb0afe5a2df4b738e6342590d139954ee451740f69e09c01",
+        // Version 4 (1 January 2027): version 3 and what a study is ordered with and what is concluded in it, the
+        // eight tables which migration 3 adds.
+        "4.db" to "958e10203d5931ae64615863744bb3e9faafd5d39fa6bef4f0ae34cee3c13099",
     )
 
     @Test
@@ -106,7 +109,9 @@ class KeptSchemaTest {
             }
         }
         // Each table a migration made, with the version it came with.
-        mapOf("note" to 2, "study_word" to 3).forEach { (table, since) ->
+        val ofAStudy = listOf("study_question", "study_tie", "study_section", "section_ayah") +
+            listOf("finding", "finding_ayah", "finding_wording", "root_note")
+        (mapOf("note" to 2, "study_word" to 3) + ofAStudy.associateWith { 4 }).forEach { (table, since) ->
             val fresh = madeToday().wordsOfTheTable(table)
             assertTrue("CREATE TABLE $table" in fresh, fresh)
             keptSchemas().filter { it.version < since }.forEach { kept ->

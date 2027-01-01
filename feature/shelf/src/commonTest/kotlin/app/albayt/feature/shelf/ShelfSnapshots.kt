@@ -26,6 +26,7 @@ import app.albayt.core.model.TextForm
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
+import app.albayt.core.ui.KeptDay
 import app.albayt.core.ui.ScreenState
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -52,6 +53,9 @@ internal val shelfSnapshots = listOf(
     SnapshotCase("shelf_tools", fullMatrix = true, screen = SnapshotScreen.Page) {
         InTheIndex(ShelfUiState(shown(kept), tools = true))
     },
+    SnapshotCase("shelf_tools_locked", fullMatrix = true) {
+        InTheIndex(ShelfUiState(shown(kept), tools = true, locked = true))
+    },
     SnapshotCase("shelf_empty_tools", fullMatrix = true, screen = SnapshotScreen.Page) {
         InTheIndex(ShelfUiState(ScreenState.Empty, tools = true))
     },
@@ -77,6 +81,10 @@ internal val shelfSnapshots = listOf(
     // «جديدة» asks for a name: before anything is typed, and a name another collection has.
     SnapshotCase("shelf_new_collection", fullMatrix = true) {
         InTheIndex(ShelfUiState(shown(kept), naming = TypedName()))
+    },
+    // Where «دراسة» is open, the sheet also asks what the study asks (Q9e).
+    SnapshotCase("shelf_new_study", fullMatrix = true) {
+        InTheIndex(ShelfUiState(shown(kept), naming = TypedName("الصلاة"), question = QUESTION, tools = true))
     },
     SnapshotCase("shelf_new_collection_taken") {
         InTheIndex(ShelfUiState(shown(kept), naming = TypedName("آيات الصبر", taken = true)))
@@ -119,10 +127,10 @@ internal val shelfSnapshots = listOf(
         CollectionScreen(open.copy(menu = true), {}, reducedMotion = true)
     },
     SnapshotCase("collection_verse_menu", fullMatrix = true) {
-        CollectionScreen(open.copy(verseMenu = AyahKey(1, 5)), {}, reducedMotion = true)
+        CollectionScreen(open.copy(verseMenu = AyahInStudy(AyahKey(1, 5))), {}, reducedMotion = true)
     },
     SnapshotCase("collection_verse_menu_first") {
-        CollectionScreen(open.copy(verseMenu = AyahKey(1, 2)), {}, reducedMotion = true)
+        CollectionScreen(open.copy(verseMenu = AyahInStudy(AyahKey(1, 2))), {}, reducedMotion = true)
     },
     SnapshotCase("collection_rename", fullMatrix = true) {
         CollectionScreen(open.copy(renaming = TypedName("آيات الصبر")), {}, reducedMotion = true)
@@ -217,6 +225,7 @@ private val kept = ShelfShown(
 
 /** A note's first line, longer than the row it is shown in; and a note of several lines. */
 private const val LONG = "هذه الآية أعود إليها كلما ضاق صدري ، وأكتب هنا ما فهمته منها وما أريد أن أتذكره في كل مرة"
+internal const val QUESTION = "كيف تأتي الصلاة مع غيرها في القرآن؟"
 private const val WORDS = "$LONG.\n\nوسطر بعد سطر فارغ ، كما كُتب."
 
 /** The note's page over one ayah, and over a run of three that follow each other. */
@@ -232,14 +241,14 @@ private fun note(place: OpenNote, words: String? = null) = NoteUiState(
 
 private fun shown(shown: ShelfShown): ScreenState<ShelfShown> = ScreenState.Content(shown)
 
-private val sabr = OpenCollection("c1", "آيات الصبر", ShelfSamples.verses, otherNames = listOf("الدعاء في القرآن"))
+internal val sabr = OpenCollection("c1", "آيات الصبر", ShelfSamples.verses, otherNames = listOf("الدعاء في القرآن"))
 
 private val open = CollectionUiState(ScreenState.Content(sabr))
 
-private val walked = StudyWordRow(StudyWord.Form("صَلَوٰة", "صلو"), places = 83, stoppedAt = 12)
+internal val walked = StudyWordRow(StudyWord.Form("صَلَوٰة", "صلو"), places = 83, stoppedAt = 12)
 
 /** The same, gathering from words too. */
-private val studying = CollectionUiState(
+internal val studying = CollectionUiState(
     collection = ScreenState.Content(
         sabr.copy(
             words = listOf(

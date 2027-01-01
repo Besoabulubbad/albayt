@@ -4,6 +4,11 @@ import app.albayt.core.analytics.Analytics
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.ComparedSide
+import app.albayt.core.domain.Findings
+import app.albayt.core.domain.KeptOfAyah
+import app.albayt.core.domain.Notes
+import app.albayt.core.domain.RootNotes
+import app.albayt.core.domain.StudyParts
 import app.albayt.core.domain.StudySearching
 import app.albayt.core.domain.Studying
 import app.albayt.core.domain.VerseListLook
@@ -28,6 +33,7 @@ import app.albayt.core.navigation.StudyFoundKey
 import app.albayt.core.navigation.StudyWordKey
 import app.albayt.core.quran.StudyFound
 import app.albayt.core.testing.RecordingSink
+import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.StudyPicked
@@ -41,6 +47,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /** Words together (design v10 C3, Q8b, Q1c, Q7e): what each page reads, opens and keeps. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -74,13 +81,23 @@ class TogetherViewModelsTest {
     )
     private val studying by lazy { Studying(quran, study, verses(quran), actions, kept) }
 
+    private val rootNotes by lazy { RootNotes(RootNotesInMemory(), TestDispatcherProvider()) }
+
     private fun TestScope.idle() = testScheduler.advanceUntilIdle()
+
+    private fun TestScope.ayahPage(key: StudyAyahKey): AyahStudyViewModel {
+        val parts = StudyParts(StudyPartsInMemory(), actions)
+        val findings = Findings(verses(quran), FindingsInMemory(), actions, TestDispatcherProvider())
+        val mine = KeptOfAyah(Notes(quran, KeptNotes(), TestDispatcherProvider()), actions, parts, findings)
+        val clock = StudyClock(Instant.parse("2027-01-02T12:00:00Z"))
+        return AyahStudyViewModel(key, studying, actions, parts, mine, clock, look, Analytics(sent)).also { idle() }
+    }
 
     // C3
 
     @Test
     fun a_word_s_neighbours_come_with_its_page_and_each_opens_its_places() = runAppTest {
-        val model = WordStudyViewModel(sabr.code, studying, actions, look, Analytics(sent)).also { idle() }
+        val model = WordStudyViewModel(sabr.code, studying, actions, rootNotes, look, Analytics(sent)).also { idle() }
         assertEquals(2, model.state.value.word.dataOrNull?.neighbours?.before?.size)
         model.onIntent(WordStudyIntent.Show(WordPart.Beside))
         assertEquals(WordPart.Beside, model.state.value.part)
@@ -113,7 +130,7 @@ class TogetherViewModelsTest {
 
     @Test
     fun the_ayahs_like_an_ayah_are_read_when_they_are_asked_for_and_as_they_are_scrolled_to() = runAppTest {
-        val model = AyahStudyViewModel(StudyAyahKey(2, 3), studying, actions, look, Analytics(sent)).also { idle() }
+        val model = ayahPage(StudyAyahKey(2, 3))
         assertNull(model.state.value.alike)
         model.onIntent(AyahStudyIntent.Part(AyahPart.Alike))
         idle()
@@ -130,7 +147,7 @@ class TogetherViewModelsTest {
 
     @Test
     fun the_part_stays_open_as_the_arrows_turn_and_each_ayah_has_its_own_like() = runAppTest {
-        val model = AyahStudyViewModel(StudyAyahKey(2, 3, alike = true), studying, actions, look, Analytics(sent))
+        val model = ayahPage(StudyAyahKey(2, 3, alike = true))
         idle()
         assertEquals(AyahPart.Alike, model.state.value.part)
         assertEquals(31, model.state.value.alike?.ayahs?.size)
@@ -163,7 +180,7 @@ class TogetherViewModelsTest {
 
         actions.newCollection("الأمر", emptyList())
         val id = actions.studies().first().first { it.name == "الأمر" }.id
-        val page = WordStudyViewModel(run.code, studying, actions, look, Analytics(sent)).also { idle() }
+        val page = WordStudyViewModel(run.code, studying, actions, rootNotes, look, Analytics(sent)).also { idle() }
         page.onIntent(WordStudyIntent.ToStudy)
         idle()
         page.onIntent(WordStudyIntent.Picked(StudyPicked.In(id)))

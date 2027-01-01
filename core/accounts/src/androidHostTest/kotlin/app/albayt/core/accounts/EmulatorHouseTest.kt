@@ -148,7 +148,7 @@ class EmulatorHouseTest {
         assertEquals(Role.Reciter, member.kept.account()?.role)
         assertEquals("Reciter", assertIs<Pass.Held>(FirebaseSignIns({ member.auth }, { true }).pass(false)).role)
         // A reciter has no way into the owner's page.
-        assertEquals(HouseState(), member.shown().copy(open = emptySet()))
+        assertEquals(HouseState(), member.shown().copy(open = null))
 
         // Taken back: a second line over the first, and the person a member again at their next asking.
         val taken = assertNotNull(owner.accounts.house.setRole(member.me().id, Role.Member).valueOrNull())
@@ -176,7 +176,7 @@ class EmulatorHouseTest {
         house.give(senior, Role.SeniorModerator)
 
         // «الأدوار»: the search, and no list, no record and no parts.
-        assertEquals(HouseState(finds = true), senior.shown().copy(open = emptySet()))
+        assertEquals(HouseState(finds = true), senior.shown().copy(open = null))
         assertEquals(HouseRefusal.NotForYourRole, senior.accounts.house.everyone().refusalOrNull())
         assertTrue(senior.me().role.holdsARole)
 
@@ -242,7 +242,7 @@ class EmulatorHouseTest {
             val phone = house.signedIn(Person("أحمد", "أحمد الأمين"))
             if (role != Role.Member) house.give(phone, role)
             // Nothing offers the page: the row is drawn from this.
-            assertEquals(HouseState(), phone.shown().copy(open = emptySet()), "$role")
+            assertEquals(HouseState(), phone.shown().copy(open = null), "$role")
             // A page reached all the same is refused by the service, in the rules' reason.
             val asked = phone.accounts.house
             assertEquals(HouseRefusal.NotForYourRole, asked.everyone().refusalOrNull(), "$role")
@@ -284,7 +284,7 @@ class EmulatorHouseTest {
         val answer = senior.accounts.house.find(member.me().number.digits)
         assertEquals(HouseRefusal.NotForYourRole, answer.refusalOrNull())
         assertEquals(Role.Member, senior.me().role)
-        assertEquals(HouseState(), senior.shown().copy(open = emptySet()), "and the row is gone")
+        assertEquals(HouseState(), senior.shown().copy(open = null), "and the row is gone")
         assertFalse(senior.me().role.holdsARole)
         val reciter = Role.Reciter
         assertEquals(RoleRefusal.GivesNothing, senior.accounts.house.setRole(member.me().id, reciter).refusalOrNull())
@@ -297,7 +297,7 @@ class EmulatorHouseTest {
         phone.accounts.account.setName(unique("عبد الله"))
         val member = phone.me()
         assertEquals(Role.Member, member.role)
-        assertEquals(HouseState(), phone.shown().copy(open = emptySet()), "a member has no way in")
+        assertEquals(HouseState(), phone.shown().copy(open = null), "a member has no way in")
 
         // The owner writes this address first on the owners' list, as he did in the console. The app is closed.
         house.owners(top = person.email)
@@ -373,7 +373,7 @@ class EmulatorHouseTest {
         // This phone still believes it is a «مشرف أول»'s. Its next request learns that the account is no more.
         assertEquals(HouseRefusal.NeedsAccount, here.accounts.house.find("12345678").refusalOrNull())
         assertIs<SessionState.SignedOut>(here.accounts.session.state.value)
-        assertEquals(HouseState(), here.shown().copy(open = emptySet()))
+        assertEquals(HouseState(), here.shown().copy(open = null))
         assertNull(here.kept.account())
         // The record keeps the lines, with nobody's face where the account was.
         owner.accounts.refresh()

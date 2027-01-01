@@ -29,6 +29,7 @@ import app.albayt.core.designsystem.component.MenuSheet
 import app.albayt.core.designsystem.component.PageFontFamilies
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
+import app.albayt.core.designsystem.component.SectionHeader
 import app.albayt.core.designsystem.component.StudyCard
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarAction
@@ -43,7 +44,10 @@ import app.albayt.core.domain.FoundAyah
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.localization.written
+import app.albayt.core.model.AyahKey
 import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.SectionChips
+import app.albayt.core.ui.SectionNameSheet
 import app.albayt.core.ui.StudySheets
 import app.albayt.core.ui.dataOrNull
 import app.albayt.core.ui.title
@@ -51,6 +55,7 @@ import app.albayt.feature.study.resources.Res
 import app.albayt.feature.study.resources.study_all_places
 import app.albayt.feature.study.resources.study_back
 import app.albayt.feature.study.resources.study_earlier
+import app.albayt.feature.study.resources.study_in_study
 import app.albayt.feature.study.resources.study_last_place
 import app.albayt.feature.study.resources.study_later
 import app.albayt.feature.study.resources.study_note
@@ -66,8 +71,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * «موضعًا موضعًا», stateless (design v10 C5; docs/specs/screens/study.md): the word and which of its places this is;
  * the ayah whole in a card with that one place lit and where it is; the ayahs around it, faded, with the chip
- * «السياق» that turns through one on each side, two, and none; the ayah's note; «إلى دراسة»; and at the foot
- * «السابق» and «التالي», which a finger across the page does too. At the last place one line says so.
+ * «السياق» that turns through one on each side, two, and none; the ayah's note; «إلى دراسة»; in a walk that began from
+ * a study, that study's sections as chips; and at the foot «السابق» and «التالي», which a finger across the page does
+ * too. At the last place one line says so.
  */
 @Composable
 fun WalkScreen(
@@ -117,6 +123,7 @@ internal fun WalkContent(
             reducedMotion = reducedMotion,
         )
         StudySheets(state.pick, format, { onIntent(WalkIntent.Picked(it)) }, reducedMotion)
+        SectionNameSheet(state.study?.naming, format, { onIntent(WalkIntent.Naming(it)) }, reducedMotion)
     }
 }
 
@@ -192,6 +199,7 @@ private fun InHand(
             Modifier.padding(horizontal = Space.s20),
         )
         Kept(state, format, onIntent)
+        state.study?.let { InStudy(it, place.verse.ayah.key, format, onIntent) }
         if (place.number == state.places) {
             BasicText(
                 stringResource(Res.string.study_last_place),
@@ -227,6 +235,22 @@ private fun Kept(state: WalkUiState, format: AppFormatter, onIntent: (WalkIntent
         icon = AppIcon.Collection,
         trailing = RowTrailing.Chevron,
         onClick = { onIntent(WalkIntent.ToStudy) },
+    )
+}
+
+/** «في دراسة «…»»: the sections of the study the walk began from, those the ayah stands in filled, and a new one. */
+@Composable
+private fun InStudy(study: WalkStudy, key: AyahKey, format: AppFormatter, onIntent: (WalkIntent) -> Unit) {
+    SectionHeader(
+        stringResource(Res.string.study_in_study, format.written(study.name)),
+        Modifier.padding(top = Space.s8, bottom = Space.s6),
+    )
+    SectionChips(
+        study.sections,
+        key,
+        { onIntent(WalkIntent.Section(it)) },
+        Modifier.padding(horizontal = Space.screenGutter),
+        adds = true,
     )
 }
 

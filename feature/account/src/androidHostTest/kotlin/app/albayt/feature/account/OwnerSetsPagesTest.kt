@@ -115,7 +115,11 @@ class OwnerSetsPagesTest {
         var state by mutableStateOf(parts(OpenFor.Everyone))
         val sent = mutableListOf<PartsIntent>()
         compose.setContent { AppTheme { PartsScreen(state, { sent += it }) } }
-        sees("دراسة", "في قُرآن", "لم يصل قسم «دراسة» إلى البيت بعد. ما تختاره هنا يُحفظ ، ويعمل يوم يصل.")
+        sees(
+            "دراسة",
+            "في قُرآن",
+            "قسم «دراسة» في النسخ المبكرة وحدها الآن. ما تختاره هنا يعمل فيها ، ويبقى يوم يصل إلى الجميع.",
+        )
         sees("«لأشخاص» يحتاج دخولهم بحساب. دون اتصال يبقى التطبيق على آخر ما عرفه.")
         compose.onNode(hasText("للجميع") and segment).assertIsSelected()
         listOf("مغلق", "لأشخاص", "للجميع").forEach { word ->

@@ -4,6 +4,19 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.40.1** (2 January 2027, for early versions).
+
+Words together, the third version of «دراسة» ([ADR 0072](docs/adr/0072-words-together-are-counted-when-asked-and-alike-means-four-words.md), [the pages](docs/specs/screens/study.md)).
+
+- **«الجوار»:** what stands right before a word, right after it, and with it in the ayah, each with its count and a press away from its places, both words lit.
+- **«قارن كلمتين»:** two words by their numbers, and three lists: the ayahs they share, and those each has alone.
+- **«المتشابهة»:** the ayahs that share four words in a row or more with the one being studied, with what is shared lit.
+- **«الآيات المتشابهة»:** every such run in the Quran, the longest first.
+- **Mended in the word data:** «مَن» stood under «مِن», so the page of «مِن» counted 835 places that are not its own. Each now has its own page; fourteen words more went back to their own names.
+- **Proven over the whole Quran:** the neighbours of every form, the ayahs like every ayah and every run, counted a second time from the sources.
+- **For early versions alone,** like the rest of «دراسة».
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.39.1** (1 January 2027, for early versions).
 
 The simple search looks for the phrase first ([ADR 0071](docs/adr/0071-the-simple-search-looks-for-the-phrase-first.md)), from what the general supervisor met on a phone that day.

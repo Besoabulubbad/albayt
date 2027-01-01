@@ -21,6 +21,7 @@ import app.albayt.core.ui.placesCounted
 import app.albayt.core.ui.pluralString
 import app.albayt.feature.study.resources.Res
 import app.albayt.feature.study.resources.study_part_beside
+import app.albayt.feature.study.resources.study_part_language
 import app.albayt.feature.study.resources.study_part_places
 import app.albayt.feature.study.resources.study_part_shapes
 import app.albayt.feature.study.resources.study_shapes_few
@@ -34,13 +35,14 @@ import app.albayt.feature.study.resources.study_shapes_two
 import app.albayt.feature.study.resources.study_shapes_zero
 import org.jetbrains.compose.resources.stringResource
 
-/** «المواضع ، الرسم ، الجوار»: the parts of a word's page. «اللغة» joins them when it is built. */
+/** «المواضع ، الرسم ، الجوار ، اللغة»: the parts of a word's page. */
 @Composable
 internal fun PartsOfAWord(part: WordPart, onIntent: (WordStudyIntent) -> Unit) = SegmentedControl(
     options = listOf(
         stringResource(Res.string.study_part_places),
         stringResource(Res.string.study_part_shapes),
         stringResource(Res.string.study_part_beside),
+        stringResource(Res.string.study_part_language),
     ),
     selected = part.ordinal,
     onSelect = { onIntent(WordStudyIntent.Show(WordPart.entries[it])) },

@@ -101,13 +101,16 @@ internal fun CollectionSheets(
     onIntent: (MushafIntent) -> Unit,
     reducedMotion: Boolean,
 ) = StudySheets(
-    pick = state.collecting?.let { StudyPick(it.collections, it.holding, it.name.asTyped(), it.naming) },
+    pick = state.collecting?.let {
+        StudyPick(it.collections, it.holding, it.name.asTyped(), it.naming, it.sections, it.ayah)
+    },
     format = format,
     onPicked = { picked ->
         onIntent(
             when (picked) {
                 StudyPicked.Closed -> MushafIntent.Collections(open = false)
                 is StudyPicked.In -> MushafIntent.InCollection(picked.studyId)
+                is StudyPicked.Section -> MushafIntent.InSection(picked.studyId, picked.pressed)
                 is StudyPicked.Naming -> MushafIntent.NameCollection(picked.asking)
                 is StudyPicked.Typed -> MushafIntent.NameTyped(picked.text)
                 StudyPicked.Named -> MushafIntent.NameDone

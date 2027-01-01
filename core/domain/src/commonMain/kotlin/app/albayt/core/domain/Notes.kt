@@ -3,8 +3,6 @@ package app.albayt.core.domain
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.DispatcherProvider
-import app.albayt.core.common.Problems
-import app.albayt.core.common.causeOf
 import app.albayt.core.common.map
 import app.albayt.core.common.net
 import app.albayt.core.common.runCatchingApp
@@ -15,15 +13,10 @@ import app.albayt.core.model.NotePlace
 import app.albayt.core.quran.PlainVerse
 import app.albayt.core.quran.QuranReader
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlin.time.Instant
 
 /**
@@ -35,29 +28,20 @@ object NoteWords {
     /** The most characters a note has. The design gives no number (docs/design-requests.md, "Decided, not asked"). */
     const val MAX_LENGTH = 2_000
 
+    /** How a note is kept as it is typed, and its length. */
+    val LIMIT = WordsLimit(MAX_LENGTH)
+
     /** From this many characters on, the note's page says how many of [MAX_LENGTH] are used. */
-    const val NEAR_LIMIT = 1_800
+    val NEAR_LIMIT: Int get() = LIMIT.near
 
     /** The most characters of a note's first line that a row shows before the row itself cuts it to its width. */
     const val LINE_LENGTH = 120
 
-    /**
-     * [text] as the field holds it while it is typed: its first [MAX_LENGTH] characters, and never half of a
-     * character that is written as two.
-     */
-    fun typed(text: String): String = text.firstCharacters(MAX_LENGTH)
+    /** [text] as the field holds it while it is typed ([WordsLimit.typed]). */
+    fun typed(text: String): String = LIMIT.typed(text)
 
-    /**
-     * The note as it is kept: the words as they were typed, without the lines at its two ends in which nothing
-     * shows, and without the spaces after its last word. Null when nothing in it shows: there is then no note.
-     */
-    fun kept(text: String): String? {
-        val lines = typed(text).replace("\r\n", "\n").replace('\r', '\n').split('\n')
-        val first = lines.indexOfFirst { line -> line.any(::shows) }
-        if (first < 0) return null
-        val last = lines.indexOfLast { line -> line.any(::shows) }
-        return lines.subList(first, last + 1).joinToString("\n").trimEnd()
-    }
+    /** The note as it is kept ([WordsLimit.kept]); null when nothing in it shows: there is then no note. */
+    fun kept(text: String): String? = LIMIT.kept(text)
 
     /**
      * The first line of a note's [words] in which something shows, for a row that names the note: without the
@@ -101,24 +85,6 @@ data class NoteRow(val place: NotePlace, val surahName: String, val firstLine: S
  */
 data class OpenNote(val place: NotePlace, val surahName: String, val verses: List<FoundAyah>, val words: String?)
 
-/** What keeping a note's words did. */
-enum class NoteKept {
-    /** The place had no note and has one now. */
-    Written,
-
-    /** The note it had has other words now. */
-    Changed,
-
-    /** The words are the ones kept already: nothing was written. */
-    Same,
-
-    /** Nothing in the words shows, so the note the place had is deleted. */
-    Removed,
-
-    /** Nothing in the words shows and the place had no note: there is still none. */
-    Nothing,
-}
-
 /**
  * A person's notes (docs/specs/screens.md, "Notes"): one for a place, an ayah or a run of ayahs of one surah, on the
  * device.
@@ -134,12 +100,16 @@ class Notes(
     private val notes: NotesRepository,
     dispatchers: DispatcherProvider,
 ) {
-    /** What is kept after its page has gone: this outlives the page, and is never cancelled with it. */
-    private val afterLeaving = CoroutineScope(SupervisorJob() + dispatchers.io + net())
-
-    /** One keeping at a time, in the order asked: the last words asked for are the ones that stay. */
-    private val one = Mutex()
-
+    private val keeper = WordsKeeper(
+        object : WordsAt<NotePlace> {
+            override suspend fun words(place: NotePlace) = notes.note(place).first()?.words
+            override suspend fun put(place: NotePlace, words: String) = notes.put(place, words)
+            override suspend fun delete(place: NotePlace) = notes.delete(place)
+        },
+        NoteWords.LIMIT,
+        // What is kept after its page has gone: this outlives the page, and is never cancelled with it.
+        CoroutineScope(SupervisorJob() + dispatchers.io + net()),
+    )
     private val verses = ListVerses(quran)
 
     /**
@@ -165,35 +135,16 @@ class Notes(
      * the page that asked is closed meanwhile. What cannot be written is said as a failure, and nothing is lost of
      * what was kept before.
      */
-    suspend fun keep(place: NotePlace, text: String): AppResult<NoteKept> = withContext(NonCancellable) {
-        one.withLock {
-            runCatchingApp {
-                val words = NoteWords.kept(text)
-                when {
-                    words == null -> if (notes.delete(place)) NoteKept.Removed else NoteKept.Nothing
-                    notes.note(place).first()?.words == words -> NoteKept.Same
-                    notes.put(place, words) -> NoteKept.Changed
-                    else -> NoteKept.Written
-                }
-            }
-        }
-    }
+    suspend fun keep(place: NotePlace, text: String): AppResult<NoteKept> = keeper.keep(place, text)
 
     /**
      * The note's page is gone with [text] in its field: it is kept all the same, after whatever was being kept
      * when the page went. When it cannot be, the app's shell says so: there is no page left to say it on.
      */
-    fun keepAfterLeaving(place: NotePlace, text: String) {
-        afterLeaving.launch {
-            val kept = keep(place, text)
-            if (kept is AppResult.Failure) Problems.unanswered(causeOf(kept.error))
-        }
-    }
+    fun keepAfterLeaving(place: NotePlace, text: String) = keeper.keepAfterLeaving(place, text)
 
     /** Deletes the note of [place]. Its words do not stay in the file. */
-    suspend fun delete(place: NotePlace): AppResult<Unit> = withContext(NonCancellable) {
-        one.withLock { runCatchingApp { notes.delete(place) }.map { } }
-    }
+    suspend fun delete(place: NotePlace): AppResult<Unit> = keeper.delete(place)
 }
 
 /**

@@ -24,7 +24,7 @@ class CollectionsRepositoryTest : PlatformTest() {
 
     private val clock = FakeClock()
     private val repository by lazy {
-        LocalCollectionsRepository(inMemoryUserDatabase(), clock, TestDispatcherProvider())
+        LocalCollectionsRepository(inMemoryUserDatabase(), RecordedErasing(), clock, TestDispatcherProvider())
     }
     private val kursi = AyahKey(2, 255)
     private val nur = AyahKey(24, 35)

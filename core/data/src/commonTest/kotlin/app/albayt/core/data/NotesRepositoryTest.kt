@@ -1,7 +1,6 @@
 package app.albayt.core.data
 
 import app.albayt.core.common.AppClock
-import app.albayt.core.database.Erasing
 import app.albayt.core.model.Note
 import app.albayt.core.model.NotePlace
 import app.albayt.core.testing.TestDispatcherProvider
@@ -26,20 +25,8 @@ class NotesRepositoryTest : PlatformTest() {
         override fun now(): Instant = Instant.fromEpochMilliseconds(millis)
     }
 
-    /** What was asked of the erasing, in order. */
-    private class Recorded : Erasing {
-        val asked = mutableListOf<String>()
-        override fun overwriteWhatIsRemoved() {
-            asked += "overwrite"
-        }
-
-        override fun emptyTheLog() {
-            asked += "empty the log"
-        }
-    }
-
     private val clock = FakeClock()
-    private val erasing = Recorded()
+    private val erasing = RecordedErasing()
     private val repository by lazy {
         LocalNotesRepository(inMemoryUserDatabase(), erasing, clock, TestDispatcherProvider())
     }

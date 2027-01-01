@@ -77,6 +77,8 @@ ICONS = [
     "link-2", "text-quote",
     # «أدوات الدراسة» (Q1c): two words compared, and the ayahs that share words in a row.
     "arrow-left-right", "equal-approximately",
+    # A study (Q9, Q9d): its question changed, and the wordings a finding had.
+    "pencil", "history",
 ]
 
 # Icons drawn for the app by the designer, not Lucide's (design/v10/ICONS.md, "the sun's three marks"): converted

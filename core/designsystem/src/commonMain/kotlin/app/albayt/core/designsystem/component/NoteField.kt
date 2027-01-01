@@ -48,6 +48,8 @@ import app.albayt.core.designsystem.tokens.Space
  * [oneLine], it is the lower field of one line of words that may wrap (O8's announcement line): at least 84 high,
  * and the keyboard's own key is "done", which calls [onDone].
  *
+ * [study], it is the field of a finding (Q9d's `.tfield`): at least 96 high, over the ayahs it rests on.
+ *
  * The caller keeps the words to their length: a key the caller does not take changes nothing.
  */
 @Composable
@@ -61,6 +63,7 @@ fun NoteField(
     count: String? = null,
     focusRequester: FocusRequester? = null,
     oneLine: Boolean = false,
+    study: Boolean = false,
     onDone: () -> Unit = {},
 ) {
     val colors = AppTheme.colors
@@ -77,7 +80,13 @@ fun NoteField(
             onKey = if (oneLine) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (oneLine) BoardMeasure.lineField else BoardMeasure.tallField)
+                .heightIn(
+                    min = when {
+                        oneLine -> BoardMeasure.lineField
+                        study -> BoardMeasure.findingField
+                        else -> BoardMeasure.tallField
+                    },
+                )
                 .border(
                     width = if (focused) Border.strong else Border.hairline,
                     color = if (focused) colors.accentInk else colors.line,

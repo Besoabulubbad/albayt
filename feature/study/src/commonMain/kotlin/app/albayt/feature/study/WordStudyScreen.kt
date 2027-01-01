@@ -102,8 +102,8 @@ import org.jetbrains.compose.resources.stringResource
  *   ayah whole, drawn as a result of the search is, with the word lit.
  * - **«الجذر كله»:** the root's forms, the most frequent first, each opening its own page. They are never one list.
  *
- * A form has more parts over those: «الرسم», the ways the Mushaf writes it ([Shapes]), and «الجوار», the words that
- * stand beside it ([Beside]).
+ * A form has more parts over those: «الرسم», the ways the Mushaf writes it ([Shapes]), «الجوار», the words that stand
+ * beside it ([Beside]), and «اللغة», its root and what the person wrote on it ([Language]).
  *
  * A word with no root has no chips; a root opened by itself has only its forms. At the foot, «إلى دراسة» and
  * «موضعًا موضعًا», which a word of one place does not have.
@@ -141,6 +141,8 @@ internal fun WordStudyContent(
                 Shapes(studied.shapes, format, onIntent, Modifier.weight(1f))
             } else if (neighbours != null && state.part == WordPart.Beside) {
                 Beside(neighbours, format, onIntent, Modifier.weight(1f))
+            } else if (studied != null && state.part == WordPart.Language) {
+                Language(studied, state.rootNote, format, onIntent, Modifier.weight(1f))
             } else if (studied != null) {
                 Parts(studied, state.wholeRoot, format, onIntent)
                 Box(Modifier.weight(1f)) {

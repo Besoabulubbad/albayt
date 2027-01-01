@@ -43,7 +43,7 @@ class PartsViewModelTest {
 
     private fun PartsViewModel.study() = state.value.parts.single()
 
-    private fun StandInPhone.has() = study.id in house.state.value.open
+    private fun StandInPhone.has() = study.id in house.state.value.open.orEmpty()
 
     @Test
     fun the_page_is_an_owners_alone_and_a_closed_one_opens_nothing_and_asks_for_nothing() = runAppTest {
@@ -68,7 +68,7 @@ class PartsViewModelTest {
     }
 
     @Test
-    fun a_part_this_app_has_no_name_for_is_not_listed_and_one_that_is_not_built_says_so() = runAppTest {
+    fun a_part_this_app_has_no_name_for_is_not_listed() = runAppTest {
         val phone = house.phoneOf(Cast.owner)
         val more = object : House by phone.house {
             override val state = MutableStateFlow(
@@ -81,8 +81,6 @@ class PartsViewModelTest {
             )
         }
         assertEquals(listOf(PartShown(study, OpenFor.People, 2)), page(phone, more).state.value.parts)
-        // The day «دراسة» is in the app this word changes, and with it what the pages say.
-        assertEquals(false, study.here)
     }
 
     @Test

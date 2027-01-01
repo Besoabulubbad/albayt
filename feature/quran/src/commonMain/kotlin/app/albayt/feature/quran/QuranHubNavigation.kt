@@ -39,7 +39,8 @@ val quranHubModule: Module = module {
     viewModel { (tab: IndexTab) -> QuranIndexViewModel(get(), get(), get(), get(), tab) }
     viewModelOf(::DownloadsViewModel)
     viewModel { (query: String?, from: SearchDoor?, words: PlaceWords) ->
-        val studying = if (get<StudyDoor>().open) get<Studying>() else null
-        SearchViewModel(query, from, words, get(), get(), get(), get(), studying)
+        val door = get<StudyDoor>()
+        val studying = if (door.open) get<Studying>() else null
+        SearchViewModel(query, from, words, get(), get(), get(), get(), studying, door.locked)
     }
 }

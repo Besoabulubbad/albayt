@@ -44,6 +44,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -140,7 +141,7 @@ internal class HouseOnFirebase(
         return Known(
             record = kept.record?.let(::parsed)?.let(::linesOf),
             parts = (house?.get("parts") as? JsonObject)?.let(::partsOf),
-            open = (house?.get("open") as? JsonArray)?.let(::openOf),
+            open = house?.let(::keptOpen),
             opened = (house?.get("partLines") as? JsonArray)?.let(::partLinesOf),
             subjects = (house?.get("subjects") as? JsonArray)?.let(::subjectsOf),
             announcement = (house?.get("announcement") as? JsonObject)?.let(::announcementOf),
@@ -193,7 +194,10 @@ internal class HouseOnFirebase(
     /** The house as it is shown to [account], in the service's own words, to be kept on the phone. */
     private fun houseSaid(account: Account, state: HouseState): String = buildJsonObject {
         put("of", account.id.value)
-        putJsonArray("open") { state.open.forEach { add(JsonPrimitive(it.value)) } }
+        state.open?.let { open ->
+            putJsonArray("open") { open.forEach { add(JsonPrimitive(it.value)) } }
+            put("openSaid", true)
+        }
         put("line", state.line)
         state.parts?.let { put("parts", partsSaid(it)) }
         state.opened?.let { put("partLines", partLinesSaid(it)) }
@@ -236,6 +240,13 @@ internal class HouseOnFirebase(
             failure = answers.firstOrNull { it != null && it !is Asked.Done },
         )
     }
+
+    /**
+     * What was open when it was kept. Before 0.41 a list that the service had not given yet was kept as an empty one,
+     * so an empty one counts only where it is said that it was given.
+     */
+    private fun keptOpen(house: JsonObject): Set<PartId>? = (house["open"] as? JsonArray)?.let(::openOf)
+        ?.takeIf { it.isNotEmpty() || (house["openSaid"] as? JsonPrimitive)?.booleanOrNull == true }
 
     private fun Asked?.given(): JsonObject? = (this as? Asked.Done)?.given
 

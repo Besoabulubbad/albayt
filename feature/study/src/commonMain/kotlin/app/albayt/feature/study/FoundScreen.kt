@@ -112,7 +112,7 @@ internal fun FoundContent(
             when {
                 counts != null -> {
                     Found(state, counts, format, list, onIntent, Modifier.weight(1f))
-                    FoundFoot(counts, onIntent)
+                    FoundFoot(counts, onIntent, walks = !state.locked)
                 }
                 state.counts is ScreenState.Loading -> if (blocks) VerseRowBlocks()
                 state.counts is ScreenState.Empty -> Nearest(state, format, onIntent)
@@ -136,10 +136,10 @@ private fun Head(state: FoundUiState, format: AppFormatter, onIntent: (FoundInte
     title = state.counts.dataOrNull?.let { ayahsCounted(it.ayahs, format) } ?: stringResource(Res.string.search_title),
     subtitle = state.search?.inWords(state.surahNames, format)?.takeIf { it.isNotEmpty() },
     back = TopBarBack(stringResource(Res.string.study_back)) { onIntent(FoundIntent.Back) },
-    actions = listOf(
+    actions = listOfNotNull(
         TopBarAction(AppIcon.SearchOptions, stringResource(Res.string.search_to_conditions), {
             onIntent(FoundIntent.Conditions)
-        }),
+        }).takeUnless { state.locked },
     ),
 )
 
@@ -197,15 +197,17 @@ private fun Looks(
     format: AppFormatter,
     onIntent: (FoundIntent) -> Unit,
 ) = Column(Modifier.padding(horizontal = Space.screenGutter)) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s6)) {
-        FoundLook.entries.forEach { look ->
-            val label = when (look) {
-                FoundLook.InOrder -> Res.string.search_look_order
-                FoundLook.BySurah -> Res.string.search_look_surah
-                FoundLook.ByForm -> Res.string.search_look_form
-                FoundLook.ByShape -> Res.string.search_look_shape
+    if (!state.locked) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s6)) {
+            FoundLook.entries.forEach { look ->
+                val label = when (look) {
+                    FoundLook.InOrder -> Res.string.search_look_order
+                    FoundLook.BySurah -> Res.string.search_look_surah
+                    FoundLook.ByForm -> Res.string.search_look_form
+                    FoundLook.ByShape -> Res.string.search_look_shape
+                }
+                Chip(stringResource(label), look == state.look, { onIntent(FoundIntent.Look(look)) })
             }
-            Chip(stringResource(label), look == state.look, { onIntent(FoundIntent.Look(look)) })
         }
     }
     if (state.keptIn.isNotEmpty()) {
@@ -273,7 +275,11 @@ private fun PartName.title(names: Map<Int, String>, format: AppFormatter): Strin
 }
 
 @Composable
-internal fun FoundFoot(counts: FoundCounts, onIntent: (FoundIntent) -> Unit) = FootButtons(
+internal fun FoundFoot(
+    counts: FoundCounts,
+    onIntent: (FoundIntent) -> Unit,
+    walks: Boolean = true,
+) = FootButtons(
     listOfNotNull(
         FootButton(
             stringResource(Res.string.search_keep),
@@ -285,7 +291,7 @@ internal fun FoundFoot(counts: FoundCounts, onIntent: (FoundIntent) -> Unit) = F
             { onIntent(FoundIntent.Walk) },
             AppIcon.PlaceByPlace,
             primary = true,
-        ).takeIf { counts.places > 1 },
+        ).takeIf { walks && counts.places > 1 },
     ),
 )
 

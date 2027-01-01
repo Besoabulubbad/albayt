@@ -5,5 +5,5 @@ import kotlin.test.Test
 
 class ShelfScreenshotsIos {
     @Test
-    fun screenshots() = verifySnapshots(shelfSnapshots)
+    fun screenshots() = verifySnapshots(shelfSnapshots + arrangedSnapshots)
 }

@@ -147,17 +147,16 @@ class WhatIsKeptJourneyTest {
         tap(QURAN)
         tap("المرجعيات")
         tap("جديدة")
-        compose.onNode(hasSetTextAction()).performTextInput(NAME)
+        compose.onNode(hasSetTextAction() and hasContentDescription("اسم الدراسة")).performTextInput(NAME)
         underTheNet {
-            tap("أضف")
+            tap("ابدأ")
             see("تعذّر الحفظ. $NO_ROOM أفرغ مساحة ، ثم أعد المحاولة.")
         }
         see(NAME)
-        // Room was made: the same press, with nothing typed again.
+        // Room was made: the same press, with nothing typed again, and the study opens.
         full.room = true
-        tap("أضف")
+        tap("ابدأ")
         gone("دراسة جديدة")
-        tap(NAME)
         see("خيارات الدراسة")
 
         val id = runBlocking { full.collections().first().single { it.name == NAME }.id }

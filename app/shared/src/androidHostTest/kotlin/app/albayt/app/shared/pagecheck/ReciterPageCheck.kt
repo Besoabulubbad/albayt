@@ -144,14 +144,19 @@ internal abstract class ReciterPageCheck : PageCheck() {
         override fun toString() = "$left of the line, $beside pixels beside the word, $far far from it, $overInk of ink"
     }
 
-    /** The screen once two looks at it are one: the frame of pages 1 and 2 is drawn a moment after their words. */
+    /**
+     * The screen once it stands still for [STILL] looks: the frame of pages 1 and 2 is read from its file and drawn a
+     * moment after their words, and on a busy machine two looks can be alike before it has come.
+     */
     private fun atRest(): PixelMap {
         var before = compose.onRoot().captureToImage()
+        var alike = 0
         repeat(LOOKS) {
             Thread.sleep(A_MOMENT)
             compose.waitForIdle()
             val now = compose.onRoot().captureToImage()
-            if (now.asAndroidBitmap().sameAs(before.asAndroidBitmap())) return now.toPixelMap()
+            alike = if (now.asAndroidBitmap().sameAs(before.asAndroidBitmap())) alike + 1 else 0
+            if (alike == STILL) return now.toPixelMap()
             before = now
         }
         error("the screen does not come to rest")
@@ -245,6 +250,9 @@ internal abstract class ReciterPageCheck : PageCheck() {
         const val STRIDE = 5
         const val LOOKS = 100
         const val A_MOMENT = 20L
+
+        /** How many looks in a row are the same when the screen is at rest. */
+        const val STILL = 4
 
         // How far a stroke's own soft edge may reach, how near the line's foot it stands, what counts as ink, and how
         // much of the line is to be left.

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English of values/day.xml -->
+<resources>
+    <string name="day_today">Today</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="day_weekday_monday">Monday</string>
+    <string name="day_weekday_tuesday">Tuesday</string>
+    <string name="day_weekday_wednesday">Wednesday</string>
+    <string name="day_weekday_thursday">Thursday</string>
+    <string name="day_weekday_friday">Friday</string>
+    <string name="day_weekday_saturday">Saturday</string>
+    <string name="day_weekday_sunday">Sunday</string>
+    <string name="day_date">%1$s %2$s</string>
+    <string name="day_date_year">%1$s %2$s %3$s</string>
+    <string name="day_january">January</string>
+    <string name="day_february">February</string>
+    <string name="day_march">March</string>
+    <string name="day_april">April</string>
+    <string name="day_may">May</string>
+    <string name="day_june">June</string>
+    <string name="day_july">July</string>
+    <string name="day_august">August</string>
+    <string name="day_september">September</string>
+    <string name="day_october">October</string>
+    <string name="day_november">November</string>
+    <string name="day_december">December</string>
+</resources>

@@ -7,9 +7,13 @@ import app.albayt.core.data.CollectionsRepository
 import app.albayt.core.data.NotesRepository
 import app.albayt.core.data.StudyWordsRepository
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.Finding
 import app.albayt.core.model.KeptVerse
 import app.albayt.core.model.KeptWord
 import app.albayt.core.model.Note
+import app.albayt.core.model.StudySection
+import app.albayt.core.model.StudyWord
+import app.albayt.core.model.TiedStudy
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.quran.QuranReader
 import app.albayt.core.quran.QuranStudy
@@ -93,7 +97,9 @@ data class ShelfContent(
  * on each of its ayahs that has one of its own: a note belongs to the ayah, so it shows wherever the ayah is.
  *
  * It is a study (ADR 0069): [words] are the words it gathers from, in the order they were added, and [goOn] is the
- * one whose walk was last gone on with and is not at its end («تابع من حيث توقفت»).
+ * one whose walk was last gone on with and is not at its end («تابع من حيث توقفت»). It may ask a [question]; its ayahs
+ * may stand in [sections]; it may be [tied] to other studies; and [findings] are what the person concluded in it, the
+ * last changed first.
  */
 data class OpenCollection(
     val id: String,
@@ -103,6 +109,42 @@ data class OpenCollection(
     val notes: Map<AyahKey, String> = emptyMap(),
     val words: List<StudyWordRow> = emptyList(),
     val goOn: StudyWordRow? = null,
+    val question: String? = null,
+    val sections: List<StudySection> = emptyList(),
+    val tied: List<TiedStudy> = emptyList(),
+    val findings: List<Finding> = emptyList(),
+) {
+    /**
+     * The ayahs as the page lists them (design v10 Q9b): under each section in turn, each of its ayahs in the study's
+     * own order; then, last, those that stand in none. With no section there is one group, of no name.
+     */
+    val groups: List<AyahGroup> get() {
+        val filed = sections.map { one -> AyahGroup(one, verses.filter { it.ayah.key in one.ayahs }) }
+        val without = verses.filter { verse -> sections.none { verse.ayah.key in it.ayahs } }
+        return if (without.isEmpty() && sections.isNotEmpty()) filed else filed + AyahGroup(null, without)
+    }
+}
+
+/** The ayahs of a study that stand together on its page: those of a [section], or, with null, those in none. */
+data class AyahGroup(val section: StudySection?, val verses: List<FoundAyah>)
+
+/** A study just made: its [id], and how [many] the person now has. */
+data class NewStudy(val id: String, val many: Int)
+
+/** What a study gathered, as it is read: its name among the others', its ayahs, its words, and the person's notes. */
+private class Gathered(
+    val all: List<VerseCollection>,
+    val keys: List<AyahKey>,
+    val written: List<Note>,
+    val kept: List<KeptWord>,
+)
+
+/** What the person made of it: its question, its sections, its ties and its findings. */
+private class Made(
+    val question: String?,
+    val sections: List<StudySection>,
+    val tied: List<TiedStudy>,
+    val findings: List<Finding>,
 )
 
 /**
@@ -114,6 +156,7 @@ data class OpenCollection(
  * - An ayah of a collection is given whole, from the verse data, in the same shape as a result of the search
  *   ([FoundAyah], [PlainVerse]), so one row draws both. A quote kept with it by an earlier design is not lit.
  */
+@Suppress("LongParameterList") // one for each thing a study is made of, and the Quran
 class Shelf(
     private val quran: QuranReader,
     private val collections: CollectionsRepository,
@@ -121,6 +164,8 @@ class Shelf(
     private val notes: NotesRepository,
     private val words: StudyWordsRepository,
     private val study: QuranStudy,
+    private val parts: StudyParts,
+    private val findings: Findings,
 ) {
     /** The page each bookmark's first ayah is printed on, once read: it never changes. */
     private val pages = HashMap<AyahKey, Int>()
@@ -143,31 +188,36 @@ class Shelf(
      * The collection [id] with its ayahs, and again each time it changes. Null once the person has no such
      * collection: it was deleted. «العلامات» is not a collection, and is never given.
      */
-    fun collection(id: String): Flow<AppResult<OpenCollection?>> =
-        combine(
+    fun collection(id: String): Flow<AppResult<OpenCollection?>> {
+        val gathered = combine(
             actions.collections(),
             collections.verses(id),
             notes.notes(),
             words.words(id),
-        ) { all, verses, written, kept ->
-            opened(id, all, verses.map { it.key }, written, kept)
+        ) { all, verses, written, kept -> Gathered(all, verses.map { it.key }, written, kept) }
+        val made = combine(parts.question(id), parts.sections(id), parts.tied(id), findings.ofStudy(id), ::Made)
+        return combine(gathered, made) { holds, own ->
+            opened(id, holds).map { study ->
+                study?.copy(
+                    question = own.question,
+                    sections = own.sections,
+                    tied = own.tied,
+                    findings = own.findings,
+                )
+            }
         }.catch { emit(AppResult.Failure(failureOf(it))) }
+    }
 
     @Suppress("ReturnCount") // one early failure exit per data source, via orReturn
-    private suspend fun opened(
-        id: String,
-        all: List<VerseCollection>,
-        keys: List<AyahKey>,
-        written: List<Note>,
-        kept: List<KeptWord>,
-    ): AppResult<OpenCollection?> {
+    private suspend fun opened(id: String, holds: Gathered): AppResult<OpenCollection?> {
+        val (all, keys) = holds.all to holds.keys
         val collection = all.firstOrNull { it.id == id } ?: return AppResult.Success(null)
         val others = all.filterNot { it.id == id }.map { it.name.orEmpty() }
         // An ayah's own note: the one written on that ayah alone, not one on a run it stands in.
-        val own = written.filter { it.place.single && it.place.first in keys }
+        val own = holds.written.filter { it.place.single && it.place.first in keys }
             .associate { it.place.first to NoteWords.firstLine(it.words) }
-        val rows = kept.map { row(it).orReturn { failure -> return failure } }
-        val goOn = kept.zip(rows).filter { (_, row) -> row.stoppedAt != null && !row.finished }
+        val rows = holds.kept.map { row(it).orReturn { failure -> return failure } }
+        val goOn = holds.kept.zip(rows).filter { (_, row) -> row.stoppedAt != null && !row.finished }
             .maxByOrNull { (word, _) -> word.walkedAt ?: Instant.DISTANT_PAST }?.second
         return verses.of(keys).map { OpenCollection(id, collection.name.orEmpty(), it, others, own, rows, goOn) }
     }
@@ -178,10 +228,17 @@ class Shelf(
     }
 
     /**
-     * «جديدة»: makes an empty collection named [name]. It says how many collections the person now has, or null when
-     * the name cannot be used ([CollectionNames]) and nothing was made.
+     * «جديدة»: makes an empty collection named [name], with the [question] it asks if it has one. It says which it is
+     * and how many collections the person now has, or null when the name cannot be used ([CollectionNames]) and nothing
+     * was made.
      */
-    suspend fun create(name: String): Int? = actions.newCollection(name, emptyList())
+    suspend fun create(name: String, question: String = ""): NewStudy? {
+        val known = actions.collections().first().mapTo(HashSet()) { it.id }
+        val count = actions.newCollection(name, emptyList()) ?: return null
+        val made = actions.collections().first().first { it.id !in known }.id
+        if (StudyQuestion.LIMIT.kept(question) != null) parts.ask(made, question)
+        return NewStudy(made, count)
+    }
 
     /**
      * Gives the collection [id] the name [name], and says whether it could: a name must show something, and no other
@@ -198,12 +255,27 @@ class Shelf(
     /** Deletes the collection [id] with what it holds. The bookmarks of its ayahs stay. */
     suspend fun delete(id: String) = collections.delete(id)
 
-    /** Moves [key] one place towards the end of the collection ([down]) or towards its start, if there is one. */
-    suspend fun move(id: String, key: AyahKey, down: Boolean) {
+    /**
+     * Moves [key] one place down the list it is [shown] in, or up it: past the ayah that stands beside it there. In a
+     * section that is the next ayah of the section, which may be further in the study's own order.
+     */
+    suspend fun move(id: String, key: AyahKey, down: Boolean, shown: List<AyahKey>) {
+        val beside = shown.getOrNull(shown.indexOf(key) + if (down) 1 else -1)
         val order = collections.verses(id).first().map { it.key }
-        val from = order.indexOf(key)
+        if (key in shown && key in order && beside in order) collections.move(id, key, order.indexOf(beside))
+    }
+
+    /** Moves [word] one place down the study's words, or up them, if there is one. */
+    suspend fun moveWord(id: String, word: StudyWord, down: Boolean) {
+        val order = words.words(id).first().map { it.word }
+        val from = order.indexOf(word)
         val to = if (down) from + 1 else from - 1
-        if (from >= 0 && to in order.indices) collections.move(id, key, to)
+        if (from >= 0 && to in order.indices) words.move(id, word, to)
+    }
+
+    /** Takes [word] out of the study, with the place its walk stopped at. */
+    suspend fun removeWord(id: String, word: StudyWord) {
+        words.setKept(id, word, kept = false)
     }
 
     /** Takes [key] out of the collection [id], and out of nothing else: its bookmark stays. */

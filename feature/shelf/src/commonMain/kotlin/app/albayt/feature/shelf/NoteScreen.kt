@@ -2,14 +2,11 @@ package app.albayt.feature.shelf
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,23 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import app.albayt.core.common.Cause
-import app.albayt.core.common.Problem
-import app.albayt.core.designsystem.AppTheme
-import app.albayt.core.designsystem.component.Button
-import app.albayt.core.designsystem.component.ButtonKind
-import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.MenuItem
 import app.albayt.core.designsystem.component.MenuSheet
-import app.albayt.core.designsystem.component.NoteField
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
@@ -44,25 +29,20 @@ import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
 import app.albayt.core.designsystem.component.rememberPageFontFamilies
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.domain.NoteWords
 import app.albayt.core.domain.OpenNote
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.NotePlace
-import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.dataOrNull
-import app.albayt.core.ui.lines
 import app.albayt.core.ui.problem
 import app.albayt.core.ui.words
 import app.albayt.feature.shelf.resources.Res
 import app.albayt.feature.shelf.resources.shelf_ayah_run
 import app.albayt.feature.shelf.resources.shelf_back
-import app.albayt.feature.shelf.resources.shelf_collection_name_limit
 import app.albayt.feature.shelf.resources.shelf_delete_yes
 import app.albayt.feature.shelf.resources.shelf_note
-import app.albayt.feature.shelf.resources.shelf_note_count
 import app.albayt.feature.shelf.resources.shelf_note_delete
 import app.albayt.feature.shelf.resources.shelf_note_delete_body
 import app.albayt.feature.shelf.resources.shelf_note_delete_title
@@ -72,7 +52,6 @@ import app.albayt.feature.shelf.resources.shelf_note_not_deleted
 import app.albayt.feature.shelf.resources.shelf_note_not_kept
 import app.albayt.feature.shelf.resources.shelf_note_write
 import app.albayt.feature.shelf.resources.shelf_note_write_run
-import app.albayt.feature.shelf.resources.shelf_retry
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -121,28 +100,26 @@ internal fun NoteContent(
                 is ScreenState.Content -> Written(note.data, state, format, onIntent)
                 ScreenState.Loading -> if (blocks) VerseRowBlocks()
                 // A note is on the phone: its page never speaks of a connection, and is never empty.
-                is ScreenState.Error, is ScreenState.Offline, ScreenState.Empty -> Unread(state, onIntent)
+                is ScreenState.Error, is ScreenState.Offline, ScreenState.Empty -> Unread(
+                    stringResource(Res.string.shelf_note_error),
+                    state.problem ?: note.problem(),
+                    onRetry = { onIntent(NoteIntent.Retry) },
+                    onBack = { onIntent(NoteIntent.Back) },
+                )
             }
         }
-        Sheets(state, onIntent, reducedMotion)
+        NoteSheets(state.menu, state.deleting, onIntent, reducedMotion)
     }
 }
 
-/**
- * The page that could not be read: what could not be done, then why and what the person can do, then the one button
- * (the board's U5; docs/specs/errors.md, row H5). A state that names no cause is something the app did not expect.
- */
+/** «تعذّر حفظ الملاحظة.» and «تعذّر حذف الملاحظة.», of a note on an ayah and of one on a root. */
 @Composable
-private fun Unread(state: NoteUiState, onIntent: (NoteIntent) -> Unit) {
-    val problem = state.problem ?: state.note.problem() ?: Problem.of(Cause.Unexpected)
-    val words = problem.words()
-    EmptyState(
-        title = stringResource(Res.string.shelf_note_error),
-        body = words?.body,
-        action = words?.action(ProblemButton.Retry, ProblemButton.Back),
-        onAction = { onIntent(if (words?.button == ProblemButton.Back) NoteIntent.Back else NoteIntent.Retry) },
-    )
-}
+internal fun NoteFailure.ofANote(): String = stringResource(
+    when (this) {
+        NoteFailure.Keep -> Res.string.shelf_note_not_kept
+        NoteFailure.Delete -> Res.string.shelf_note_not_deleted
+    },
+)
 
 /** The head: back, the note's place, and ⋮ once there is a note to act on. */
 @Composable
@@ -183,74 +160,36 @@ private fun Written(note: OpenNote, state: NoteUiState, format: AppFormatter, on
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Space.s16)) {
         note.verses.forEach { verse -> ListVerse(verse, look, format, onClick = null) }
-        NoteField(
-            value = state.text,
-            onValueChange = { onIntent(NoteIntent.Typed(it)) },
+        WordsField(
+            text = state.text,
+            limit = NoteWords.LIMIT,
             placeholder = stringResource(
                 if (note.place.single) Res.string.shelf_note_write else Res.string.shelf_note_write_run,
             ),
+            format = format,
+            onTyped = { onIntent(NoteIntent.Typed(it)) },
             modifier = Modifier
                 .padding(horizontal = Space.screenGutter)
                 .padding(top = Space.s12)
                 .bringIntoViewRequester(sight),
-            note = if (state.full) {
-                stringResource(Res.string.shelf_collection_name_limit, format.digits(NoteWords.MAX_LENGTH))
-            } else {
-                null
-            },
-            refusing = state.full,
-            count = state.count?.let { count ->
-                stringResource(
-                    Res.string.shelf_note_count,
-                    format.digits(count),
-                    format.digits(NoteWords.MAX_LENGTH),
-                )
-            },
             focusRequester = focus,
         )
-        state.failed?.let { failed -> Failed(failed, state.failedBy, onIntent) }
-    }
-}
-
-/**
- * What could not be done with the note, said under the field, with the way to try again at the line's end. From large
- * text the button goes under the words, at their end (design answers, "Sizes").
- */
-@Composable
-private fun Failed(failed: NoteFailure, by: Cause?, onIntent: (NoteIntent) -> Unit) {
-    val what = stringResource(
-        when (failed) {
-            NoteFailure.Keep -> Res.string.shelf_note_not_kept
-            NoteFailure.Delete -> Res.string.shelf_note_not_deleted
-        },
-    )
-    // A full phone is the one cause the person can do something about; of the rest the row says what it always did.
-    val words = if (by == Cause.Storage) "$what ${by.lines().words().body}" else what
-    val style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted)
-    // Said when it comes, without moving the reader off the field.
-    val said = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-    val again = @Composable {
-        Button(stringResource(Res.string.shelf_retry), { onIntent(NoteIntent.TryAgain) }, kind = ButtonKind.Text)
-    }
-    val room = Modifier.fillMaxWidth().padding(start = Space.s20, end = Space.s8, top = Space.s4)
-    if (LocalDensity.current.fontScale >= TextScales.large) {
-        Column(room, horizontalAlignment = Alignment.End) {
-            BasicText(words, style = style, modifier = said.fillMaxWidth())
-            again()
-        }
-    } else {
-        Row(room, verticalAlignment = Alignment.CenterVertically) {
-            BasicText(words, style = style, modifier = said.weight(1f))
-            again()
+        state.failed?.let { failed ->
+            NotDone(failed.ofANote(), state.failedBy) { onIntent(NoteIntent.TryAgain) }
         }
     }
 }
 
 /** What opens over the page: its menu, and the question before the note is deleted. */
 @Composable
-private fun Sheets(state: NoteUiState, onIntent: (NoteIntent) -> Unit, reducedMotion: Boolean) {
+internal fun NoteSheets(
+    menu: Boolean,
+    deleting: Boolean,
+    onIntent: (NoteIntent) -> Unit,
+    reducedMotion: Boolean,
+) {
     MenuSheet(
-        visible = state.menu,
+        visible = menu,
         // Words alone, as the menus of a collection's page are.
         items = listOf(
             MenuItem(null, stringResource(Res.string.shelf_note_delete)) { onIntent(NoteIntent.AskDelete) },
@@ -259,7 +198,7 @@ private fun Sheets(state: NoteUiState, onIntent: (NoteIntent) -> Unit, reducedMo
         reducedMotion = reducedMotion,
     )
     Question(
-        visible = state.deleting,
+        visible = deleting,
         title = stringResource(Res.string.shelf_note_delete_title),
         text = stringResource(Res.string.shelf_note_delete_body),
         yes = stringResource(Res.string.shelf_delete_yes),

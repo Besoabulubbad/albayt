@@ -89,6 +89,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0070](0070-an-advanced-search-is-built-in-steps-and-kept-in-a-study.md) | The advanced search is a place of its own, built in steps, with rules of its own (search-rules §11); its places are its first word's; «كما رُسمت» compares the letters the Mushaf draws; a search is kept as a word of a study, with no new table | accepted | 2027-01-01 |
 | [0071](0071-the-simple-search-looks-for-the-phrase-first.md) | The simple search looks for the phrase first: a last word not finished counts as begun, and one mistake still brings the nearest ayahs | accepted | 2027-01-01 |
 | [0072](0072-words-together-are-counted-when-asked-and-alike-means-four-words.md) | What stands beside a word is counted when its page opens and not stored; ayahs are alike when they share four words in a row, and the page says so; two words are compared by three searches | accepted | 2027-01-01 |
+| [0073](0073-a-persons-findings-keep-every-wording-and-the-study-has-a-lock.md) | A person's findings keep every wording, one for each visit; questions, sections, ties and notes on roots stay on the phone; an owner's lock closes the ways to study and never what a person made | accepted | 2027-01-02 |
 
 ## How these were decided
 

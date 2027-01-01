@@ -42,6 +42,8 @@ An icon is bundled while a screen uses it or `design/v10/ICONS.md` lists it. On 
 
 `link-2` and `text-quote` joined on the same day, from the same package and in the same way, for the starts of «بحث متقدم» (design v10 Q7a; `design/v10/ICONS.md`): «كلمتان معًا» and «عبارة كما هي», which is mirrored in Arabic so that its bar stands at the start of the lines. The same function gave `type` back byte for byte from that package, which is how the source was checked. With them the bundled set was 73 Lucide icons and the two filled ones.
 
+`pencil` and `history` joined on 2 January 2027, from the same package and in the same way, for a study (design v10 Q9, Q9d; `design/v10/ICONS.md`): its question changed, and the wordings a finding had. `text-quote` also stands for a finding, as that file says.
+
 `arrow-left-right` and `equal-approximately` joined on the same day, in the same way, for «قارن كلمتين» and «الآيات المتشابهة» (design v10 Q1c, Q7a; `design/v10/ICONS.md`). Neither is mirrored for Arabic. Converting the whole set again from `lucide-static@1.82.0` gave every other file back byte for byte. With them the set the script converts is 76 Lucide icons, two of them also filled; the counts above are one short of it.
 
 `ic_sun_dawn.xml`, `ic_sun_morning.xml` and `ic_sun_evening.xml` are not Lucide's: they are the designer's own marks for the three recitations (`design/v10/brand/svg/sun-dawn.svg`, `sun-morning.svg`, `sun-evening.svg`; `ICONS.md`, "Drawn for the app"), on the same 24 grid with the same stroke, converted by the same script (its `OWN` list). They are the app's, under the app's own licence, and are not mirrored.

@@ -2,7 +2,6 @@ package app.albayt.feature.shelf
 
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
-import app.albayt.core.domain.NoteWords
 import app.albayt.core.domain.OpenNote
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.TextForm
@@ -36,13 +35,7 @@ data class NoteUiState(
     val menu: Boolean = false,
     val deleting: Boolean = false,
     val problem: Problem? = null,
-) : UiState {
-    /** The field holds all a note may: it takes no more, and the line under it says so. */
-    val full: Boolean get() = text.length >= NoteWords.MAX_LENGTH
-
-    /** How many characters the field holds, once that is near the most a note may: the count under the field. */
-    val count: Int? get() = text.length.takeIf { it >= NoteWords.NEAR_LIMIT }
-}
+) : UiState
 
 /** What the note's page could not do with the note on the device. */
 enum class NoteFailure { Keep, Delete }

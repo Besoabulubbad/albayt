@@ -6,9 +6,11 @@ import app.albayt.core.common.Problem
 import app.albayt.core.common.Problems
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.AyahActions
+import app.albayt.core.domain.Findings
 import app.albayt.core.domain.OpenCollection
 import app.albayt.core.domain.Shelf
 import app.albayt.core.domain.StudyDoor
+import app.albayt.core.domain.StudyParts
 import app.albayt.core.domain.StudyWordRow
 import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.AyahKey
@@ -23,6 +25,7 @@ import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.StudyWalkKey
 import app.albayt.core.navigation.StudyWordKey
 import app.albayt.core.testing.RecordingSink
+import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.testing.underTheNet
@@ -77,8 +80,12 @@ class CollectionViewModelTest {
     )
 
     private fun TestScope.viewModel(id: String, door: StudyDoor? = StudyDoor(open = true)): CollectionViewModel {
-        val shelf = Shelf(quran, collections, actions, notes, words, study)
-        val model = CollectionViewModel(id, shelf, VerseListLook(settings, fonts), Analytics(sent), door)
+        val parts = StudyParts(StudyPartsInMemory(), actions)
+        val findings = Findings(verses(quran), FindingsInMemory(), actions, TestDispatcherProvider())
+        val shelf = Shelf(quran, collections, actions, notes, words, study, parts, findings)
+        val look = VerseListLook(settings, fonts)
+        val clock = ShelfClock(Instant.parse("2026-12-25T12:00:00Z"))
+        val model = CollectionViewModel(id, shelf, parts, findings, look, clock, Analytics(sent), door)
         testScheduler.advanceUntilIdle()
         return model
     }
@@ -152,7 +159,7 @@ class CollectionViewModelTest {
         assertEquals(CollectionEffect.Navigate(NoteKey(surah = 2, fromAyah = 255, toAyah = 255)), model.effects.first())
 
         // From the menu, also for an ayah that has no note yet: the page opens to write one, and the menu closes.
-        model.onIntent(CollectionIntent.VerseMenu(sabr))
+        model.onIntent(CollectionIntent.VerseMenu(AyahInStudy(sabr)))
         model.onIntent(CollectionIntent.OpenNote(sabr))
         assertNull(model.state.value.verseMenu)
         assertEquals(CollectionEffect.Navigate(NoteKey(surah = 2, fromAyah = 153, toAyah = 153)), model.effects.first())
@@ -162,16 +169,16 @@ class CollectionViewModelTest {
     @Test
     fun an_ayah_moves_one_place_from_its_menu_and_the_menu_closes() = runAppTest {
         val model = viewModel(collection(sabr, kursi, mulk))
-        model.onIntent(CollectionIntent.VerseMenu(mulk))
-        assertEquals(mulk, model.state.value.verseMenu)
-        model.onIntent(CollectionIntent.Move(mulk, down = false))
+        model.onIntent(CollectionIntent.VerseMenu(AyahInStudy(mulk)))
+        assertEquals(AyahInStudy(mulk), model.state.value.verseMenu)
+        model.onIntent(CollectionIntent.Move(AyahInStudy(mulk), down = false))
         assertNull(model.state.value.verseMenu)
         idle()
         assertEquals(listOf(sabr, mulk, kursi), model.order)
-        model.onIntent(CollectionIntent.Move(sabr, down = true))
+        model.onIntent(CollectionIntent.Move(AyahInStudy(sabr), down = true))
         idle()
         assertEquals(listOf(mulk, sabr, kursi), model.order)
-        model.onIntent(CollectionIntent.VerseMenu(sabr))
+        model.onIntent(CollectionIntent.VerseMenu(AyahInStudy(sabr)))
         model.onIntent(CollectionIntent.VerseMenu(null))
         assertNull(model.state.value.verseMenu, "left without choosing")
         assertEquals(listOf(mulk, sabr, kursi), model.order)
@@ -181,7 +188,7 @@ class CollectionViewModelTest {
     fun taking_an_ayah_out_asks_first_and_leaves_its_bookmark() = runAppTest {
         actions.toggleSaved(sabr)
         val model = viewModel(collection(sabr, kursi))
-        model.onIntent(CollectionIntent.VerseMenu(sabr))
+        model.onIntent(CollectionIntent.VerseMenu(AyahInStudy(sabr)))
         model.onIntent(CollectionIntent.AskRemove(sabr))
         assertNull(model.state.value.verseMenu, "the question takes the menu's place")
         assertEquals(sabr, model.state.value.removing)
@@ -390,7 +397,7 @@ class CollectionViewModelTest {
         idle()
         collections.full = true
         underTheNet {
-            model.onIntent(CollectionIntent.Move(sabr, down = true))
+            model.onIntent(CollectionIntent.Move(AyahInStudy(sabr), down = true))
             idle()
             model.onIntent(CollectionIntent.AnswerDelete(delete = true))
             idle()

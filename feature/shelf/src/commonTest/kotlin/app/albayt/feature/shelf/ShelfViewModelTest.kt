@@ -3,8 +3,10 @@ package app.albayt.feature.shelf
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.common.Cause
 import app.albayt.core.domain.AyahActions
+import app.albayt.core.domain.Findings
 import app.albayt.core.domain.Shelf
 import app.albayt.core.domain.StudyDoor
+import app.albayt.core.domain.StudyParts
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
 import app.albayt.core.navigation.CollectionKey
@@ -14,8 +16,10 @@ import app.albayt.core.navigation.StudyAlikeKey
 import app.albayt.core.navigation.StudyCompareKey
 import app.albayt.core.navigation.StudySearchStartKey
 import app.albayt.core.testing.RecordingSink
+import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.testing.underTheNet
+import app.albayt.core.ui.KeptDay
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.dataOrNull
 import kotlinx.coroutines.flow.first
@@ -47,7 +51,9 @@ class ShelfViewModelTest {
     private val sabr = AyahKey(2, 153)
 
     private fun TestScope.viewModel(door: StudyDoor? = null): ShelfViewModel {
-        val shelf = Shelf(quran, collections, actions, notes, StudyWordsInMemory(), FewWords())
+        val parts = StudyParts(StudyPartsInMemory(), actions)
+        val findings = Findings(verses(quran), FindingsInMemory(), actions, TestDispatcherProvider())
+        val shelf = Shelf(quran, collections, actions, notes, StudyWordsInMemory(), FewWords(), parts, findings)
         val model = ShelfViewModel(shelf, clock, Analytics(sent), door)
         testScheduler.advanceUntilIdle()
         return model

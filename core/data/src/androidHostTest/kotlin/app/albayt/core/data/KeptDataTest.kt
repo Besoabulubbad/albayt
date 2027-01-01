@@ -10,11 +10,15 @@ import app.albayt.core.database.UserDatabase
 import app.albayt.core.database.databaseModule
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.CollectedVerse
+import app.albayt.core.model.EarlierWording
+import app.albayt.core.model.KeptFinding
 import app.albayt.core.model.KeptWord
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.MushafPosition
 import app.albayt.core.model.Note
 import app.albayt.core.model.NotePlace
+import app.albayt.core.model.RestingAyah
+import app.albayt.core.model.StudySection
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.model.WordRange
@@ -56,7 +60,8 @@ import kotlin.time.Instant
  * Schema 1 is carried to schema 2 by migration 1, which adds the table of notes and moves no row: a phone at schema
  * 1, in either of its kept forms, opens with every old row as it was and no note; a phone killed in the middle of
  * that migration opens whole. A phone at schema 2 has its notes too. Migration 2 adds the words of a study and moves
- * no row: a person's collections are their studies, with the name and the ayahs they had.
+ * no row: a person's collections are their studies, with the name and the ayahs they had. Migration 3 adds what a
+ * study is ordered with and what is concluded in it, and moves no row.
  */
 class KeptDataTest : PlatformTest() {
 
@@ -228,6 +233,79 @@ class KeptDataTest : PlatformTest() {
         assertEquals(emptyList(), rows("SELECT word FROM study_word WHERE collection_id = '$STUDY'"))
     }
 
+    // ---- Migration 3: a study has a question, sections, ties and findings; and a root has a note
+
+    @Test
+    fun a_study_of_any_phone_can_be_ordered_and_concluded_in_and_keeps_it_through_a_kill() = onEveryKeptSchema { kept ->
+        aPhoneAt(kept)
+        val before = rows()
+        val app = openedByTodaysApp()
+        app.holdsAllThatWasKept(kept)
+        assertEquals(before, rows(), "A phone at $kept: the migration changed a row.")
+        app.holdsWhatWasMade(kept)
+
+        app.parts.ask(STUDY, "سؤال بعد التحديث")
+        val section = app.parts.newSection(STUDY, "قسم بعد التحديث")
+        app.parts.file(section, KURSI, filed = true)
+        app.findings.put("after", STUDY, "خلاصة بعد التحديث", "after")
+        app.findings.put("after", STUDY, "خلاصة عُدّلت", "a later visit")
+        app.findings.restOn("after", STUDY, listOf(KURSI))
+        app.roots.put("نور", "ملاحظة على جذر")
+
+        val again = killedAndStartedAgain()
+        assertEquals("سؤال بعد التحديث", again.parts.question(STUDY).first())
+        assertEquals(setOf(KURSI), again.parts.sections().first().first { it.id == section }.ayahs)
+        val finding = checkNotNull(again.findings.finding("after").first())
+        assertEquals("خلاصة عُدّلت" to listOf("خلاصة بعد التحديث"), finding.words to finding.earlier.map { it.words })
+        assertEquals(listOf(KURSI), finding.ayahs.map { it.key })
+        assertEquals("ملاحظة على جذر", again.roots.note("نور").first()?.words)
+    }
+
+    @Test
+    fun a_deleted_study_s_findings_and_every_wording_leave_the_phone_s_files() = onEveryKeptSchema { kept ->
+        val app = aPhoneAt(kept).openedByTodaysApp()
+        val study = app.collections.create("تُحذف")
+        app.parts.ask(study, FIRST_WORDS.take(4).joinToString(" "))
+        app.findings.put("gone", study, LATER_WORDS.joinToString(" "), "gone")
+        app.findings.put("gone", study, FIRST_WORDS.drop(4).joinToString(" "), "a later visit")
+        assertTrue(wordsOnTheDisk(LATER_WORDS).size > MOST, "The wording is kept, and the reading does not find it.")
+        app.roots.put("حذف", LATER_WORDS.first())
+
+        app.collections.delete(study)
+        app.roots.delete("حذف")
+
+        assertEquals(emptyList(), rows("SELECT words FROM finding_wording WHERE finding_id = 'gone'"))
+        assertEquals(emptyList(), wordsOnTheDisk(FIRST_WORDS + LATER_WORDS), "A phone at $kept: ${onTheDisk().keys}")
+        assertEquals("ok", rows("PRAGMA integrity_check").single().single())
+        val again = killedAndStartedAgain()
+        again.holdsAllThatWasKept(kept)
+        again.holdsWhatWasMade(kept)
+        assertEquals(emptyList(), wordsOnTheDisk(FIRST_WORDS + LATER_WORDS))
+    }
+
+    /** What a phone at schema 4 had made of «دراسة»; nothing on a phone that comes from before it. */
+    private suspend fun App.holdsWhatWasMade(kept: File) {
+        val there = versionOf(kept) >= WITH_FINDINGS
+        assertEquals("أين ورد النور؟".takeIf { there }, parts.question(STUDY).first())
+        assertEquals(
+            listOf(StudySection("section-1", STUDY, "قسم", setOf(NUR))).filter { there },
+            parts.sections().first(),
+        )
+        assertEquals(
+            KeptFinding(
+                "finding-1",
+                STUDY,
+                "ما خلصت إليه",
+                at(6_110),
+                at(6_130),
+                listOf(RestingAyah(NUR, WordRange(NUR, 2, 2)), RestingAyah(KURSI)),
+                listOf(EarlierWording("visit-2", "ما كتبته أولًا", at(6_110), at(6_130))),
+            ).takeIf { there },
+            findings.finding("finding-1").first(),
+        )
+        assertEquals("ما وجدته".takeIf { there }, roots.note("صلو").first()?.words)
+    }
+
     @Test
     fun a_row_marked_deleted_stays_hidden_and_stays_in_the_file() = onEveryKeptSchema { kept ->
         val app = aPhoneAt(kept).openedByTodaysApp()
@@ -313,7 +391,8 @@ class KeptDataTest : PlatformTest() {
         assertEquals(
             listOf(
                 VerseCollection(SAVED, null, isDefault = true, verseCount = 2, changedAt = at(5_200)),
-                VerseCollection(STUDY, "دراسة", false, verseCount = 2, at(6_300), wordsOf(kept).size),
+                VerseCollection(STUDY, "دراسة", false, verseCount = 2, at(6_300), wordsOf(kept).size)
+                    .copy(findingCount = if (versionOf(kept) >= WITH_FINDINGS) 1 else 0),
             ),
             collections.collections().first(),
             told,
@@ -507,6 +586,9 @@ class KeptDataTest : PlatformTest() {
         val preferences: PreferencesRepository = koin.get()
         val notes: NotesRepository = koin.get()
         val words: StudyWordsRepository = koin.get()
+        val parts: StudyPartsRepository = koin.get()
+        val findings: FindingsRepository = koin.get()
+        val roots: RootNotesRepository = koin.get()
         val monthCount: MonthCountStore = koin.get()
         val usage: UsageStore = koin.get()
 
@@ -585,6 +667,14 @@ class KeptDataTest : PlatformTest() {
             "collection_verse",
             "note",
             "study_word",
+            "study_question",
+            "study_tie",
+            "study_section",
+            "section_ayah",
+            "finding",
+            "finding_ayah",
+            "finding_wording",
+            "root_note",
             "preference",
             "reading_position",
             "reading_time",
@@ -714,12 +804,62 @@ class KeptDataTest : PlatformTest() {
         fun wordsOf(kept: File): List<KeptWord> = if (versionOf(kept) >= WITH_WORDS) WORDS else emptyList()
 
         private const val WITH_WORDS = 3
+        const val WITH_FINDINGS = 4
+
+        /** What a phone at schema 4 had made of «دراسة», and a note on a root. */
+        val MADE: List<Row> = listOf(
+            Row(
+                "INSERT INTO study_question (study_id, words, changed_at) " +
+                    "VALUES (?, ?, ?)",
+                listOf(STUDY, "أين ورد النور؟", 6_100),
+            ),
+            Row(
+                "INSERT INTO study_section (id, study_id, name, position, made_at) " +
+                    "VALUES (?, ?, ?, ?, ?)",
+                listOf("section-1", STUDY, "قسم", 1, 6_100),
+            ),
+            Row(
+                "INSERT INTO section_ayah (section_id, surah, ayah, filed_at) " +
+                    "VALUES (?, ?, ?, ?)",
+                listOf("section-1", 24, 35, 6_105),
+            ),
+            Row(
+                "INSERT INTO finding (id, study_id, words, written_at, changed_at) " +
+                    "VALUES (?, ?, ?, ?, ?)",
+                listOf("finding-1", STUDY, "ما خلصت إليه", 6_110, 6_130),
+            ),
+            Row(
+                "INSERT INTO finding_wording (id, finding_id, words, worded_at, replaced_at) " +
+                    "VALUES (?, ?, ?, ?, ?)",
+                listOf("visit-2", "finding-1", "ما كتبته أولًا", 6_110, 6_130),
+            ),
+            Row(
+                "INSERT INTO finding_ayah (finding_id, surah, ayah, first_word, last_word, position) " +
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                listOf("finding-1", 24, 35, 2, 2, 1),
+            ),
+            Row(
+                "INSERT INTO finding_ayah (finding_id, surah, ayah, first_word, last_word, position) " +
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                listOf("finding-1", 2, 255, null, null, 2),
+            ),
+            Row(
+                "INSERT INTO root_note (root, words, written_at, changed_at) " +
+                    "VALUES (?, ?, ?, ?)",
+                listOf("صلو", "ما وجدته", 6_140, 6_140),
+            ),
+        )
 
         private const val WORD = "INSERT INTO study_word (collection_id, word, position, stopped_surah, " +
             "stopped_ayah, stopped_word, walked_at, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
 
-        /** A phone's rows at the schema of [kept]: what schema 1 held, from schema 2 the notes, from 3 the words. */
-        fun rowsOf(kept: File): List<Row> = ROWS + wordsOf(kept).mapIndexed { i, kept ->
+        /**
+         * A phone's rows at the schema of [kept]: what schema 1 held, from schema 2 the notes, from 3 the words, and
+         * from 4 what the person made of a study.
+         */
+        fun rowsOf(kept: File): List<Row> = ROWS + MADE.filter {
+            versionOf(kept) >= WITH_FINDINGS
+        } + wordsOf(kept).mapIndexed { i, kept ->
             val at = kept.stoppedAt
             Row(
                 WORD,

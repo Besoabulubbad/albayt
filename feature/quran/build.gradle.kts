@@ -10,6 +10,7 @@ kotlin {
             api(project(":core:model")) // surahs, ayahs and search results
             api(project(":core:platform")) // DownloadsViewModel takes NetworkInfo; reduced motion for the sheets
             api(project(":core:common")) // AppResult: what the search's ViewModel is given back
+            api(libs.kotlinx.coroutines.core) // the search follows whether the study is locked
         }
         commonTest.dependencies {
             // The ViewModel test runs the real use cases over fake data (see the Konsist rule's note).

@@ -98,6 +98,8 @@ data class VerseCollection(
     val wordCount: Int = 0,
     /** How many searches it keeps ([StudyWord.Search]), which are not among its words. */
     val searchCount: Int = 0,
+    /** How many findings the person wrote in it ([Finding]). */
+    val findingCount: Int = 0,
 )
 
 /**

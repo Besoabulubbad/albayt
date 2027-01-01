@@ -696,7 +696,7 @@ class StandInTest {
         val part = assertNotNull(owner.house.state.value.parts).first().id
         assertIs<Answer.Done<*>>(owner.house.setPart(part, PartAccess.Closed))
         assertIs<Answer.Done<*>>(owner.house.setPartFor(part, Cast.sara.id, open = true))
-        assertTrue(part in sara.house.state.value.open)
+        assertTrue(part in sara.house.state.value.open.orEmpty())
         assertIs<Answer.Done<*>>(sara.session.deleteAccount())
         assertEquals(PartAccess.Chosen(emptySet()), assertNotNull(owner.house.state.value.parts).first().access)
         val line = assertNotNull(owner.house.state.value.opened).first()

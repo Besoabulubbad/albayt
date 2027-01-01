@@ -68,6 +68,12 @@ internal class StudyWordsInMemory(var now: Instant = Instant.fromEpochMillisecon
         return true
     }
 
+    override suspend fun move(studyId: String, word: StudyWord, index: Int) {
+        val own = kept.value[studyId].orEmpty()
+        val moving = own.firstOrNull { it.word == word } ?: return
+        kept.value += studyId to (own - moving).toMutableList().apply { add(index.coerceIn(0, size), moving) }
+    }
+
     override suspend fun stopAt(studyId: String, word: StudyWord, place: WordRange) {
         val own = kept.value[studyId].orEmpty()
         kept.value += studyId to own.map { if (it.word == word) KeptWord(word, place, now) else it }

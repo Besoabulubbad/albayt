@@ -5,6 +5,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.WordRange
+import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.flow.first
 import kotlin.test.Test
@@ -34,13 +35,25 @@ class ShelfTest {
         ),
     )
     private val words = StudyWordsInMemory(start)
-    private val shelf = Shelf(quran, collections, actions, notes, words, study)
+    private val partsKept = StudyPartsInMemory({ collections.named() }) { study, key ->
+        collections.addAll(study, listOf(key))
+    }
+    private val parts = StudyParts(partsKept, actions)
+    private val findingsKept = FindingsInMemory(start) { collections.named() }
+
+    // Made in the test: the dispatchers are to go by the test's own clock.
+    private val findings by lazy { Findings(verses(quran), findingsKept, actions, TestDispatcherProvider()) }
+    private val shelf by lazy { Shelf(quran, collections, actions, notes, words, study, parts, findings) }
 
     private val sabr = AyahKey(2, 153)
     private val kursi = AyahKey(2, 255)
 
     private suspend fun content(): ShelfContent =
         assertIs<AppResult.Success<ShelfContent>>(shelf.content().first()).value
+
+    /** As the page asks it: in the list that the page shows. */
+    private suspend fun move(id: String, key: AyahKey, down: Boolean) =
+        shelf.move(id, key, down, collections.verses(id).first().map { it.key })
 
     private suspend fun opened(id: String): OpenCollection? =
         assertIs<AppResult.Success<OpenCollection?>>(shelf.collection(id).first()).value
@@ -101,7 +114,9 @@ class ShelfTest {
         actions.toggleSaved(sabr)
         quran.broken = true
         assertIs<AppResult.Failure>(shelf.content().first())
-        assertIs<AppResult.Failure>(Shelf(quran, collections, actions, notes, words, study).content().first())
+        assertIs<AppResult.Failure>(
+            Shelf(quran, collections, actions, notes, words, study, parts, findings).content().first(),
+        )
         quran.broken = false
         collections.broken = true
         assertIs<AppResult.Failure>(shelf.content().first(), "the kept data itself cannot be read")
@@ -186,14 +201,14 @@ class ShelfTest {
         actions.setCollected(listOf(sabr, kursi, third), id, collected = true)
         suspend fun order() = opened(id)?.verses?.map { it.ayah.key }
 
-        shelf.move(id, third, down = false)
+        move(id, third, down = false)
         assertEquals(listOf(sabr, third, kursi), order())
-        shelf.move(id, sabr, down = true)
+        move(id, sabr, down = true)
         assertEquals(listOf(third, sabr, kursi), order())
-        shelf.move(id, third, down = false)
-        shelf.move(id, kursi, down = true)
+        move(id, third, down = false)
+        move(id, kursi, down = true)
         assertEquals(listOf(third, sabr, kursi), order(), "the first has nothing above it, the last nothing under it")
-        shelf.move(id, AyahKey(114, 1), down = true)
+        move(id, AyahKey(114, 1), down = true)
         assertEquals(listOf(third, sabr, kursi), order(), "an ayah that is not in it moves nothing")
     }
 
@@ -204,7 +219,7 @@ class ShelfTest {
         actions.setCollected(listOf(sabr, kursi), id, collected = true)
         opened(id)
         val read = quran.ayahsRead
-        shelf.move(id, kursi, down = false)
+        move(id, kursi, down = false)
         opened(id)
         assertEquals(read, quran.ayahsRead)
     }
@@ -225,8 +240,10 @@ class ShelfTest {
 
     @Test
     fun making_a_collection_says_how_many_there_are_and_refuses_a_name_in_use() = runAppTest {
-        assertEquals(1, shelf.create("الصبر"))
-        assertEquals(2, shelf.create("الدعاء"))
+        assertEquals(1, shelf.create("الصبر")?.many)
+        val second = shelf.create("الدعاء")
+        assertEquals(2, second?.many)
+        assertEquals("الدعاء", opened(assertNotNull(second).id)?.name, "it is opened by its own id")
         assertNull(shelf.create(" الصبر "))
         assertNull(shelf.create(""))
         assertEquals(2, content().collections.size)
@@ -304,5 +321,67 @@ class ShelfTest {
         words.setKept(id, sabrWord, kept = true)
         study.broken = true
         assertIs<AppResult.Failure>(shelf.collection(id).first())
+    }
+
+    @Test
+    fun a_study_is_made_with_the_question_it_asks() = runAppTest {
+        shelf.create("الصلاة", "أين وردت؟")
+        shelf.create("الزكاة", "  ")
+        val (zakah, salah) = content().collections.map { it.id }
+        assertEquals("أين وردت؟", opened(salah)?.question)
+        assertEquals(null, opened(zakah)?.question)
+    }
+
+    @Test
+    fun its_ayahs_stand_under_their_sections_and_those_in_none_come_last() = runAppTest {
+        shelf.create("الصلاة")
+        val id = content().collections.single().id
+        val (a, b, c) = listOf(AyahKey(2, 3), AyahKey(2, 43), AyahKey(67, 1)).onEach {
+            actions.setCollected(listOf(it), id, collected = true)
+        }
+        fun groups(open: OpenCollection?) =
+            open?.groups.orEmpty().map { group -> group.section?.name to group.verses.map { it.ayah.key } }
+        assertEquals(listOf(null to listOf(a, b, c)), groups(opened(id)))
+        parts.newSection(id, "قسم")
+        parts.newSection(id, "آخر")
+        val (first, second) = parts.sections(id).first()
+        listOf(a, c).forEach { parts.file(first.id, it, filed = true) }
+        parts.file(second.id, c, filed = true)
+        assertEquals(listOf("قسم" to listOf(a, c), "آخر" to listOf(c), null to listOf(b)), groups(opened(id)))
+        // In its section the last ayah goes before the first, past the one between them that is in no section.
+        shelf.move(id, c, down = false, shown = listOf(a, c))
+        assertEquals(listOf("قسم" to listOf(c, a), "آخر" to listOf(c), null to listOf(b)), groups(opened(id)))
+        shelf.move(id, c, down = true, shown = listOf(c, a))
+        assertEquals(listOf(a, c), groups(opened(id)).first().second)
+        // At the end of the list it is shown in there is nowhere to go.
+        shelf.move(id, b, down = true, shown = listOf(b))
+        parts.file(first.id, b, filed = true)
+        assertEquals(listOf("قسم", "آخر"), groups(opened(id)).map { it.first }, "none is without a section now")
+    }
+
+    @Test
+    fun a_word_of_a_study_moves_one_place_and_is_taken_out() = runAppTest {
+        shelf.create("الصلاة")
+        val id = content().collections.single().id
+        listOf(sabrWord, shukr).forEach { words.setKept(id, it, kept = true) }
+        shelf.moveWord(id, shukr, down = false)
+        assertEquals(listOf(shukr, sabrWord), opened(id)?.words?.map { it.word })
+        shelf.moveWord(id, shukr, down = false)
+        shelf.moveWord(id, sabrWord, down = true)
+        assertEquals(listOf(shukr, sabrWord), opened(id)?.words?.map { it.word })
+        shelf.removeWord(id, shukr)
+        assertEquals(listOf(sabrWord), opened(id)?.words?.map { it.word })
+    }
+
+    @Test
+    fun what_was_concluded_in_a_study_is_on_its_page() = runAppTest {
+        shelf.create("الصلاة")
+        shelf.create("الزكاة")
+        val (zakah, salah) = content().collections.map { it.id }
+        findings.keep("f", salah, "ما خلصت إليه", FindingVisit("f", ""))
+        parts.tie(salah, zakah, tied = true)
+        assertEquals(listOf("ما خلصت إليه"), opened(salah)?.findings?.map { it.words })
+        assertEquals(emptyList(), opened(zakah)?.findings)
+        assertEquals(listOf("الصلاة"), opened(zakah)?.tied?.map { it.name })
     }
 }

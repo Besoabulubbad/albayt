@@ -64,6 +64,7 @@ import app.albayt.feature.quran.DownloadsIntent
 import app.albayt.feature.quran.DownloadsViewModel
 import app.albayt.feature.quran.SearchIntent
 import app.albayt.feature.quran.SearchViewModel
+import app.albayt.feature.shelf.AyahInStudy
 import app.albayt.feature.shelf.CollectionIntent
 import app.albayt.feature.shelf.CollectionViewModel
 import app.albayt.feature.shelf.NoteIntent
@@ -285,7 +286,9 @@ class KeptThoughThePageClosedTest {
     @Test
     fun an_ayah_moved_in_a_collection_stays_moved() {
         val id = aCollectionOfTwo()
-        pressAndLeave(page<CollectionViewModel>(id), CollectionIntent.Move(FIRST, down = true))
+        val collection = page<CollectionViewModel>(id)
+        waitFor("the collection") { collection.state.value.collection is ScreenState.Content }
+        pressAndLeave(collection, CollectionIntent.Move(AyahInStudy(FIRST), down = true))
         kept("the new order") { collections.verses(id).first().map { it.key } == listOf(SECOND, FIRST) }
     }
 

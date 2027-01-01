@@ -28,9 +28,12 @@ import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.data.NotesRepository
 import app.albayt.core.domain.AyahActions
+import app.albayt.core.domain.FindingVisit
+import app.albayt.core.domain.Findings
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.domain.Radio
+import app.albayt.core.domain.RootNotes
 import app.albayt.core.domain.Studying
 import app.albayt.core.live.PartAccess
 import app.albayt.core.live.PartId
@@ -53,6 +56,8 @@ import app.albayt.core.navigation.DailyReadingKey
 import app.albayt.core.navigation.DailyTimesKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
+import app.albayt.core.navigation.FindingAyahsKey
+import app.albayt.core.navigation.FindingKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseAirKey
@@ -86,6 +91,7 @@ import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.ReciteKey
 import app.albayt.core.navigation.RecitingRequestKey
+import app.albayt.core.navigation.RootNoteKey
 import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SettingsAccountNewsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
@@ -768,6 +774,23 @@ class DockJourneyTest {
             way = listOf(QURAN, "المرجعيات", COLLECTION, FORM, "خيارات الموضع", "كل مواضعها", "الجوار").map(::Step) +
                 Step("الكل", first = true),
         )
+        // What was concluded in a study: its third part, one of them, and the ayahs of the study for it to rest on.
+        is FindingKey -> quran("خيارات الخلاصة", dock = true, QURAN, "المرجعيات", COLLECTION, "الخلاصات", FINDING)
+        is FindingAyahsKey -> quran(
+            "أضف آية من الدراسة",
+            dock = true,
+            QURAN,
+            "المرجعيات",
+            COLLECTION,
+            "الخلاصات",
+            FINDING,
+            "أضف آية من الدراسة",
+        )
+        // The note on a root, from «اللغة» of its word's page.
+        is RootNoteKey -> quran("خيارات الملاحظة", dock = true, QURAN).copy(
+            way = listOf(QURAN, "المرجعيات", COLLECTION, FORM, "خيارات الموضع", "كل مواضعها", "اللغة").map(::Step) +
+                Step(ROOT_NOTE, scrolledTo = true),
+        )
         is StudyCompareKey ->
             quran("اكتب كلمتين لتقارن بينهما.", dock = true, QURAN, "المرجعيات", "قارن كلمتين")
         StudyAlikeKey -> quran(
@@ -1028,6 +1051,8 @@ class DockJourneyTest {
         koin.get<Studying>().setKept(study.id, StudyWord.Form(FORM, "حمد"), kept = true)
         val search = StudySearch(SoughtWord(KEPT_SEARCH))
         koin.get<Studying>().setKept(study.id, StudyWord.Search(search), kept = true)
+        koin.get<RootNotes>().keep("حمد", ROOT_NOTE)
+        koin.get<Findings>().keep("finding", study.id, FINDING, FindingVisit("finding", ""))
     }
 
     /** The test phone is on mobile data: the reader's one question, which covers its page, is answered first. */
@@ -1285,6 +1310,8 @@ class DockJourneyTest {
 
         /** A word that stands once before «حَمْد»: the whole list names it, and the three rows of its page do not. */
         const val BESIDE_IT = "رَعْد"
+        const val ROOT_NOTE = "ما كتبته عن الجذر"
+        const val FINDING = "ما خلصت إليه"
         const val ROOT = "الجذر ح\u00A0م\u00A0د"
 
         /** The note the walk of قُرآن opens: its place, as its row on the shelf says it. */
@@ -1365,6 +1392,9 @@ class DockJourneyTest {
                             type == LiveKey::class.java -> LiveKey(live = "")
                             type == ReciteKey::class.java -> ReciteKey(live = "")
                             // Nor can a page of «دراسة» without what is studied: the walk reaches it by presses.
+                            type == FindingKey::class.java -> FindingKey(studyId = "", id = "")
+                            type == FindingAyahsKey::class.java -> FindingAyahsKey(studyId = "", findingId = "")
+                            type == RootNoteKey::class.java -> RootNoteKey(root = "")
                             type == StudyAyahKey::class.java -> StudyAyahKey(surah = 1, ayah = 2)
                             type == StudyWordKey::class.java -> StudyWordKey(word = "")
                             type == StudyWalkKey::class.java -> StudyWalkKey(word = "")

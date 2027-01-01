@@ -4,11 +4,13 @@ import app.albayt.core.analytics.Analytics
 import app.albayt.core.common.AppError
 import app.albayt.core.common.Cause
 import app.albayt.core.domain.AyahActions
+import app.albayt.core.domain.StudyDoor
 import app.albayt.core.domain.StudySearching
 import app.albayt.core.domain.Studying
 import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.StudySearch
 import app.albayt.core.ui.ScreenViewModel
+import kotlinx.coroutines.flow.first
 
 /**
  * What an advanced search found (design v10 Q7c; docs/specs/screens/study.md): a [FoundPart] that is the whole page.
@@ -23,6 +25,7 @@ class FoundViewModel(
     actions: AyahActions,
     look: VerseListLook,
     analytics: Analytics,
+    door: StudyDoor? = null,
 ) : ScreenViewModel<FoundUiState, FoundIntent, FoundEffect>(FoundUiState(search = StudySearch.of(code))) {
 
     private val part = FoundPart(
@@ -36,6 +39,13 @@ class FoundViewModel(
     )
 
     init {
+        // As it is when the page opens: a person inside it when the study closes finishes it.
+        door?.let { study ->
+            launch {
+                val closed = study.locked.first()
+                setState { copy(locked = closed) }
+            }
+        }
         val search = currentState.search
         if (search != null) part.begin(search) else part.fail(AppError.NotFound("search"))
     }

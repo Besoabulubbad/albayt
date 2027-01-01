@@ -56,6 +56,8 @@ internal val searchSnapshots = listOf(
     sheet("without", ConditionSheet.Without),
 
     SnapshotCase("search_found", fullMatrix = true, screen = SnapshotScreen.Page) { FoundScreen(found, {}) },
+    // A kept search while «دراسة» is closed for the person (Q8L): the simple list.
+    SnapshotCase("search_found_locked", fullMatrix = true) { FoundScreen(found.copy(locked = true), {}) },
     SnapshotCase("search_found_beside") { FoundScreen(beside, {}) },
     SnapshotCase("search_found_forms", fullMatrix = true) { FoundScreen(byForm, {}) },
     SnapshotCase("search_found_surahs") { FoundScreen(bySurah, {}) },

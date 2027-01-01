@@ -12,10 +12,12 @@ import app.albayt.core.designsystem.component.CompareRow
 import app.albayt.core.designsystem.component.CompareTable
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.FadedAyah
+import app.albayt.core.designsystem.component.FindingCard
 import app.albayt.core.designsystem.component.FootButton
 import app.albayt.core.designsystem.component.FootButtons
 import app.albayt.core.designsystem.component.GoOnCard
 import app.albayt.core.designsystem.component.GroupHead
+import app.albayt.core.designsystem.component.KnownRow
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.PlacesLine
 import app.albayt.core.designsystem.component.ResultVerse
@@ -26,10 +28,13 @@ import app.albayt.core.designsystem.component.SegmentedControl
 import app.albayt.core.designsystem.component.ShapeCard
 import app.albayt.core.designsystem.component.StudyAyah
 import app.albayt.core.designsystem.component.StudyCard
+import app.albayt.core.designsystem.component.StudyQuestion
+import app.albayt.core.designsystem.component.StudySectionHeader
 import app.albayt.core.designsystem.component.StudyWordLine
 import app.albayt.core.designsystem.component.StudyWordRow
 import app.albayt.core.designsystem.component.TextLink
 import app.albayt.core.designsystem.component.WordCard
+import app.albayt.core.designsystem.component.WrittenLine
 import app.albayt.core.designsystem.component.rememberPageFontFamilies
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
@@ -42,7 +47,8 @@ import app.albayt.core.testing.SnapshotCase
  * The pieces of «دراسة» (the board's Q8, C1, C1b, C5, Q9): the card an ayah is studied in, with the ayahs around it and
  * the chip «السياق» at its end, and with its place under it; a word's row, a place's line and a form's row with its
  * count; the slim row over the results of a search; the card that goes on with a walk; and the buttons at a page's
- * foot, which stand one over the other where their words are large. Light and dark at 100, 130 and 200 %, also at
+ * foot, which stand one over the other where their words are large; and what a person makes of a study: its question, a
+ * section's heading, a finding, and what is known of a word. Light and dark at 100, 130 and 200 %, also at
  * 320 dp.
  */
 internal val studySnapshots = listOf(
@@ -51,6 +57,7 @@ internal val studySnapshots = listOf(
     SnapshotCase("studyFoot", fullMatrix = true) { StudyFoot() },
     SnapshotCase("studySearch", fullMatrix = true) { StudySearchParts() },
     SnapshotCase("studyCompare", fullMatrix = true) { TwoWordsCompared() },
+    SnapshotCase("studyFindings", fullMatrix = true) { WhatIsConcluded() },
 )
 
 private val noop: () -> Unit = {}
@@ -155,4 +162,28 @@ private fun TwoWordsCompared() = Column(verticalArrangement = Arrangement.spaced
         modifier = Modifier.padding(horizontal = Space.screenGutter),
         stacks = true,
     )
+}
+
+/** Q9, Q9b, Q9c, Q9d and C4: a study's question and sections, what was concluded, and what is known of a word. */
+@Composable
+private fun WhatIsConcluded() = Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+    StudyQuestion(
+        label = "سؤال الدراسة",
+        question = "أين تأتي الصلاة وحدها ، وأين تأتي معها الزكاة؟",
+        change = TextLink("غيّر سؤال الدراسة", noop),
+    )
+    StudySectionHeader("أقام الصلاة", "٤ آيات", menu = TextLink("خيارات القسم", noop))
+    StudySectionHeader("بلا قسم", "آية واحدة")
+    FindingCard(
+        "تأتي الزكاة بعد الصلاة في أكثر المواضع التي تجتمعان فيها.",
+        "تستند إلى ٣ آيات ، اليوم ، عُدّلت مرتين",
+        noop,
+    )
+    WrittenLine("كُتبت الجمعة ، عُدّلت اليوم", earlier = TextLink("صيغتان سابقتان", noop))
+    WrittenLine("كُتبت اليوم")
+    Column {
+        KnownRow("الجذر", "ص ل و")
+        Divider()
+        KnownRow("صيغ الجذر في القرآن", "أربع ، في ٩٩ موضعًا")
+    }
 }
