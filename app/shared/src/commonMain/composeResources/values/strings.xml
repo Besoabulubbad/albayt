@@ -123,6 +123,8 @@
     <string name="outside_look_stars">النجوم حول القمر</string>
     <string name="outside_look_shown">ظاهرة</string>
     <string name="outside_look_hidden">مخفية</string>
+    <string name="outside_look_wallpapers">خلفية تناسب هذا اللون</string>
+    <string name="outside_look_wallpapers_line">عشرون خلفية ، في البيت</string>
     <string name="outside_look_done">تم</string>
     <!-- the file the person's own things are kept in was damaged (docs/specs/errors.md, version 6) -->
     <string name="shell_mended_title">تلف الملف الذي يحفظ مرجعياتك وإعداداتك.</string>

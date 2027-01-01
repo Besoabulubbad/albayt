@@ -8,9 +8,21 @@ Rounds 1 to 6 are answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design/v10
 
 ### Round 6: answered on 1 January 2027
 
-The package is `design/v10/` since that day. It corrects what was built since round 5, and draws three new parts: the study of the Quran with a new search, wallpapers, and verses as a video. They are built in seven early versions, in the order of [ADR 0067](adr/0067-round-6-study-wallpapers-and-clips.md). **The first, the corrections, is built;** the six after it are what the app owes to this round.
+The package is `design/v10/` since that day. It corrects what was built since round 5, and draws three new parts: the study of the Quran with a new search, wallpapers, and verses as a video. They are built in seven early versions, in the order of [ADR 0067](adr/0067-round-6-study-wallpapers-and-clips.md). **The first two, the corrections and the wallpapers, are built;** the five after them are what the app owes to this round.
 
 **Found right as it was built:** the moon's widget and the Moon page's sky, the language question, the moderators' tools, the location and the other leaves, a file of a newer version. The fault the designer saw in an English page, an English word in the printed band over a surah, was in a picture of 28 December: the band is held to Arabic by `EnglishWordsTest`. The picture with the fifteenth night over a last quarter was a sample.
+
+**What engineering chose with the wallpapers** ([ADR 0068](adr/0068-the-app-sets-the-phones-wallpaper.md))
+
+- **The three skies («الفجر», «الصباح», «المساء») are drawn at 0.6 of their size,** standing on the foot. As drawn, their light rises above the line of 62 percent under which the board says nothing stands, and would pass behind the names of the apps.
+- **The widgets on a wallpaper's page stand under the button back.** On the board the button covers the end of the search field.
+- **«لوّن ودجات البيت مثلها»** is offered only where قُرآن's widget or the radio's stands on the home screen, and not for the lock screen alone: elsewhere it would do nothing.
+- **Where no app may change the wallpaper,** the foot's own button is «احفظها في الصور», with no sheet: there is one place for it to go.
+- **«تعذّر حفظ الخلفية.» and «إذن إضافة الصور متوقف في إعدادات الهاتف.»** are ours.
+- **On the iPhone,** which has no widgets of the app yet, the lines about widgets are left out, and the row of الإعدادات says «عشرون خلفية».
+- **The shelf marks the wallpaper that is up** only while the phone says it is unchanged.
+- **The row in a widget's settings** keeps what was chosen, as «تم» does, and then opens the wallpapers: the person left the page by it, and nothing they chose is lost.
+- **What came of a press stands over the foot,** not on it: the button stays in reach.
 
 **What engineering chose inside these corrections**
 

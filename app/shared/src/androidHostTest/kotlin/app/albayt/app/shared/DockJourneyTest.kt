@@ -89,6 +89,8 @@ import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.SignInKey
 import app.albayt.core.navigation.SourcesKey
+import app.albayt.core.navigation.WallpaperKey
+import app.albayt.core.navigation.WallpapersKey
 import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.navigation.appNavSerializersModule
 import app.albayt.core.platform.NetworkInfo
@@ -722,7 +724,7 @@ class DockJourneyTest {
      * it in its player bar's slot; ذِكر's two pages have its dial. A live's is on both of those, and on the pages of
      * ذِكر that have no control of it. No `else`: a new page is decided here, for the three, before this compiles.
      */
-    @Suppress("CyclomaticComplexMethod") // one line for each page: the list is the point
+    @Suppress("CyclomaticComplexMethod", "LongMethod") // one line for each page: the list is the point
     private fun place(key: AppNavKey): Place = when (key) {
         HomeKey -> quran(MAIN_PAGE, dock = true).copy(radio = true, live = true)
         // A widget's doors open the index at a tab; inside the app it is the same page, reached the same way.
@@ -785,6 +787,9 @@ class DockJourneyTest {
         // The pages of الإعدادات, each known by a choice that only its own page offers.
         SettingsAppearanceKey -> account("فاتح", Step(ACCOUNT), Step(SETTINGS), Step("المظهر"))
         SettingsTextFormKey -> account("نص مشكول", Step(ACCOUNT), Step(SETTINGS), Step("عرض الآيات وأسماء السور"))
+        is WallpapersKey -> account("الباب ، داكن", Step(ACCOUNT), Step(SETTINGS), Step(WALLPAPERS))
+        is WallpaperKey ->
+            account("اجعلها خلفية", Step(ACCOUNT), Step(SETTINGS), Step(WALLPAPERS), Step("الباب ، داكن"))
         SettingsMoonKey -> account("من البدر", Step(ACCOUNT), Step(SETTINGS), Step(MOON))
         // The account's notices on this phone (ADR 0054): a row of الإعدادات for a signed-in person alone.
         SettingsAccountNewsKey -> signedIn("نبّهني على هذا الهاتف", SETTINGS, "أخبار حسابك")
@@ -1157,6 +1162,7 @@ class DockJourneyTest {
         const val SIGN_IN = "دخول"
         const val RULES = "قواعد البيت"
         const val SETTINGS = "الإعدادات"
+        const val WALLPAPERS = "الخلفيات"
         const val HOUSE = "إدارة البيت"
         const val HOUSE_ACCOUNTS = "الحسابات والأدوار"
         const val PARTS = "ما هو مفتوح"
@@ -1273,6 +1279,7 @@ class DockJourneyTest {
                             // Nor can a live's page without its live: the walk reaches it through the live's card.
                             type == LiveKey::class.java -> LiveKey(live = "")
                             type == ReciteKey::class.java -> ReciteKey(live = "")
+                            type == WallpaperKey::class.java -> WallpaperKey("Door-Dark", dark = true)
                             else -> type.getDeclaredConstructor().newInstance()
                         }
                         keys += made as AppNavKey

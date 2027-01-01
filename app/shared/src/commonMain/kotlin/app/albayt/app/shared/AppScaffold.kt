@@ -66,11 +66,13 @@ import app.albayt.core.designsystem.component.DockLabels
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.KeyboardRoom
 import app.albayt.core.designsystem.component.LocalRoomAbovePage
+import app.albayt.core.designsystem.component.LocalRoomBelowPage
 import app.albayt.core.designsystem.component.LocalStripAbovePage
 import app.albayt.core.designsystem.component.PageColumn
 import app.albayt.core.designsystem.component.rememberPageChange
 import app.albayt.core.designsystem.tokens.DarkPalette
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.wallpaper.Wallpaper
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.Listening
@@ -86,6 +88,7 @@ import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.PageMeta
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.StackNavigator
+import app.albayt.core.navigation.WallpaperKey
 import app.albayt.core.navigation.appSavedStateConfiguration
 import app.albayt.core.platform.Alarms
 import app.albayt.core.platform.AppUpdates
@@ -236,8 +239,11 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     // The moon's pages are always dark (H4 to H10): the ground behind the system bars and the phone's own bars are
     // dark with them, whatever look the person chose. No dock shows under them (ADR 0051).
     val night = navigator.top is MoonPageKey && required == null
-    ShellBars(night, reading, appearance)
-    val ground = groundOf(reading, night)
+    // A wallpaper fills the screen, behind the phone's bars too: they stand on its ground, which is its own and not
+    // the app's.
+    val wallpaper = (navigator.top as? WallpaperKey)?.takeIf { required == null }
+    ShellBars(night, reading, wallpaper?.dark, appearance)
+    val ground = groundOf(wallpaper, reading, night)
     // The shell owns the insets (detekt InsetsOnlyInOwners): every screen keeps clear of the system bars. The sides and
     // the bottom are kept clear here; the top is kept clear around each page ([UnderTheStatusBar]), so that a page may
     // reach it. The keyboard is no part of this: it would squeeze every page on the screen, the one arrived at while
@@ -380,7 +386,12 @@ private fun UnderTheStatusBar(metadata: Map<String, Any>, content: @Composable (
     val top = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
     val room = top.asPaddingValues().calculateTopPadding()
     if (metadata[PageMeta.REACHES_TOP] == true) {
-        CompositionLocalProvider(LocalRoomAbovePage provides room, content = content)
+        val below = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
+        CompositionLocalProvider(
+            LocalRoomAbovePage provides room,
+            LocalRoomBelowPage provides below,
+            content = content,
+        )
     } else {
         Box(Modifier.fillMaxSize().windowInsetsPadding(top)) {
             CompositionLocalProvider(LocalStripAbovePage provides room, content = content)
@@ -391,12 +402,16 @@ private fun UnderTheStatusBar(metadata: Map<String, Any>, content: @Composable (
 /**
  * The phone's own bars follow the app's look; over a page that is always dark they take the dark side. In the reader
  * the ground behind them is the Mushaf page's paper, so there their icons follow the page's side, which «لون الصفحة»
- * may set apart from the app's.
+ * may set apart from the app's. Over a wallpaper they follow its ground.
  */
 @Composable
-private fun ShellBars(night: Boolean, reading: Boolean, appearance: Appearance) = SystemBars(
-    appearance = if (night) Appearance.Dark else appearance,
-    dark = night || if (reading) AppTheme.darkPage else AppTheme.dark,
+private fun ShellBars(night: Boolean, reading: Boolean, wallpaperIsDark: Boolean?, appearance: Appearance) = SystemBars(
+    appearance = when (wallpaperIsDark) {
+        true -> Appearance.Dark
+        false -> Appearance.Light
+        null -> if (night) Appearance.Dark else appearance
+    },
+    dark = wallpaperIsDark ?: (night || if (reading) AppTheme.darkPage else AppTheme.dark),
 )
 
 /**
@@ -404,7 +419,8 @@ private fun ShellBars(night: Boolean, reading: Boolean, appearance: Appearance) 
  * theme carries; dark under the Moon page; else the app's.
  */
 @Composable
-private fun groundOf(reading: Boolean, night: Boolean): Color = when {
+private fun groundOf(wallpaper: WallpaperKey?, reading: Boolean, night: Boolean): Color = when {
+    wallpaper != null -> Wallpaper.of(wallpaper.id)?.ground?.colour ?: AppTheme.colors.bg
     reading -> AppTheme.page.paper
     night -> DarkPalette.bg
     else -> AppTheme.colors.bg

@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Durations
@@ -73,14 +74,19 @@ internal fun Modifier.tappable(
 }
 
 /** The focus ring: outside [shape] and a gap away, or just inside its edge when [inside]. */
-internal fun Modifier.focusRing(shape: Shape, color: Color, inside: Boolean = false): Modifier = drawWithCache {
-    val width = Border.focus.toPx()
+internal fun Modifier.focusRing(
+    shape: Shape,
+    color: Color,
+    inside: Boolean = false,
+    width: Dp = Border.focus,
+): Modifier = drawWithCache {
+    val line = width.toPx()
     // How far the middle of the ring's line is from the component's edge: outwards, or inwards when cut by a list.
-    val grow = if (inside) -width / 2 else Border.focusGap.toPx() + width / 2
+    val grow = if (inside) -line / 2 else Border.focusGap.toPx() + line / 2
     val ring = shape.createOutline(size, layoutDirection, this).grown(grow)
     onDrawWithContent {
         drawContent()
-        drawOutline(ring, color, style = Stroke(width))
+        drawOutline(ring, color, style = Stroke(line))
     }
 }
 

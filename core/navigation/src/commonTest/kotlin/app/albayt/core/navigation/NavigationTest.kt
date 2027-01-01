@@ -16,7 +16,7 @@ class NavigationTest {
     private val samples: List<AppNavKey> = listOf(
         HomeKey, MoonKey, MoonMonthKey, MoonCrescentKey, MoonMomentsKey, MoonSunKey, MoonWhyKey, MoonNowKey,
         MoonRemindersKey, AccountKey, SettingsKey, SettingsAppearanceKey, SettingsTextFormKey, SettingsMoonKey,
-        SettingsAccountNewsKey,
+        SettingsAccountNewsKey, WallpapersKey(), WallpapersKey("Paper"), WallpaperKey("Door-Dark", dark = true),
         AboutKey, SourcesKey, WhatWeKeepKey, BlockedKey, SignInKey, PictureKey, RulesKey,
         HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey,
         HousePartsKey, HouseChosenKey("study"), HouseSubjectsKey, HouseAirKey,

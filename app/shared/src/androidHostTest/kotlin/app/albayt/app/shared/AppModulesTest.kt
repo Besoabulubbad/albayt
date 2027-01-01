@@ -3,6 +3,7 @@ package app.albayt.app.shared
 import android.content.Context
 import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.analytics.ScreenName
+import app.albayt.core.designsystem.wallpaper.Wallpaper
 import app.albayt.core.domain.FirstAyahOfAPlace
 import app.albayt.core.domain.PlaceWords
 import app.albayt.core.live.LiveId
@@ -17,6 +18,9 @@ import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
 import app.albayt.feature.account.AccountViewModel
+import app.albayt.feature.account.WallpaperViewModel
+import app.albayt.feature.account.WallpapersViewModel
+import app.albayt.feature.account.WidgetsOutside
 import app.albayt.feature.dhikr.LivePlanViewModel
 import app.albayt.feature.dhikr.ScheduleViewModel
 import app.albayt.feature.live.LiveViewModel
@@ -66,6 +70,10 @@ class AppModulesTest {
                 definition<NoteViewModel>(NotePlace::class),
                 // حسابي takes whether the sheet of the sign-in is open over it, which its key says.
                 definition<AccountViewModel>(Boolean::class),
+                // The wallpapers take the ground they open at, and one of them its page. Where the phone has widgets of
+                // the app, they take those too; the iPhone has none yet, so the module may be without them.
+                definition<WallpapersViewModel>(String::class, WidgetsOutside::class),
+                definition<WallpaperViewModel>(Wallpaper::class, WidgetsOutside::class),
                 // ذِكر's live part and the page of every live take the screen whose dead ends they count.
                 definition<ScheduleViewModel>(ScreenName::class),
                 // The page that sets a live takes the live whose page it is, or none, and the rules' own numbers.

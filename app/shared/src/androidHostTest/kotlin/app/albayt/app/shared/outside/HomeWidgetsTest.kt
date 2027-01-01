@@ -13,6 +13,9 @@ import app.albayt.app.shared.appModules
 import app.albayt.core.analytics.AnalyticsSink
 import app.albayt.core.common.AppClock
 import app.albayt.core.data.CityRepository
+import app.albayt.core.designsystem.wallpaper.Wallpaper
+import app.albayt.core.designsystem.wallpaper.WallpaperDesign
+import app.albayt.core.designsystem.wallpaper.WallpaperGround
 import app.albayt.core.designsystem.widget.WidgetColour
 import app.albayt.core.designsystem.widget.WidgetLook
 import app.albayt.core.designsystem.widget.WidgetText
@@ -25,6 +28,7 @@ import app.albayt.core.localization.AppLanguage
 import app.albayt.core.localization.speak
 import app.albayt.core.model.RadioState
 import app.albayt.core.testing.RecordingSink
+import app.albayt.feature.account.WidgetsOutside
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import org.junit.After
@@ -223,6 +227,34 @@ class HomeWidgetsTest {
         runBlocking { HomeWidgets.dial(context, playing = true) }
         assertEquals(RadioState.Off, of<Radio>().state.value)
         assertTrue(sent.events.none { "radio_play" in it || "widget_open" in it }, "${sent.events}")
+    }
+
+    @Test
+    fun a_wallpaper_gives_its_colour_to_the_widgets_that_have_one_and_leaves_their_words_and_the_moon() {
+        val outside = of<WidgetsOutside>()
+        val (paper, stars) = Wallpaper.all.first { it.ground == WallpaperGround.Paper } to
+            Wallpaper.all.first { it.design == WallpaperDesign.Stars }
+        runBlocking {
+            assertEquals(false, outside.anyToColour())
+            assertEquals(false, outside.match(paper))
+        }
+        val moon = place(HomeWidget.Moon, width = 154, height = 154)
+        runBlocking { assertEquals(false, outside.anyToColour(), "the moon's sky is always dark") }
+
+        val radio = place(HomeWidget.Radio, width = 154, height = 154)
+        val quran = place(HomeWidget.Quran, width = 372, height = 200)
+        val own = WidgetChoice(WidgetLook(WidgetColour.Lamp, clear = 40, text = WidgetText.Large), extra = false)
+        runBlocking {
+            of<WidgetChoices>().keep(quran, own)
+            assertEquals(true, outside.match(paper))
+            val papered = WidgetLook(WidgetColour.Paper, clear = 0, text = WidgetText.Large)
+            assertEquals(papered, HomeWidgets.chosen(quran).look)
+            assertEquals(false, HomeWidgets.chosen(quran).extra)
+            assertEquals(WidgetLook(WidgetColour.Paper), HomeWidgets.chosen(radio).look)
+            assertEquals(true, outside.match(stars))
+            assertEquals(WidgetLook(WidgetColour.Dark, clear = 100), HomeWidgets.chosen(radio).look)
+            assertEquals(WidgetChoice(), HomeWidgets.chosen(moon))
+        }
     }
 
     @Test

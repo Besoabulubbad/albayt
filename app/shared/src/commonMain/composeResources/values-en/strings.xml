@@ -105,6 +105,8 @@
     <string name="outside_look_stars">Stars around the moon</string>
     <string name="outside_look_shown">Shown</string>
     <string name="outside_look_hidden">Hidden</string>
+    <string name="outside_look_wallpapers">A wallpaper for this colour</string>
+    <string name="outside_look_wallpapers_line">Twenty wallpapers, in Albayt</string>
     <string name="outside_look_done">Done</string>
     <string name="shell_mended_title">The file that keeps your shelf and settings was damaged.</string>
     <string name="shell_mended_part">We brought back everything that could be read. Some of it may be missing. The damaged file is still on your phone.</string>

@@ -52,6 +52,7 @@ val domainModule: Module = module {
     factoryOf(::DeviceDownloads) bind Downloads::class
     factoryOf(::ReaderSettings)
     factoryOf(::AppSettings)
+    factoryOf(::ChosenWallpaper)
     singleOf(::UsageCounting) // counts one opening each time the app starts
     singleOf(::RoleHeld)
     singleOf(::RoleNews)

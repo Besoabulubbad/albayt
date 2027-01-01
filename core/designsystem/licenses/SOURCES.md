@@ -34,7 +34,9 @@ An icon is bundled while a screen uses it or `design/v10/ICONS.md` lists it. On 
 
 `alarm-clock` and `volume-2` joined on 31 December 2026, from the same package (`lucide-static@1.82.0`) and in the same way, for «تلاوة اليوم» as the board draws it (design v10 T1, T4, T4b; `design/v10/ICONS.md`): a recitation that calls as an alarm, and the alarm's sound. Neither is mirrored for Arabic. Converting the whole set again gave every other file back byte for byte. With them the bundled set is 65 Lucide icons and the two filled ones.
 
-`message-square-off` joined on the same day, from the same package and in the same way, for the row of a message's menu that stops a person's writing until the live ends (design v10 M6; `design/v10/ICONS.md`). Converting the whole set again gave `flag` and `volume-2` back byte for byte, which is how the source was checked. With it the bundled set is 66 Lucide icons and the two filled ones.
+`message-square-off` joined on the same day, from the same package and in the same way, for the row of a message's menu that stops a person's writing until the live ends (design v10 M6; `design/v10/ICONS.md`). Converting the whole set again gave `flag` and `volume-2` back byte for byte, which is how the source was checked. With it the bundled set was 66 Lucide icons and the two filled ones.
+
+`wallpaper` joined on 1 January 2027, from the same package and in the same way, for the row «الخلفيات» of الإعدادات and the one of a widget's settings (design v10 A3b, G8; `design/v10/ICONS.md`). Converting the whole set again gave every other file back byte for byte. With it the bundled set is 67 Lucide icons and the two filled ones.
 
 `ic_sun_dawn.xml`, `ic_sun_morning.xml` and `ic_sun_evening.xml` are not Lucide's: they are the designer's own marks for the three recitations (`design/v10/brand/svg/sun-dawn.svg`, `sun-morning.svg`, `sun-evening.svg`; `ICONS.md`, "Drawn for the app"), on the same 24 grid with the same stroke, converted by the same script (its `OWN` list). They are the app's, under the app's own licence, and are not mirrored.
 

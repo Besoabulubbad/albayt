@@ -142,6 +142,7 @@ sealed interface SettingsIntent : UiIntent {
 
     /** The row «عرض الآيات وأسماء السور». */
     data object OpenTextForm : SettingsIntent
+    data object OpenWallpapers : SettingsIntent
 
     /** The row «القمر». */
     data object OpenMoon : SettingsIntent

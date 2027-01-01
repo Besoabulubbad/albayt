@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import app.albayt.app.shared.InTheAppsLook
+import app.albayt.app.shared.WidgetDoor
 import app.albayt.app.shared.resources.Res
 import app.albayt.app.shared.resources.outside_look_clear
 import app.albayt.app.shared.resources.outside_look_colour
@@ -62,6 +63,8 @@ import app.albayt.app.shared.resources.outside_look_text
 import app.albayt.app.shared.resources.outside_look_text_large
 import app.albayt.app.shared.resources.outside_look_text_largest
 import app.albayt.app.shared.resources.outside_look_wallpaper
+import app.albayt.app.shared.resources.outside_look_wallpapers
+import app.albayt.app.shared.resources.outside_look_wallpapers_line
 import app.albayt.app.shared.resources.outside_moon
 import app.albayt.app.shared.resources.outside_quran
 import app.albayt.app.shared.resources.outside_radio
@@ -69,17 +72,21 @@ import app.albayt.app.shared.resources.shell_dock_radio_station
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.Chip
+import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.OptionBox
+import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SegmentedControl
 import app.albayt.core.designsystem.component.SheetPart
 import app.albayt.core.designsystem.component.SheetSwitch
 import app.albayt.core.designsystem.component.SheetTitle
 import app.albayt.core.designsystem.component.StepSlider
+import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.widget.WidgetColour
 import app.albayt.core.designsystem.widget.WidgetLook
+import app.albayt.core.designsystem.widget.WidgetRoom
 import app.albayt.core.designsystem.widget.WidgetText
 import app.albayt.core.designsystem.widget.disc
 import app.albayt.core.localization.AppFormatter
@@ -107,6 +114,12 @@ fun ComponentActivity.showWidgetSettings(widget: HomeWidget, id: Int, onDone: ()
                 HomeWidgets.choose(this, widget, id, choice)
                 onDone()
             },
+            // Who looks for a wallpaper for this colour has settled on the colour: it is kept as «تم» keeps it.
+            onWallpapers = {
+                HomeWidgets.choose(this, widget, id, choice)
+                HomeWidgets.open(this, WidgetDoor.Wallpapers(widget.wallpapersFor(choice.look.colour, this)))
+                onDone()
+            },
         )
     }
 }
@@ -118,6 +131,7 @@ internal fun WidgetSettings(
     choice: WidgetChoice,
     onChoose: (WidgetChoice) -> Unit,
     onDone: () -> Unit,
+    onWallpapers: () -> Unit,
 ) = Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
     AsItLooks(widget, id, choice, Modifier.weight(1f).statusBarsPadding().padding(Space.screenGutter))
     Column(
@@ -140,6 +154,15 @@ internal fun WidgetSettings(
                 )
             }
             Choices(widget, choice, onChoose)
+            RowList(inSheet = true) {
+                ListRow(
+                    stringResource(Res.string.outside_look_wallpapers),
+                    subtitle = stringResource(Res.string.outside_look_wallpapers_line),
+                    icon = AppIcon.Wallpaper,
+                    trailing = RowTrailing.Chevron,
+                    onClick = onWallpapers,
+                )
+            }
         }
         Button(stringResource(Res.string.outside_look_done), onDone, Modifier.fillMaxWidth())
     }
@@ -219,21 +242,47 @@ private fun Colours(chosen: WidgetColour, onChoose: (WidgetColour) -> Unit) =
 private fun AsItLooks(widget: HomeWidget, id: Int, choice: WidgetChoice, modifier: Modifier) {
     val context = LocalContext.current
     val room = remember(id) { HomeWidgets.roomOf(context, widget, id) }
-    val drawn by rememberDrawn(context, widget)
-    var views by remember { mutableStateOf<RemoteViews?>(null) }
-    LaunchedEffect(drawn, choice) { views = drawn?.views?.invoke(id, choice, room) }
     BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val smaller = minOf(1f, maxWidth / room.width.dp, maxHeight / room.height.dp)
         Box(Modifier.requiredSize(room.width.dp, room.height.dp).scale(smaller).clearAndSetSemantics {}) {
-            val shown = views
-            if (shown != null) AndroidView(::Untouched, Modifier.fillMaxSize(), update = { it.show(shown) })
+            WidgetDrawnFor(widget, id, choice, room)
         }
     }
 }
 
+/**
+ * The widget itself, as the home screen would draw it in [room]: over the phone's own wallpaper, or over one that is
+ * [bright] or is not. It is to be looked at, and takes no press.
+ */
 @Composable
-private fun rememberDrawn(context: Context, widget: HomeWidget) = remember { mutableStateOf<DrawnWidget?>(null) }
-    .also { drawn -> LaunchedEffect(widget) { drawn.value = HomeWidgets.shown(context, widget) } }
+internal fun WidgetDrawnFor(
+    widget: HomeWidget,
+    id: Int,
+    choice: WidgetChoice,
+    room: WidgetRoom,
+    bright: Boolean? = null,
+) {
+    val context = LocalContext.current
+    var drawn by remember { mutableStateOf<DrawnWidget?>(null) }
+    LaunchedEffect(widget, bright) { drawn = HomeWidgets.shown(context, widget, bright) }
+    var views by remember { mutableStateOf<RemoteViews?>(null) }
+    LaunchedEffect(drawn, choice, room) { views = drawn?.views?.invoke(id, choice, room) }
+    val shown = views
+    if (shown != null) {
+        AndroidView(::Untouched, Modifier.fillMaxSize().clearAndSetSemantics {}, update = { it.show(shown) })
+    }
+}
+
+/** How the person has the first [widget] on their home screen, or how one is at first. */
+@Composable
+internal fun rememberChoiceOfFirst(widget: HomeWidget): WidgetChoice? {
+    val context = LocalContext.current
+    var choice by remember { mutableStateOf<WidgetChoice?>(null) }
+    LaunchedEffect(widget) {
+        choice = HomeWidgets.standing(context, widget).firstOrNull()?.let { HomeWidgets.chosen(it) } ?: WidgetChoice()
+    }
+    return choice
+}
 
 /** Holds a widget to be looked at: a press on one of its parts would leave the page. */
 private class Untouched(context: Context) : FrameLayout(context) {

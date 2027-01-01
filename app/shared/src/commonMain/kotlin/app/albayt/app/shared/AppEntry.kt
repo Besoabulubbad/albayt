@@ -8,6 +8,7 @@ import app.albayt.core.analytics.RadioFrom
 import app.albayt.core.analytics.ShortcutCode
 import app.albayt.core.analytics.WidgetCode
 import app.albayt.core.analytics.WidgetLink
+import app.albayt.core.designsystem.wallpaper.WallpaperGround
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.DailyReadingKey
@@ -25,6 +26,7 @@ import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.navigation.SettingsKey
+import app.albayt.core.navigation.WallpapersKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -150,6 +152,9 @@ sealed interface WidgetDoor {
     data class Daily(val page: Int? = null) : WidgetDoor
     data object Radio : WidgetDoor
     data object Moon : WidgetDoor
+
+    /** The wallpapers on [ground], from a widget's settings; all of them where it is null. */
+    data class Wallpapers(val ground: WallpaperGround?) : WidgetDoor
 }
 
 private fun WidgetDoor.path(): List<AppNavKey> = when (this) {
@@ -162,6 +167,7 @@ private fun WidgetDoor.path(): List<AppNavKey> = when (this) {
         listOfNotNull(DhikrKey, DailyReadingKey, page?.let { MushafKey(page = it, daily = true) })
     WidgetDoor.Radio -> listOf(DhikrKey, RadioKey)
     WidgetDoor.Moon -> listOf(MoonKey)
+    is WidgetDoor.Wallpapers -> listOf(AccountKey, SettingsKey, WallpapersKey(ground?.name))
 }
 
 /**
@@ -175,6 +181,6 @@ private fun WidgetDoor.count(): AnalyticsEvent? = when (this) {
     WidgetDoor.Juz -> AnalyticsEvent.WidgetOpen(WidgetCode.Quran, WidgetLink.Juz)
     WidgetDoor.Shelf -> AnalyticsEvent.WidgetOpen(WidgetCode.Quran, WidgetLink.Shelf)
     is WidgetDoor.Surah -> AnalyticsEvent.WidgetOpen(WidgetCode.Quran, WidgetLink.Surah)
-    is WidgetDoor.Daily, WidgetDoor.Radio -> null
+    is WidgetDoor.Daily, WidgetDoor.Radio, is WidgetDoor.Wallpapers -> null
     WidgetDoor.Moon -> AnalyticsEvent.WidgetOpen(WidgetCode.Moon, WidgetLink.Moon)
 }

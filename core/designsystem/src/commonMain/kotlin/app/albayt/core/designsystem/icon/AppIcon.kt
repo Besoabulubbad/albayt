@@ -84,6 +84,7 @@ import app.albayt.core.designsystem.resources.ic_trash_2
 import app.albayt.core.designsystem.resources.ic_user
 import app.albayt.core.designsystem.resources.ic_users
 import app.albayt.core.designsystem.resources.ic_volume_2
+import app.albayt.core.designsystem.resources.ic_wallpaper
 import app.albayt.core.designsystem.resources.ic_x
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -184,6 +185,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
 
     // The account, lists and states
     ThemeLight(Res.drawable.ic_sun),
+    Wallpaper(Res.drawable.ic_wallpaper), // «الخلفيات» (A3b), and the way to them from a widget's settings (G8)
     SignOut(Res.drawable.ic_log_out, drawnFor = LayoutDirection.Ltr),
     Delete(Res.drawable.ic_trash_2),
     Add(Res.drawable.ic_plus),

@@ -69,6 +69,8 @@ val appNavSerializersModule: SerializersModule = SerializersModule {
         subclass(SettingsKey::class, SettingsKey.serializer())
         subclass(SettingsAppearanceKey::class, SettingsAppearanceKey.serializer())
         subclass(SettingsTextFormKey::class, SettingsTextFormKey.serializer())
+        subclass(WallpapersKey::class, WallpapersKey.serializer())
+        subclass(WallpaperKey::class, WallpaperKey.serializer())
         subclass(SettingsMoonKey::class, SettingsMoonKey.serializer())
         subclass(SettingsAccountNewsKey::class, SettingsAccountNewsKey.serializer())
         subclass(AboutKey::class, AboutKey.serializer())

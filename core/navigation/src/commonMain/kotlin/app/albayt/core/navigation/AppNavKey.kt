@@ -132,6 +132,15 @@ sealed interface MoonPageKey : AppNavKey
 @Serializable data object SettingsTextFormKey : AppNavKey
 
 /**
+ * «الخلفيات» (design v10 P1): the shelf of the app's wallpapers, opened from الإعدادات, and from a widget's settings
+ * at the widget's colour: [ground] is the name of a ground, and null is all of them.
+ */
+@Serializable data class WallpapersKey(val ground: String? = null) : AppNavKey
+
+/** One wallpaper whole, and putting it up (P2, P3). [dark] says that its ground is dark, for the phone's own bars. */
+@Serializable data class WallpaperKey(val id: String, val dark: Boolean) : AppNavKey
+
+/**
  * «القمر»: how the month is counted, and the way to the moon's reminders. One page, opened from الإعدادات and from
  * the month's page of the Moon. It is a page of الإعدادات, in the look the person chose: not one of the always-dark
  * moon pages.

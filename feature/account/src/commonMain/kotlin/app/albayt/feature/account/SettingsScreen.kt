@@ -122,6 +122,9 @@ import app.albayt.feature.account.resources.update_unreachable
 import app.albayt.feature.account.resources.update_unwell
 import app.albayt.feature.account.resources.update_version
 import app.albayt.feature.account.resources.update_yesterday
+import app.albayt.feature.account.resources.wallpapers_row
+import app.albayt.feature.account.resources.wallpapers_row_alone
+import app.albayt.feature.account.resources.wallpapers_title
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.minus
 import org.jetbrains.compose.resources.StringResource
@@ -154,6 +157,8 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
     phoneNotifies: Boolean = true,
+    /** Whether this phone has the app's widgets, whose colours the wallpapers are in. */
+    widgets: Boolean = true,
 ) {
     Column(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
         TopBar(
@@ -172,6 +177,11 @@ fun SettingsScreen(
                 Divider()
                 PlaceRow(Res.string.settings_form, stringResource(state.textForm.words()), AppIcon.MushafAndListening) {
                     onIntent(SettingsIntent.OpenTextForm)
+                }
+                Divider()
+                val wallpapers = if (widgets) Res.string.wallpapers_row else Res.string.wallpapers_row_alone
+                PlaceRow(Res.string.wallpapers_title, stringResource(wallpapers), AppIcon.Wallpaper) {
+                    onIntent(SettingsIntent.OpenWallpapers)
                 }
                 Divider()
                 PlaceRow(Res.string.settings_moon, moonLine(state.monthCount, state.moonReminders), AppIcon.Calendar) {

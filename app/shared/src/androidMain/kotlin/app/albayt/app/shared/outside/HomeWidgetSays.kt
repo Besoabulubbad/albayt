@@ -108,13 +108,19 @@ internal class HomeWidgetSays(
         ::Pair,
     )
 
-    suspend fun draw(context: Context, widget: HomeWidget, presses: HomeWidgetPresses): DrawnWidget = when (widget) {
-        HomeWidget.Quran -> quran(context, presses)
-        HomeWidget.Radio -> radio(context, presses)
-        HomeWidget.Moon -> moon.draw(context, presses, rtl)
+    /** [widget] now; [bright] says whether the wallpaper behind it is one the phone writes on in black. */
+    suspend fun draw(
+        context: Context,
+        widget: HomeWidget,
+        presses: HomeWidgetPresses,
+        bright: () -> Boolean = context::brightWallpaper,
+    ): DrawnWidget = when (widget) {
+        HomeWidget.Quran -> quran(context, presses, bright)
+        HomeWidget.Radio -> radio(context, presses, bright)
+        HomeWidget.Moon -> moon.draw(context, presses, rtl, bright)
     }
 
-    private suspend fun quran(context: Context, presses: HomeWidgetPresses): DrawnWidget {
+    private suspend fun quran(context: Context, presses: HomeWidgetPresses, bright: () -> Boolean): DrawnWidget {
         val last = searches(ROWS).first()
         val rows = last.map { search ->
             QuranWidgetRow(search.text, search.day(), presses.open(WidgetDoor.Search(search.text)))
@@ -148,12 +154,12 @@ internal class HomeWidgetSays(
         // «اليوم» ends at midnight, and the recitation that comes next is another once its time has come.
         val until = day?.sittings.orEmpty().map { it.at }.filter { it > now }.plus(searches.changesAt()).min()
         return DrawnWidget(until) { _, choice, room ->
-            val drawing = WidgetDrawing(context, room, choice.look, rtl, context.brightWallpaper())
+            val drawing = WidgetDrawing(context, room, choice.look, rtl, bright())
             quranWidget(drawing, says, opens, withDay = choice.extra)
         }
     }
 
-    private suspend fun radio(context: Context, presses: HomeWidgetPresses): DrawnWidget {
+    private suspend fun radio(context: Context, presses: HomeWidgetPresses, bright: () -> Boolean): DrawnWidget {
         val state = radio.state.value
         val now = onAir()
         val says = RadioWidgetSays(
@@ -178,7 +184,7 @@ internal class HomeWidgetSays(
         )
         return DrawnWidget(now?.changesAt) { id, choice, room ->
             radioWidget(
-                WidgetDrawing(context, room, choice.look, rtl, context.brightWallpaper()),
+                WidgetDrawing(context, room, choice.look, rtl, bright()),
                 says,
                 RadioWidgetPresses(presses.dial(state.active), presses.settings(id), presses.open(WidgetDoor.Radio)),
             )
@@ -234,7 +240,12 @@ internal class MoonOnTheHomeScreen(
 ) {
     val changes: Flow<Any?> = combine(cities.city, count.count) { city, by -> city?.id to by }
 
-    suspend fun draw(context: Context, presses: HomeWidgetPresses, rtl: Boolean): DrawnWidget {
+    suspend fun draw(
+        context: Context,
+        presses: HomeWidgetPresses,
+        rtl: Boolean,
+        bright: () -> Boolean,
+    ): DrawnWidget {
         val city = cities.city.first()
         val moon = tonight(city)
         val words = moonOutside(moon)
@@ -261,7 +272,7 @@ internal class MoonOnTheHomeScreen(
         val changes = change(city)
         val until = if (moon.sky?.up == true) minOf(changes, clock.now() + TURNS_IN) else changes
         return DrawnWidget(until) { _, choice, room ->
-            val drawing = WidgetDrawing(context, room, choice.look, rtl, context.brightWallpaper())
+            val drawing = WidgetDrawing(context, room, choice.look, rtl, bright())
             moonWidget(drawing, drawn(withStars = choice.extra), says, opens)
         }
     }

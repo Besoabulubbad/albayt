@@ -787,4 +787,46 @@
     <string name="air_tell_soon">أُرسل إشعار خلال اليوم الماضي. يُرسل واحد في اليوم.</string>
     <string name="air_tell_hidden">السطر متوقف الآن ، فلم يُرسل.</string>
     <string name="air_tell_changed">تغيّر السطر من حساب آخر ، وهذا هو الآن. لم يُرسل شيء.</string>
+
+    <!-- «الخلفيات» (design v10 A3b, P1 to P3; ADR 0068) -->
+    <string name="wallpapers_title">الخلفيات</string>
+    <string name="wallpapers_line">بألوان ودجات البيت ، فتصير الشاشة والودجات صورة واحدة.</string>
+    <string name="wallpapers_row">عشرون خلفية بألوان ودجات البيت</string>
+    <string name="wallpapers_row_alone">عشرون خلفية</string>
+    <string name="wallpapers_all">الكل</string>
+    <string name="wallpapers_dark">داكن</string>
+    <string name="wallpapers_light">فاتح</string>
+    <string name="wallpapers_paper">ورقي</string>
+    <string name="wallpapers_lamp">أصفر</string>
+    <string name="wallpaper_plain">سادة</string>
+    <string name="wallpaper_horizon">أفق</string>
+    <string name="wallpaper_door">الباب</string>
+    <string name="wallpaper_arcade">الرواق</string>
+    <string name="wallpaper_stars">نجوم</string>
+    <string name="wallpaper_dawn">الفجر</string>
+    <string name="wallpaper_morning">الصباح</string>
+    <string name="wallpaper_evening">المساء</string>
+    <string name="wallpaper_on">%1$s ، %2$s</string>
+    <string name="wallpaper_goes_dark">تناسب ودجات البيت باللون الداكن</string>
+    <string name="wallpaper_goes_light">تناسب ودجات البيت باللون الفاتح</string>
+    <string name="wallpaper_goes_paper">تناسب ودجات البيت باللون الورقي</string>
+    <string name="wallpaper_goes_lamp">تناسب ودجات البيت باللون الأصفر</string>
+    <string name="wallpaper_set">اجعلها خلفية</string>
+    <string name="wallpaper_save">احفظها في الصور</string>
+    <string name="wallpaper_alone">اعرضها وحدها</string>
+    <string name="wallpaper_with">أعد ما فوقها</string>
+    <string name="wallpaper_where">أين تكون؟</string>
+    <string name="wallpaper_home">الشاشة الرئيسية</string>
+    <string name="wallpaper_home_line">خلف التطبيقات والودجات</string>
+    <string name="wallpaper_lock">شاشة القفل</string>
+    <string name="wallpaper_both">كلتاهما</string>
+    <string name="wallpaper_match">لوّن ودجات البيت مثلها</string>
+    <string name="wallpaper_match_solid">%1$s ، بلا شفافية</string>
+    <string name="wallpaper_match_clear">%1$s ، شفافية %2$s٪</string>
+    <string name="wallpaper_done">صارت خلفيتك.</string>
+    <string name="wallpaper_done_matched">صارت خلفيتك ، والودجات بلونها.</string>
+    <string name="wallpaper_saved">حُفظت في صورك ، اجعلها خلفية من إعدادات الهاتف.</string>
+    <string name="wallpaper_failed">تعذّر تغيير الخلفية.</string>
+    <string name="wallpaper_save_failed">تعذّر حفظ الخلفية.</string>
+    <string name="wallpaper_save_refused">إذن إضافة الصور متوقف في إعدادات الهاتف.</string>
 </resources>

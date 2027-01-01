@@ -51,6 +51,8 @@ import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.SignInKey
 import app.albayt.core.navigation.SourcesKey
+import app.albayt.core.navigation.WallpaperKey
+import app.albayt.core.navigation.WallpapersKey
 import app.albayt.core.navigation.WhatWeKeepKey
 
 /**
@@ -140,6 +142,7 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     SettingsKey -> false
     SettingsAppearanceKey -> false
     SettingsTextFormKey -> false
+    is WallpapersKey, is WallpaperKey -> false
     SettingsMoonKey -> false
     SettingsAccountNewsKey -> false
     AboutKey -> false
@@ -211,6 +214,7 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     SettingsKey -> false
     SettingsAppearanceKey -> false
     SettingsTextFormKey -> false
+    is WallpapersKey, is WallpaperKey -> false
     SettingsMoonKey -> false
     SettingsAccountNewsKey -> false
     AboutKey -> false
@@ -278,6 +282,7 @@ private fun livesDockShowsOn(key: AppNavKey): Boolean = when (key) {
     SettingsKey -> false
     SettingsAppearanceKey -> false
     SettingsTextFormKey -> false
+    is WallpapersKey, is WallpaperKey -> false
     SettingsMoonKey -> false
     SettingsAccountNewsKey -> false
     AboutKey -> false

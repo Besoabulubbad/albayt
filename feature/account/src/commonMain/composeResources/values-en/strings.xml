@@ -632,4 +632,46 @@
     <string name="air_tell_soon">A notification was sent within the last day. One is sent a day.</string>
     <string name="air_tell_hidden">The line is off now, so it was not sent.</string>
     <string name="air_tell_changed">The line was changed from another account, and this is what it is now. Nothing was sent.</string>
+
+    <!-- «الخلفيات» (design v10 A3b, P1 to P3; ADR 0068) -->
+    <string name="wallpapers_title">Wallpapers</string>
+    <string name="wallpapers_line">In the colours of Albayt’s widgets, so the screen and the widgets become one picture.</string>
+    <string name="wallpapers_row">Twenty wallpapers in the colours of Albayt’s widgets</string>
+    <string name="wallpapers_row_alone">Twenty wallpapers</string>
+    <string name="wallpapers_all">All</string>
+    <string name="wallpapers_dark">Dark</string>
+    <string name="wallpapers_light">Light</string>
+    <string name="wallpapers_paper">Paper</string>
+    <string name="wallpapers_lamp">Yellow</string>
+    <string name="wallpaper_plain">Plain</string>
+    <string name="wallpaper_horizon">Horizon</string>
+    <string name="wallpaper_door">The door</string>
+    <string name="wallpaper_arcade">The arcade</string>
+    <string name="wallpaper_stars">Stars</string>
+    <string name="wallpaper_dawn">Dawn</string>
+    <string name="wallpaper_morning">Morning</string>
+    <string name="wallpaper_evening">Evening</string>
+    <string name="wallpaper_on">%1$s, %2$s</string>
+    <string name="wallpaper_goes_dark">Goes with Albayt’s dark widgets</string>
+    <string name="wallpaper_goes_light">Goes with Albayt’s light widgets</string>
+    <string name="wallpaper_goes_paper">Goes with Albayt’s paper widgets</string>
+    <string name="wallpaper_goes_lamp">Goes with Albayt’s yellow widgets</string>
+    <string name="wallpaper_set">Set as wallpaper</string>
+    <string name="wallpaper_save">Save to photos</string>
+    <string name="wallpaper_alone">Show it alone</string>
+    <string name="wallpaper_with">Bring back what is on it</string>
+    <string name="wallpaper_where">Where should it go?</string>
+    <string name="wallpaper_home">Home screen</string>
+    <string name="wallpaper_home_line">Behind the apps and widgets</string>
+    <string name="wallpaper_lock">Lock screen</string>
+    <string name="wallpaper_both">Both</string>
+    <string name="wallpaper_match">Colour Albayt’s widgets to match</string>
+    <string name="wallpaper_match_solid">%1$s, solid</string>
+    <string name="wallpaper_match_clear">%1$s, %2$s% transparent</string>
+    <string name="wallpaper_done">It is your wallpaper now.</string>
+    <string name="wallpaper_done_matched">It is your wallpaper now, and the widgets match it.</string>
+    <string name="wallpaper_saved">Saved to your photos. Set it as your wallpaper in the phone’s settings.</string>
+    <string name="wallpaper_failed">The wallpaper could not be changed.</string>
+    <string name="wallpaper_save_failed">The wallpaper could not be saved.</string>
+    <string name="wallpaper_save_refused">Adding photos is turned off in the phone’s settings.</string>
 </resources>

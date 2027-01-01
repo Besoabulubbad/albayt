@@ -69,6 +69,8 @@ ICONS = [
     "alarm-clock", "volume-2",
     # A message's menu (design v10 L4e, M6): stopping a person's writing until the live ends.
     "message-square-off",
+    # «الخلفيات» (A3b, G8): the wallpapers.
+    "wallpaper",
 ]
 
 # Icons drawn for the app by the designer, not Lucide's (design/v10/ICONS.md, "the sun's three marks"): converted
