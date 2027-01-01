@@ -45,7 +45,8 @@ data class TopBarBack(val label: String, val onClick: () -> Unit)
 /**
  * The top bar (the board's `.top`): at least 56 high on `bg`, no divider. Back (mirrored in RTL, from
  * [AppIcon.Back]), the title in `title` with an optional [subtitle] under it in `meta`, and at most two actions on
- * the far side.
+ * the far side. [overSky], it has no ground of its own: the stars of a [MoonPageFrame] are
+ * behind it, and not behind its words.
  */
 @Composable
 fun TopBar(
@@ -54,6 +55,7 @@ fun TopBar(
     back: TopBarBack? = null,
     actions: List<TopBarAction> = emptyList(),
     subtitle: String? = null,
+    overSky: Boolean = false,
 ) {
     require(actions.size <= MAX_ACTIONS) { "A top bar has at most $MAX_ACTIONS actions" }
     val colors = AppTheme.colors
@@ -61,26 +63,31 @@ fun TopBar(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = Measure.topBar)
-            .background(colors.bg)
+            .then(if (overSky) Modifier else Modifier.background(colors.bg))
             .padding(horizontal = Space.s4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (back != null) IconButton(AppIcon.Back, back.label, back.onClick)
+        if (back != null) Box(Modifier.clearOfStars(AroundIcon)) { IconButton(AppIcon.Back, back.label, back.onClick) }
         Column(Modifier.weight(1f).padding(horizontal = if (back == null) Space.s12 else Space.s4)) {
             BasicText(
                 text = title,
                 style = AppTheme.text.title.copy(color = colors.text),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.clearOfStars().semantics { heading() },
             )
             if (subtitle != null) BasicText(subtitle, style = AppTheme.text.meta.copy(color = colors.textMuted))
         }
         actions.forEach { action ->
-            if (action.outlined) OutlinedAction(action) else IconButton(action.icon, action.label, action.onClick)
+            Box(Modifier.clearOfStars(AroundIcon)) {
+                if (action.outlined) OutlinedAction(action) else IconButton(action.icon, action.label, action.onClick)
+            }
         }
     }
 }
+
+/** What a button of the bar has around its icon: a star there is beside the icon, not behind it. */
+private val AroundIcon = Space.s12
 
 /** An action in its circle: 44 across with a `lineSoft` outline, in a whole 48 target. */
 @Composable

@@ -20,19 +20,26 @@ import kotlin.math.roundToInt
 
 /**
  * Which picture of the moon: its [side] in pixels, how much of it is lit in thousandths ([lit]: the Moon page says
- * the lit part to a tenth of a percent, and the picture is of that number), whether it grows, and whether it is
- * seen from the southern half of the world. A full or a dark moon is the same picture growing or shrinking.
+ * the lit part to a tenth of a percent, and the picture is of that number), whether it grows, whether it is seen from
+ * the southern half of the world, and how far its surface leans from the light, in whole degrees ([MoonTurn]). A
+ * full or a dark moon is the same picture growing or shrinking.
  */
-internal data class MoonKey(val side: Int, val lit: Int, val waxing: Boolean, val southernSky: Boolean) {
+internal data class MoonKey(
+    val side: Int,
+    val lit: Int,
+    val waxing: Boolean,
+    val southernSky: Boolean,
+    val lean: Int = 0,
+) {
     val sun: MoonSun get() = MoonSun(lit / STEPS.toFloat(), waxing)
 
     /** The same moon as a small picture: a quarter the side, [STAND_IN] pixels at most. */
     fun small(): MoonKey = copy(side = (side / SMALLER).coerceIn(1, STAND_IN))
 
     companion object {
-        fun of(side: Int, lit: Float, waxing: Boolean, southernSky: Boolean): MoonKey {
+        fun of(side: Int, lit: Float, waxing: Boolean, southernSky: Boolean, lean: Int = 0): MoonKey {
             val steps = (lit.coerceIn(0f, 1f) * STEPS).roundToInt()
-            return MoonKey(side.coerceAtLeast(1), steps, waxing || steps == 0 || steps == STEPS, southernSky)
+            return MoonKey(side.coerceAtLeast(1), steps, waxing || steps == 0 || steps == STEPS, southernSky, lean)
         }
 
         private const val STEPS = 1000
@@ -106,7 +113,7 @@ internal object MoonPictures {
             held { roughGrounds[small.side] }
                 ?: read.roughly(small.side).also { made -> held { roughGrounds[small.side] = made } }
         }
-        val picture = pictureOf(moonPixels(small.side, small.sun, ground, small.southernSky), small.side)
+        val picture = pictureOf(moonPixels(small.side, small.sun, ground, small.southernSky, small.lean), small.side)
         // One made before the surface was read is not the moon's picture, and is made again next time.
         return if (ground == null) picture else keep(small, picture)
     }
@@ -116,7 +123,7 @@ internal object MoonPictures {
         kept(key)?.let { return it }
         val picture = withContext(drawing) {
             val ground = surface()?.let { ground(it, key.side) }
-            pictureOf(moonPixels(key.side, key.sun, ground, key.southernSky), key.side)
+            pictureOf(moonPixels(key.side, key.sun, ground, key.southernSky, key.lean), key.side)
         }
         return keep(key, picture)
     }
@@ -211,9 +218,10 @@ private class LastPicture(var drawn: ImageBitmap? = null)
  * first frame: the main page's head does it for the Moon page it opens.
  */
 @Composable
-internal fun MoonMadeAhead(lit: Float, waxing: Boolean, size: Dp, southernSky: Boolean) {
+internal fun MoonMadeAhead(lit: Float, waxing: Boolean, size: Dp, turn: MoonTurn?) {
     val drawing = LocalFrameDrawing.current
-    val key = MoonKey.of(with(LocalDensity.current) { size.roundToPx() }, lit, waxing, southernSky)
+    val side = with(LocalDensity.current) { size.roundToPx() }
+    val key = MoonKey.of(side, lit, waxing, southernSky = false, turn.lean(waxing))
     LaunchedEffect(key) { MoonPictures.make(key, drawing) }
 }
 

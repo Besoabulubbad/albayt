@@ -1,8 +1,11 @@
 package app.albayt.core.designsystem.component
 
 import app.albayt.core.designsystem.tokens.FixedColors
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -54,17 +57,25 @@ private fun whole(value: Float): Int = (value + HALF_UP).toInt().coerceIn(0, FUL
  * ([MoonSurface.at]), one byte a pixel; without it the whole ground is the surface's mean, so the moon has its phase
  * and its tones before its surface has been read. The last pixel towards the disc's edge fades out, so the edge is
  * soft. For someone in the southern half of the world ([southernSky]) the whole picture is turned by half a turn,
- * surface and light together.
+ * surface and light together. [lean] turns the surface alone, in degrees clockwise: the sun is seldom exactly beside
+ * the moon's own north.
  */
-internal fun moonPixels(side: Int, sun: MoonSun, albedo: ByteArray?, southernSky: Boolean = false): IntArray {
+internal fun moonPixels(
+    side: Int,
+    sun: MoonSun,
+    albedo: ByteArray?,
+    southernSky: Boolean = false,
+    lean: Int = 0,
+): IntArray {
     val pixels = IntArray(side * side)
     val radius = side / 2f
+    val surface = albedo?.let { if (lean == 0) it else turned(it, side, lean) }
     for (at in pixels.indices) {
         val x = (at % side + HALF_UP - radius) / radius
         val y = (at / side + HALF_UP - radius) / radius
         val fromMiddle = x * x + y * y
         if (fromMiddle < 1f) {
-            val ground = if (albedo == null) MEAN_ALBEDO else (albedo[at].toInt() and FULL) / FULL.toFloat()
+            val ground = if (surface == null) MEAN_ALBEDO else (surface[at].toInt() and FULL) / FULL.toFloat()
             val rim = min(1f, (1f - sqrt(fromMiddle)) * radius)
             pixels[at] = moonColour(ground, sun.share(x, sqrt(1f - fromMiddle)), rim)
         }
@@ -195,6 +206,30 @@ private fun smoothed(picture: ByteArray, from: Int, to: Int): ByteArray {
     return out
 }
 
+/** The same picture turned by [degrees] clockwise about its middle, each pixel read between the four it came from. */
+private fun turned(picture: ByteArray, side: Int, degrees: Int): ByteArray {
+    val angle = degrees * PI.toFloat() / HALF_TURN
+    val (along, aside) = cos(angle) to sin(angle)
+    val middle = (side - 1) / 2f
+    val last = side - 1f
+    val out = ByteArray(side * side)
+    for (row in 0 until side) {
+        for (column in 0 until side) {
+            val x = column - middle
+            val y = row - middle
+            val fromX = (middle + x * along + y * aside).coerceIn(0f, last)
+            val fromY = (middle - x * aside + y * along).coerceIn(0f, last)
+            val (before, above) = fromX.toInt() to fromY.toInt()
+            val after = min(side - 1, before + 1)
+            val below = min(side - 1, above + 1)
+            val top = between(picture[above * side + before], picture[above * side + after], fromX - before)
+            val bottom = between(picture[below * side + before], picture[below * side + after], fromX - before)
+            out[row * side + column] = whole(top + (bottom - top) * (fromY - above)).toByte()
+        }
+    }
+    return out
+}
+
 private fun between(first: Byte, second: Byte, share: Float): Float {
     val from = (first.toInt() and FULL).toFloat()
     return from + ((second.toInt() and FULL) - from) * share
@@ -223,6 +258,7 @@ internal const val MEAN_ALBEDO = 0.48f
 /** The file's last pixels towards its edge are mixed with the black around the disc; this many are not read. */
 private const val EDGE_PIXELS = 2f
 
+private const val HALF_TURN = 180f
 private const val FULL = 255
 private const val HALF_UP = 0.5f
 private const val ALPHA_SHIFT = 24

@@ -12,6 +12,7 @@ import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.HorizonEvent
 import app.albayt.core.model.LunarNight
 import app.albayt.core.model.MoonPhaseName
+import app.albayt.core.model.MoonStand
 import app.albayt.core.model.MoonState
 import app.albayt.core.model.Place
 import app.albayt.core.model.SkyPath
@@ -184,6 +185,8 @@ class MoonTest {
         override fun nextNewMoon(after: Instant): Instant = after
         override fun lunarNight(place: Place, at: Instant): LunarNight? = night
         override fun moonPosition(place: Place, at: Instant): SkyPosition = point(at)
+        override fun moonStand(place: Place?, at: Instant) =
+            MoonStand(north = 10.0, light = 100.0)
         override fun moonPath(place: Place, at: Instant): SkyPath = path.also { askedPlace = place }
     }
 

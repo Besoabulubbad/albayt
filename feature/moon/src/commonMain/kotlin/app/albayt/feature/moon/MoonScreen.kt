@@ -27,6 +27,7 @@ import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.MoonHead
 import app.albayt.core.designsystem.component.MoonPageFrame
 import app.albayt.core.designsystem.component.PageMoon
+import app.albayt.core.designsystem.component.PageStar
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.TopBar
@@ -40,7 +41,9 @@ import app.albayt.core.domain.MoonTonight
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.NightRise
+import app.albayt.core.model.SkyStar
 import app.albayt.core.ui.NamedLine
+import app.albayt.core.ui.turn
 import app.albayt.core.ui.words
 import app.albayt.feature.moon.resources.Res
 import app.albayt.feature.moon.resources.moon_back
@@ -84,6 +87,7 @@ import kotlin.time.Instant
  * city all of that is computed for, which opens the sheet «مدينتك» (H4b).
  *
  * - **Always dark,** whatever the app's look.
+ * - **The moon leans as the one outside does,** and the stars around it are those that are around it now.
  * - **Without a city** everything that needs a place, the night of the month included, is replaced by the one row
  *   «اختر مدينتك لترى الشروق والغروب».
  * - **The doors** to the moon's other pages: the month, the next crescent and the notable moments, each with one
@@ -105,10 +109,11 @@ fun MoonScreen(
         // While the sheet leaves, it keeps the words it had.
         var last by remember { mutableStateOf(CitySheet()) }
         SideEffect { state.cities?.let { last = it } }
+        val stars = remember(state.stars) { state.stars.map(SkyStar::onPage) }
         Box(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
             MoonPageFrame(
                 scroll = scroll,
-                moon = state.moon?.let { PageMoon(it.litFraction.toFloat(), it.waxing, it.sky?.southernSky == true) },
+                moon = state.moon?.let { PageMoon(it.litFraction.toFloat(), it.waxing, it.stand.turn(), stars) },
                 bar = {
                     TopBar(
                         title = stringResource(Res.string.moon_title),
@@ -123,6 +128,7 @@ fun MoonScreen(
                                 )
                             },
                         ),
+                        overSky = true,
                     )
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -154,6 +160,8 @@ fun MoonScreen(
     }
 }
 
+private fun SkyStar.onPage() = PageStar(across.toFloat(), up.toFloat(), magnitude.toFloat(), warmth.toFloat())
+
 @Composable
 private fun Tonight(
     moon: MoonTonight,
@@ -184,7 +192,6 @@ private fun Tonight(
                 phase
             },
             line = if (night != null) format.parts(phase, lit, distance) else format.parts(lit, distance),
-            southernSky = sky?.southernSky == true,
             // The page's frame draws the moon, so that the bar does not cut it.
             moonInFrame = true,
         )

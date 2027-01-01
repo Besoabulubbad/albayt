@@ -19,6 +19,7 @@ val dataModule: Module = module {
     single { UsageStore(get(), get(), whole = { get<KeptFile>().news.value == null }) }
     single<MonthCountSource> { get<MonthCountStore>().let { store -> MonthCountSource { store.current() } } }
     single<SkyRepository> { EngineSkyRepository(get()) }
+    single<StarsRepository> { BundledStarsRepository(get()) }
     single<CityRepository> { BundledCityRepository(get(), get()) }
     single<MoonCalendarRepository> { EngineMoonCalendar(get(), get(), get()) }
     single<SunAndStarsRepository> { EngineSunAndStars(get(), get()) }

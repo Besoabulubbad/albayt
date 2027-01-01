@@ -42,6 +42,8 @@ The package of 30 December is `design/v10/` since that night. It answers round 4
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **The stars on the Moon page** (1 January 2027; the owner asked for stars, and the rest is ours): the real ones around the moon and not a pattern; 45 degrees of sky to a phone's width; points from 0.6 to 1.8 in radius, in `white` turning to `moonSun` where a star is warm; no twinkling; none behind a word or among the cards; the top bar there without a ground of its own.
+- **The moon that leans** (the same day; the owner asked that it match the real one): also in the main page's head, and not among the nights of the month nor on the widget. A moon that is down is drawn as it will rise.
 - **«أغلق», what a screen reader hears of the dimmed page beside a sheet** (1 January 2027). It could be pressed and said nothing. It is met after the sheet, so the sheet is heard first.
 - **The announcement line as a notification** (1 January 2027; ADR 0054, amended a fourth time; [account.md](specs/screens/account.md), «أرسله تنبيهًا»). No frame draws it.
   - **It is a second button and not a second switch:** outlined, under the line's caption, there only while everyone sees the very words in the field. A switch would send again with each correction.

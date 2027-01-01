@@ -7,12 +7,15 @@ import app.albayt.core.common.AppClock
 import app.albayt.core.data.CityRepository
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.data.SkyRepository
+import app.albayt.core.data.StarsRepository
 import app.albayt.core.model.City
 import app.albayt.core.model.Culmination
 import app.albayt.core.model.HorizonEvent
 import app.albayt.core.model.LunarNight
 import app.albayt.core.model.MoonPhaseName
+import app.albayt.core.model.MoonStand
 import app.albayt.core.model.SkyPosition
+import app.albayt.core.model.SkyStar
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.IllegalTimeZoneException
@@ -67,13 +70,15 @@ class CityChoice(
 
 /**
  * Tonight's moon for the Moon page (design v10 H4). The phase, the lit part and the distance are the same everywhere;
- * [sky] is everything that depends on the place, and is null until a city is chosen.
+ * [stand] is how it leans for whoever looks at it, and [sky] is everything else that depends on the place, null until
+ * a city is chosen.
  */
 data class MoonTonight(
     val phase: MoonPhaseName,
     val litFraction: Double,
     val waxing: Boolean,
     val distanceKm: Double,
+    val stand: MoonStand,
     val sky: MoonOverCity? = null,
 )
 
@@ -97,8 +102,13 @@ data class MoonOverCity(
     val highest: Culmination?,
     val set: HorizonEvent?,
 ) {
-    /** South of the equator the moon is seen turned round, and is drawn so. */
+    /** South of the equator a moon that is drawn upright, as on the widget, is turned round. */
     val southernSky: Boolean get() = city.place.latitude < 0
+}
+
+/** The stars around the moon now, seen from the chosen city or from none ([StarsRepository]). */
+class GetStarsAroundMoon(private val stars: StarsRepository, private val clock: AppClock) {
+    suspend operator fun invoke(city: City?): List<SkyStar> = stars.aroundMoon(city?.place, clock.now())
 }
 
 /** Computes [MoonTonight] on the device, for the chosen city or for none. */
@@ -112,6 +122,7 @@ class GetMoonTonight(private val sky: SkyRepository, private val clock: AppClock
             litFraction = moon.litFraction,
             waxing = moon.phaseAngle < HALF_TURN,
             distanceKm = moon.distanceKm,
+            stand = sky.moonStand(city?.place, now),
             sky = city?.let { over(it, now) },
         )
     }

@@ -12,6 +12,7 @@ import app.albayt.core.model.Country
 import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.LunarNight
 import app.albayt.core.model.MoonPhaseName
+import app.albayt.core.model.MoonStand
 import app.albayt.core.model.MoonState
 import app.albayt.core.model.Place
 import app.albayt.core.model.SkyPath
@@ -71,6 +72,8 @@ class HomeViewModelTest {
 
         override fun moonPosition(place: Place, at: Instant): SkyPosition = error("unused")
 
+        override fun moonStand(place: Place?, at: Instant) =
+            MoonStand(north = if ((place?.latitude ?: 0.0) < 0) 200.0 else 20.0, light = 250.0)
         override fun moonPath(place: Place, at: Instant): SkyPath = error("unused")
     }
 
@@ -106,7 +109,7 @@ class HomeViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals(23, home.state.value.moon?.lunarNight)
         assertEquals(HijriMonth.Rajab, home.state.value.moon?.lunarMonth)
-        assertEquals(false, home.state.value.moon?.southernSky)
+        assertEquals(20.0, home.state.value.moon?.stand?.north)
     }
 
     @Test
@@ -118,7 +121,7 @@ class HomeViewModelTest {
         choice.choose(sydney)
         testScheduler.advanceUntilIdle()
         assertEquals(23, home.state.value.moon?.lunarNight)
-        assertEquals(true, home.state.value.moon?.southernSky, "south of the equator the moon is drawn turned round")
+        assertEquals(200.0, home.state.value.moon?.stand?.north, "the moon leans as it is seen from the city")
     }
 
     @Test

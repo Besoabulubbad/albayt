@@ -2,9 +2,11 @@ package app.albayt.feature.moon
 
 import app.albayt.core.common.AppClock
 import app.albayt.core.data.SkyRepository
+import app.albayt.core.data.StarsRepository
 import app.albayt.core.domain.ChosenMoment
 import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonTonight
+import app.albayt.core.domain.GetStarsAroundMoon
 import app.albayt.core.domain.MoonReminderKind
 import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.model.Country
@@ -16,6 +18,7 @@ import app.albayt.core.model.NotableMoment
 import app.albayt.core.model.Place
 import app.albayt.core.model.SkyPath
 import app.albayt.core.model.SkyPosition
+import app.albayt.core.model.SkyStar
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonMomentsKey
 import app.albayt.core.navigation.MoonMonthKey
@@ -66,6 +69,8 @@ class MoonViewModelTest {
             return SkyPosition(at, azimuth = 87.0, altitude = 55.2 + (at - BoardEvening.at).inWholeMinutes / 5.0)
         }
 
+        override fun moonStand(place: Place?, at: Instant) =
+            BoardEvening.moon.stand
         override fun moonPath(place: Place, at: Instant): SkyPath = SkyPath(
             rise = BoardEvening.rise,
             set = BoardEvening.set,
@@ -73,6 +78,16 @@ class MoonViewModelTest {
             riseAngle = 58.0,
             points = listOf(SkyPosition(at, 87.0, 55.2)),
         )
+    }
+
+    /** One star, as far to the right as the city is north; none of it where the stars cannot be read. */
+    private val around = object : StarsRepository {
+        var broken = false
+
+        override suspend fun aroundMoon(place: Place?, at: Instant): List<SkyStar> {
+            check(!broken) { "no stars" }
+            return listOf(SkyStar(across = place?.latitude ?: 0.0, up = 1.0, magnitude = 2.0, warmth = 0.0))
+        }
     }
 
     private val jordan = BoardEvening.jordan
@@ -92,12 +107,34 @@ class MoonViewModelTest {
 
     private fun viewModel(dispatchers: TestDispatcherProvider) = MoonViewModel(
         GetMoonTonight(sky, clock),
+        GetStarsAroundMoon(around, clock),
         doorsOver(calendar, sky, clock),
         choice,
         location,
         remindingOver(prefs, reminders),
         dispatchers,
     )
+
+    // ---- The stars
+
+    @Test
+    fun the_stars_are_those_around_the_moon_as_the_city_sees_it() = runAppTest { dispatchers ->
+        val moon = viewModel(dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertEquals(0.0, moon.state.value.stars.single().across)
+        choice.choose(amman)
+        testScheduler.advanceUntilIdle()
+        assertEquals(amman.place.latitude, moon.state.value.stars.single().across)
+    }
+
+    @Test
+    fun stars_that_cannot_be_read_leave_the_page_whole_without_them() = runAppTest { dispatchers ->
+        around.broken = true
+        val moon = viewModel(dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertEquals(0.9974, moon.state.value.moon?.litFraction)
+        assertEquals(emptyList(), moon.state.value.stars)
+    }
 
     // ---- The reminders
 

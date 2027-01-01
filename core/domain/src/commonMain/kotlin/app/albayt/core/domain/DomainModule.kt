@@ -18,6 +18,7 @@ val domainModule: Module = module {
     factoryOf(::GetAyahStudy)
     factoryOf(::GetMoonToday)
     factoryOf(::GetMoonTonight)
+    factoryOf(::GetStarsAroundMoon)
     factoryOf(::GetMoonChange)
     factoryOf(::GetOnAirNow)
     factoryOf(::LastSearches)

@@ -43,6 +43,8 @@ class MoonNowViewModelTest {
         override fun moonPosition(place: Place, at: Instant) =
             SkyPosition(at, azimuth = 87.0, altitude = 55.2 + (at - BoardEvening.at).inWholeMinutes / 5.0)
 
+        override fun moonStand(place: Place?, at: Instant) =
+            BoardEvening.moon.stand
         override fun moonPath(place: Place, at: Instant): SkyPath = SkyPath(
             rise = BoardEvening.rise,
             set = BoardEvening.set,

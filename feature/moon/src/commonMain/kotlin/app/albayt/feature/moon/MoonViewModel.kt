@@ -6,6 +6,7 @@ import app.albayt.core.common.runCatchingApp
 import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonDoors
 import app.albayt.core.domain.GetMoonTonight
+import app.albayt.core.domain.GetStarsAroundMoon
 import app.albayt.core.model.City
 import app.albayt.core.navigation.MoonNowKey
 import app.albayt.core.platform.LocationAnswer
@@ -16,6 +17,7 @@ import kotlinx.coroutines.withContext
 
 class MoonViewModel(
     private val getMoon: GetMoonTonight,
+    private val getStars: GetStarsAroundMoon,
     private val getDoors: GetMoonDoors,
     private val choice: CityChoice,
     private val location: LocationProvider,
@@ -101,6 +103,9 @@ class MoonViewModel(
             val chosen = city
             val moon = withContext(dispatchers.default) { getMoon(chosen) }
             setState { copy(moon = moon) }
+            // After the moon, which never waits for them.
+            val stars = withContext(dispatchers.default) { runCatchingApp { getStars(chosen) } }
+            setState { copy(stars = stars.getOrNull().orEmpty()) }
         }
     }
 

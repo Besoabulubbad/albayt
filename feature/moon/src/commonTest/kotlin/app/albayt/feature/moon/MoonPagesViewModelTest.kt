@@ -61,6 +61,8 @@ class MoonPagesViewModelTest {
         }
 
         override fun moonPosition(place: Place, at: Instant): SkyPosition = error("unused")
+        override fun moonStand(place: Place?, at: Instant) =
+            BoardEvening.moon.stand
         override fun moonPath(place: Place, at: Instant): SkyPath = BoardSky.moonPath
     }
 
