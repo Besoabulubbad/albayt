@@ -198,7 +198,7 @@ private fun RowsSheet() = Column(
     Modifier.padding(Space.screenGutter),
     verticalArrangement = Arrangement.spacedBy(Space.s16),
 ) {
-    SectionHeader("مجموعاتي", link = "الكل", onLink = noop)
+    SectionHeader("دراساتي", link = "الكل", onLink = noop)
     Card {
         ListRow(
             "التلاوة اليومية",
@@ -231,7 +231,7 @@ private fun RowsSheet() = Column(
 @Composable
 private fun BarsSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s16)) {
     TopBar(
-        title = "مجموعاتي",
+        title = "دراساتي",
         back = TopBarBack("رجوع", noop),
         actions = listOf(TopBarAction(AppIcon.Search, "ابحث", noop), TopBarAction(AppIcon.More, "المزيد", noop)),
     )
@@ -278,7 +278,7 @@ private fun FeedbackSheet() = Column(
 ) {
     Toast("حُفظت في «الصبر»", icon = AppIcon.Saved, action = "تراجع", onAction = noop)
     EmptyState(
-        title = "ابدأ مجموعتك الأولى",
+        title = "ابدأ دراستك الأولى",
         body = "احفظ آية لتجدها هنا متى شئت.",
         action = "افتح المصحف",
         onAction = noop,

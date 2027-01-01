@@ -118,7 +118,7 @@ class CollectionScreenTest {
         show(open.copy(verseMenu = fifth))
         compose.onNodeWithText("حرّك لأعلى").performClick()
         compose.onNodeWithText("حرّك لأسفل").performClick()
-        compose.onNodeWithText("أزل من المجموعة").performClick()
+        compose.onNodeWithText("أزل من الدراسة").performClick()
         assertEquals(
             listOf<CollectionIntent>(
                 CollectionIntent.Move(fifth, down = false),
@@ -137,17 +137,17 @@ class CollectionScreenTest {
         show(open.copy(verseMenu = seventh))
         compose.onNodeWithText("حرّك لأعلى").assertExists()
         compose.onAllNodesWithText("حرّك لأسفل").assertCountEquals(0)
-        compose.onNodeWithText("أزل من المجموعة").assertExists()
+        compose.onNodeWithText("أزل من الدراسة").assertExists()
     }
 
     @Test
     fun the_page_s_menu_renames_or_deletes() {
         show(open)
-        compose.onNodeWithContentDescription("خيارات المجموعة").performClick()
+        compose.onNodeWithContentDescription("خيارات الدراسة").performClick()
         assertEquals(listOf<CollectionIntent>(CollectionIntent.Menu(open = true)), sent)
         show(open.copy(menu = true))
         compose.onNodeWithText("أعد التسمية").performClick()
-        compose.onNodeWithText("احذف المجموعة").performClick()
+        compose.onNodeWithText("احذف الدراسة").performClick()
         assertEquals(listOf<CollectionIntent>(CollectionIntent.Rename(asking = true), CollectionIntent.AskDelete), sent)
     }
 
@@ -182,7 +182,7 @@ class CollectionScreenTest {
     fun deleting_asks_by_the_collection_s_name_says_the_bookmarks_stay_and_takes_either_answer() {
         show(open.copy(deleting = true))
         compose.onNodeWithText("حذف «آيات الصبر»").assertExists()
-        compose.onNodeWithText("تُحذف هذه المجموعة من جهازك ولا تعود. علاماتك تبقى كما هي.").assertExists()
+        compose.onNodeWithText("تُحذف هذه الدراسة من جهازك ولا تعود. علاماتك وملاحظاتك تبقى كما هي.").assertExists()
         compose.onNodeWithText("أبقِها").performClick()
         compose.onNodeWithText("احذف").performClick()
         assertEquals(
@@ -197,7 +197,7 @@ class CollectionScreenTest {
     @Test
     fun taking_an_ayah_out_asks_by_its_reference_and_takes_either_answer() {
         show(open.copy(removing = fifth))
-        compose.onNodeWithText("إزالة الفاتحة ٥ من المجموعة").assertExists()
+        compose.onNodeWithText("إزالة الفاتحة ٥ من الدراسة").assertExists()
         compose.onNodeWithText("أبقِها").performClick()
         compose.onNodeWithText("أزل").performClick()
         assertEquals(
@@ -216,7 +216,7 @@ class CollectionScreenTest {
         compose.onNodeWithText("لا آيات").assertExists()
         compose.onNodeWithText("أضف إليها آيات من المصحف ، فتجدها هنا.").assertExists()
         // It is still a collection: it can be renamed and deleted.
-        compose.onNodeWithContentDescription("خيارات المجموعة").assertExists()
+        compose.onNodeWithContentDescription("خيارات الدراسة").assertExists()
         compose.onNodeWithText("افتح المصحف").performClick()
         assertEquals(listOf<CollectionIntent>(CollectionIntent.OpenMushaf), sent)
     }
@@ -224,10 +224,10 @@ class CollectionScreenTest {
     @Test
     fun a_collection_that_cannot_be_read_says_so_and_has_no_menu() {
         show(CollectionUiState(ScreenState.Error(AppError.Unexpected())))
-        compose.onNodeWithText("تعذّر فتح المجموعة.").assertExists()
+        compose.onNodeWithText("تعذّر فتح الدراسة.").assertExists()
         // Why, in the cause's own line from the app's one set of failure words.
         compose.onNodeWithText("حدث خلل لم نتوقعه.").assertExists()
-        compose.onAllNodes(hasContentDescription("خيارات المجموعة")).assertCountEquals(0)
+        compose.onAllNodes(hasContentDescription("خيارات الدراسة")).assertCountEquals(0)
         compose.onNodeWithText("أعد المحاولة").performClick()
         assertEquals(listOf<CollectionIntent>(CollectionIntent.Retry), sent)
     }

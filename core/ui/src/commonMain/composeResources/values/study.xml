@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «دراسة»: what the reader, the search, the shelf and the pages of a study say alike (design/v10/COPY.md, Q3d, Q8 to C5, and the words of 1 January 2027). Where a word is ours, the line over it says so (docs/design-requests.md). -->
+<resources>
+    <!-- A word by its root, and how many places it has -->
+    <string name="study_root">الجذر %1$s</string>
+    <string name="study_places_zero">لا مواضع</string>
+    <string name="study_places_one">موضع واحد</string>
+    <string name="study_places_two">موضعان</string>
+    <string name="study_places_few">%1$s مواضع</string>
+    <string name="study_places_many">%1$s موضعًا</string>
+    <string name="study_places_other">%1$s موضع</string>
+    <!-- Ours: how many words a study gathers from, on its card and under its name -->
+    <string name="study_words_zero">لا كلمات</string>
+    <string name="study_words_one">كلمة واحدة</string>
+    <string name="study_words_two">كلمتان</string>
+    <string name="study_words_few">%1$s كلمات</string>
+    <string name="study_words_many">%1$s كلمة</string>
+    <string name="study_words_other">%1$s كلمة</string>
+    <!-- Q3d: one sheet for an ayah and for a word -->
+    <string name="study_add_to">أضف إلى دراسة</string>
+    <string name="study_new">دراسة جديدة</string>
+    <!-- Ours: asking for the new study’s name -->
+    <string name="study_name">اسم الدراسة</string>
+    <string name="study_name_limit">حتى %1$s حرفًا.</string>
+    <string name="study_name_taken">لديك دراسة بهذا الاسم.</string>
+    <string name="study_name_add">أضف</string>
+</resources>

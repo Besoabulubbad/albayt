@@ -1,0 +1,79 @@
+package app.albayt.core.data
+
+import app.albayt.core.common.AppClock
+import app.albayt.core.model.AyahKey
+import app.albayt.core.model.KeptWord
+import app.albayt.core.model.StudyWord
+import app.albayt.core.model.WordRange
+import app.albayt.core.testing.TestDispatcherProvider
+import app.albayt.core.testing.runAppTest
+import kotlinx.coroutines.flow.first
+import kotlinx.datetime.TimeZone
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+/** The words of a person's studies as they are kept, on a database in memory. */
+class StudyWordsRepositoryTest : PlatformTest() {
+
+    private class FakeClock(var millis: Long = 1_000) : AppClock {
+        override val timeZone: TimeZone = TimeZone.UTC
+        override fun now(): Instant = Instant.fromEpochMilliseconds(millis)
+    }
+
+    private val clock = FakeClock()
+    private val database by lazy { inMemoryUserDatabase() }
+    private val studies by lazy { LocalCollectionsRepository(database, clock, TestDispatcherProvider()) }
+    private val words by lazy { LocalStudyWordsRepository(database, clock, TestDispatcherProvider()) }
+
+    private val form = StudyWord.Form("صَلَوٰة", "صلو")
+    private val root = StudyWord.Root("صلو")
+    private val place = WordRange(AyahKey(2, 43), 2, 2)
+
+    @Test
+    fun a_study_keeps_its_words_in_the_order_added_each_once() = runAppTest {
+        val study = studies.create("الصلاة")
+        assertTrue(words.setKept(study, form, kept = true))
+        assertTrue(words.setKept(study, root, kept = true))
+        assertFalse(words.setKept(study, form, kept = true), "it was there already")
+        assertEquals(listOf(KeptWord(form), KeptWord(root)), words.words(study).first())
+        assertEquals(2, studies.collections().first().single().wordCount)
+        assertEquals(setOf(study), words.studiesWith(form).first())
+    }
+
+    @Test
+    fun a_walk_is_remembered_for_the_word_of_that_study_alone_and_goes_with_it() = runAppTest {
+        val (one, two) = listOf(studies.create("الأولى"), studies.create("الثانية"))
+        listOf(one, two).forEach { words.setKept(it, form, kept = true) }
+        clock.millis = 5_000
+        words.stopAt(one, form, place)
+        assertEquals(listOf(KeptWord(form, place, clock.now())), words.words(one).first())
+        assertEquals(listOf(KeptWord(form)), words.words(two).first())
+        // Putting it in again does not lose the place; taking it out does.
+        words.setKept(one, form, kept = true)
+        assertEquals(place, words.words(one).first().single().stoppedAt)
+        words.setKept(one, form, kept = false)
+        words.setKept(one, form, kept = true)
+        assertEquals(null, words.words(one).first().single().stoppedAt)
+        // A word the study does not hold is not put in it by walking it.
+        words.stopAt(one, root, place)
+        assertEquals(listOf(form), words.words(one).first().map { it.word })
+    }
+
+    @Test
+    fun every_change_is_the_study_worked_on_and_a_deleted_study_takes_its_words() = runAppTest {
+        val (one, two) = listOf(studies.create("الأولى"), studies.create("الثانية"))
+        clock.millis = 2_000
+        words.setKept(one, form, kept = true)
+        clock.millis = 3_000
+        words.setKept(two, form, kept = true)
+        clock.millis = 4_000
+        words.stopAt(one, form, place)
+        assertEquals(listOf(4_000L, 3_000L), studies.collections().first().map { it.changedAt.toEpochMilliseconds() })
+        studies.delete(one)
+        assertEquals(setOf(two), words.studiesWith(form).first())
+        assertEquals(emptyList(), words.words(one).first())
+    }
+}

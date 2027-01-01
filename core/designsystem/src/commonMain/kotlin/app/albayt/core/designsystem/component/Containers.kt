@@ -150,6 +150,9 @@ sealed interface RowTrailing {
      */
     data class Mark(val icon: AppIcon, val text: String? = null) : RowTrailing
 
+    /** How many of something the row opens (C1b), in `count`, and the chevron that says it opens. */
+    data class Counted(val count: String) : RowTrailing
+
     /** A turning ring: the row is working, and its action is gone until it ends. */
     data class Busy(val still: Boolean = false) : RowTrailing
 
@@ -287,6 +290,7 @@ fun ListRow(
  * The end of a row. [apart], a switch is a target of its own there, named by the row's [title]: the row itself
  * opens something.
  */
+@Suppress("CyclomaticComplexMethod") // one line for each end a row can have: the list is the point
 @Composable
 internal fun RowEnd(trailing: RowTrailing, apart: Boolean = false, title: String? = null) {
     val colors = AppTheme.colors
@@ -308,6 +312,7 @@ internal fun RowEnd(trailing: RowTrailing, apart: Boolean = false, title: String
         is RowTrailing.Busy -> TurningRing(still = trailing.still)
         is RowTrailing.Value -> BasicText(trailing.text, style = AppTheme.text.meta.copy(color = colors.textMuted))
         is RowTrailing.Badge -> Badge(trailing.text)
+        is RowTrailing.Counted -> CountedEnd(trailing.count)
         is RowTrailing.Toggle -> ToggleEnd(trailing, apart, title)
         is RowTrailing.Mark -> MarkEnd(trailing.icon, trailing.text)
         is RowTrailing.Action -> IconButton(
@@ -320,6 +325,16 @@ internal fun RowEnd(trailing: RowTrailing, apart: Boolean = false, title: String
         is RowTrailing.Bell ->
             Icon(AppIcon.Reminders, contentDescription = null, tint = trailing.tint(), size = Size.iconMedium)
     }
+}
+
+/** A count and the chevron after it, 12 apart. */
+@Composable
+private fun CountedEnd(count: String) = Row(
+    horizontalArrangement = Arrangement.spacedBy(Space.s12),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    BasicText(count, style = AppTheme.text.count.copy(color = AppTheme.colors.text))
+    MarkEnd(AppIcon.Forward, text = null)
 }
 
 /** A switch at a row's end: the row's own, or [apart], a target of its own that says the row's [title]. */

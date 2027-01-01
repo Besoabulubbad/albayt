@@ -46,6 +46,7 @@ import app.albayt.core.designsystem.component.SearchFieldLabels
 import app.albayt.core.designsystem.component.SearchHead
 import app.albayt.core.designsystem.component.SmartLine
 import app.albayt.core.designsystem.component.StepChips
+import app.albayt.core.designsystem.component.StudyWordLine
 import app.albayt.core.designsystem.component.TextLink
 import app.albayt.core.designsystem.component.rememberPageFontFamilies
 import app.albayt.core.designsystem.icon.AppIcon
@@ -58,10 +59,14 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.localization.within
 import app.albayt.core.model.PageFont
+import app.albayt.core.model.StudyWord
 import app.albayt.core.model.TextForm
+import app.albayt.core.model.rootLetters
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.pluralString
+import app.albayt.core.ui.rootName
+import app.albayt.core.ui.title
 import app.albayt.core.ui.words
 import app.albayt.feature.quran.resources.Res
 import app.albayt.feature.quran.resources.advanced_title
@@ -99,6 +104,7 @@ import app.albayt.feature.quran.resources.search_results_end
 import app.albayt.feature.quran.resources.search_step_all_forms
 import app.albayt.feature.quran.resources.search_step_all_words
 import app.albayt.feature.quran.resources.search_step_root
+import app.albayt.feature.quran.resources.search_study_word
 import app.albayt.feature.quran.resources.search_surah_number
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -259,8 +265,21 @@ private fun LazyListScope.results(
         if (answer.place == null && !state.searching) item { Nothing() }
         return
     }
+    studies(state, format, onIntent)
     item(key = "explanation") { Explanation(state, answer, format, onIntent) }
     found(state, format, fonts, onIntent)
+}
+
+/** «ادرس هذه الكلمة» (Q6): a row for each word of the text behind the one typed, the most frequent first. */
+private fun LazyListScope.studies(state: SearchUiState, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
+    items(state.studies, key = { "study:${it.code}" }, contentType = { "study" }) { word ->
+        val root = word.rootLetters?.takeIf { word is StudyWord.Form }
+        StudyWordLine(
+            text = stringResource(Res.string.search_study_word),
+            word = format.parts(listOfNotNull(word.title(), root?.let { rootName(it) })),
+            onClick = { onIntent(SearchIntent.Study(word)) },
+        )
+    }
 }
 
 /**

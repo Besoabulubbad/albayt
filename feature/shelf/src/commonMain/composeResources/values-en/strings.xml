@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The English of ../values/strings.xml, whose comments say where each stands (docs/guides/english-words.md). -->
 <resources>
-    <string name="shelf_collections">My collections for study</string>
+    <string name="shelf_collections">My studies</string>
     <string name="shelf_new">New</string>
     <string name="shelf_bookmarks">My bookmarks</string>
     <string name="shelf_ayah_run">%1$s %2$s to %3$s</string>
@@ -10,17 +10,11 @@
     <string name="shelf_empty_body">Bookmark an ayah or write a note, and you will find it here.</string>
     <string name="shelf_open_mushaf">Open the Mushaf</string>
     <string name="shelf_no_bookmarks">Bookmark an ayah in the Mushaf, and you will find it here.</string>
-    <string name="shelf_no_collections">Gather ayahs you study in a collection, and you will find it here.</string>
+    <string name="shelf_no_collections">Gather what you study in a study, and you will find it here.</string>
     <string name="shelf_no_notes">Write a note on an ayah in the Mushaf, and you will find it here.</string>
     <string name="shelf_error">The shelf could not be opened.</string>
-    <string name="shelf_collection_error">The collection could not be opened.</string>
+    <string name="shelf_collection_error">The study could not be opened.</string>
     <string name="shelf_retry">Try again</string>
-    <string name="shelf_ayahs_zero">No ayahs</string>
-    <string name="shelf_ayahs_one">One ayah</string>
-    <string name="shelf_ayahs_two">Two ayahs</string>
-    <string name="shelf_ayahs_few">%1$s ayahs</string>
-    <string name="shelf_ayahs_many">%1$s ayahs</string>
-    <string name="shelf_ayahs_other">%1$s ayahs</string>
     <string name="shelf_today">Today</string>
     <string name="shelf_yesterday">Yesterday</string>
     <string name="shelf_weekday_monday">Monday</string>
@@ -70,27 +64,36 @@
     <string name="shelf_note_delete">Delete the note</string>
     <string name="shelf_note_delete_title">Delete the note</string>
     <string name="shelf_note_delete_body">This note will be deleted from your device and will not come back.</string>
-    <string name="shelf_collection_new">New collection</string>
-    <string name="shelf_collection_name">The collection’s name</string>
+    <string name="shelf_collection_new">New study</string>
+    <string name="shelf_collection_name">The study’s name</string>
     <string name="shelf_collection_name_limit">Up to %1$s letters.</string>
-    <string name="shelf_collection_name_taken">You have a collection with this name.</string>
+    <string name="shelf_collection_name_taken">You have a study with this name.</string>
     <string name="shelf_collection_add">Add</string>
     <string name="shelf_back">Back</string>
     <string name="shelf_surah_number">Surah %1$s</string>
     <string name="shelf_collection_empty_body">Add ayahs to it from the Mushaf, and you will find them here.</string>
-    <string name="shelf_collection_menu">Collection options</string>
+    <string name="shelf_collection_menu">Study options</string>
     <string name="shelf_verse_menu">Options for %1$s</string>
     <string name="shelf_rename">Rename</string>
     <string name="shelf_rename_save">Save</string>
-    <string name="shelf_delete">Delete the collection</string>
+    <string name="shelf_delete">Delete the study</string>
     <string name="shelf_move_up">Move up</string>
     <string name="shelf_move_down">Move down</string>
-    <string name="shelf_remove">Take out of the collection</string>
+    <string name="shelf_remove">Take out of the study</string>
     <string name="shelf_delete_title">Delete “%1$s”</string>
-    <string name="shelf_delete_body">This collection will be deleted from your device and will not come back. Your bookmarks stay as they are.</string>
+    <string name="shelf_delete_body">This study will be deleted from your device and will not come back. Your bookmarks and notes stay as they are.</string>
     <string name="shelf_delete_yes">Delete</string>
     <string name="shelf_keep">Keep it</string>
-    <string name="shelf_remove_title">Take %1$s out of the collection</string>
-    <string name="shelf_remove_body">The ayah leaves this collection alone. Its bookmark and its other collections stay as they are.</string>
+    <string name="shelf_remove_title">Take %1$s out of the study</string>
+    <string name="shelf_remove_body">The ayah leaves this study alone. Its bookmark, its note and its other studies stay as they are.</string>
     <string name="shelf_remove_yes">Take out</string>
+    <string name="shelf_go_on">Go on from where you stopped</string>
+    <string name="shelf_go_on_place">Place %1$s of %2$s</string>
+    <string name="shelf_go_on_yes">Go on</string>
+    <string name="shelf_part_words">Words</string>
+    <string name="shelf_part_ayahs">Ayahs</string>
+    <string name="shelf_word_stopped">stopped at %1$s</string>
+    <string name="shelf_word_finished">reached the last</string>
+    <string name="shelf_word_add">Add a word</string>
+    <string name="shelf_no_words">Add a word to begin.</string>
 </resources>

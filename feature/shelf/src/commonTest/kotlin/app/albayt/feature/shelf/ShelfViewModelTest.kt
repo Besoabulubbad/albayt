@@ -42,7 +42,8 @@ class ShelfViewModelTest {
     private val sabr = AyahKey(2, 153)
 
     private fun TestScope.viewModel(): ShelfViewModel {
-        val model = ShelfViewModel(Shelf(quran, collections, actions, notes), clock, Analytics(sent))
+        val shelf = Shelf(quran, collections, actions, notes, StudyWordsInMemory(), FewWords())
+        val model = ShelfViewModel(shelf, clock, Analytics(sent))
         testScheduler.advanceUntilIdle()
         return model
     }
@@ -114,8 +115,8 @@ class ShelfViewModelTest {
         model.onIntent(ShelfIntent.NameDone)
         idle()
         assertNull(model.state.value.naming, "the sheet closes")
-        assertEquals(listOf("آيات الدعاء", "الصبر"), model.shown.collections.map { it.name })
-        assertEquals(listOf(0, 1), model.shown.collections.map { it.verseCount })
+        assertEquals(listOf("آيات الدعاء", "الصبر"), model.shown.collections.map { it.collection.name })
+        assertEquals(listOf(0, 1), model.shown.collections.map { it.collection.verseCount })
         assertEquals(listOf("collection_create{count=2-5}"), sent.events)
     }
 
@@ -160,7 +161,7 @@ class ShelfViewModelTest {
     fun a_card_opens_its_collection_and_is_counted() = runAppTest {
         actions.newCollection("الصبر", listOf(sabr))
         val model = viewModel()
-        val id = model.shown.collections.single().id
+        val id = model.shown.collections.single().collection.id
         model.onIntent(ShelfIntent.OpenCollection(id))
         assertEquals(ShelfEffect.Navigate(CollectionKey(id)), model.effects.first())
         assertEquals(listOf("shelf_open_item{kind=collection}"), sent.events)
@@ -300,7 +301,7 @@ class ShelfViewModelTest {
         model.onIntent(ShelfIntent.NameDone)
         idle()
         assertNull(model.state.value.naming)
-        assertEquals(listOf("الشكر والصبر"), model.shown.collections.map { it.name })
+        assertEquals(listOf("الشكر والصبر"), model.shown.collections.map { it.collection.name })
     }
 
     private companion object {

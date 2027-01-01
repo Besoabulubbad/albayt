@@ -27,17 +27,20 @@ import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
 
-/** One of the person's collections as a card shows it: its [name], one line of [details] («١٢ آية»), and its tap. */
-data class CollectionCardWords(val name: String, val details: String, val onClick: () -> Unit)
+/**
+ * One of the person's studies as a card shows it: its [name], one line of [details] («كلمتان ، ١٢ آية»), the [day] it
+ * was last worked on, and its tap.
+ */
+data class CollectionCardWords(val name: String, val details: String, val day: String, val onClick: () -> Unit)
 
 /**
  * One of the person's collections on the shelf (the board's `.gcard` in Q1c): a `surface` fill, radius `card`, 12
  * inside, at least 118 high. The collection's icon stands at its top in `textMuted`; at its foot are its name in
- * `subhead` and its details in `meta`. The icon is the one a collection has wherever it is listed (`layers`,
- * design/v10/ICONS.md), not the folder the board draws here (docs/design-requests.md, "Decided, not asked").
+ * `subhead`, its details in `meta` and under them the day. The icon is the one a collection has wherever it is
+ * listed (`layers`, design/v10/ICONS.md).
  *
- * The whole card is one button, heard as its name and its details. A long name wraps and the card grows: nothing is
- * cut.
+ * The whole card is one button, heard as its name, its details and the day. A long name wraps and the card grows:
+ * nothing is cut.
  */
 @Composable
 fun CollectionCard(collection: CollectionCardWords, modifier: Modifier = Modifier) {
@@ -58,6 +61,7 @@ fun CollectionCard(collection: CollectionCardWords, modifier: Modifier = Modifie
             modifier = Modifier.padding(top = Space.s8),
         )
         BasicText(collection.details, style = AppTheme.text.meta.copy(color = colors.textMuted))
+        BasicText(collection.day, style = AppTheme.text.meta.copy(color = colors.textMuted))
     }
 }
 

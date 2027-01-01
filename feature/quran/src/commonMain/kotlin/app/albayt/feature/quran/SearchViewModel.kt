@@ -28,12 +28,15 @@ import app.albayt.core.domain.QuranIndex
 import app.albayt.core.domain.SearchAnswer
 import app.albayt.core.domain.SearchLevel
 import app.albayt.core.domain.SearchQuranText
+import app.albayt.core.domain.Studying
 import app.albayt.core.domain.TypedPlace
 import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.PageFont
+import app.albayt.core.model.StudyWord
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.SearchDoor
+import app.albayt.core.navigation.StudyWordKey
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -54,6 +57,7 @@ import kotlinx.coroutines.delay
  * through; a search opened through none that is known is not counted: neither its queries nor the results opened
  * from them, so no opened result is ever counted without its search.
  */
+@Suppress("LongParameterList") // where it opens, and one for each thing the search asks of the app
 class SearchViewModel(
     initialQuery: String?,
     private val from: SearchDoor?,
@@ -62,6 +66,7 @@ class SearchViewModel(
     private val getIndex: GetQuranIndex,
     private val look: VerseListLook,
     private val analytics: Analytics,
+    private val studying: Studying? = null,
 ) : ScreenViewModel<SearchUiState, SearchIntent, SearchEffect>(SearchUiState(query = initialQuery.orEmpty())) {
 
     private var running: Job? = null
@@ -71,6 +76,9 @@ class SearchViewModel(
 
     /** Each page whose font is followed, with the first font it was given. */
     private val firstFonts = mutableMapOf<Int, CompletableDeferred<PageFont>>()
+
+    /** Whether the words' places are ready, so that a search can say what its word is studied as at once. */
+    private var studyReady = false
 
     /** What the results on screen answer: the words and the choices they were searched with. */
     private var answeredFor: Asked? = null
@@ -89,6 +97,16 @@ class SearchViewModel(
 
     init {
         launch(twiceIsSafe = true) { search.prepare() }
+        // The words' places are made ready after the search itself, which does not wait for them: a word answered
+        // before they are ready gets its row when they are.
+        studying?.let {
+            launch(twiceIsSafe = true) {
+                it.prepare()
+                studyReady = true
+                val studies = studiesOf(currentState.hits)
+                setState { copy(studies = studies) }
+            }
+        }
         watch()
         if (!initialQuery.isNullOrBlank()) run(typing = false)
     }
@@ -128,6 +146,10 @@ class SearchViewModel(
             SearchIntent.More -> more()
             is SearchIntent.OpenAyah -> openAyah(intent.verseKey)
             SearchIntent.OpenPlace -> openPlace()
+            is SearchIntent.Study -> {
+                count()
+                sendEffect(SearchEffect.Navigate(StudyWordKey(intent.word.code)))
+            }
             SearchIntent.Back -> {
                 count()
                 sendEffect(SearchEffect.Back)
@@ -180,6 +202,7 @@ class SearchViewModel(
         found = null,
         hits = emptyList(),
         shown = emptyList(),
+        studies = emptyList(),
         problem = null,
         searching = false,
     )
@@ -327,8 +350,9 @@ class SearchViewModel(
         when (val first = show(hits.take(SCREENFUL))) {
             is AppResult.Success -> {
                 failures = 0
+                val studies = studiesOf(hits)
                 setState {
-                    change().copy(hits = hits, shown = first.value, problem = null)
+                    change().copy(hits = hits, shown = first.value, studies = studies, problem = null)
                         .let { it.copy(searching = typing && it.foundNothing) }
                 }
                 answeredFor = asked()
@@ -338,6 +362,16 @@ class SearchViewModel(
         val rest = hits.drop(SCREENFUL).take(PAGE - SCREENFUL)
         if (rest.isEmpty()) return
         (show(rest) as? AppResult.Success)?.let { setState { copy(shown = shown + it.value) } }
+    }
+
+    /**
+     * What the one word typed is studied as (Q6, «ادرس هذه الكلمة»): the words behind its places. Several words typed
+     * have none, nor has a place that lights no word. Where it cannot be read the results stand without the row.
+     */
+    private suspend fun studiesOf(hits: List<AyahHit>): List<StudyWord> {
+        val one = currentState.query.trim().let { it.isNotEmpty() && ' ' !in it }
+        if (studying == null || !studyReady || !one) return emptyList()
+        return (studying.behind(hits) as? AppResult.Success)?.value.orEmpty()
     }
 
     /** [hits] as verses to draw, each with its page's font in hand when the form is the printed one. */

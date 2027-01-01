@@ -172,3 +172,15 @@ Computed on the shipped text under these rules. Small results list their ayahs. 
 | «طابق التشكيل»: ملك / مُلك | 33 / 21 words |
 
 Engine and oracle agree on every count above; the golden test pins them on Android and iOS.
+
+## 10. Places, forms and roots in the study of a word
+
+Written 1 January 2027 for «دراسة» (design v10, `STUDY.md`; [study.md](screens/study.md)). The search and the study say one number for one question.
+
+- **A place («موضع») is one printed word.** Two in one ayah are two. A call that the Mushaf prints joined to its word, «يَٰقَوْمِ», is one place, though ordinary spelling writes two words: every content word of it is lit. Until this day the search counted such a place twice; its ayahs were always right.
+- **A form, for the study, is a lemma with its marks, and its root.** The search reads letters, so a typed «علم» is «عَلِمَ» (382), «عِلْم» (105) and «عَلَّمَ» (41) at once. Whoever studies a form studies it by itself. 327 spellings of one root hold more than one form.
+- **A form's name** is the lemma as the data writes it, without a shadda on its first letter, which is the article's doing: «دَّهْر» is «دَهْر». Three names then meet another of the same root, and are one form with it: 4,793 forms in all.
+- **A root's forms** are listed the most frequent first, then by their letters. They add up to the root. 494 words have a root and no form in the data; where a root has such words they are the last of its list, as «بلا صيغة».
+- **A word with neither** (3,308: «لَهُمْ», «هُوَ») is studied by the way it is written, the pause signs beside it aside.
+
+Proven over the whole Quran by `WordStudyProof`, which counts everything a second time from the source files: every form's places; every root's places, equal to the search «الجذر»; its forms, which add up to it; the forms of one spelling, which are together what the search calls one form; and every word of every ayah, which is among the places its row opens and says their number.

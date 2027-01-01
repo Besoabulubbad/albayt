@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «دراسة»: one ayah (Q8), one word (C1, C1b) and its places one by one (C5), design/v10/COPY.md. Where a word is ours, the line over it says so (docs/design-requests.md, "Decided, not asked"). -->
+<resources>
+    <string name="study_back">رجوع</string>
+    <string name="study_retry">أعد المحاولة</string>
+    <!-- Q8 -->
+    <string name="study_page">الصفحة %1$s</string>
+    <string name="study_hizb">الحزب %1$s</string>
+    <string name="study_surah_number">السورة %1$s</string>
+    <string name="study_ayah_before">الآية السابقة</string>
+    <string name="study_ayah_after">الآية التالية</string>
+    <string name="study_around">السياق</string>
+    <string name="study_around_one">آية قبلها وآية بعدها</string>
+    <string name="study_around_two">آيتان قبلها وآيتان بعدها</string>
+    <string name="study_around_none">السياق متوقف</string>
+    <string name="study_from_language">من اللغة</string>
+    <string name="study_no_root">بلا جذر</string>
+    <string name="study_note">ملاحظة</string>
+    <string name="study_bookmark">علامة</string>
+    <string name="study_to_study">إلى دراسة</string>
+    <!-- Ours: what a screen reader hears of «علامة» once the ayah has one -->
+    <string name="study_bookmarked">علامة ، محفوظة في العلامات</string>
+    <!-- Ours: a page that cannot be read -->
+    <string name="study_ayah_error">تعذّر فتح دراسة الآية.</string>
+    <string name="study_word_error">تعذّر فتح مواضع الكلمة.</string>
+    <!-- Ours: a kept word that the text’s data no longer knows -->
+    <string name="study_word_gone">لا مواضع لهذه الكلمة.</string>
+    <!-- C1, C1b -->
+    <string name="study_this_form">هذه الصيغة %1$s</string>
+    <string name="study_whole_root">الجذر كله %1$s</string>
+    <string name="study_places_in">%1$s في %2$s</string>
+    <!-- The ayahs after «في»: «آية واحدة»، «آيتين»، «٧٨ آية» -->
+    <string name="study_in_ayahs_zero">لا آيات</string>
+    <string name="study_in_ayahs_one">آية واحدة</string>
+    <string name="study_in_ayahs_two">آيتين</string>
+    <string name="study_in_ayahs_few">%1$s آيات</string>
+    <string name="study_in_ayahs_many">%1$s آية</string>
+    <string name="study_in_ayahs_other">%1$s آية</string>
+    <string name="study_surahs_zero">لا سور</string>
+    <string name="study_surahs_one">سورة واحدة</string>
+    <string name="study_surahs_two">سورتان</string>
+    <string name="study_surahs_few">%1$s سور</string>
+    <string name="study_surahs_many">%1$s سورة</string>
+    <string name="study_surahs_other">%1$s سورة</string>
+    <string name="study_in_surahs">في %1$s</string>
+    <string name="study_in_surahs_count_zero">لا سور</string>
+    <string name="study_in_surahs_count_one">سورة واحدة</string>
+    <string name="study_in_surahs_count_two">سورتين</string>
+    <string name="study_in_surahs_count_few">%1$s سور</string>
+    <string name="study_in_surahs_count_many">%1$s سورة</string>
+    <string name="study_in_surahs_count_other">%1$s سورة</string>
+    <string name="study_forms_zero">بلا صيغ</string>
+    <string name="study_forms_one">صيغة واحدة</string>
+    <string name="study_forms_two">صيغتان</string>
+    <string name="study_forms_few">%1$s صيغ</string>
+    <string name="study_forms_many">%1$s صيغة</string>
+    <string name="study_forms_other">%1$s صيغة</string>
+    <string name="study_forms_three">ثلاث صيغ</string>
+    <string name="study_forms_four">أربع صيغ</string>
+    <!-- Ours: the words of a root whose form the data does not say, the last row of its list -->
+    <string name="study_formless">بلا صيغة</string>
+    <string name="study_forms_note">كل صيغة تُدرس وحدها. اضغط صيغة لترى مواضعها.</string>
+    <string name="study_place_by_place">موضعًا موضعًا</string>
+    <!-- C5 -->
+    <string name="study_place_of">الموضع %1$s من %2$s</string>
+    <string name="study_note_write">اكتب ملاحظة على هذه الآية</string>
+    <string name="study_earlier">السابق</string>
+    <string name="study_later">التالي</string>
+    <string name="study_last_place">بلغت آخر المواضع.</string>
+    <!-- Ours: the ⋮ of a walk -->
+    <string name="study_walk_menu">خيارات الموضع</string>
+    <string name="study_all_places">كل مواضعها</string>
+    <string name="study_open_mushaf">افتح في المصحف</string>
+</resources>

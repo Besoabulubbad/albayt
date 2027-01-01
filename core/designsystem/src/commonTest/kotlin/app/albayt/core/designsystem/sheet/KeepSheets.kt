@@ -35,7 +35,7 @@ private fun KeepSheet() = Column(verticalArrangement = Arrangement.spacedBy(Spac
         "حُفظت في العلامات.",
         Modifier.padding(horizontal = Space.s14),
         icon = AppIcon.Save,
-        action = "أضف إلى مجموعة",
+        action = "أضف إلى دراسة",
         onAction = noop,
     )
     SheetSurface {
@@ -50,12 +50,12 @@ private fun KeepSheet() = Column(verticalArrangement = Arrangement.spacedBy(Spac
             Divider()
             ListRow("آيات الدعاء", subtitle = "١٢ آية", icon = AppIcon.Collection, onClick = noop)
             Divider()
-            ListRow("مجموعة جديدة", icon = AppIcon.Add, onClick = noop)
+            ListRow("دراسة جديدة", icon = AppIcon.Add, onClick = noop)
         }
     }
     SheetSurface(actions = { Button("أضف", noop, Modifier.fillMaxWidth(), enabled = false) }) {
-        NameField("", {}, placeholder = "اسم المجموعة", note = "حتى ٤٠ حرفًا.")
-        NameField("آيات الدعاء", {}, placeholder = "اسم المجموعة", note = "حتى ٤٠ حرفًا.")
-        NameField("الصبر", {}, placeholder = "اسم المجموعة", note = "لديك مجموعة بهذا الاسم.", refusing = true)
+        NameField("", {}, placeholder = "اسم الدراسة", note = "حتى ٤٠ حرفًا.")
+        NameField("آيات الدعاء", {}, placeholder = "اسم الدراسة", note = "حتى ٤٠ حرفًا.")
+        NameField("الصبر", {}, placeholder = "اسم الدراسة", note = "لديك دراسة بهذا الاسم.", refusing = true)
     }
 }

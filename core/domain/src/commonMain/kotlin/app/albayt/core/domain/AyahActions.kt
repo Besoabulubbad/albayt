@@ -74,7 +74,15 @@ class AyahActions(
     fun collections(): Flow<List<VerseCollection>> =
         collections.collections().map { all -> all.filterNot { it.isDefault } }
 
-    /** The collections that hold every one of [keys], by their ids, live: the checks of «أضف إلى مجموعة». */
+    /**
+     * The person's studies (since 1 January 2027 the app's name for the collections they named; ADR 0069), the last
+     * worked on first: an ayah or a word put in or taken out, a name changed, a walk gone on with. Of two changed at
+     * one moment the last made is first.
+     */
+    fun studies(): Flow<List<VerseCollection>> =
+        collections().map { all -> all.asReversed().sortedByDescending { it.changedAt } }
+
+    /** The collections that hold every one of [keys], by their ids, live: the checks of «أضف إلى دراسة». */
     fun holding(keys: List<AyahKey>): Flow<Set<String>> {
         if (keys.isEmpty()) return flowOf(emptySet())
         return combine(keys.map(collections::placesOf)) { each ->
@@ -101,7 +109,7 @@ class AyahActions(
     }
 
     /**
-     * «مجموعة جديدة»: makes a collection named [name] and puts [keys] in it. It says how many collections the person
+     * «دراسة جديدة»: makes a collection named [name] and puts [keys] in it. It says how many collections the person
      * now has, or null when the name cannot be used ([CollectionNames]) and nothing was made.
      */
     suspend fun newCollection(name: String, keys: List<AyahKey>): Int? {

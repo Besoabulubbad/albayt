@@ -35,13 +35,13 @@ import kotlin.time.Instant
  * are الفاتحة ٢, the sample used across the screenshot suites; the real reader draws the bundled text line by line.
  * Light and dark at 100, 130 and 200 %, also at 320 dp.
  *
- * Then keeping an ayah (Q3c, Q3d), over the selected ayah: the line that says it was saved, with «أضف إلى مجموعة»;
+ * Then keeping an ayah (Q3c, Q3d), over the selected ayah: the line that says it was saved, with «أضف إلى دراسة»;
  * a line with nothing to press; the sheet of collections, with a check on the one that holds the ayah, and before the
- * person has any; and «مجموعة جديدة» asking for its name, with a name typed and with one that is taken. The ayah bar
+ * person has any; and «دراسة جديدة» asking for its name, with a name typed and with one that is taken. The ayah bar
  * stands over the selected ayah while no sheet is open, saying «محفوظة».
  *
  * Then «المزيد» (Q3b) over the selected ayah: its head and its one row, «ملاحظة», before a note is written, with a
- * note's first line, and for a run of ayahs.
+ * note's first line, and for a run of ayahs; and with «ادرس», where «دراسة» is open.
  *
  * Then «إعدادات القراءة» (Q5) over the page, as it opens the first time, and its two listening rows: with the longest
  * values they can hold (a chosen ayah by its name, a timer that counts), the ends «استمع حتى» offers in the sheet's
@@ -87,7 +87,11 @@ internal val mushafSnapshots = listOf(
     SnapshotCase("reader_more_run") {
         MushafScreen(selected.copy(moreOpen = true, note = SelectionNote(NotePlace(1, 2, 4), surah.name)), {})
     },
+    SnapshotCase("reader_more_study", fullMatrix = true) {
+        MushafScreen(selected.copy(moreOpen = true, studyOpen = true), {})
+    },
     SnapshotCase("reader_settings", fullMatrix = true) { MushafScreen(settings, {}) },
+    SnapshotCase("reader_settings_study", fullMatrix = true) { MushafScreen(settings.copy(studyOpen = true), {}) },
     SnapshotCase("reader_settings_listening", fullMatrix = true) {
         MushafScreen(settings.copy(listening = ListeningRows(chosenAyah, "آل عمران", SleepTimer.Sixty, 12)), {})
     },

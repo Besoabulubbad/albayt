@@ -83,12 +83,24 @@ class MoreSheetTest {
     @Test
     fun what_the_bar_already_has_and_what_has_no_place_yet_are_not_in_the_sheet() {
         show()
-        // The bar has them (Q3): they left the sheet. «ادرس» waits for «دراسة», and a recitation is asked for in
-        // «التنزيلات».
+        // The bar has them (Q3): they left the sheet. «ادرس» shows where «دراسة» is open, and a recitation is asked
+        // for in «التنزيلات».
         listOf("علامة", "محفوظة", "شارك", "انسخ", "ادرس", "التلاوة على جهازك").forEach {
             compose.onAllNodesWithText(it).assertCountEquals(0)
         }
         compose.onAllNodes(hasText("نزّل تلاوة", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun one_ayah_can_be_studied_from_the_sheet_where_the_study_is_open_and_a_run_cannot() {
+        state = state.copy(studyOpen = true)
+        show()
+        val row = compose.onNode(hasText("ادرس") and hasClickAction())
+        row.assert(hasText("كلماتها وجذورها")).performClick()
+        assertEquals(MushafIntent.Study, intents.last())
+        state = state.copy(note = SelectionNote(NotePlace(3, 50, 54), SURAH))
+        compose.waitForIdle()
+        compose.onAllNodesWithText("ادرس").assertCountEquals(0)
     }
 
     @Test

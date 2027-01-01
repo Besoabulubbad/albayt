@@ -1,0 +1,15 @@
+-- Schema version 2 to 3 (1 January 2027): the person's collections are called studies, and a study also keeps words
+-- (StudyWords.sq). A study is the collection it was, in the table it was in, with its name and its ayahs in their
+-- order: no row of any table is moved or changed, and the new table starts empty.
+
+CREATE TABLE study_word (
+    collection_id TEXT NOT NULL,
+    word TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    stopped_surah INTEGER,
+    stopped_ayah INTEGER,
+    stopped_word INTEGER,
+    walked_at INTEGER,
+    added_at INTEGER NOT NULL,
+    PRIMARY KEY (collection_id, word)
+);

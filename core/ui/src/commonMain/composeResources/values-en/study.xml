@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English of values/study.xml -->
+<resources>
+    <string name="study_root">Root %1$s</string>
+    <string name="study_places_zero">no places</string>
+    <string name="study_places_one">1 place</string>
+    <string name="study_places_two">2 places</string>
+    <string name="study_places_few">%1$s places</string>
+    <string name="study_places_many">%1$s places</string>
+    <string name="study_places_other">%1$s places</string>
+    <string name="study_words_zero">no words</string>
+    <string name="study_words_one">1 word</string>
+    <string name="study_words_two">2 words</string>
+    <string name="study_words_few">%1$s words</string>
+    <string name="study_words_many">%1$s words</string>
+    <string name="study_words_other">%1$s words</string>
+    <string name="study_add_to">Add to a study</string>
+    <string name="study_new">New study</string>
+    <string name="study_name">The study’s name</string>
+    <string name="study_name_limit">Up to %1$s letters.</string>
+    <string name="study_name_taken">You have a study with this name.</string>
+    <string name="study_name_add">Add</string>
+</resources>

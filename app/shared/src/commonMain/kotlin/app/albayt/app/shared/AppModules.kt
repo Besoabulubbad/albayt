@@ -16,6 +16,7 @@ import app.albayt.core.data.UsageStore
 import app.albayt.core.data.dataModule
 import app.albayt.core.database.databaseModule
 import app.albayt.core.domain.AppSettings
+import app.albayt.core.domain.StudyDoor
 import app.albayt.core.domain.domainModule
 import app.albayt.core.firebase.firebaseModule
 import app.albayt.core.platform.EarlyVersions
@@ -31,6 +32,7 @@ import app.albayt.feature.moon.moonModule
 import app.albayt.feature.mushaf.mushafModule
 import app.albayt.feature.quran.quranHubModule
 import app.albayt.feature.shelf.shelfModule
+import app.albayt.feature.study.studyModule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.koin.core.KoinApplication
@@ -63,6 +65,8 @@ val appModule: Module = module {
         )
     }
     single { ScreenViews(get()) }
+    // «دراسة» is open unless the build says otherwise: Android's says it for each (ADR 0069).
+    single { StudyDoor(open = true) }
     single { EarlierToo() }
     single<EarlyVersions> {
         val settings = get<AppSettings>()
@@ -96,6 +100,7 @@ val appModules: List<Module> = listOf(
     quranHubModule,
     mushafModule,
     shelfModule,
+    studyModule,
     dhikrModule,
     liveModule,
 )

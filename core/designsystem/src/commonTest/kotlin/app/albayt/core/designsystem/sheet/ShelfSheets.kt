@@ -24,7 +24,7 @@ internal val shelfSnapshots = listOf(
     SnapshotCase("shelfBlocks") { ShelfBlocks() },
     SnapshotCase("verseRowBlocks") { VerseRowBlocks() },
     SnapshotCase("menuOfWords", fullMatrix = true) {
-        val items = listOf("أعد التسمية", "احذف المجموعة").map { MenuItem(null, it, onClick = noop) }
+        val items = listOf("أعد التسمية", "احذف الدراسة").map { MenuItem(null, it, onClick = noop) }
         MenuSheet(visible = true, items = items, onDismiss = noop, reducedMotion = true)
     },
 )
@@ -33,13 +33,13 @@ private val noop: () -> Unit = {}
 
 @Composable
 private fun ShelfCardsSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-    SectionHeader("مجموعاتي للدراسة", link = "جديدة", onLink = noop, linkIcon = AppIcon.Add)
+    SectionHeader("دراساتي", link = "جديدة", onLink = noop, linkIcon = AppIcon.Add)
     CollectionCardLine(
-        CollectionCardWords("آيات الصبر", "١٢ آية", noop),
-        CollectionCardWords("الدعاء في القرآن", "٨ آيات", noop),
+        CollectionCardWords("آيات الصبر", "كلمتان ، ١٢ آية", "اليوم", noop),
+        CollectionCardWords("الدعاء في القرآن", "٨ آيات", "الجمعة", noop),
     )
     CollectionCardLine(
-        CollectionCardWords("آيات الشكر والحمد والثناء على الله في السور المكية", "آية واحدة", noop),
+        CollectionCardWords("آيات الشكر والحمد والثناء على الله في السور المكية", "آية واحدة", "٣ أكتوبر", noop),
         second = null,
     )
 }

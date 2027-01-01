@@ -29,6 +29,7 @@ class AppIconTest {
             AppIcon.Repeat,
             AppIcon.RepeatOne,
             AppIcon.Search,
+            AppIcon.PlaceByPlace,
         )
         assertEquals(emptySet(), never.filter { it.drawnFor != null }.toSet())
     }

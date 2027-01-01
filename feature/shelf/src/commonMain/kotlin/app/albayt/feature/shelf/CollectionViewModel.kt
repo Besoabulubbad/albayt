@@ -13,12 +13,17 @@ import app.albayt.core.common.Problems
 import app.albayt.core.domain.CollectionNames
 import app.albayt.core.domain.OpenCollection
 import app.albayt.core.domain.Shelf
+import app.albayt.core.domain.StudyDoor
+import app.albayt.core.domain.StudyWordRow
 import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.MushafKey
+import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.navigation.StudyWalkKey
+import app.albayt.core.navigation.StudyWordKey
 import app.albayt.core.ui.NamedLine
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
@@ -29,8 +34,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitAll
 
 /**
- * One collection opened (design v10 Q9; docs/specs/screens.md, "«المرجعيات»"): its ayahs, followed as they change,
- * and what the person does with it: move an ayah one place, take one out, rename the collection, delete it.
+ * One study opened (design v10 Q9, Q9b; docs/specs/screens/study.md): its words and its ayahs, followed as they
+ * change, and what the person does with it: go on with a word's places, move an ayah one place, take one out, rename
+ * the study, delete it. Where «دراسة» is closed ([StudyDoor]) it has only its ayahs.
  *
  * - Its ayahs are drawn in the form chosen in الإعدادات ([VerseListLook], ADR 0050); for «رسم المصحف» the font of
  *   each ayah's page is in hand before the ayah is shown, so a verse is drawn once.
@@ -52,7 +58,10 @@ class CollectionViewModel(
     private val shelf: Shelf,
     private val look: VerseListLook,
     private val analytics: Analytics,
-) : ScreenViewModel<CollectionUiState, CollectionIntent, CollectionEffect>(CollectionUiState()) {
+    door: StudyDoor? = null,
+) : ScreenViewModel<CollectionUiState, CollectionIntent, CollectionEffect>(
+    CollectionUiState(words = door?.open == true),
+) {
 
     private var reading: Job? = null
 
@@ -68,6 +77,8 @@ class CollectionViewModel(
     /** Each page whose font is followed, with the first font it was given. */
     private val firstFonts = mutableMapOf<Int, CompletableDeferred<PageFont>>()
 
+    /** The study has been shown in this visit: its part is the person's from then on. */
+    private var opened = false
     private var closed = false
 
     /** The person pressed «احذف» on this page. */
@@ -87,6 +98,9 @@ class CollectionViewModel(
             CollectionIntent.Retry -> read()
             is CollectionIntent.OpenAyah ->
                 sendEffect(CollectionEffect.Navigate(MushafKey(verseKey = intent.key.toString())))
+            is CollectionIntent.Show -> setState { copy(part = intent.part) }
+            is CollectionIntent.OpenWord -> openWord(intent.word)
+            CollectionIntent.AddWord -> sendEffect(CollectionEffect.Navigate(MushafSearchKey()))
             is CollectionIntent.OpenNote -> {
                 setState { copy(verseMenu = null) }
                 sendEffect(CollectionEffect.Navigate(NoteKey(intent.key.surah, intent.key.ayah, intent.key.ayah)))
@@ -170,9 +184,13 @@ class CollectionViewModel(
         }
         if (currentState.form == TextForm.Printed) follow(collection)
         failures = 0
-        setState { copy(collection = ScreenState.Content(collection), problem = null) }
-        // With no ayah the page shows its empty words and «افتح المصحف»: a dead end, whoever emptied it.
-        if (collection.verses.isEmpty()) countDeadEnd(ScreenStateCode.Empty)
+        // Chosen once, as the page opens: a word put in from its own page does not turn this one.
+        val opens = if (words(collection)) StudyPart.Words else StudyPart.Ayahs
+        val part = if (opened) currentState.part else opens
+        opened = true
+        setState { copy(collection = ScreenState.Content(collection), part = part, problem = null) }
+        // With nothing in it the page shows its empty words and «افتح المصحف»: a dead end, whoever emptied it.
+        if (collection.verses.isEmpty() && !words(collection)) countDeadEnd(ScreenStateCode.Empty)
     }
 
     /**
@@ -193,6 +211,15 @@ class CollectionViewModel(
                 }
             }
         }.awaitAll()
+    }
+
+    private fun words(collection: OpenCollection) = currentState.words && collection.words.isNotEmpty()
+
+    /** A word's places one by one, from where this study's walk stopped; the page of a word that has only one. */
+    private fun openWord(row: StudyWordRow) {
+        val code = row.word.code
+        val key = if (row.places > 1) StudyWalkKey(code, studyId = id) else StudyWordKey(code)
+        sendEffect(CollectionEffect.Navigate(key))
     }
 
     /** A change to the ayahs. The page still holds them when it fails, so the failure is said over it. */

@@ -144,7 +144,7 @@ case " $reach " in *" :app:shared "*) ;; *) reach="$reach :app:shared" ;; esac
 quran=false
 for m in $touched; do
     case "$m" in
-        :app:shared | :feature:quran | :feature:mushaf | :feature:shelf | :core:quran | :core:database | :core:data | :core:domain | :core:audio)
+        :app:shared | :feature:quran | :feature:mushaf | :feature:shelf | :feature:study | :core:quran | :core:database | :core:data | :core:domain | :core:audio)
             quran=true ;;
     esac
 done

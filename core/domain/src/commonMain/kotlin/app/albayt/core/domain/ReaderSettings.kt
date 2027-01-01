@@ -12,8 +12,8 @@ enum class PageTheme { System, Light, Dark }
 
 /**
  * The reading settings kept on the device (ADR 0023; design v10 Q5): the margins, the page's colour, whether the
- * reader's bars hide by themselves («أخفِ الأشرطة وحدها»), and whether the screen stays on while the reader is in
- * front («أبقِ الشاشة مضيئة»).
+ * reader's bars hide by themselves («أخفِ الأشرطة وحدها»), whether the screen stays on while the reader is in front
+ * («أبقِ الشاشة مضيئة»), and what a tap on an ayah opens («الضغط على آية يفتح»).
  */
 class ReaderSettings(private val preferences: PreferencesRepository) {
     val margins: Flow<PageMargins> = preferences.observe(MARGINS).map { saved ->
@@ -30,6 +30,9 @@ class ReaderSettings(private val preferences: PreferencesRepository) {
     /** On until the person turns it off, as Q5 draws it: the phone does not dim or lock over an open page. */
     val keepScreenOn: Flow<Boolean> = preferences.observe(KEEP_SCREEN_ON).map { saved -> saved != OFF }
 
+    /** Off until the person chooses «الدراسة مباشرة»: a tap on an ayah then opens its study, and not its tools. */
+    val tapOpensStudy: Flow<Boolean> = preferences.observe(TAP_OPENS).map { saved -> saved == STUDY }
+
     suspend fun setMargins(margins: PageMargins) = preferences.put(MARGINS, margins.name)
 
     suspend fun setTheme(theme: PageTheme) = preferences.put(THEME, theme.name)
@@ -42,11 +45,17 @@ class ReaderSettings(private val preferences: PreferencesRepository) {
     suspend fun setKeepScreenOn(keep: Boolean) =
         if (keep) preferences.remove(KEEP_SCREEN_ON) else preferences.put(KEEP_SCREEN_ON, OFF)
 
+    /** Only the choice of the study is kept: the ayah's tools are what a tap opens by itself. */
+    suspend fun setTapOpensStudy(study: Boolean) =
+        if (study) preferences.put(TAP_OPENS, STUDY) else preferences.remove(TAP_OPENS)
+
     private companion object {
         const val MARGINS = "reader.margins"
         const val THEME = "reader.theme"
         const val HIDE_BARS = "reader.hideBars"
         const val KEEP_SCREEN_ON = "reader.keepScreenOn"
+        const val TAP_OPENS = "reader.tapOpens"
         const val OFF = "off"
+        const val STUDY = "study"
     }
 }

@@ -87,9 +87,22 @@ class ReadingSettingsTest {
         show()
         // The fonts' download and its choice of networks live in «التنزيلات» now.
         listOf("تنزيل الخط", "Wi-Fi فقط", "أي شبكة").forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
-        // «دراسة» is stage 3: no control leads nowhere. The two listening rows have their own test.
+        // Where «دراسة» is closed no control leads to it. The two listening rows have their own test.
         listOf("الضغط على آية يفتح", "أدوات الآية", "الدراسة مباشرة")
             .forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
+    }
+
+    @Test
+    fun what_a_tap_opens_is_chosen_first_of_all_where_the_study_is_open() {
+        state = state.copy(settingsOpen = true, studyOpen = true)
+        show()
+        val first = compose.onNodeWithText("الضغط على آية يفتح").assertIsDisplayed().getBoundsInRoot().top
+        assertTrue(first < compose.onNodeWithText(PAGE_COLOUR).getBoundsInRoot().top)
+        compose.onNode(choice("أدوات الآية")).assertIsSelected()
+        compose.onNode(choice("الدراسة مباشرة")).performClick()
+        assertEquals(MushafIntent.Choose(ReadingChoice.TapOpens(study = true)), intents.last())
+        state = state.copy(look = ReadingLook(tapOpensStudy = true))
+        compose.onNode(choice("الدراسة مباشرة")).assertIsSelected()
     }
 
     @Test

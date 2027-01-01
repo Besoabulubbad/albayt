@@ -6,20 +6,23 @@ import app.albayt.core.data.CollectionsRepository
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahPosition
+import app.albayt.core.model.AyahWord
 import app.albayt.core.model.CollectedVerse
 import app.albayt.core.model.CollectionPlace
 import app.albayt.core.model.DoorMention
 import app.albayt.core.model.KeptVerse
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.RevelationPlace
+import app.albayt.core.model.RootForms
 import app.albayt.core.model.RootUsage
 import app.albayt.core.model.SharedPhrase
+import app.albayt.core.model.StudyWord
 import app.albayt.core.model.Surah
 import app.albayt.core.model.SurahOverview
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.model.WordMorphology
+import app.albayt.core.model.WordPlaces
 import app.albayt.core.model.WordRange
-import app.albayt.core.model.WordStudy
 import app.albayt.core.quran.QuranReader
 import app.albayt.core.quran.QuranStudy
 import app.albayt.core.testing.runAppTest
@@ -57,7 +60,11 @@ class GetAyahStudyTest {
         override suspend fun sharedPhrases(key: AyahKey) = AppResult.Success(listOf(phrase))
         override suspend fun morphology(key: AyahKey) = AppResult.Success(listOf(WordMorphology(1, "اله", null, null)))
         override suspend fun rootUsage(root: String): AppResult<RootUsage> = error("unused")
-        override suspend fun wordStudy(key: AyahKey, position: Int): AppResult<WordStudy> = error("unused")
+        override suspend fun wordsOf(key: AyahKey): AppResult<List<AyahWord>> = error("unused")
+        override suspend fun placesOf(word: StudyWord): AppResult<WordPlaces> = error("unused")
+        override suspend fun formsOf(letters: String): AppResult<RootForms> = error("unused")
+        override suspend fun studyWordsAt(ranges: List<WordRange>): AppResult<List<StudyWord>> = error("unused")
+        override suspend fun prepare() = Unit
         override suspend fun surahOverview(surah: Int, rootCount: Int): AppResult<SurahOverview> = error("unused")
         override suspend fun doorsQuoting(key: AyahKey) = AppResult.Success(listOf(DoorMention("dhikr", "الذكر", true)))
     }

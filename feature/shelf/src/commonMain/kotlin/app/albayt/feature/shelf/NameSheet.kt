@@ -28,12 +28,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The sheet that asks for a collection's name, for a new one («جديدة») and for one renamed («أعد التسمية»), as
- * «أضف إلى مجموعة» asks in the reader (docs/specs/screens.md): its head, the field, in use with the keyboard up as
+ * «أضف إلى دراسة» asks in the reader (docs/specs/screens.md): its head, the field, in use with the keyboard up as
  * soon as it opens, a line under it that says how long a name may be, or that another collection has this name, and
  * its button, which stays at the sheet's bottom and cannot be pressed until the name can be kept.
  *
  * [name] is null while nothing is asked; what the sheet showed stays in it while it leaves. [head] and [button] are
- * the sheet's own words: «مجموعة جديدة» and «أضف», or «أعد التسمية» and «احفظ».
+ * the sheet's own words: «دراسة جديدة» and «أضف», or «أعد التسمية» and «احفظ».
  */
 @Composable
 internal fun NameSheet(

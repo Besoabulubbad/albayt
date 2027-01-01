@@ -20,7 +20,7 @@
     <string name="problem_permission_location">The location permission is off in your phone’s settings.</string>
     <string name="problem_permission_location_off">Location is off on your phone, turn it on or choose your city from the list.</string>
     <string name="problem_permission_install">Your phone did not allow the update to be installed.</string>
-    <string name="problem_gone_collection">This collection is no longer here.</string>
+    <string name="problem_gone_collection">This study is no longer here.</string>
     <string name="problem_gone_city">Your city is no longer in the list. Choose another one.</string>
     <string name="problem_gone_recitation">This recitation is no longer available from its source.</string>
     <string name="problem_retry">Try again</string>

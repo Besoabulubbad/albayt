@@ -112,6 +112,7 @@ import app.albayt.feature.quran.IndexShelf
 import app.albayt.feature.quran.quranHubEntries
 import app.albayt.feature.shelf.shelfEntries
 import app.albayt.feature.shelf.shelfList
+import app.albayt.feature.study.studyEntries
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -500,6 +501,7 @@ private fun EntryProviderScope<NavKey>.appEntries(
     }
     mushafEntries(navigator, openRadio)
     shelfEntries(navigator)
+    studyEntries(navigator)
     dhikrEntries(navigator)
     liveEntries(navigator)
 }

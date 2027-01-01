@@ -16,7 +16,7 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | The main page, the theme, every size of screen, the app's own update | all | Small things, under "Owed" |
 | القمر | 8 of 8 | Nothing |
 | The Mushaf, search and listening ([map](docs/specs/stage-2-map.md)) | 12 of 15 | The advanced search's own page; what the search offers when nothing is found; choosing the ayah for «استمع حتى» |
-| المرجعيات and «دراسة» ([map](docs/specs/stage-3-map.md)) | 3 of 11, 1 under way | The list of the collections, and all of «دراسة»: words and roots, a root's places, «المتشابهة», notes inside it, «الدراسة مباشرة», its lock |
+| المرجعيات and «دراسة» ([map](docs/specs/stage-3-map.md)) | 6 of 11, 1 under way | The list of the collections, and the rest of «دراسة»: «المتشابهة», findings inside it, its lock |
 | ذِكر and the radio ([map](docs/specs/stage-4-map.md)) | 11 of 14 | More stations, the iPhone's player, and the proof of two phones side by side |
 | The live, accounts and roles ([map](docs/specs/stage-5-map.md)) | 12 of 18, 2 under way | The rest of an account, the iPhone's side, what the tracking still owes, the proof |
 | Outside the app: widgets, shortcuts, notifications | 1 of 3, 1 under way | The widgets and the shortcuts are on Android ([the page](docs/specs/screens/outside.md)). Left: the last notifications, and all of it on the iPhone |
@@ -27,17 +27,19 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.36.1, on 1 January 2027 |
-| Being prepared | Five more early versions from the designer's sixth round, one after the other ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)): four of study, and verses as a video. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
+| Published to early versions | 0.37.1, on 1 January 2027 |
+| Being prepared | Four more early versions from the designer's sixth round, one after the other ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)): three of study, and verses as a video. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.36.1 brings** (for early versions)
+**What 0.37.1 brings** (for early versions)
 
-Wallpapers that go with the widgets, the second of the designer's sixth round ([ADR 0068](docs/adr/0068-the-app-sets-the-phones-wallpaper.md)).
+«دراسة», the first of its four versions: a word and its places ([ADR 0069](docs/adr/0069-the-study-of-a-word-and-a-collection-is-a-study.md), [the pages](docs/specs/screens/study.md)).
 
-- **«الخلفيات» in الإعدادات:** twenty, in the widgets' own four colours, drawn for the phone's own screen ([account.md](docs/specs/screens/account.md)).
-- **Each is seen whole, with the widgets on it,** before it is chosen. Then «أين تكون؟»: the home screen, the lock screen, or both.
-- **The widgets take its colour** at the same press, unless that is turned off.
-- **From a widget's settings,** «خلفية تناسب هذا اللون» opens those of its colour ([outside.md](docs/specs/screens/outside.md)).
+- **An ayah and its words:** each with its root and how many places it has, from «ادرس» in the reader.
+- **A word and its places:** every one in the Quran, by surah, and its root with all its forms. From the search, «ادرس هذه الكلمة».
+- **«موضعًا موضعًا»:** the places one at a time, each with the ayah before it and the one after, and it goes on later from where it stopped.
+- **«مجموعاتي» are «دراساتي»:** everything kept in them is as it was, and a study holds words as well as ayahs.
+- **A count put right:** a call that the Mushaf prints joined to its word was counted as two places in the search. It is one.
+- **For early versions alone,** until there is written leave for the data of the roots.
 - **Not yet seen on a real phone:** any of the above.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
@@ -98,7 +100,7 @@ The last notifications (stage 6; the widgets and the shortcuts are built on Andr
 | 4.1 | **What is kept cannot be lost in silence:** a full phone, a damaged file or a newer one is said plainly, and nothing kept is dropped ([errors.md](docs/specs/errors.md), version 6) | Done, in 0.30.1. The iPhone's side comes with its turn |
 | 4.2 | Every sound that fails says why, and goes on by itself when the connection returns (the same page, version 3) | Done, in 0.30.1. To be heard on a real phone |
 | 4.3 | The last three pieces of the Mushaf, search and listening, and the list of the collections, each of their pages saying the cause of its failure (versions 4 and 5) | Nothing |
-| 4.4 | «دراسة», in four early versions begun in January 2027 ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)): a word and its places, the new search, words together, findings | For early versions, nothing. For everyone, an answer on the licence of the roots' source |
+| 4.4 | «دراسة», in four early versions begun in January 2027 ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)): a word and its places (in 0.37.1), the new search, words together, findings | For early versions, nothing. For everyone, an answer on the licence of the roots' source |
 
 *Done when* the exits of stages 2 and 3 in [the plan](docs/plan.md) are met.
 
@@ -148,7 +150,7 @@ What the design leaves open is decided by engineering and written in [design-req
 
 ## What is true of the app today
 
-- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.36.1 for early versions. It updates itself. The iPhone app is built and not handed out.
+- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.37.1 for early versions. It updates itself. The iPhone app is built and not handed out.
 - **With no account:** the Mushaf, the search, listening, downloads, the shelf, the radio and the moon. **With one,** in early versions while Google's sign-in is on trial: a name and a picture, the lives' schedule and its reminders, asking to become a reciter; and «إدارة البيت» for those who run it.
 - **Only the early versions have a live in them,** since 0.21.2. It is heard between phones in one house, by a voice server on a machine in it (ADR 0059). No version for everyone has one.
 - **What is sent:** anonymous counts of what is used, on until the person turns them off, and never for a person who holds a role ([the tracking plan](docs/analytics/tracking-plan.md)).

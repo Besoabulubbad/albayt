@@ -19,8 +19,9 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
- * The reader's collections (ADR 0012, S1), kept on the device. The default «محفوظاتي» always exists and cannot be
- * renamed or deleted; a verse can be in several collections, once in each.
+ * The reader's collections (ADR 0012, S1), kept on the device. Since 1 January 2027 the app calls the ones a person
+ * names studies, and they also keep words ([StudyWordsRepository]; ADR 0069). The default «محفوظاتي» always exists
+ * and cannot be renamed or deleted; a verse can be in several collections, once in each.
  */
 @Suppress("TooManyFunctions") // one person's kept ayahs: read four ways, and one function for each thing done to them
 interface CollectionsRepository {
@@ -77,6 +78,7 @@ internal class LocalCollectionsRepository(
                     isDefault = row.is_default == 1L,
                     verseCount = row.verses.toInt(),
                     changedAt = Instant.fromEpochMilliseconds(maxOf(row.updated_at, row.verses_updated_at ?: 0L)),
+                    wordCount = row.words.toInt(),
                 )
             }
         }
@@ -119,6 +121,7 @@ internal class LocalCollectionsRepository(
             val at = now()
             queries.deleteCollection(at, collectionId)
             queries.deleteVersesOf(at, collectionId)
+            database.studyWordsQueries.deleteWordsOf(collectionId)
         }
     }
 

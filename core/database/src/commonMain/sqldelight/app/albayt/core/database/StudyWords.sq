@@ -1,0 +1,50 @@
+-- The words a study gathers from (design v10 Q9; docs/specs/screens/study.md), on the device. A study is a row of
+-- `collection`. `word` says what is studied, by the text's own data and never by a number of a database
+-- (`StudyWord.code`). The three `stopped` columns are the place its walk stopped at, a printed word by its surah, its
+-- ayah and its first content word; all three are null while nobody has walked it. Times are epoch ms.
+--
+-- A word taken out of a study is a deleted row: there is no flag.
+--
+-- Made by migration 2 (migrations/2.sqm), with these very words: the statement here and the one there are kept the
+-- same letter for letter, and neither has a comment inside it, so a phone that was updated and a phone that began
+-- with this version hold one form of the table.
+
+CREATE TABLE study_word (
+    collection_id TEXT NOT NULL,
+    word TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    stopped_surah INTEGER,
+    stopped_ayah INTEGER,
+    stopped_word INTEGER,
+    walked_at INTEGER,
+    added_at INTEGER NOT NULL,
+    PRIMARY KEY (collection_id, word)
+);
+
+-- A study's words in the person's order.
+wordsOf:
+SELECT word, stopped_surah, stopped_ayah, stopped_word, walked_at FROM study_word
+WHERE collection_id = ?
+ORDER BY position;
+
+-- The studies that gather from a word.
+studiesOf:
+SELECT w.collection_id FROM study_word w JOIN collection c ON c.id = w.collection_id
+WHERE w.word = ? AND c.deleted = 0;
+
+nextWordPosition:
+SELECT COALESCE(MAX(position), 0) + 1 FROM study_word WHERE collection_id = ?;
+
+-- A word that is there keeps its place and where its walk stopped.
+addWord:
+INSERT OR IGNORE INTO study_word (collection_id, word, position, added_at) VALUES (?, ?, ?, ?);
+
+removeWord:
+DELETE FROM study_word WHERE collection_id = ? AND word = ?;
+
+deleteWordsOf:
+DELETE FROM study_word WHERE collection_id = ?;
+
+stopAt:
+UPDATE study_word SET stopped_surah = ?, stopped_ayah = ?, stopped_word = ?, walked_at = ?
+WHERE collection_id = ? AND word = ?;

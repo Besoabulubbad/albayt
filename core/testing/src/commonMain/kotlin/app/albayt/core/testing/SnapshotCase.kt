@@ -27,6 +27,9 @@ enum class SnapshotScreen {
     /** The app's own ground, in the look of the variant. */
     Page,
 
+    /** A page that the shell gives the whole width, and that stands in two halves where there is room. */
+    WidePage,
+
     /** One of the always-dark pages (the moon's): the sides of its column are dark with it. */
     NightPage,
 }

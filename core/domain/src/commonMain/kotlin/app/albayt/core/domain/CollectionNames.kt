@@ -1,7 +1,7 @@
 package app.albayt.core.domain
 
 /**
- * The rules of the name a person gives a collection (docs/specs/screens.md, "«علامة» and «أضف إلى مجموعة»"):
+ * The rules of the name a person gives a collection (docs/specs/screens.md, "«علامة» and «أضف إلى دراسة»"):
  * something in it shows, it is at most [MAX_LENGTH] characters, and no two collections share one.
  */
 object CollectionNames {

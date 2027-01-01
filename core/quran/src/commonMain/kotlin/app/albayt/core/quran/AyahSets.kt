@@ -35,6 +35,13 @@ internal class AyahSets(private val ayahs: List<IndexedAyah>) {
     fun inScope(found: Map<Int, Set<Int>>, scope: SearchScope): Map<Int, Set<Int>> =
         found.filterKeys { ayahs[it].isIn(scope) }
 
+    /**
+     * How many printed words [found] lights: a call joined to its word, «يَٰقَوْمِ», is one place (search-rules §10).
+     */
+    fun places(found: Map<Int, Set<Int>>): Int = found.entries.sumOf { (a, words) ->
+        ayahs[a].groups.count { group -> group.any { it in words } }
+    }
+
     /** Highlighted word indices as merged 1-based ranges, ayahs in Mushaf order. */
     fun matches(found: Map<Int, Set<Int>>): List<AyahMatch> = found.keys.sorted().map { a ->
         val key = ayahs[a].key

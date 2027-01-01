@@ -34,6 +34,9 @@ import app.albayt.feature.mushaf.resources.reader_pages_waiting_wifi
 import app.albayt.feature.mushaf.resources.reader_settings
 import app.albayt.feature.mushaf.resources.reader_switch_off
 import app.albayt.feature.mushaf.resources.reader_switch_on
+import app.albayt.feature.mushaf.resources.reader_tap_opens
+import app.albayt.feature.mushaf.resources.reader_tap_study
+import app.albayt.feature.mushaf.resources.reader_tap_tools
 import app.albayt.feature.mushaf.resources.reader_theme
 import app.albayt.feature.mushaf.resources.reader_theme_dark
 import app.albayt.feature.mushaf.resources.reader_theme_light
@@ -41,19 +44,18 @@ import app.albayt.feature.mushaf.resources.reader_theme_system
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * «إعدادات القراءة» (design v10 Q5), the sheet the reader's ⋮ opens. In the board's order: «لون الصفحة», then
+ * «إعدادات القراءة» (design v10 Q5), the sheet the reader's ⋮ opens. In the board's order: «الضغط على آية
+ * يفتح», its tools or its study, where this build has the study ([study], ADR 0069); «لون الصفحة»; then
  * «الهوامش» with it, as the page's other look (the board does not draw it; it stays since it is built), then one list:
  * «استمع حتى» and «مؤقت النوم», each opening its choices ([ListeningRowsOfSettings]), «أبقِ الشاشة مضيئة», «أخفِ
  * الأشرطة وحدها» and «التنزيلات» with where the Mushaf's pages are. Every change applies at once and is kept on the
  * device.
- *
- * Not drawn yet: «الضغط على آية يفتح», whose second choice is «دراسة» (stage 3; docs/specs/screens.md, «إعدادات
- * القراءة»).
  */
 @Composable
 internal fun ReadingSettingsSheet(
     look: ReadingLook,
     rows: SettingsRows,
+    study: Boolean,
     format: AppFormatter,
     onIntent: (MushafIntent) -> Unit,
 ) {
@@ -64,6 +66,18 @@ internal fun ReadingSettingsSheet(
             style = AppTheme.text.title.copy(color = AppTheme.colors.text),
             modifier = Modifier.padding(bottom = Space.s8).semantics { heading() },
         )
+        if (study) {
+            Choice(
+                label = stringResource(Res.string.reader_tap_opens),
+                options = listOf(
+                    stringResource(Res.string.reader_tap_tools),
+                    stringResource(Res.string.reader_tap_study),
+                ),
+                selected = if (look.tapOpensStudy) 1 else 0,
+                onSelect = { onIntent(MushafIntent.Choose(ReadingChoice.TapOpens(study = it == 1))) },
+                modifier = Modifier.padding(bottom = Space.s10),
+            )
+        }
         val themes = PageTheme.entries
         Choice(
             label = stringResource(Res.string.reader_theme),

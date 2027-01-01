@@ -3,6 +3,8 @@ package app.albayt.core.domain
 import app.albayt.core.common.AppResult
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
+import app.albayt.core.model.StudyWord
+import app.albayt.core.model.WordRange
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.flow.first
 import kotlin.test.Test
@@ -23,7 +25,16 @@ class ShelfTest {
     private val quran = ShelfQuran()
     private val actions = AyahActions(quran, collections)
     private val notes = ShelfNotes(start)
-    private val shelf = Shelf(quran, collections, actions, notes)
+    private val sabrWord = StudyWord.Form("صَبْر", "صبر")
+    private val shukr = StudyWord.Form("شُكْر", "شكر")
+    private val study = FewWords(
+        mapOf(
+            sabrWord to listOf(2, 67, 67).mapIndexed { i, surah -> WordRange(AyahKey(surah, i + 1), 1, 1) },
+            shukr to listOf(WordRange(AyahKey(2, 9), 2, 2), WordRange(AyahKey(67, 9), 1, 1)),
+        ),
+    )
+    private val words = StudyWordsInMemory(start)
+    private val shelf = Shelf(quran, collections, actions, notes, words, study)
 
     private val sabr = AyahKey(2, 153)
     private val kursi = AyahKey(2, 255)
@@ -90,7 +101,7 @@ class ShelfTest {
         actions.toggleSaved(sabr)
         quran.broken = true
         assertIs<AppResult.Failure>(shelf.content().first())
-        assertIs<AppResult.Failure>(Shelf(quran, collections, actions, notes).content().first())
+        assertIs<AppResult.Failure>(Shelf(quran, collections, actions, notes, words, study).content().first())
         quran.broken = false
         collections.broken = true
         assertIs<AppResult.Failure>(shelf.content().first(), "the kept data itself cannot be read")
@@ -260,5 +271,38 @@ class ShelfTest {
         actions.toggleSaved(sabr)
         assertNull(opened(ShelfCollections.SAVED))
         assertNull(opened("no such collection"))
+    }
+
+    @Test
+    fun a_study_holds_its_words_with_their_places_and_where_each_walk_stopped() = runAppTest {
+        shelf.create("الصبر")
+        val id = content().collections.single().id
+        words.setKept(id, sabrWord, kept = true)
+        words.setKept(id, shukr, kept = true)
+        assertEquals(
+            listOf(StudyWordRow(sabrWord, 3, null), StudyWordRow(shukr, 2, null)),
+            opened(id)?.words,
+            "in the order they were added",
+        )
+        assertNull(opened(id)?.goOn, "nobody has walked yet")
+
+        words.stopAt(id, sabrWord, WordRange(AyahKey(67, 2), 1, 1))
+        assertEquals(StudyWordRow(sabrWord, 3, 2), opened(id)?.goOn)
+        words.now = start + 3.minutes
+        words.stopAt(id, shukr, WordRange(AyahKey(2, 9), 2, 2))
+        assertEquals(shukr, opened(id)?.goOn?.word, "the last one gone on with")
+        // A walk that reached its end is not one to go on with; the one before it is.
+        words.stopAt(id, shukr, WordRange(AyahKey(67, 9), 1, 1))
+        assertEquals(true, opened(id)?.words?.last()?.finished)
+        assertEquals(sabrWord, opened(id)?.goOn?.word)
+    }
+
+    @Test
+    fun a_study_whose_words_cannot_be_read_says_so() = runAppTest {
+        shelf.create("الصبر")
+        val id = content().collections.single().id
+        words.setKept(id, sabrWord, kept = true)
+        study.broken = true
+        assertIs<AppResult.Failure>(shelf.collection(id).first())
     }
 }

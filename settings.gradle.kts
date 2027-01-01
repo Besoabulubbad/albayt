@@ -70,6 +70,7 @@ include(":feature:account")
 include(":feature:quran")
 include(":feature:mushaf")
 include(":feature:shelf")
+include(":feature:study")
 include(":feature:dhikr")
 include(":feature:live")
 

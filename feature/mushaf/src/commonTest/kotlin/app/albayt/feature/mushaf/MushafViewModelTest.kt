@@ -30,6 +30,7 @@ import app.albayt.core.testing.runAppTest
 import app.albayt.core.testing.underTheNet
 import app.albayt.core.ui.ScreenState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -725,7 +726,7 @@ class MushafViewModelTest {
         assertFalse(model.state.value.moreOpen, "the line is on the page, so «المزيد» closes for it to be seen")
 
         model.onIntent(MushafIntent.TapWord(page = 41, line = 0, word = 0))
-        assertNull(model.state.value.notice, "its «أضف إلى مجموعة» was for the ayah that is no longer selected")
+        assertNull(model.state.value.notice, "its «أضف إلى دراسة» was for the ayah that is no longer selected")
 
         model.onIntent(MushafIntent.More(open = true))
         model.onIntent(MushafIntent.Copy("…"))

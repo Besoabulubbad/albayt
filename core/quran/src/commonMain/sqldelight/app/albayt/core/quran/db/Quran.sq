@@ -114,24 +114,10 @@ allRoots:
 SELECT id, letters FROM root;
 
 allLemmas:
-SELECT id, clean FROM lemma;
+SELECT id, text, clean FROM lemma;
 
 allStems:
 SELECT id, text FROM stem;
-
-wordInfo:
-SELECT w.text, w.root, w.lemma, w.stem, r.letters, l.text AS lemma_text, s.text AS stem_text
-FROM word w LEFT JOIN root r ON r.id = w.root LEFT JOIN lemma l ON l.id = w.lemma LEFT JOIN stem s ON s.id = w.stem
-WHERE w.surah = ? AND w.ayah = ? AND w.position = ? AND w.is_end = 0;
-
-wordsOfRoot:
-SELECT w.surah, w.ayah, w.position, l.text FROM word w LEFT JOIN lemma l ON l.id = w.lemma WHERE w.root = ? ORDER BY w.id;
-
-wordsOfLemma:
-SELECT w.surah, w.ayah, w.position, l.text FROM word w LEFT JOIN lemma l ON l.id = w.lemma WHERE w.lemma = ? ORDER BY w.id;
-
-wordsOfStem:
-SELECT w.surah, w.ayah, w.position, l.text FROM word w LEFT JOIN lemma l ON l.id = w.lemma WHERE w.stem = ? ORDER BY w.id;
 
 surahSpan:
 SELECT MIN(page) AS first_page, MAX(page) AS last_page, SUM(is_end = 0) AS words FROM word WHERE surah = ?;

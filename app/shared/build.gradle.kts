@@ -42,6 +42,7 @@ kotlin {
             implementation(project(":feature:quran"))
             implementation(project(":feature:mushaf"))
             implementation(project(":feature:shelf"))
+            implementation(project(":feature:study"))
             implementation(project(":feature:dhikr"))
             implementation(project(":feature:live"))
             // initKoin returns Koin's KoinApplication and takes its KoinAppDeclaration.

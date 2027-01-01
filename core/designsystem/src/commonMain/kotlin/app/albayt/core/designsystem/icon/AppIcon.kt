@@ -27,6 +27,7 @@ import app.albayt.core.designsystem.resources.ic_chevron_down
 import app.albayt.core.designsystem.resources.ic_chevron_left
 import app.albayt.core.designsystem.resources.ic_chevron_right
 import app.albayt.core.designsystem.resources.ic_chevron_up
+import app.albayt.core.designsystem.resources.ic_chevrons_up_down
 import app.albayt.core.designsystem.resources.ic_circle_alert
 import app.albayt.core.designsystem.resources.ic_clock
 import app.albayt.core.designsystem.resources.ic_copy
@@ -43,6 +44,7 @@ import app.albayt.core.designsystem.resources.ic_info
 import app.albayt.core.designsystem.resources.ic_layers
 import app.albayt.core.designsystem.resources.ic_lightbulb
 import app.albayt.core.designsystem.resources.ic_list
+import app.albayt.core.designsystem.resources.ic_list_ordered
 import app.albayt.core.designsystem.resources.ic_lock
 import app.albayt.core.designsystem.resources.ic_log_out
 import app.albayt.core.designsystem.resources.ic_map_pin
@@ -70,6 +72,7 @@ import app.albayt.core.designsystem.resources.ic_shield
 import app.albayt.core.designsystem.resources.ic_skip_back
 import app.albayt.core.designsystem.resources.ic_skip_forward
 import app.albayt.core.designsystem.resources.ic_sliders_horizontal
+import app.albayt.core.designsystem.resources.ic_sprout
 import app.albayt.core.designsystem.resources.ic_square
 import app.albayt.core.designsystem.resources.ic_sun
 import app.albayt.core.designsystem.resources.ic_sun_dawn
@@ -81,6 +84,7 @@ import app.albayt.core.designsystem.resources.ic_thumbs_up
 import app.albayt.core.designsystem.resources.ic_thumbs_up_filled
 import app.albayt.core.designsystem.resources.ic_timer
 import app.albayt.core.designsystem.resources.ic_trash_2
+import app.albayt.core.designsystem.resources.ic_type
 import app.albayt.core.designsystem.resources.ic_user
 import app.albayt.core.designsystem.resources.ic_users
 import app.albayt.core.designsystem.resources.ic_volume_2
@@ -105,6 +109,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Expand(Res.drawable.ic_chevron_down),
     Collapse(Res.drawable.ic_chevron_up),
     Close(Res.drawable.ic_x),
+    Around(Res.drawable.ic_chevrons_up_down), // «السياق»: the ayahs around a place (Q8, C5)
     More(Res.drawable.ic_ellipsis),
     Menu(Res.drawable.ic_ellipsis_vertical), // the ⋮ of a bar: what belongs to the screen
     OpenExternal(Res.drawable.ic_external_link, drawnFor = LayoutDirection.Ltr),
@@ -132,6 +137,9 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Share(Res.drawable.ic_share_2),
     Copy(Res.drawable.ic_copy),
     Collection(Res.drawable.ic_layers), // one of the person's collections of ayahs (Q3d)
+    Word(Res.drawable.ic_type), // a word a study gathers from (Q9)
+    Study(Res.drawable.ic_sprout), // «ادرس» (Q3b)
+    PlaceByPlace(Res.drawable.ic_list_ordered), // «موضعًا موضعًا» (C1). Never mirrored: it holds digits
     Note(Res.drawable.ic_pen_line), // a person's note on an ayah (Q3b, Q1c)
 
     // Listening

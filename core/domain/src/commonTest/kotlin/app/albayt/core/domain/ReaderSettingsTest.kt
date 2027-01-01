@@ -50,6 +50,15 @@ class ReaderSettingsTest {
     }
 
     @Test
+    fun a_tap_opens_the_ayah_s_tools_until_its_study_is_chosen() = runTest {
+        assertEquals(false, settings.tapOpensStudy.first())
+        settings.setTapOpensStudy(true)
+        assertEquals(true, ReaderSettings(preferences).tapOpensStudy.first(), "kept on the device")
+        settings.setTapOpensStudy(false)
+        assertEquals(false, ReaderSettings(preferences).tapOpensStudy.first())
+    }
+
+    @Test
     fun a_value_that_is_not_a_choice_falls_back_to_what_was_never_chosen() = runTest {
         preferences.put("reader.margins", "Wide")
         preferences.put("reader.theme", "Sepia")

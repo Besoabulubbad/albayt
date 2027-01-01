@@ -10,6 +10,7 @@ import app.albayt.core.domain.SearchLevel
 import app.albayt.core.domain.SearchPlace
 import app.albayt.core.domain.WayOn
 import app.albayt.core.model.PageFont
+import app.albayt.core.model.StudyWord
 import app.albayt.core.model.Surah
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.AppNavKey
@@ -40,6 +41,9 @@ data class PlaceFacts(val ayahs: Int? = null, val page: Int? = null)
  * [form] is how a result shows its verse, as the person chose in الإعدادات (ADR 0050). For «رسم المصحف», [fonts]
  * holds the font of each page a shown result is printed on: the page's own, or the fallback until it is on the
  * device.
+ *
+ * [studies] is what the one word typed is studied as («ادرس هذه الكلمة», Q6): a row for each, and none where «دراسة» is
+ * closed (ADR 0069).
  */
 data class SearchUiState(
     val query: String = "",
@@ -51,6 +55,7 @@ data class SearchUiState(
     val shown: List<FoundAyah> = emptyList(),
     val form: TextForm = TextForm.Printed,
     val fonts: Map<Int, PageFont> = emptyMap(),
+    val studies: List<StudyWord> = emptyList(),
     val problem: Problem? = null,
     val searching: Boolean = false,
     val advanced: AdvancedSearch? = null,
@@ -84,6 +89,9 @@ sealed interface SearchIntent : UiIntent {
     data object More : SearchIntent
     data class OpenAyah(val verseKey: String) : SearchIntent
     data object OpenPlace : SearchIntent
+
+    /** «ادرس هذه الكلمة»: the page of one of [SearchUiState.studies]. */
+    data class Study(val word: StudyWord) : SearchIntent
     data object Back : SearchIntent
 
     /** «بحث متقدم» and its choices. */

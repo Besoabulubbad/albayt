@@ -18,8 +18,10 @@ import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.domain.NoteWords
 import app.albayt.core.domain.OpenCollection
 import app.albayt.core.domain.OpenNote
+import app.albayt.core.domain.StudyWordRow
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
+import app.albayt.core.model.StudyWord
 import app.albayt.core.model.TextForm
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.testing.SnapshotCase
@@ -87,6 +89,15 @@ internal val shelfSnapshots = listOf(
     SnapshotCase("collection_error", fullMatrix = true) {
         val error = AppError.Unexpected()
         CollectionScreen(CollectionUiState(ScreenState.Error(error), problem = Problem.of(error)), {})
+    },
+    // Its words (Q9): each where its walk stopped, with the one to go on with over them; one walked to its end, and one
+    // not walked yet; and none yet.
+    SnapshotCase("study_words", fullMatrix = true, screen = SnapshotScreen.Page) {
+        CollectionScreen(studying.copy(part = StudyPart.Words), {})
+    },
+    SnapshotCase("study_ayahs", fullMatrix = true) { CollectionScreen(studying, {}) },
+    SnapshotCase("study_words_none", fullMatrix = true) {
+        CollectionScreen(open.copy(part = StudyPart.Words, words = true), {})
     },
     // An ayah with a note of its own: its first line under it, one longer than its row and a short one.
     SnapshotCase("collection_notes", fullMatrix = true, screen = SnapshotScreen.Page) {
@@ -161,13 +172,19 @@ internal val shelfSnapshots = listOf(
 
 private val changed = Instant.fromEpochMilliseconds(0)
 
+private fun study(id: String, name: String, ayahs: Int, words: Int, day: KeptDay) = ShelfStudy(
+    VerseCollection(id, name, isDefault = false, verseCount = ayahs, changedAt = changed, wordCount = words),
+    day,
+)
+
 private val two = listOf(
-    VerseCollection("c1", "آيات الصبر", isDefault = false, verseCount = 12, changedAt = changed),
-    VerseCollection("c2", "الدعاء في القرآن", isDefault = false, verseCount = 8, changedAt = changed),
+    study("c1", "آيات الصبر", ayahs = 12, words = 2, KeptDay.Today),
+    study("c2", "الدعاء في القرآن", ayahs = 8, words = 0, KeptDay.Weekday(DayOfWeek.FRIDAY)),
 )
 
 /** An odd number, so the last card stands alone; its name is long enough to wrap. */
-private val three = two + VerseCollection("c3", "ما جاء في القرآن عن الشكر والحمد", false, 1, changed)
+private val october = KeptDay.Date(LocalDate(2026, 10, 3), false)
+private val three = two + study("c3", "ما جاء في القرآن عن الشكر والحمد", ayahs = 1, words = 1, october)
 
 /**
  * The board's two collections and two bookmarks (Q1c), then a bookmark of each other kind of day; and three notes:
@@ -188,6 +205,7 @@ private val kept = ShelfShown(
         ShelfNote(NotePlace(67, 3, 3), "الملك", "عن الآية الثالثة وحدها", KeptDay.Date(LocalDate(2026, 10, 3), false)),
     ),
     notedAyahs = 6,
+    words = true,
 )
 
 /** A note's first line, longer than the row it is shown in; and a note of several lines. */
@@ -210,6 +228,23 @@ private fun shown(shown: ShelfShown): ScreenState<ShelfShown> = ScreenState.Cont
 private val sabr = OpenCollection("c1", "آيات الصبر", ShelfSamples.verses, otherNames = listOf("الدعاء في القرآن"))
 
 private val open = CollectionUiState(ScreenState.Content(sabr))
+
+private val walked = StudyWordRow(StudyWord.Form("صَلَوٰة", "صلو"), places = 83, stoppedAt = 12)
+
+/** The same, gathering from words too. */
+private val studying = CollectionUiState(
+    collection = ScreenState.Content(
+        sabr.copy(
+            words = listOf(
+                walked,
+                StudyWordRow(StudyWord.Root("صبر"), places = 103, stoppedAt = 103),
+                StudyWordRow(StudyWord.Form("صَابِر", "صبر"), places = 20, stoppedAt = null),
+            ),
+            goOn = walked,
+        ),
+    ),
+    words = true,
+)
 
 /** The same collection with a note on its first ayah, longer than its row, and a short one on its last. */
 private val noted = sabr.copy(notes = mapOf(AyahKey(1, 2) to LONG, AyahKey(1, 7) to "ملاحظة قصيرة"))

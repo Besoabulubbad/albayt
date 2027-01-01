@@ -1,0 +1,97 @@
+package app.albayt.feature.shelf
+
+import app.albayt.core.common.AppError
+import app.albayt.core.common.AppResult
+import app.albayt.core.data.StudyWordsRepository
+import app.albayt.core.model.AyahKey
+import app.albayt.core.model.AyahWord
+import app.albayt.core.model.DoorMention
+import app.albayt.core.model.KeptWord
+import app.albayt.core.model.RootForm
+import app.albayt.core.model.RootForms
+import app.albayt.core.model.RootUsage
+import app.albayt.core.model.SharedPhrase
+import app.albayt.core.model.StudyWord
+import app.albayt.core.model.SurahOverview
+import app.albayt.core.model.WordMorphology
+import app.albayt.core.model.WordPlaces
+import app.albayt.core.model.WordRange
+import app.albayt.core.model.rootLetters
+import app.albayt.core.quran.QuranStudy
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlin.time.Instant
+
+/**
+ * The words of a person's studies in memory, by the rules of the real ones (`StudyWordsRepositoryTest`): a word is in
+ * a study once, in the order added; a walk is kept only for a word the study holds, at the moment [now] says.
+ */
+internal class StudyWordsInMemory(var now: Instant = Instant.fromEpochMilliseconds(0)) : StudyWordsRepository {
+    private val kept = MutableStateFlow(emptyMap<String, List<KeptWord>>())
+
+    override fun words(studyId: String): Flow<List<KeptWord>> = kept.map { it[studyId].orEmpty() }
+
+    override fun studiesWith(word: StudyWord): Flow<Set<String>> =
+        kept.map { all -> all.filterValues { words -> words.any { it.word == word } }.keys }
+
+    override suspend fun setKept(studyId: String, word: StudyWord, kept: Boolean): Boolean {
+        val own = this.kept.value[studyId].orEmpty()
+        if (own.any { it.word == word } == kept) return false
+        val next = if (kept) own + KeptWord(word, null, null) else own.filterNot { it.word == word }
+        this.kept.value += studyId to next
+        return true
+    }
+
+    override suspend fun stopAt(studyId: String, word: StudyWord, place: WordRange) {
+        val own = kept.value[studyId].orEmpty()
+        kept.value += studyId to own.map { if (it.word == word) KeptWord(word, place, now) else it }
+    }
+}
+
+/**
+ * The study of a few words: each of [places] has the places given. An ayah's words are the ones that have a place in
+ * it, in order; a root's forms are the ones here of its letters.
+ */
+internal class FewWords(private val places: Map<StudyWord, List<WordRange>> = emptyMap()) : QuranStudy {
+    /** While set, nothing can be read. */
+    var broken = false
+
+    private fun <T> read(value: () -> T?): AppResult<T> = when {
+        broken -> AppResult.Failure(AppError.Unexpected())
+        else -> value()?.let { AppResult.Success(it) } ?: AppResult.Failure(AppError.NotFound("word"))
+    }
+
+    override suspend fun wordsOf(key: AyahKey): AppResult<List<AyahWord>> = read {
+        places.entries.flatMap { (word, at) -> at.filter { it.key == key }.map { it.first to word } }
+            .sortedBy { it.first }
+            .mapIndexed { i, (_, word) -> AyahWord(i + 1, word, word.rootLetters, places.getValue(word).size) }
+    }
+
+    override suspend fun placesOf(word: StudyWord): AppResult<WordPlaces> = read {
+        if (word is StudyWord.Root) {
+            val all = places.filterKeys { it.rootLetters == word.letters }.values.flatten()
+            WordPlaces(word, all.sortedWith(compareBy({ it.key.surah }, { it.key.ayah }, { it.first })))
+                .takeIf { all.isNotEmpty() }
+        } else {
+            places[word]?.let { WordPlaces(word, it) }
+        }
+    }
+
+    override suspend fun formsOf(letters: String): AppResult<RootForms> = read {
+        val forms = places.filterKeys { it.rootLetters == letters }.map { (word, at) -> RootForm(word, at.size) }
+        val all = places.filterKeys { it.rootLetters == letters }.values.flatten()
+        RootForms(letters, forms, all.size, all.distinctBy { it.key }.size).takeIf { forms.isNotEmpty() }
+    }
+
+    override suspend fun studyWordsAt(ranges: List<WordRange>): AppResult<List<StudyWord>> = read {
+        places.filterValues { at -> at.any { it in ranges } }.keys.toList()
+    }
+
+    override suspend fun prepare() = Unit
+    override suspend fun sharedPhrases(key: AyahKey): AppResult<List<SharedPhrase>> = error("unused")
+    override suspend fun morphology(key: AyahKey): AppResult<List<WordMorphology>> = error("unused")
+    override suspend fun rootUsage(root: String): AppResult<RootUsage> = error("unused")
+    override suspend fun surahOverview(surah: Int, rootCount: Int): AppResult<SurahOverview> = error("unused")
+    override suspend fun doorsQuoting(key: AyahKey): AppResult<List<DoorMention>> = error("unused")
+}

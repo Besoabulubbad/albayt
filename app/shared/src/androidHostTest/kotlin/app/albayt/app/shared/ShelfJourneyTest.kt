@@ -102,7 +102,7 @@ class ShelfJourneyTest {
         see("الصفحة ١ ، اليوم")
         // No collection yet: its part says what will stand there, and «جديدة» is the way.
         see(COLLECTIONS)
-        see("اجمع آيات تدرسها في مجموعة ، فتجدها هنا.")
+        see("اجمع ما تدرسه في دراسة ، فتجده هنا.")
 
         tap("الفاتحة ٢")
         see(OF_ALL)
@@ -146,12 +146,12 @@ class ShelfJourneyTest {
         select(ayah = 2)
         tap(BOOKMARK)
         tap(ADD_TO_COLLECTION)
-        tap("مجموعة جديدة")
+        tap("دراسة جديدة")
         compose.onNode(hasSetTextAction()).performTextInput(NAME)
         tap("أضف")
         see("آية واحدة")
         back()
-        gone("مجموعة جديدة")
+        gone("دراسة جديدة")
 
         select(ayah = 5)
         tap(BOOKMARK)
@@ -159,7 +159,7 @@ class ShelfJourneyTest {
         tap(NAME)
         see("آيتان")
         back()
-        gone("مجموعة جديدة")
+        gone("دراسة جديدة")
         leaveTheReader()
     }
 
@@ -204,8 +204,8 @@ class ShelfJourneyTest {
     /** Taking an ayah out asks first; its bookmark stays. */
     private fun takeItsSecondAyahOut() {
         compose.onNodeWithContentDescription("خيارات الفاتحة ٥").performClick()
-        tap("أزل من المجموعة")
-        see("إزالة الفاتحة ٥ من المجموعة")
+        tap("أزل من الدراسة")
+        see("إزالة الفاتحة ٥ من الدراسة")
         tap("أزل")
         until { rows(5) == 0 }
         see("آية واحدة")
@@ -215,9 +215,9 @@ class ShelfJourneyTest {
     /** Deleting asks first, by the collection's name; then its page closes and the shelf is under it. */
     private fun deleteIt() {
         compose.onNodeWithContentDescription(COLLECTION_MENU).performClick()
-        tap("احذف المجموعة")
+        tap("احذف الدراسة")
         see("حذف «$NEW_NAME»")
-        see("تُحذف هذه المجموعة من جهازك ولا تعود. علاماتك تبقى كما هي.")
+        see("تُحذف هذه الدراسة من جهازك ولا تعود. علاماتك وملاحظاتك تبقى كما هي.")
         tap("احذف")
         see(BOOKMARKS)
         gone(NEW_NAME)
@@ -225,7 +225,7 @@ class ShelfJourneyTest {
         see("الفاتحة ٢")
         see("الفاتحة ٥")
         assertTrue(saved(2) && saved(5))
-        see("اجمع آيات تدرسها في مجموعة ، فتجدها هنا.")
+        see("اجمع ما تدرسه في دراسة ، فتجده هنا.")
     }
 
     @Test
@@ -238,10 +238,10 @@ class ShelfJourneyTest {
         see("الصفحة ٤٢ ، اليوم")
 
         tap("جديدة")
-        see("مجموعة جديدة")
+        see("دراسة جديدة")
         compose.onNode(hasSetTextAction()).performTextInput(NAME)
         tap("أضف")
-        gone("مجموعة جديدة")
+        gone("دراسة جديدة")
         see(NAME)
         see("لا آيات")
         until { "collection_create{count=1}" in sent.events }
@@ -327,10 +327,10 @@ class ShelfJourneyTest {
         const val LISTEN = "استمع"
         const val BOOKMARK = "علامة"
         const val SAVED_LINE = "حُفظت في العلامات."
-        const val ADD_TO_COLLECTION = "أضف إلى مجموعة"
-        const val COLLECTIONS = "مجموعاتي للدراسة"
+        const val ADD_TO_COLLECTION = "أضف إلى دراسة"
+        const val COLLECTIONS = "دراساتي"
         const val BOOKMARKS = "علاماتي"
-        const val COLLECTION_MENU = "خيارات المجموعة"
+        const val COLLECTION_MENU = "خيارات الدراسة"
         const val MOVE_DOWN = "حرّك لأسفل"
         const val NAME = "آيات الحمد"
         const val NEW_NAME = "الحمد والاستعانة"
