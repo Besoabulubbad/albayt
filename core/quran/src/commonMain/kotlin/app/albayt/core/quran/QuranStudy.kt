@@ -20,11 +20,13 @@ import app.albayt.core.model.SurahOverview
 import app.albayt.core.model.WordMorphology
 import app.albayt.core.model.WordPlaces
 import app.albayt.core.model.WordRange
+import app.albayt.core.model.WrittenShape
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** The study engine (ADR 0012): the text explaining itself. Grows with word study and roots in Phase 3b. */
+@Suppress("TooManyFunctions") // one question of the text each
 interface QuranStudy {
     /**
      * The phrases this ayah shares with others, longest first, then the rarest: each with every other place it
@@ -49,6 +51,9 @@ interface QuranStudy {
 
     /** The forms of the root [letters] («صلو»). NotFound when no root has these letters. */
     suspend fun formsOf(letters: String): AppResult<RootForms>
+
+    /** «الرسم»: the ways the Mushaf writes [form], the most frequent first. NotFound when the text has no such form. */
+    suspend fun shapesOf(form: StudyWord.Form): AppResult<List<WrittenShape>>
 
     /** What the words lit at [ranges] are studied as, the one with the most of them first, then by their letters. */
     suspend fun studyWordsAt(ranges: List<WordRange>): AppResult<List<StudyWord>>
@@ -109,7 +114,8 @@ internal class SqlQuranStudy(
     /** Made on first use from the text in memory, and kept for the app's life. */
     private suspend fun words(): WordStudies {
         val ayahs = index.ayahs()
-        return lock.withLock { made ?: WordStudies(ayahs).also { made = it } }
+        val shapes = index.shapes()
+        return lock.withLock { made ?: WordStudies(ayahs, shapes).also { made = it } }
     }
 
     override suspend fun prepare() {
@@ -119,6 +125,8 @@ internal class SqlQuranStudy(
     override suspend fun wordsOf(key: AyahKey) = found("$key") { wordsOf(key) }
 
     override suspend fun placesOf(word: StudyWord) = found(word.code) { placesOf(word) }
+
+    override suspend fun shapesOf(form: StudyWord.Form) = found(form.code) { shapesOf(form) }
 
     override suspend fun studyWordsAt(ranges: List<WordRange>) = found("$ranges") { behind(ranges) }
 

@@ -73,6 +73,8 @@ ICONS = [
     "wallpaper",
     # «دراسة» (Q8, C1, C5): the ayahs around a place, «موضعًا موضعًا», and a word of a study (Q9).
     "chevrons-up-down", "list-ordered", "type", "sprout",
+    # «بحث متقدم» (Q7a): two words together, and words as they follow one another.
+    "link-2", "text-quote",
 ]
 
 # Icons drawn for the app by the designer, not Lucide's (design/v10/ICONS.md, "the sun's three marks"): converted

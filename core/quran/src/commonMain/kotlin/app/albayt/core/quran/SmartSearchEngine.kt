@@ -1,7 +1,7 @@
 package app.albayt.core.quran
 
 /** Smart search over a [SearchVocabulary]: the ladder (search-rules §3–§5), and [manual] beside it. */
-internal class SmartSearchEngine(private val vocabulary: SearchVocabulary) {
+internal class SmartSearchEngine(val vocabulary: SearchVocabulary) {
 
     private val sets = AyahSets(vocabulary.ayahs)
     private val own = ManualSearchEngine(vocabulary, sets)

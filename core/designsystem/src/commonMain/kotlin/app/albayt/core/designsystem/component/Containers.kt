@@ -153,6 +153,9 @@ sealed interface RowTrailing {
     /** How many of something the row opens (C1b), in `count`, and the chevron that says it opens. */
     data class Counted(val count: String) : RowTrailing
 
+    /** What is chosen now ([value], in `label`), and the chevron of a row that opens the other choices (Q7). */
+    data class Choice(val value: String) : RowTrailing
+
     /** A turning ring: the row is working, and its action is gone until it ends. */
     data class Busy(val still: Boolean = false) : RowTrailing
 
@@ -228,8 +231,8 @@ private fun RowTrailing.Bell.asToggle() = RowTrailing.Toggle(on, onChange, onLab
  * A row may also have a button at its [start], where its icon would be (O7: the mark that moves a subject): an
  * [IconButton] with its spoken label, in the room [RowTrailing.Action] takes at the other end.
  *
- * From large text (150%) a row's button goes under its words, at the row's end (design answers, sizes), and so does
- * the bar of a voice.
+ * From large text (150%) a row's button goes under its words, at the row's end (design answers, sizes), and so do
+ * the bar of a voice and what is chosen ([RowTrailing.Choice]).
  */
 @Composable
 fun ListRow(
@@ -248,8 +251,7 @@ fun ListRow(
 ) {
     val colors = AppTheme.colors
     val (ink, iconInk) = if (danger) colors.danger to colors.danger else colors.text to colors.textMuted
-    val goesUnder = trailing is RowTrailing.Button || trailing is RowTrailing.Voice
-    val under = goesUnder && LocalDensity.current.fontScale >= TextScales.large
+    val under = trailing.goesUnder && LocalDensity.current.fontScale >= TextScales.large
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -286,6 +288,10 @@ fun ListRow(
     }
 }
 
+/** Whether the end of a row goes under its words at large text. */
+private val RowTrailing.goesUnder: Boolean
+    get() = this is RowTrailing.Button || this is RowTrailing.Voice || this is RowTrailing.Choice
+
 /**
  * The end of a row. [apart], a switch is a target of its own there, named by the row's [title]: the row itself
  * opens something.
@@ -313,6 +319,7 @@ internal fun RowEnd(trailing: RowTrailing, apart: Boolean = false, title: String
         is RowTrailing.Value -> BasicText(trailing.text, style = AppTheme.text.meta.copy(color = colors.textMuted))
         is RowTrailing.Badge -> Badge(trailing.text)
         is RowTrailing.Counted -> CountedEnd(trailing.count)
+        is RowTrailing.Choice -> ChoiceEnd(trailing.value)
         is RowTrailing.Toggle -> ToggleEnd(trailing, apart, title)
         is RowTrailing.Mark -> MarkEnd(trailing.icon, trailing.text)
         is RowTrailing.Action -> IconButton(
@@ -334,6 +341,15 @@ private fun CountedEnd(count: String) = Row(
     verticalAlignment = Alignment.CenterVertically,
 ) {
     BasicText(count, style = AppTheme.text.count.copy(color = AppTheme.colors.text))
+    MarkEnd(AppIcon.Forward, text = null)
+}
+
+@Composable
+private fun ChoiceEnd(value: String) = Row(
+    horizontalArrangement = Arrangement.spacedBy(Space.s12),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    BasicText(value, style = AppTheme.text.label.copy(color = AppTheme.colors.textMuted))
     MarkEnd(AppIcon.Forward, text = null)
 }
 

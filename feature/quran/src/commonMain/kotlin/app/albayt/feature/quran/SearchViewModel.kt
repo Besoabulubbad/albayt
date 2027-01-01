@@ -32,10 +32,13 @@ import app.albayt.core.domain.Studying
 import app.albayt.core.domain.TypedPlace
 import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.PageFont
+import app.albayt.core.model.SoughtWord
+import app.albayt.core.model.StudySearch
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.SearchDoor
+import app.albayt.core.navigation.StudySearchKey
 import app.albayt.core.navigation.StudyWordKey
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.CompletableDeferred
@@ -415,7 +418,8 @@ class SearchViewModel(
     }
 
     private fun advanced(intent: SearchIntent.Advanced) = when (intent) {
-        SearchIntent.ToggleAdvanced -> toggleAdvanced()
+        // Where the study is open, «بحث متقدم» is its own place, and it opens with what is typed here.
+        SearchIntent.ToggleAdvanced -> if (studying == null) toggleAdvanced() else openStudySearch()
         is SearchIntent.Choose -> choose(intent.choices)
         is SearchIntent.ListPlaces -> setState { copy(picking = intent.kind) }
         is SearchIntent.ChoosePlace -> {
@@ -430,6 +434,12 @@ class SearchViewModel(
             setState { copy(advanced = null, panelOpen = false) }
             search(typing = false)
         }
+    }
+
+    private fun openStudySearch() {
+        val typed = currentState.query.trim()
+        val search = if (typed.isEmpty()) null else StudySearch(SoughtWord(typed)).code
+        sendEffect(SearchEffect.Navigate(StudySearchKey(search)))
     }
 
     private fun toggleAdvanced() {

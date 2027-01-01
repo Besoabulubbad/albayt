@@ -86,6 +86,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0067](0067-round-6-study-wallpapers-and-clips.md) | Design v10's round 6: its corrections, then wallpapers, the study with its new search, and verses as a video, in seven early versions; a verse may be shared as a video too; study for early versions until the roots' data may be handed out | accepted | 2027-01-01 |
 | [0068](0068-the-app-sets-the-phones-wallpaper.md) | The app sets the phone's wallpaper when it is pressed, and draws the twenty itself, for any screen; a phone that lets no app do so saves the picture | accepted | 2027-01-01 |
 | [0069](0069-the-study-of-a-word-and-a-collection-is-a-study.md) | The study of a word: a place is one printed word, a form is a lemma with its marks; a collection is a study, in the tables it was in; «دراسة» is a module of its own, and closed in a version for everyone | accepted | 2027-01-01 |
+| [0070](0070-an-advanced-search-is-built-in-steps-and-kept-in-a-study.md) | The advanced search is a place of its own, built in steps, with rules of its own (search-rules §11); its places are its first word's; «كما رُسمت» compares the letters the Mushaf draws; a search is kept as a word of a study, with no new table | accepted | 2027-01-01 |
 
 ## How these were decided
 

@@ -113,6 +113,17 @@ internal class KeptCollections(var now: Instant = Instant.fromEpochMilliseconds(
             (collectionIds - current).map { Held(it, key, now) }
     }
 
+    override suspend fun addAll(collectionId: String, keys: List<AyahKey>): List<AyahKey> {
+        val there = held.value.filter { it.collection == collectionId }.mapTo(HashSet()) { it.key }
+        val added = keys.filterNot { it in there }
+        held.value += added.map { Held(collectionId, it, now) }
+        return added
+    }
+
+    override suspend fun removeAll(collectionId: String, keys: List<AyahKey>) {
+        held.value = held.value.filterNot { it.collection == collectionId && it.key in keys }
+    }
+
     override suspend fun move(collectionId: String, key: AyahKey, index: Int) {
         room()
         breaks?.let { throw it }

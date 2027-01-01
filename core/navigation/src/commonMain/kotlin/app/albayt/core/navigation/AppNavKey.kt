@@ -228,6 +228,15 @@ enum class SearchDoor { Index, Reader, Widget, Shortcut }
  */
 @Serializable data class StudyWalkKey(val word: String, val studyId: String? = null) : AppNavKey
 
+/** Where «بحث متقدم» starts with nothing typed (Q7a): what to gather, and the searches kept in studies. */
+@Serializable data object StudySearchStartKey : AppNavKey
+
+/** «بحث متقدم» (Q7): the conditions of [search] (`StudySearch.code`), or of an empty one. */
+@Serializable data class StudySearchKey(val search: String? = null) : AppNavKey
+
+/** What the advanced search [search] found (Q7c). */
+@Serializable data class StudyFoundKey(val search: String) : AppNavKey
+
 /** ذِكر (W2c): the page of the radio and, with its stage, of the live. The main page's row «ذِكر» opens it. */
 @Serializable data object DhikrKey : AppNavKey
 

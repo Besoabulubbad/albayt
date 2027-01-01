@@ -41,8 +41,11 @@ import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 
-/** The labels a [SearchField] speaks, from the caller's strings. */
-data class SearchFieldLabels(val clear: String, val options: String? = null)
+/**
+ * The labels a [SearchField] speaks, from the caller's strings. [name] is the field's own, where a page has several
+ * with one placeholder; with none, the placeholder names it.
+ */
+data class SearchFieldLabels(val clear: String, val options: String? = null, val name: String? = null)
 
 /**
  * The search field (the board's `.field`): 48 high, a `pill` with a `line` outline and no fill; while it is in use
@@ -83,7 +86,7 @@ fun SearchField(
     ) {
         Icon(AppIcon.Search, contentDescription = null, tint = colors.textMuted, size = Size.icon)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            // The field says the same words as its name.
+            // The field says its name, which is these words unless it has one of its own.
             if (value.isEmpty()) FieldHint(placeholder, Modifier.clearAndSetSemantics { })
             BasicTextField(
                 value = value,
@@ -103,7 +106,7 @@ fun SearchField(
                     .fillMaxWidth()
                     .focusRequester(field)
                     .padding(vertical = Space.s8)
-                    .semantics { contentDescription = placeholder },
+                    .semantics { contentDescription = labels.name ?: placeholder },
             )
         }
         if (value.isNotEmpty()) {

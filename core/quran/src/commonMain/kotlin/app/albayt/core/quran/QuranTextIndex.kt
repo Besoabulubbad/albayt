@@ -31,6 +31,8 @@ internal data class IndexedAyah(
     /** Per Mushaf word: how the Mushaf writes its stem (prefixes and suffixes off), and that shape's letters. */
     val shapes: List<String>,
     val shapeKeys: List<String>,
+    /** Per Mushaf word: its stem as the data writes it; null where the data says none. */
+    val stems: List<String?>,
 ) {
     val juz: Int get() = quarter / QUARTERS_PER_JUZ + 1
     val hizb: Int get() = quarter / QUARTERS_PER_HIZB + 1
@@ -48,10 +50,17 @@ internal class QuranTextIndex(
 ) {
     private val mutex = Mutex()
     private var ayahs: List<IndexedAyah>? = null
+    private var shapes: MushafShapes? = null
     private var byKey: Map<AyahKey, IndexedAyah>? = null
 
     /** Every ayah in Mushaf order; built on first use. */
     suspend fun ayahs(): List<IndexedAyah> = mutex.withLock { ayahs ?: build().also { ayahs = it } }
+
+    /** How the Mushaf writes every word, read on first use: only the study asks for it. */
+    suspend fun shapes(): MushafShapes {
+        val all = ayahs()
+        return mutex.withLock { shapes ?: withContext(dispatchers.default) { MushafShapes(all) }.also { shapes = it } }
+    }
 
     suspend fun ayah(key: AyahKey): IndexedAyah? {
         val all = ayahs()
@@ -95,6 +104,7 @@ internal class QuranTextIndex(
         mushafTexts = words.map { it.text },
         shapes = words.map { it.stem?.text ?: it.text },
         shapeKeys = words.map { it.stem?.letters ?: QuranText.skeleton(it.text) },
+        stems = words.map { it.stem?.text },
     )
 
     /** What an ayah's own text gives: its content words in search form, where each starts, and the Mushaf's words. */

@@ -48,3 +48,12 @@ DELETE FROM study_word WHERE collection_id = ?;
 stopAt:
 UPDATE study_word SET stopped_surah = ?, stopped_ayah = ?, stopped_word = ?, walked_at = ?
 WHERE collection_id = ? AND word = ?;
+
+-- The searches every study keeps (`StudyWord.Search.code` begins with «search/»).
+searches:
+SELECT w.collection_id, w.word, w.added_at, w.walked_at FROM study_word w JOIN collection c ON c.id = w.collection_id
+WHERE w.word LIKE 'search/%' AND c.deleted = 0;
+
+-- A kept search was run again. Where its walk stopped stays as it is.
+usedWord:
+UPDATE study_word SET walked_at = ? WHERE collection_id = ? AND word = ?;

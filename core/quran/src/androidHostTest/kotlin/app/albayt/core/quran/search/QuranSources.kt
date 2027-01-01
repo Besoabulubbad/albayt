@@ -28,6 +28,8 @@ internal class QuranSources private constructor(val ayahs: List<OracleAyah>) {
         val names: Map<Int, String>,
         /** Per Mushaf word (0-based): the word as the Mushaf draws it (Digital Khatt). */
         val mushaf: Map<Int, String>,
+        /** Per Mushaf word (0-based): its stem, as the source writes it. */
+        val stems: Map<Int, String>,
         val quarter: Int,
         val meccan: Boolean,
     ) {
@@ -63,6 +65,10 @@ internal class QuranSources private constructor(val ayahs: List<OracleAyah>) {
                     "FROM lemma_words w JOIN lemmas l ON l.id = w.lemma_id",
             )
             val (roots, lemmas, names) = OracleRepair(mushaf, rawRoots, rawLemmas).links()
+            val stems = links(
+                File(dir, "word-stem.db"),
+                "SELECT s.text, w.word_location FROM stem_words w JOIN stems s ON s.id = w.stem_id",
+            )
             val js = File(dir, "quran-data.js").readText()
             val quarterStarts = Regex("""\[(\d+),\s*(\d+)]""")
                 .findAll(js.substringAfter("QuranData.HizbQaurter = [").substringBefore("];"))
@@ -90,6 +96,7 @@ internal class QuranSources private constructor(val ayahs: List<OracleAyah>) {
                     lemmas = lemmas[key].orEmpty().filterKeys { it < groups.size },
                     names = names[key].orEmpty().filterKeys { it < groups.size },
                     mushaf = mushaf[key].orEmpty().filterKeys { it < groups.size },
+                    stems = stems[key].orEmpty().filterKeys { it < groups.size },
                     quarter = quarter,
                     meccan = types[key.surah - 1],
                 )

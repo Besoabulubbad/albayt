@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.domain.StudyDoor
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.feature.quran.SearchRoute
@@ -49,6 +50,7 @@ import kotlin.test.assertTrue
 /**
  * The search as a reader uses it (owner, 2026-12-22): the real screen over the real Quran. They type, press the
  * keyboard's search key, and must see the results, with the keyboard gone. The numbers are the concordance's.
+ * This is the search of a version the study is not open in, whose choices open under its own field.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -63,7 +65,13 @@ class SearchJourneyTest {
     @Before
     fun open() {
         startKoin {
-            modules(appModules + module { single<Context> { RuntimeEnvironment.getApplication() } })
+            modules(
+                appModules + module {
+                    single<Context> { RuntimeEnvironment.getApplication() }
+                    // Where the study is open, «بحث متقدم» is its own place instead (`StudyJourneyTest`).
+                    single { StudyDoor(open = false) }
+                },
+            )
         }
         compose.setContent { AppTheme { SearchRoute(query = null, navigator = RecordingNavigator(opened)) } }
         // The app prepares the search behind its first screen; here it is waited for, however slow the machine.

@@ -149,6 +149,9 @@ internal class IndexedQuranSearch(
         return engineLock.withLock { engine ?: SmartSearchEngine(SearchVocabulary(ayahs)).also { engine = it } }
     }
 
+    /** The words as this search holds them, for the study's search beside it. */
+    internal suspend fun vocabulary(): SearchVocabulary = engine().vocabulary
+
     override suspend fun prepare() {
         withContext(dispatchers.default) { runCatchingApp { engine() } }
     }

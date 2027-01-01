@@ -20,6 +20,7 @@ import app.albayt.core.model.WordPlaces
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.navigation.StudyFoundKey
 import app.albayt.core.navigation.StudyWalkKey
 import app.albayt.core.navigation.StudyWordKey
 import app.albayt.core.ui.ScreenState
@@ -79,7 +80,11 @@ class WalkViewModel(
             WalkIntent.ToStudy -> ayah()?.let { keeper.open(ToKeep.Verse(it)) }
             is WalkIntent.Picked -> keeper.picked(intent.picked)
             is WalkIntent.Menu -> setState { copy(menu = intent.open) }
-            WalkIntent.AllPlaces -> leave(StudyWordKey(key.word))
+            WalkIntent.AllPlaces -> {
+                // A search's places are all on the page of what it found.
+                val search = (currentState.word as? StudyWord.Search)?.search
+                leave(if (search != null) StudyFoundKey(search.code) else StudyWordKey(key.word))
+            }
             WalkIntent.OpenMushaf -> ayah()?.let { leave(MushafKey(verseKey = it.toString())) }
         }
     }

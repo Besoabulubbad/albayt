@@ -15,15 +15,20 @@ import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
 import app.albayt.core.ui.UiState
 
+/** The parts of a word's page that are built (design v10 C1, C2). */
+enum class WordPart { Places, Shapes }
+
 /**
  * One word studied (design v10 C1, C1b): the [word] with its places and its root's forms; whether the root is shown
  * and not the form ([wholeRoot]); the ayahs read so far, each by its place in the list ([shown]: a list of a thousand
  * ayahs is read as it is scrolled, and from wherever the sheet of the surahs takes it); the [form] the person chose
  * for verses in a list (ADR 0050), with the [fonts] of the printed one; the sheet of the surahs ([surahs]); and the
  * sheet of «إلى دراسة» ([pick]). [problem] is why the word cannot be shown.
+ * [part] is which of the word's two parts is open: «المواضع», or «الرسم» (C2), which only a form has.
  */
 data class WordStudyUiState(
     val word: ScreenState<StudiedWord> = ScreenState.Loading,
+    val part: WordPart = WordPart.Places,
     val wholeRoot: Boolean = false,
     val shown: Map<Int, FoundAyah> = emptyMap(),
     val form: TextForm = TextForm.Printed,
@@ -37,6 +42,9 @@ sealed interface WordStudyIntent : UiIntent {
     data object Back : WordStudyIntent
     data object Retry : WordStudyIntent
 
+    /** «المواضع» and «الرسم». */
+    data class Show(val part: WordPart) : WordStudyIntent
+
     /** «هذه الصيغة» and «الجذر كله». */
     data class Part(val wholeRoot: Boolean) : WordStudyIntent
 
@@ -48,8 +56,8 @@ sealed interface WordStudyIntent : UiIntent {
     data class Surahs(val open: Boolean) : WordStudyIntent
     data class ToSurah(val number: Int) : WordStudyIntent
 
-    /** A form of the root: its own page. */
-    data class OpenForm(val word: StudyWord) : WordStudyIntent
+    /** A form of the root, or one of the ways the Mushaf writes a form: its own page. */
+    data class OpenWord(val word: StudyWord) : WordStudyIntent
 
     /** «موضعًا موضعًا». */
     data object Walk : WordStudyIntent

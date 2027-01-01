@@ -56,11 +56,13 @@ data class TypedName(val text: String = "", val taken: Boolean = false, val fail
 
 /**
  * «المرجعيات» (design v10 Q1c; empty, E1): [shelf] is what is kept, `Empty` while nothing is; [naming] is the name
- * being typed for a new collection while «جديدة» asks for it, and null while it does not.
+ * being typed for a new collection while «جديدة» asks for it, and null while it does not. [tools], «أدوات الدراسة» is
+ * shown: the study is open in this version.
  */
 data class ShelfUiState(
     val shelf: ScreenState<ShelfShown> = ScreenState.Loading,
     val naming: TypedName? = null,
+    val tools: Boolean = false,
 ) : UiState
 
 sealed interface ShelfIntent : UiIntent {
@@ -72,6 +74,9 @@ sealed interface ShelfIntent : UiIntent {
 
     /** A collection's card. */
     data class OpenCollection(val id: String) : ShelfIntent
+
+    /** «بحث متقدم» of «أدوات الدراسة»: where it starts (Q7a). */
+    data object OpenSearch : ShelfIntent
 
     /** «افتح المصحف» of the empty shelf: where the reading was left, or its first page. */
     data object OpenMushaf : ShelfIntent

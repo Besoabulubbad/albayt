@@ -2,7 +2,11 @@ package app.albayt.core.data
 
 import app.albayt.core.common.AppClock
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.KeptSearch
 import app.albayt.core.model.KeptWord
+import app.albayt.core.model.SearchArea
+import app.albayt.core.model.SoughtWord
+import app.albayt.core.model.StudySearch
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.WordRange
 import app.albayt.core.testing.TestDispatcherProvider
@@ -75,5 +79,23 @@ class StudyWordsRepositoryTest : PlatformTest() {
         studies.delete(one)
         assertEquals(setOf(two), words.studiesWith(form).first())
         assertEquals(emptyList(), words.words(one).first())
+    }
+
+    @Test
+    fun the_searches_of_every_study_are_kept_apart_from_its_words_the_last_used_first() = runAppTest {
+        val (one, two) = listOf(studies.create("الأولى"), studies.create("الثانية"))
+        val search = StudySearch(SoughtWord("الصلاة"))
+        val other = search.copy(area = SearchArea.Juz(30))
+        clock.millis = 2_000
+        words.setKept(one, form, kept = true)
+        words.setKept(one, StudyWord.Search(search), kept = true)
+        clock.millis = 3_000
+        words.setKept(two, StudyWord.Search(other), kept = true)
+        assertEquals(listOf(other, search), words.searches().first().map { it.search })
+        clock.millis = 4_000
+        words.used(one, search)
+        assertEquals(KeptSearch(one, search, clock.now()), words.searches().first().first())
+        val study = studies.collections().first().first { it.id == one }
+        assertEquals(listOf(1, 1), listOf(study.wordCount, study.searchCount))
     }
 }

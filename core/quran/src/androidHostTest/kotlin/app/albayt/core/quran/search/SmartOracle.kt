@@ -119,7 +119,7 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
     private val placesOfRoot = rootOf.entries.groupBy({ it.value }, { it.key })
 
     /** W3 from W2's matches: add every word sharing a lemma with one of them. */
-    private fun w3From(q: String, w2: Set<Pair<Int, Int>>): Set<Pair<Int, Int>> {
+    internal fun w3From(q: String, w2: Set<Pair<Int, Int>>): Set<Pair<Int, Int>> {
         val spelled = setOf(q, if ((q.startsWith("ال") || q.startsWith("لل")) && q.length >= 4) q.substring(2) else q)
         val wanted = w2.mapNotNull { lemmaOf[it] }.toSet() +
             placesOfLemma.keys.filter { form -> form.substringBefore('/') in spelled }
@@ -127,7 +127,7 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
     }
 
     /** W4 from W3's matches: add every word sharing a root with one of them. */
-    private fun w4From(
+    internal fun w4From(
         w3: Set<Pair<Int, Int>>,
     ) = w3 + w3.mapNotNull { rootOf[it] }.toSet().flatMap { placesOfRoot.getValue(it) }
 
@@ -297,7 +297,7 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
     }
 
     /** The words typed; for the root, letters one by one are one word. */
-    private fun typedWords(text: String, query: ManualQuery): List<String> {
+    internal fun typedWords(text: String, query: ManualQuery): List<String> {
         val words = text.trim().split(Regex("\\s+")).filter { OracleText.normalise(it).isNotEmpty() }.take(MAX_WORDS)
         if (query.forms != WordForms.Root || query.exactMarks) return words
         val apart = text.map { if (it in "-–.،,/ـ") ' ' else it }.joinToString("")
@@ -307,11 +307,14 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
         return if (oneByOne) listOf(letters.joinToString("")) else words
     }
 
+    /** Whether [word] is a root typed as it is (WR). */
+    fun isRoot(word: String): Boolean = rootsLike(word).any { it in placesOfRoot }
+
     private fun rootsLike(word: String): Set<String> =
         setOf(OracleText.normalise(word), OracleText.normalise(word.replace(Regex("[ءأإآؤئ]"), "ا")))
 
     /** One word's places under the reader's choices, with the roots searched for it. */
-    private fun byChoice(word: String, query: ManualQuery, phrase: Boolean): Pair<Set<Pair<Int, Int>>, Set<String>> {
+    internal fun byChoice(word: String, query: ManualQuery, phrase: Boolean): Pair<Set<Pair<Int, Int>>, Set<String>> {
         val q = OracleText.normalise(word)
         if (query.exactMarks) return byExact(word) to emptySet()
         return when (query.forms) {

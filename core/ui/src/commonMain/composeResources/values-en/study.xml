@@ -20,4 +20,12 @@
     <string name="study_name_limit">Up to %1$s letters.</string>
     <string name="study_name_taken">You have a study with this name.</string>
     <string name="study_name_add">Add</string>
+    <string name="study_search_with">%1$s with %2$s</string>
+    <string name="study_search_or">%1$s or %2$s</string>
+    <string name="study_searches_zero">no searches</string>
+    <string name="study_searches_one">1 search</string>
+    <string name="study_searches_two">2 searches</string>
+    <string name="study_searches_few">%1$s searches</string>
+    <string name="study_searches_many">%1$s searches</string>
+    <string name="study_searches_other">%1$s searches</string>
 </resources>

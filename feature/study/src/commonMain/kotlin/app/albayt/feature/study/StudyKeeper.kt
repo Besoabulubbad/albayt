@@ -18,10 +18,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 
-/** What «إلى دراسة» puts in a study: an ayah, or a word. */
+/** What «إلى دراسة» puts in a study: an ayah, a word or a search, or every ayah a search found. */
 internal sealed interface ToKeep {
     data class Verse(val key: AyahKey) : ToKeep
     data class Word(val word: StudyWord) : ToKeep
+    data class Verses(val keys: List<AyahKey>) : ToKeep
 }
 
 /** How a page's ViewModel starts work: what it reads, and what the person asked to be kept (`ScreenViewModel`). */
@@ -40,11 +41,15 @@ internal class StudyKeeper(
     private var keeping: ToKeep? = null
     private var following: Job? = null
 
+    /** The ayahs of [ToKeep.Verses] that each study did not have before they were put in it from this sheet. */
+    private val added = mutableMapOf<String, List<AyahKey>>()
+
     /** The sheet; null while it is closed. */
     val pick: StateFlow<StudyPick?> = open.asStateFlow()
 
     fun open(what: ToKeep) {
         keeping = what
+        added.clear()
         open.value = StudyPick(null, emptySet(), StudyName("", CollectionNames.MAX_LENGTH), naming = false)
         following?.cancel()
         following = work.read {
@@ -57,6 +62,7 @@ internal class StudyKeeper(
     private fun holding(what: ToKeep): Flow<Set<String>> = when (what) {
         is ToKeep.Verse -> actions.holding(listOf(what.key))
         is ToKeep.Word -> studying.studiesWith(what.word)
+        is ToKeep.Verses -> actions.holdingAll(what.keys)
     }
 
     fun picked(picked: StudyPicked) = when (picked) {
@@ -80,7 +86,20 @@ internal class StudyKeeper(
             when (what) {
                 is ToKeep.Verse -> actions.setCollected(listOf(what.key), studyId, adding)
                 is ToKeep.Word -> studying.setKept(studyId, what.word, adding)
+                is ToKeep.Verses -> turn(studyId, what.keys, adding)
             }
+        }
+    }
+
+    /**
+     * Many ayahs go in together, and only what went in from this sheet comes out again: an ayah the person had put in
+     * the study before, with its place and its note, is never taken out by a press on a row.
+     */
+    private suspend fun turn(studyId: String, keys: List<AyahKey>, adding: Boolean) {
+        if (adding) {
+            added[studyId] = added[studyId].orEmpty() + actions.addAll(studyId, keys)
+        } else {
+            actions.removeAll(studyId, added.remove(studyId).orEmpty())
         }
     }
 
@@ -108,6 +127,7 @@ internal class StudyKeeper(
             val made = when (what) {
                 is ToKeep.Verse -> actions.newCollection(asked.name.text, listOf(what.key))
                 is ToKeep.Word -> studying.newStudy(asked.name.text, what.word)
+                is ToKeep.Verses -> actions.newCollection(asked.name.text, what.keys)
             }
             if (made == null) {
                 again { copy(taken = true, usable = false) }

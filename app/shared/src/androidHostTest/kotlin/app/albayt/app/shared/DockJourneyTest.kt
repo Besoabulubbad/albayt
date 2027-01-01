@@ -37,7 +37,9 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.NotePlace
 import app.albayt.core.model.RadioState
+import app.albayt.core.model.SoughtWord
 import app.albayt.core.model.SoundFailure
+import app.albayt.core.model.StudySearch
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.navigation.AboutKey
@@ -92,6 +94,9 @@ import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.SignInKey
 import app.albayt.core.navigation.SourcesKey
 import app.albayt.core.navigation.StudyAyahKey
+import app.albayt.core.navigation.StudyFoundKey
+import app.albayt.core.navigation.StudySearchKey
+import app.albayt.core.navigation.StudySearchStartKey
 import app.albayt.core.navigation.StudyWalkKey
 import app.albayt.core.navigation.StudyWordKey
 import app.albayt.core.navigation.WallpaperKey
@@ -746,6 +751,10 @@ class DockJourneyTest {
         // «دراسة» is of قُرآن's pages: a word's walk from its row in a study, and from there every place of it; an ayah
         // from the reader, by «ادرس».
         is StudyWalkKey -> quran("خيارات الموضع", dock = true, QURAN, "المرجعيات", COLLECTION, ROOT)
+        // The advanced search is of them too: from the shelf's tools, from the simple search, and a kept one run again.
+        StudySearchStartKey -> quran(WHAT_TO_GATHER, dock = true, QURAN, "المرجعيات", "بحث متقدم")
+        is StudySearchKey -> quran("بأي صورة", dock = true, QURAN, SEARCH, "بحث متقدم")
+        is StudyFoundKey -> quran("ترتيب المصحف", dock = true, QURAN, "المرجعيات", "بحث متقدم", KEPT_SEARCH)
         is StudyWordKey ->
             quran(EACH_FORM, dock = true, QURAN, "المرجعيات", COLLECTION, ROOT, "خيارات الموضع", "كل مواضعها")
         is StudyAyahKey -> quran("السياق", dock = true, QURAN).copy(
@@ -996,6 +1005,8 @@ class DockJourneyTest {
         koin.get<AyahActions>().newCollection(COLLECTION, listOf(AyahKey(1, 2)))
         val study = koin.get<AyahActions>().studies().first().single()
         koin.get<Studying>().setKept(study.id, StudyWord.Root("حمد"), kept = true)
+        val search = StudySearch(SoughtWord(KEPT_SEARCH))
+        koin.get<Studying>().setKept(study.id, StudyWord.Search(search), kept = true)
     }
 
     /** The test phone is on mobile data: the reader's one question, which covers its page, is answered first. */
@@ -1247,6 +1258,8 @@ class DockJourneyTest {
         const val EACH_FORM = "كل صيغة تُدرس وحدها. اضغط صيغة لترى مواضعها."
 
         /** The letters stand apart by a space that does not let a line break. */
+        const val WHAT_TO_GATHER = "ماذا تريد أن تجمع؟"
+        const val KEPT_SEARCH = "الصلاة"
         const val ROOT = "الجذر ح\u00A0م\u00A0د"
 
         /** The note the walk of قُرآن opens: its place, as its row on the shelf says it. */
@@ -1330,6 +1343,7 @@ class DockJourneyTest {
                             type == StudyAyahKey::class.java -> StudyAyahKey(surah = 1, ayah = 2)
                             type == StudyWordKey::class.java -> StudyWordKey(word = "")
                             type == StudyWalkKey::class.java -> StudyWalkKey(word = "")
+                            type == StudyFoundKey::class.java -> StudyFoundKey(search = "")
                             type == WallpaperKey::class.java -> WallpaperKey("Door-Dark", dark = true)
                             else -> type.getDeclaredConstructor().newInstance()
                         }

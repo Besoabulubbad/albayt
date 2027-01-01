@@ -46,6 +46,7 @@ val domainModule: Module = module {
     factoryOf(::AyahActions)
     factoryOf(::Shelf)
     factoryOf(::Studying)
+    factoryOf(::StudySearching)
     singleOf(::Notes) // what is typed is kept to its end after its page has gone
     factoryOf(::DownloadedMushafFonts) bind MushafFonts::class
     factoryOf(::DownloadedVerseFonts) bind VerseFonts::class

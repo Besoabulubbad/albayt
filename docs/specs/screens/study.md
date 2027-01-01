@@ -2,7 +2,7 @@
 
 Part of [the screens' page](../screens.md), which lists every part and where it is. Each screen's decisions are written here when it is built; the board draws it and `design/v10/STUDY.md` explains it, and these are the decisions on top of them.
 
-Built 1 January 2027, the first of four versions ([ADR 0067](../../adr/0067-round-6-study-wallpapers-and-clips.md), [ADR 0069](../../adr/0069-the-study-of-a-word-and-a-collection-is-a-study.md)): an ayah and its words, a word and its places, and the walk. It is open in the early versions alone. What a place, a form and a root are is in [the search's rules](../search-rules.md), section 10.
+Built from 1 January 2027, in four versions ([ADR 0067](../../adr/0067-round-6-study-wallpapers-and-clips.md)). The first ([ADR 0069](../../adr/0069-the-study-of-a-word-and-a-collection-is-a-study.md)) brought an ayah and its words, a word and its places, and the walk; the second ([ADR 0070](../../adr/0070-an-advanced-search-is-built-in-steps-and-kept-in-a-study.md)) the advanced search and how the Mushaf writes a word. It is open in the early versions alone. What a place, a form and a root are is in [the search's rules](../search-rules.md), section 10; what a search finds, in section 11.
 
 ### The ways in
 
@@ -10,6 +10,7 @@ Built 1 January 2027, the first of four versions ([ADR 0067](../../adr/0067-roun
 - **By a tap on an ayah,** once «دراسة الآية» is chosen under «الضغط على آية يفتح» in «إعدادات القراءة» (Q5). The ayah is selected and its page opens over the reader, so «استمع» and the rest are there on the way back. A long press selects, as always.
 - **From the search** (Q6): under the count, a row «ادرس هذه الكلمة» for the one word typed. Typed letters may be several forms: each has its row, the most frequent first, three at most.
 - **From a study** on the shelf ([shelf.md](shelf.md)).
+- **«بحث متقدم»:** the chip of the simple search opens it with what is typed there; «أدوات الدراسة» on the shelf opens where it starts.
 - Where the study is closed, none of these is drawn.
 
 ### An ayah and its words (Q8)
@@ -29,6 +30,43 @@ Built 1 January 2027, the first of four versions ([ADR 0067](../../adr/0067-roun
 - **The places** are a list of verses, drawn as a result of the search is and in the form chosen in الإعدادات (ADR 0050), the word lit. An ayah that holds it twice is one row with both lit. A press opens the Mushaf there. The list reads twenty at a time.
 - **The whole root (C1b)** lists its forms with the count of each, the most frequent first, and adds up to the root. A form pressed opens its own page. Words the data gives a root and no form are the last row, «بلا صيغة».
 - **The foot:** «إلى دراسة», and «موضعًا موضعًا», which begins the walk. A word with one place has no walk.
+- **Two parts over the page,** «المواضع» and «الرسم», for a form. The board draws four; «الجوار» and «اللغة» join them as they are built.
+
+### How the Mushaf writes a word (C2)
+
+- **The line:** «كُتبت هذه الصيغة في المصحف على ثلاث صور. الحروف كما رُسمت ، بلا تشكيل.»
+- **A card for each way of writing** the word's own letters, the most frequent first, with its places. Under it a chip for every whole written word with that writing: «ٱلصلوة ٥٨», «وصلوت ٢». The chips of a card add up to it, and the cards to the form.
+- **A chip opens the places written so,** a page like a word's, headed by the letters, with the form and its root under them. It can be walked and put in a study.
+- The page shows and counts. It never says why a word is written so. It has no foot.
+
+### The advanced search (Q7a, Q7, Q7b, Q7c)
+
+**Where it starts (Q7a)** is reached with nothing typed, from the shelf:
+
+- «كل مواضع كلمة», «كلمتان معًا» and «عبارة كما هي» each open the conditions already set. «قارن كلمتين» is not drawn until its page is built.
+- **«بحوث محفوظة»:** the searches the person's studies keep, the last used first: «٢٦ آية ، في دراسة الصلاة», or its places where the search is of one word or a phrase. Two searches of one name also say their conditions. A search in two studies is one row. With none kept the heading is not drawn.
+
+**The conditions (Q7):**
+
+- **A card for the word and one for each word added,** ten words at most, with «بأي صورة», and for an added one «صلتها بالأولى» and «أزلها». Several words in one field are a phrase, and follow each other. «كلمة أخرى» puts the person in the new field at once. A screen reader hears each field by its card: «الكلمة», «ومعها ٢».
+- **«أين»:** all the Quran; surahs, several if wanted; a juz; a hizb; or from an ayah to an ayah, two places typed as the search reads one («البقرة ٤٠»; a number alone in the second field is of the first one's surah), taken in the Mushaf's order whichever came first.
+- **«موضعها في الآية»** is of the first word. **«دون كلمة»** has its field and its ways in its sheet.
+- **The line under them** says the whole search, and is what a screen reader hears of it.
+- **The foot:** «البحث البسيط», which takes the first word back to the simple search, and «اعرض ٢٦ آية», which counts as the person types and chooses, 150 ms after the last letter. With no word it is off: «اكتب كلمة أولًا». With none found: «لا آية بهذه الشروط», and a press leads to the nearest searches.
+- **The page opens with the keyboard up** while the first word is empty. Under a sheet its fields are not written on: «دون كلمة» and «من آية إلى آية» take the keyboard, the others put it away. Left half done, or its memory taken, it comes back as it was.
+
+**«بأي صورة؟» (Q7b):** the five ways, each with its places before it is chosen; «لا شيء» for none; no number beside «بتشكيلها» while no mark was typed. The sheet stays open after a choice, so the ways can be compared.
+
+- Where the Mushaf does not draw the word as it was typed, «لا تُرسم «الصلاة» هكذا في المصحف. رسمها:» and the writings as chips, each with what a press of it finds; a press takes it. One whose places another already finds is not offered beside it. Four at most.
+
+**What was found (Q7c):**
+
+- **The head:** «٢٦ آية» over the search in words, and the sliders, which go back to the conditions with everything as it was. Then «٢٦ آية في ١٤ سورة».
+- **Four ways to look at one result:** «ترتيب المصحف», «حسب السورة» (its ayahs), «حسب الصيغة» and «حسب الرسم» (their places). By surah, form and writing the parts are closed, and a press opens one; a part by itself is open. An ayah under a form is lit at that form's places alone.
+- **Every matched word is lit.** For «في آيتين متتاليتين», the other ayah stands beside the one found, on its own side, and says «الآية التالية لها» or «الآية السابقة لها»; it is not counted. It is drawn only when the ayah found does not hold the second word itself.
+- **Nothing found is never a dead end:** every search with one condition let go of that does find something, with its count.
+- **«احفظ في دراسة»** asks «احفظ البحث نفسه» or «احفظ آياته». The search is kept as a question and runs again with a press; the page then says «حُفظ البحث في دراسة «الصلاة».» The ayahs go in together; pressed again in the same sheet, only those that went in come out, so nothing the person had put there is lost.
+- **«موضعًا موضعًا»** walks the places, as a word's.
 
 ### The walk, one place at a time (C5)
 
@@ -58,7 +96,6 @@ Built 1 January 2027, the first of four versions ([ADR 0067](../../adr/0067-roun
 
 ### Not built yet
 
-- **Update 4:** the new advanced search, and a word's spellings («الرسم»).
 - **Update 5:** words that stand together, and the ayahs close in wording.
 - **Update 6:** a study's question, its sections, findings, a note on a root, a study as text, and the lock (Q8L). Words are put in order then too.
 - **The parts of Q8 and C1** that hold these are not drawn, nor a control with one part.

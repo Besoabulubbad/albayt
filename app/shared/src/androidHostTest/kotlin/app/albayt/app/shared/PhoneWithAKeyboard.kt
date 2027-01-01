@@ -32,6 +32,7 @@ import app.albayt.core.designsystem.component.LocalPageProbe
 import app.albayt.core.designsystem.component.PageProbe
 import app.albayt.core.domain.MushafFonts
 import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.domain.StudyDoor
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.realtime.Voice
 import app.albayt.core.realtime.standInModule
@@ -75,8 +76,8 @@ internal class PhoneWithAKeyboard(private val compose: ComposeTestRule) {
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
     private val activity: AppScreen get() = checkNotNull(screen).get()
 
-    /** The app opens, with [person] signed in on this phone if there is one. */
-    fun start(person: CastMember? = null) {
+    /** The app opens, with [person] signed in on this phone if there is one, and with the study open or not. */
+    fun start(person: CastMember? = null, study: Boolean = true) {
         words.forget()
         if (person != null) runBlocking { phone.signInAs(person) }
         startKoin {
@@ -84,6 +85,7 @@ internal class PhoneWithAKeyboard(private val compose: ComposeTestRule) {
                 appModules + standInModule(house, PHONE) + module {
                     single<Context> { app }
                     single<AnalyticsSink> { RecordingSink() }
+                    single { StudyDoor(study) }
                     single<Voice> { FakeVoice() }
                     single<AppClock> {
                         object : AppClock {

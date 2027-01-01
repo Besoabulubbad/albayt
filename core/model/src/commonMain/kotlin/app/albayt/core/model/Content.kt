@@ -96,6 +96,8 @@ data class VerseCollection(
     val changedAt: Instant,
     /** How many words the study gathers from ([KeptWord]). */
     val wordCount: Int = 0,
+    /** How many searches it keeps ([StudyWord.Search]), which are not among its words. */
+    val searchCount: Int = 0,
 )
 
 /**
@@ -103,6 +105,9 @@ data class VerseCollection(
  * as its content words; null while nobody has walked it), and when that was.
  */
 data class KeptWord(val word: StudyWord, val stoppedAt: WordRange? = null, val walkedAt: Instant? = null)
+
+/** A [search] the study [studyId] keeps, and when it was last used: walked, run again, or put there ([usedAt]). */
+data class KeptSearch(val studyId: String, val search: StudySearch, val usedAt: Instant)
 
 /** A verse in a collection, in the reader's order: the whole verse, or the [quote] saved from a door. */
 data class CollectedVerse(val key: AyahKey, val quote: WordRange?, val note: String?)

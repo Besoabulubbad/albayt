@@ -6,18 +6,25 @@ import androidx.compose.runtime.Composable
 import app.albayt.core.designsystem.component.AroundChoice
 import app.albayt.core.designsystem.component.AroundLine
 import app.albayt.core.designsystem.component.ChipChoice
+import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.FadedAyah
 import app.albayt.core.designsystem.component.FootButton
 import app.albayt.core.designsystem.component.FootButtons
 import app.albayt.core.designsystem.component.GoOnCard
+import app.albayt.core.designsystem.component.GroupHead
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.PlacesLine
 import app.albayt.core.designsystem.component.ResultVerse
 import app.albayt.core.designsystem.component.RowTrailing
+import app.albayt.core.designsystem.component.SearchField
+import app.albayt.core.designsystem.component.SearchFieldLabels
+import app.albayt.core.designsystem.component.ShapeCard
 import app.albayt.core.designsystem.component.StudyAyah
 import app.albayt.core.designsystem.component.StudyCard
 import app.albayt.core.designsystem.component.StudyWordLine
 import app.albayt.core.designsystem.component.StudyWordRow
+import app.albayt.core.designsystem.component.TextLink
+import app.albayt.core.designsystem.component.WordCard
 import app.albayt.core.designsystem.component.rememberPageFontFamilies
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
@@ -37,6 +44,7 @@ internal val studySnapshots = listOf(
     SnapshotCase("studyCard", fullMatrix = true) { StudyCards() },
     SnapshotCase("studyRows", fullMatrix = true) { StudyRows() },
     SnapshotCase("studyFoot", fullMatrix = true) { StudyFoot() },
+    SnapshotCase("studySearch", fullMatrix = true) { StudySearchParts() },
 )
 
 private val noop: () -> Unit = {}
@@ -87,5 +95,28 @@ private fun StudyFoot() = Column(verticalArrangement = Arrangement.spacedBy(Spac
     )
     FootButtons(
         listOf(FootButton("السابق", noop, enabled = false), FootButton("التالي", noop, primary = true)),
+    )
+}
+
+/** Q7's word with what is chosen for it, Q7c's headings, and a shape of C2. */
+@Composable
+private fun StudySearchParts() = Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
+    WordCard(
+        label = "ومعها",
+        remove = TextLink("أزلها", noop),
+        field = { SearchField("الزكاة", {}, "اكتب كلمة", SearchFieldLabels(clear = "امسح")) },
+    ) {
+        ListRow("بأي صورة", trailing = RowTrailing.Choice("كل صيغها"), onClick = noop)
+        Divider()
+        ListRow("صلتها بالأولى", trailing = RowTrailing.Choice("في الآية نفسها"), onClick = noop)
+    }
+    Column {
+        GroupHead("سورة البقرة", "٧ آيات", open = true, onTurn = noop)
+        GroupHead("سورة النساء", "آيتان", open = false, onTurn = noop)
+    }
+    ShapeCard(
+        letters = "صلوة",
+        count = "٦٧ موضعًا",
+        wholes = listOf("ٱلصلوة ٥٨", "وٱلصلوة ٣", "بٱلصلوة ٣", "صلوة ٢", "للصلوة ١").map { TextLink(it, noop) },
     )
 }

@@ -24,4 +24,13 @@
     <string name="study_name_limit">حتى %1$s حرفًا.</string>
     <string name="study_name_taken">لديك دراسة بهذا الاسم.</string>
     <string name="study_name_add">أضف</string>
+    <!-- Ours: the short name of a search by its words («الصلاة مع الزكاة», Q7a), and how many a study keeps -->
+    <string name="study_search_with">%1$s مع %2$s</string>
+    <string name="study_search_or">%1$s أو %2$s</string>
+    <string name="study_searches_zero">لا بحوث</string>
+    <string name="study_searches_one">بحث واحد</string>
+    <string name="study_searches_two">بحثان</string>
+    <string name="study_searches_few">%1$s بحوث</string>
+    <string name="study_searches_many">%1$s بحثًا</string>
+    <string name="study_searches_other">%1$s بحث</string>
 </resources>

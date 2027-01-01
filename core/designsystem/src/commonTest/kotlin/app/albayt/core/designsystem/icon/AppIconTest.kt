@@ -18,7 +18,7 @@ class AppIconTest {
             AppIcon.entries.filter { it.drawnFor == LayoutDirection.Rtl }.toSet(),
         )
         assertEquals(
-            setOf(AppIcon.OpenExternal, AppIcon.Reply, AppIcon.Send, AppIcon.SignOut),
+            setOf(AppIcon.OpenExternal, AppIcon.Phrase, AppIcon.Reply, AppIcon.Send, AppIcon.SignOut),
             AppIcon.entries.filter { it.drawnFor == LayoutDirection.Ltr }.toSet(),
         )
         val never = setOf(

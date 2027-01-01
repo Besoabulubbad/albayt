@@ -13,7 +13,8 @@ Part of [the screens' page](../screens.md), which lists every part and where it 
   - **«أضف كلمة»** opens the search. With no word yet, «أضف كلمة لتبدأ.» stands over it.
   - **«الآيات»** is the list it was.
 - **Where the study is closed** (a version for everyone) a study has no parts: it is its ayahs alone. A word kept on an early version stays kept, and is not shown.
-- **«أدوات الدراسة»** (Q1c) is not drawn until its rows lead somewhere.
+- **A search kept in a study** is a row among its words, with the sliders. A card and a study's head count searches apart: «كلمة واحدة ، بحث واحد ، ١٢ آية».
+- **«أدوات الدراسة»** (Q1c) stands after the studies, and under the words of an empty shelf too, where the study is open. It has one row, «بحث متقدم» ([study.md](study.md)); «قارن كلمتين» and «الآيات المتشابهة» come with their pages.
 
 ### «المرجعيات»: the shelf's tab, and one collection opened (Q1c, Q9, E1)
 
@@ -35,7 +36,7 @@ Built 25 December 2026 (stage 3, versions 3 and 4 of [its map](../stage-3-map.md
 - **A bookmark's day** is «اليوم», «أمس», then the weekday alone for two to six days ago («الجمعة»), then the day and its month («٣ أكتوبر»), with the year once that is more than half a year ago («٢٣ ديسمبر ٢٠٢٥»). A day is the calendar's, on the phone's own clock. A study's card says its day the same way.
 - **What is on the board and not drawn,** each because its place does not exist yet (a control whose place does not exist is not drawn):
   - **The chips** «الكل», «العلامات», «المجموعات», «الملاحظات». Only «الكل» is drawn as chosen and no document says what the others show; nothing is drawn until there is a true set of filters.
-  - **The rows of «ادرس»:** «البحث المتقدّم» (it has no page of its own yet) and «الآيات المتشابهة». Its third row, «ملاحظاتي», led to a page of the notes: the notes are on the shelf itself, as its third part.
+  - **The rows of «ادرس»:** «البحث المتقدّم» and «الآيات المتشابهة», which are «أدوات الدراسة» since 1 January 2027 (above). Its third row, «ملاحظاتي», led to a page of the notes: the notes are on the shelf itself, as its third part.
   - **«الكل» beside «علاماتي».** The tab lists every bookmark itself.
   - **The count of notes on a card** («٣ ملاحظات»).
   - **Q9's list of the collections as rows, under the head «مجموعاتي»,** with its line «على هذا الجهاز ، بلا تسجيل دخول.»: nothing on Q1c leads to it. It waits for a way to it; the cards are the collections until then.
