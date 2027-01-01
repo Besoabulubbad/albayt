@@ -11,6 +11,8 @@
     <!-- The exact Mushaf page fonts are downloaded once (ADR 0013, 0016); mobile data only if the reader allows it. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- One of the app's own wallpapers is put up at a press of the person's, and at nothing else (ADR 0068). -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- The app shows no advertising and shares nothing with any (ADR 0048): what Firebase's libraries ask for on
          advertising's behalf is taken out, with the question of which store page an install came from. -->
     <uses-permission

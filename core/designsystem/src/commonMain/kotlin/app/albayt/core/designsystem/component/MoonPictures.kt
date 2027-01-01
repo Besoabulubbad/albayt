@@ -225,5 +225,8 @@ internal fun MoonMadeAhead(lit: Float, waxing: Boolean, size: Dp, turn: MoonTurn
     LaunchedEffect(key) { MoonPictures.make(key, drawing) }
 }
 
-/** [argb] (0xAARRGGBB, alpha not multiplied in), [side] by [side], row by row from the top, as a picture to draw. */
-internal expect fun pictureOf(argb: IntArray, side: Int): ImageBitmap
+/**
+ * [argb] (0xAARRGGBB, alpha not multiplied in), [width] by as many rows as it holds, row by row from the top, as a
+ * picture to draw.
+ */
+internal expect fun pictureOf(argb: IntArray, width: Int): ImageBitmap

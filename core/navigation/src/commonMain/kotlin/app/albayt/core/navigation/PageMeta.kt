@@ -28,6 +28,9 @@ object PageMeta {
     /** The metadata of an always-dark page that reaches the top. */
     val nightReachingTop: Map<String, Any> = mapOf(REACHES_TOP to true, NIGHT to true)
 
+    /** The metadata of a page that is a picture of the whole screen: as wide as it, and up to its top. */
+    val wholeScreen: Map<String, Any> = mapOf(REACHES_TOP to true, FILLS_WIDTH to true)
+
     /** The metadata of a page that fills the width. */
     val fillsWidth: Map<String, Any> = mapOf(FILLS_WIDTH to true)
 

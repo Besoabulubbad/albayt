@@ -41,6 +41,8 @@ import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.SignInKey
+import app.albayt.core.navigation.WallpaperKey
+import app.albayt.core.navigation.WallpapersKey
 import app.albayt.core.testing.RecordingSink
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -339,6 +341,9 @@ class ScreenViewsTest {
         pages.forEach { assertNull(screenName(it), "$it") }
         // Nor has the page of the account's notices: nothing of an account is counted (tracking plan, rule 6).
         assertNull(screenName(SettingsAccountNewsKey))
+        // Nor have the wallpapers, until the plan names them.
+        assertNull(screenName(WallpapersKey("Paper")))
+        assertNull(screenName(WallpaperKey("Door-Dark", dark = true)))
 
         val views = ScreenViews(Analytics(sent))
         views.moved(listOf(HomeKey, AccountKey, SettingsKey))

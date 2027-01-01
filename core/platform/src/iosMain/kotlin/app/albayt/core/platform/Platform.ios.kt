@@ -118,6 +118,7 @@ actual val platformModule: Module = module {
     single<NetworkInfo> { IosNetworkInfo() }
     single<PhoneCalls> { NoPhoneCalls }
     single<KeptApart> { IosKeptApart() }
+    single<PhoneWallpaper> { IosPhoneWallpaper() }
     // The iPhone app is updated by Apple's ways (ADR 0041).
     single<AppUpdates> { NoAppUpdates(runningVersion()) }
 }

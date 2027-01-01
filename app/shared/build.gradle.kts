@@ -18,7 +18,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(project(":core:designsystem"))
+            api(project(":core:designsystem"))
             implementation(project(":core:localization")) // AppTheme reads the UI language (ADR 0014)
             implementation(project(":core:navigation"))
             implementation(project(":core:common"))

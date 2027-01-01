@@ -16,11 +16,14 @@ import app.albayt.core.analytics.RadioFrom
 import app.albayt.core.analytics.WidgetCode
 import app.albayt.core.analytics.WidgetLink
 import app.albayt.core.common.underNet
+import app.albayt.core.designsystem.wallpaper.WallpaperGround
+import app.albayt.core.designsystem.widget.WidgetLook
 import app.albayt.core.designsystem.widget.WidgetRoom
 import app.albayt.core.designsystem.widget.drawnFor
 import app.albayt.core.designsystem.widget.widgetRooms
 import app.albayt.core.domain.Radio
 import app.albayt.core.model.RadioState
+import app.albayt.feature.account.WidgetsOutside
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -45,6 +48,7 @@ val homeWidgetsModule: Module = module {
     factoryOf(::MoonOnTheHomeScreen)
     factoryOf(::HomeWidgetSays)
     factoryOf(::WidgetChoices)
+    factory<WidgetsOutside> { WidgetsOnTheHomeScreen(get()) }
 }
 
 /** The three widgets of the home screen (design v10 G1, G2), and the room each has on the board. */
@@ -134,9 +138,29 @@ object HomeWidgets : KoinComponent {
 
     internal suspend fun chosen(id: Int): WidgetChoice = get<WidgetChoices>().of(id)
 
-    /** [widget] as it is now, for its settings to show it under each choice. */
-    internal suspend fun shown(context: Context, widget: HomeWidget): DrawnWidget =
-        get<HomeWidgetSays>().draw(context.applicationContext, widget, HomeWidgetPresses(context, declared()))
+    /**
+     * [widget] as it is now, for a page to show it under each choice: over the phone's wallpaper, or over one that is
+     * [bright] or is not.
+     */
+    internal suspend fun shown(context: Context, widget: HomeWidget, bright: Boolean? = null): DrawnWidget {
+        val app = context.applicationContext
+        val over = { bright ?: app.brightWallpaper() }
+        return get<HomeWidgetSays>().draw(app, widget, HomeWidgetPresses(context, declared()), over)
+    }
+
+    /** The numbers of the [widget]s on the home screen; none before the app has declared them. */
+    internal fun standing(context: Context, widget: HomeWidget): List<Int> =
+        if (parts == null) emptyList() else placed(context, widget).toList()
+
+    /** Keeps [look]'s colour and clearness for each of the [widget]s on the home screen, and draws them so. */
+    internal suspend fun colour(context: Context, widget: HomeWidget, look: WidgetLook) {
+        val choices = get<WidgetChoices>()
+        standing(context, widget).forEach { id ->
+            val choice = choices.of(id)
+            choices.keep(id, choice.copy(look = look.copy(text = choice.look.text)))
+        }
+        refresh(context, widget)
+    }
 
     /** The room the widget [id] has on the home screen, held as the phone is most. */
     internal fun roomOf(context: Context, widget: HomeWidget, id: Int): WidgetRoom =
@@ -210,6 +234,10 @@ object HomeWidgets : KoinComponent {
     private fun provider(context: Context, widget: HomeWidget) =
         ComponentName(context, declared().providers.getValue(widget))
 
+    /** Opens [door] in the app, from a page of the widgets' own. */
+    internal fun open(context: Context, door: WidgetDoor) =
+        context.startActivity(HomeWidgetPresses(context, declared()).going(door))
+
     private fun declared() = checkNotNull(parts) { "The widgets are declared as the app's process starts" }
 
     private fun alarms(context: Context) = context.getSystemService(AlarmManager::class.java)
@@ -242,10 +270,12 @@ internal class HomeWidgetPresses(private val context: Context, private val parts
         context,
         // Two presses are told apart by this number, so a row's is its own and is not another's words.
         door.hashCode(),
-        WidgetDoorIntent.write(Intent(context, parts.window), door)
-            .addFlags(OPENS),
+        going(door),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+
+    fun going(door: WidgetDoor): Intent =
+        WidgetDoorIntent.write(Intent(context, parts.window), door).addFlags(OPENS)
 
     private companion object {
         /** The window that is there is told; it is not opened a second time. */
@@ -283,6 +313,7 @@ object WidgetDoorIntent {
     private const val SURAHS = 114
     private const val PAGE = "page"
     private const val PAGES = 604
+    private const val GROUND = "ground"
 
     internal fun write(intent: Intent, door: WidgetDoor): Intent = when (door) {
         is WidgetDoor.Search -> intent.setAction(DOOR + "SEARCH").putExtra(AGAIN, door.again)
@@ -290,6 +321,7 @@ object WidgetDoorIntent {
         WidgetDoor.Juz -> intent.setAction(DOOR + "JUZ")
         WidgetDoor.Shelf -> intent.setAction(DOOR + "SHELF")
         is WidgetDoor.Surah -> intent.setAction(DOOR + "SURAH").putExtra(SURAH, door.number)
+        is WidgetDoor.Wallpapers -> intent.setAction(DOOR + "WALLPAPERS").putExtra(GROUND, door.ground?.name)
         is WidgetDoor.Daily -> intent.setAction(DOOR + "DAILY").putExtra(PAGE, door.page ?: 0)
         WidgetDoor.Radio -> intent.setAction(DOOR + "RADIO")
         WidgetDoor.Moon -> intent.setAction(DOOR + "MOON")
@@ -304,6 +336,9 @@ object WidgetDoorIntent {
         "SURAH" -> intent.getIntExtra(SURAH, 0).takeIf { it in 1..SURAHS }?.let(WidgetDoor::Surah)
         "DAILY" -> WidgetDoor.Daily(intent.getIntExtra(PAGE, 0).takeIf { it in 1..PAGES })
         "RADIO" -> WidgetDoor.Radio
+        "WALLPAPERS" -> WidgetDoor.Wallpapers(
+            intent.getStringExtra(GROUND)?.let { name -> WallpaperGround.entries.firstOrNull { it.name == name } },
+        )
         "MOON" -> WidgetDoor.Moon
         else -> null
     }

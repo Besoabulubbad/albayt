@@ -84,6 +84,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0065](0065-widgets-in-the-apps-own-letters.md) | The widgets are plain Android views with our words drawn as pictures in the app's own font; drawn again on events, and by one alarm that wakes no phone; no Glance | accepted, amended by 0066 | 2026-12-31 |
 | [0066](0066-each-widget-is-as-its-person-wants-it.md) | Each widget is drawn for its exact room, with its own colour, transparency and text size, and a settings page | accepted | 2027-01-01 |
 | [0067](0067-round-6-study-wallpapers-and-clips.md) | Design v10's round 6: its corrections, then wallpapers, the study with its new search, and verses as a video, in seven early versions; a verse may be shared as a video too; study for early versions until the roots' data may be handed out | accepted | 2027-01-01 |
+| [0068](0068-the-app-sets-the-phones-wallpaper.md) | The app sets the phone's wallpaper when it is pressed, and draws the twenty itself, for any screen; a phone that lets no app do so saves the picture | accepted | 2027-01-01 |
 
 ## How these were decided
 

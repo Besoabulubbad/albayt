@@ -1,6 +1,11 @@
 package app.albayt.feature.account
 
 import androidx.compose.runtime.Composable
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
+import app.albayt.core.designsystem.wallpaper.Wallpaper
+import app.albayt.core.designsystem.wallpaper.WallpaperDesign
+import app.albayt.core.designsystem.wallpaper.WallpaperGround
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.DailyKind
 import app.albayt.core.domain.DailyRules
@@ -14,6 +19,7 @@ import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
+import app.albayt.core.platform.WallpaperPlace
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
 import kotlinx.datetime.LocalDate
@@ -82,6 +88,45 @@ internal val accountSnapshots = listOf(
     },
     SnapshotCase("settings_text_form_bare") { TextFormSettingsScreen(TextFormSettingsUiState(TextForm.Bare), {}) },
     SnapshotCase("settings_text_form_before_read") { TextFormSettingsScreen(TextFormSettingsUiState(), {}) },
+    // «الخلفيات» (P1): at one ground with the one that is up marked, all of them, and where the phone has no widgets.
+    SnapshotCase("wallpapers_dark", fullMatrix = true, screen = SnapshotScreen.Page) {
+        WallpapersScreen(WallpapersUiState(WallpaperGround.Dark, current = doorInTheDark), {})
+    },
+    SnapshotCase("wallpapers_all") { WallpapersScreen(WallpapersUiState(widgets = false), {}) },
+    // One wallpaper (P2) on each ground, alone on the screen, and where the phone lets no app change its wallpaper.
+    SnapshotCase("wallpaper_door_dark", fullMatrix = true) { WallpaperScreen(WallpaperUiState(doorInTheDark), {}) },
+    SnapshotCase("wallpaper_evening") {
+        WallpaperScreen(WallpaperUiState(Wallpaper(WallpaperDesign.Evening, WallpaperGround.Paper)), {})
+    },
+    SnapshotCase("wallpaper_arcade_lamp_alone") {
+        val arcade = Wallpaper(WallpaperDesign.Arcade, WallpaperGround.Lamp)
+        WallpaperScreen(WallpaperUiState(arcade, bare = true), {})
+    },
+    SnapshotCase("wallpaper_to_photos") {
+        val morning = Wallpaper(WallpaperDesign.Morning, WallpaperGround.Light)
+        WallpaperScreen(WallpaperUiState(morning, sets = false, widgets = false), {})
+    },
+    // Where it goes (P3), with the widgets to colour and without; then what came of it.
+    SnapshotCase("wallpaper_where", fullMatrix = true) {
+        WallpaperScreen(WallpaperUiState(doorInTheDark, asking = true, match = true), {}, reducedMotion = true)
+    },
+    SnapshotCase("wallpaper_where_stars") {
+        val stars = Wallpaper(WallpaperDesign.Stars, WallpaperGround.Dark)
+        val state = WallpaperUiState(stars, asking = true, place = WallpaperPlace.Both, match = false)
+        WallpaperScreen(state, {}, reducedMotion = true)
+    },
+    SnapshotCase("wallpaper_up") {
+        WallpaperScreen(WallpaperUiState(doorInTheDark, said = WallpaperSaid.Up(matched = true)), {})
+    },
+    SnapshotCase("wallpaper_failed", fullMatrix = true) {
+        val failed = WallpaperSaid.Failed(Problem.of(Cause.Unexpected))
+        WallpaperScreen(WallpaperUiState(doorInTheDark, said = failed), {})
+    },
+    SnapshotCase("wallpaper_photos_refused") {
+        val refused = WallpaperSaid.Failed(Problem.of(Cause.Permission))
+        val state = WallpaperUiState(doorInTheDark, sets = false, widgets = false, said = refused)
+        WallpaperScreen(state, {})
+    },
     // «القمر»: «بداية الشهر» with each of its two choices, and the way to the moon's reminders.
     SnapshotCase("settings_moon", fullMatrix = true, screen = SnapshotScreen.Page) {
         MoonSettingsScreen(MoonSettingsUiState(MonthCount.Crescent, reminders = true), {})
@@ -170,3 +215,5 @@ private fun ToInstall(after: AfterInstall, installing: Boolean = false) {
 
 /** As on a phone that can remind, with every reminder of the moon off, as they start. */
 private fun settings(update: UpdateRow, look: Look = Look()) = SettingsUiState(look, update, moonReminders = false)
+
+private val doorInTheDark = Wallpaper(WallpaperDesign.Door, WallpaperGround.Dark)

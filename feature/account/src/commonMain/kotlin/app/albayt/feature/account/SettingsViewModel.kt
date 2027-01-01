@@ -21,6 +21,7 @@ import app.albayt.core.navigation.SettingsAccountNewsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
+import app.albayt.core.navigation.WallpapersKey
 import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.LastCheck
@@ -171,6 +172,7 @@ class SettingsViewModel(
             is SettingsIntent.ChooseLanguage -> language.choose(intent.language)
             SettingsIntent.OpenAppearance -> sendEffect(SettingsEffect.Open(SettingsAppearanceKey))
             SettingsIntent.OpenTextForm -> sendEffect(SettingsEffect.Open(SettingsTextFormKey))
+            SettingsIntent.OpenWallpapers -> sendEffect(SettingsEffect.Open(WallpapersKey()))
             SettingsIntent.OpenMoon -> sendEffect(SettingsEffect.Open(SettingsMoonKey))
             SettingsIntent.OpenRadio -> sendEffect(SettingsEffect.Open(RadioSettingsKey))
             SettingsIntent.OpenDaily -> sendEffect(SettingsEffect.Open(DailyTimesKey))

@@ -4,6 +4,8 @@ import android.content.Intent
 import app.albayt.app.shared.AppEntry
 import app.albayt.app.shared.WidgetDoor
 import app.albayt.core.analytics.Entry
+import app.albayt.core.designsystem.wallpaper.WallpaperGround
+import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.DailyReadingKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.IndexDoor
@@ -14,6 +16,8 @@ import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.QuranHubTabKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.SearchDoor
+import app.albayt.core.navigation.SettingsKey
+import app.albayt.core.navigation.WallpapersKey
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +42,8 @@ class WidgetDoorsTest {
         WidgetDoor.Daily(25),
         WidgetDoor.Radio,
         WidgetDoor.Moon,
+        WidgetDoor.Wallpapers(WallpaperGround.Paper),
+        WidgetDoor.Wallpapers(null),
     )
 
     @After
@@ -75,12 +81,14 @@ class WidgetDoorsTest {
                 listOf(DhikrKey, DailyReadingKey, MushafKey(page = 25, daily = true)),
                 listOf(DhikrKey, RadioKey),
                 listOf(MoonKey),
+                listOf(AccountKey, SettingsKey, WallpapersKey("Paper")),
+                listOf(AccountKey, SettingsKey, WallpapersKey()),
             ),
             opened.map { it.path },
         )
         assertEquals(
             listOf("search", "search", "index", "juz", "shelf", "surah").map { "widget_open{widget=quran, link=$it}" } +
-                listOf(null, null, null, "widget_open{widget=moon, link=moon}"),
+                listOf(null, null, null, "widget_open{widget=moon, link=moon}", null, null),
             opened.map { it.count?.toString() },
         )
     }

@@ -14,5 +14,7 @@ android.permission.POST_NOTIFICATIONS
 # The moon's reminders are set again after the phone restarts; the libraries' own work wakes it.
 android.permission.RECEIVE_BOOT_COMPLETED
 android.permission.WAKE_LOCK
+# One of the app's wallpapers, when the person presses «اجعلها خلفية».
+android.permission.SET_WALLPAPER
 # The app's own, from the AndroidX library: keeps other apps from sending to receivers it makes while running.
 app.albayt.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

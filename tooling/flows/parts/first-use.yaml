@@ -1,10 +1,10 @@
 # The app asks once, at its first use on a phone, which language the pages are in. The flows read the app in Arabic.
 # Every flow that may meet a new install runs this after it opens the app; where the app does not ask, nothing is
-# pressed.
+# pressed. The question was worded otherwise until 0.34.1, which an update's trial still starts from.
 appId: app.albayt
 ---
 - runFlow:
     when:
-      visible: ".*Which language should the pages be in.*"
+      visible: ".*Which language (should the pages be in|for the pages).*"
     commands:
       - tapOn: "العربية"

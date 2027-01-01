@@ -4,6 +4,18 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.35.1** (1 January 2027, for early versions).
+
+The designer's sixth round, its corrections ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)).
+
+- **The widgets:** words stay readable however clear the ground is, each colour is seen before it is chosen, the radio's ring turns while the sound is on its way, and its dial fades with no connection ([outside.md](docs/specs/screens/outside.md)).
+- **«ابدأ من حزب آخر»** shows where the person is, among the sixty.
+- **A recitation whose connection was cut** says that it goes on by itself.
+- **The announcement's page** says when a line was sent, and from when another may be. It needs the service's side, which is not on the real service yet.
+- **For moderators:** a report about a person is closed with «أغلق البلاغ», and «أخرِج» is in the colour of what cannot be taken back.
+- **In English:** three sentences.
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.34.1** (1 January 2027, for early versions).
 
 A repair of the moon's sky, found on the owner's phone ([moon.md](docs/specs/screens/moon.md)).

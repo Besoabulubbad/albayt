@@ -82,6 +82,8 @@ import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.SignInKey
 import app.albayt.core.navigation.SourcesKey
+import app.albayt.core.navigation.WallpaperKey
+import app.albayt.core.navigation.WallpapersKey
 import app.albayt.core.navigation.WhatWeKeepKey
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -122,6 +124,8 @@ internal fun screenName(key: AppNavKey): ScreenName? = when (key) {
     // The pages of الإعدادات, each also opened from its own place: the door says which way was taken.
     SettingsAppearanceKey -> ScreenName.AppearanceSettings
     SettingsTextFormKey -> ScreenName.TextFormSettings
+    // The tracking plan has no name for the wallpapers yet: nothing is sent of them.
+    is WallpapersKey, is WallpaperKey -> null
     SettingsMoonKey -> ScreenName.MoonSettings
     // Nothing of an account is counted: the pages of its notices and of whom it blocked have no name (rule 6).
     SettingsAccountNewsKey, BlockedKey -> null

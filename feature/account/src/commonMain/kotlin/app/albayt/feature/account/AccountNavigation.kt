@@ -1,14 +1,17 @@
 package app.albayt.feature.account
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import app.albayt.core.designsystem.wallpaper.Wallpaper
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.BlockedKey
@@ -24,6 +27,7 @@ import app.albayt.core.navigation.HouseRequestsKey
 import app.albayt.core.navigation.HouseSubjectsKey
 import app.albayt.core.navigation.MoonRemindersKey
 import app.albayt.core.navigation.Navigator
+import app.albayt.core.navigation.PageMeta
 import app.albayt.core.navigation.PictureKey
 import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
@@ -34,6 +38,8 @@ import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.SignInKey
 import app.albayt.core.navigation.SourcesKey
+import app.albayt.core.navigation.WallpaperKey
+import app.albayt.core.navigation.WallpapersKey
 import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.MotionSettings
@@ -42,6 +48,7 @@ import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
 import app.albayt.core.realtime.VoiceLibrary
 import app.albayt.core.ui.CollectEffects
+import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
@@ -73,6 +80,8 @@ fun EntryProviderScope<NavKey>.accountEntries(navigator: Navigator, update: Upda
     entry<HouseRequestKey> { key -> RequestAnswerRoute(navigator, key.person) }
     entry<SettingsAppearanceKey> { AppearanceSettingsRoute(navigator) }
     entry<SettingsTextFormKey> { TextFormSettingsRoute(navigator) }
+    entry<WallpapersKey> { key -> WallpapersRoute(navigator, key.ground) }
+    entry<WallpaperKey>(metadata = PageMeta.wholeScreen) { key -> WallpaperRoute(navigator, key.id) }
     entry<SettingsMoonKey> { MoonSettingsRoute(navigator) }
     entry<SettingsAccountNewsKey> { AccountNewsRoute(navigator) }
     entry<AboutKey> {
@@ -117,6 +126,37 @@ fun AccountRoute(
         }
     }
     AccountScreen(state, viewModel::onIntent, reducedMotion = koinInject<MotionSettings>().reduceMotion)
+}
+
+/** «الخلفيات» with its ViewModel and navigation, opened at [ground]; [WallpapersScreen] is the stateless part. */
+@Composable
+fun WallpapersRoute(navigator: Navigator, ground: String?) {
+    val viewModel: WallpapersViewModel = koinViewModel { parametersOf(ground) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { navigator.follow(it) }
+    WallpapersScreen(state, viewModel::onIntent)
+}
+
+/** One wallpaper with its ViewModel, and the app's widgets on it where the phone has them; [WallpaperScreen]. */
+@Composable
+fun WallpaperRoute(navigator: Navigator, id: String) {
+    // A wallpaper that is no longer among them (a page kept from another version) leaves the page.
+    val wallpaper = remember(id) { Wallpaper.of(id) } ?: return LaunchedEffect(id) { navigator.back() }
+    val viewModel: WallpaperViewModel = koinViewModel { parametersOf(wallpaper) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val widgets = getKoin().getOrNull<WidgetsOutside>()
+    CollectEffects(viewModel.effects) { navigator.follow(it) }
+    WallpaperScreen(
+        state,
+        viewModel::onIntent,
+        reducedMotion = koinInject<MotionSettings>().reduceMotion,
+        onIt = { place -> widgets?.On(wallpaper, place) ?: Box(place) },
+    )
+}
+
+private fun Navigator.follow(effect: WallpapersEffect) = when (effect) {
+    WallpapersEffect.Back -> back()
+    is WallpapersEffect.Open -> goTo(effect.key)
 }
 
 /** «صورتك» with its ViewModel and navigation; [PictureScreen] is the stateless part. */
@@ -172,6 +212,7 @@ fun SettingsRoute(navigator: Navigator, update: UpdateActions, viewModel: Settin
         onIntent = viewModel::onIntent,
         reducedMotion = koinInject<MotionSettings>().reduceMotion,
         phoneNotifies = notifications.allowed,
+        widgets = getKoin().getOrNull<WidgetsOutside>() != null,
     )
 }
 
@@ -289,6 +330,8 @@ val accountModule: Module = module {
     viewModelOf(::AppearanceSettingsViewModel)
     viewModelOf(::TextFormSettingsViewModel)
     viewModelOf(::MoonSettingsViewModel)
+    viewModel { (ground: String?) -> WallpapersViewModel(ground, get(), get(), getOrNull()) }
+    viewModel { (wallpaper: Wallpaper) -> WallpaperViewModel(wallpaper, get(), get(), getOrNull()) }
     viewModelOf(::AccountNewsViewModel)
     viewModelOf(::WhatWeKeepViewModel)
     viewModelOf(::BlockedViewModel)

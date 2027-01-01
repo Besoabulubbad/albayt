@@ -27,19 +27,17 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.35.1, on 1 January 2027 |
-| Being prepared | Six more early versions from the designer's sixth round, one after the other ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)): wallpapers, four of study, and verses as a video. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
+| Published to early versions | 0.36.1, on 1 January 2027 |
+| Being prepared | Five more early versions from the designer's sixth round, one after the other ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)): four of study, and verses as a video. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.35.1 brings** (for early versions)
+**What 0.36.1 brings** (for early versions)
 
-The designer's sixth round, its corrections ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)).
+Wallpapers that go with the widgets, the second of the designer's sixth round ([ADR 0068](docs/adr/0068-the-app-sets-the-phones-wallpaper.md)).
 
-- **The widgets:** words stay readable however clear the ground is, each colour is seen before it is chosen, the radio's ring turns while the sound is on its way, and its dial fades with no connection ([outside.md](docs/specs/screens/outside.md)).
-- **«ابدأ من حزب آخر»** shows where the person is, among the sixty.
-- **A recitation whose connection was cut** says that it goes on by itself.
-- **The announcement's page** says when a line was sent, and from when another may be. It needs the service's side, which is not on the real service yet.
-- **For moderators:** a report about a person is closed with «أغلق البلاغ», and «أخرِج» is in the colour of what cannot be taken back.
-- **In English:** three sentences.
+- **«الخلفيات» in الإعدادات:** twenty, in the widgets' own four colours, drawn for the phone's own screen ([account.md](docs/specs/screens/account.md)).
+- **Each is seen whole, with the widgets on it,** before it is chosen. Then «أين تكون؟»: the home screen, the lock screen, or both.
+- **The widgets take its colour** at the same press, unless that is turned off.
+- **From a widget's settings,** «خلفية تناسب هذا اللون» opens those of its colour ([outside.md](docs/specs/screens/outside.md)).
 - **Not yet seen on a real phone:** any of the above.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
@@ -150,7 +148,7 @@ What the design leaves open is decided by engineering and written in [design-req
 
 ## What is true of the app today
 
-- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.35.1 for early versions. It updates itself. The iPhone app is built and not handed out.
+- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.36.1 for early versions. It updates itself. The iPhone app is built and not handed out.
 - **With no account:** the Mushaf, the search, listening, downloads, the shelf, the radio and the moon. **With one,** in early versions while Google's sign-in is on trial: a name and a picture, the lives' schedule and its reminders, asking to become a reciter; and «إدارة البيت» for those who run it.
 - **Only the early versions have a live in them,** since 0.21.2. It is heard between phones in one house, by a voice server on a machine in it (ADR 0059). No version for everyone has one.
 - **What is sent:** anonymous counts of what is used, on until the person turns them off, and never for a person who holds a role ([the tracking plan](docs/analytics/tracking-plan.md)).

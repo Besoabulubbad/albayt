@@ -11,7 +11,7 @@ import org.jetbrains.skia.ImageInfo
  * Skia takes a picture's bytes as blue, green, red, alpha, with the alpha multiplied into the three, each rounded
  * to the nearest whole number, as Android does when it is handed the same colours.
  */
-internal actual fun pictureOf(argb: IntArray, side: Int): ImageBitmap {
+internal actual fun pictureOf(argb: IntArray, width: Int): ImageBitmap {
     val bytes = ByteArray(argb.size * CHANNELS)
     argb.forEachIndexed { pixel, colour ->
         val alpha = colour ushr ALPHA_SHIFT
@@ -21,8 +21,8 @@ internal actual fun pictureOf(argb: IntArray, side: Int): ImageBitmap {
         bytes[at + RED] = multiplied((colour ushr RED_SHIFT) and FULL, alpha)
         bytes[at + ALPHA] = alpha.toByte()
     }
-    val info = ImageInfo(side, side, ColorType.BGRA_8888, ColorAlphaType.PREMUL)
-    return Image.makeRaster(info, bytes, side * CHANNELS).toComposeImageBitmap()
+    val info = ImageInfo(width, argb.size / width, ColorType.BGRA_8888, ColorAlphaType.PREMUL)
+    return Image.makeRaster(info, bytes, width * CHANNELS).toComposeImageBitmap()
 }
 
 private fun multiplied(part: Int, alpha: Int): Byte = ((part * alpha + FULL / 2) / FULL).toByte()

@@ -30,6 +30,7 @@ import app.albayt.core.navigation.SettingsAccountNewsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
+import app.albayt.core.navigation.WallpapersKey
 import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
@@ -484,6 +485,8 @@ class SettingsViewModelTest {
             assertEquals(SettingsEffect.Open(SettingsAppearanceKey), awaitItem())
             viewModel.onIntent(SettingsIntent.OpenTextForm)
             assertEquals(SettingsEffect.Open(SettingsTextFormKey), awaitItem())
+            viewModel.onIntent(SettingsIntent.OpenWallpapers)
+            assertEquals(SettingsEffect.Open(WallpapersKey()), awaitItem())
             viewModel.onIntent(SettingsIntent.OpenMoon)
             assertEquals(SettingsEffect.Open(SettingsMoonKey), awaitItem())
             // «الإذاعة» opens the radio's own page with its settings over it, not a page of الإعدادات.

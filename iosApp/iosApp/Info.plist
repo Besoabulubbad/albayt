@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>لحفظ خلفية من البيت في صورك. لا يرى التطبيق صورك.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>لحساب أوقات شروق القمر وغروبه وأوقات الشمس على جهازك. لا يُرسل موقعك لأحد.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

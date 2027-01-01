@@ -111,6 +111,7 @@ actual val platformModule: Module = module {
     single<NetworkInfo> { AndroidNetworkInfo(get()) }
     single<PhoneCalls> { AndroidPhoneCalls(get()) }
     single<KeptApart> { AndroidKeptApart(get()) }
+    single<PhoneWallpaper> { AndroidPhoneWallpaper(get()) }
     // The app handed out as a file puts its own updater here (ADR 0010); the store build keeps this.
     single<AppUpdates> { NoAppUpdates(get<Context>().runningVersion()) }
 }

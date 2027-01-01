@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import app.albayt.app.shared.appModules
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.wallpaper.WallpaperGround
 import app.albayt.core.designsystem.widget.WidgetColour
 import app.albayt.core.designsystem.widget.WidgetLook
 import app.albayt.core.designsystem.widget.WidgetText
@@ -47,6 +48,7 @@ class WidgetSettingsTest {
 
     private var choice by mutableStateOf(WidgetChoice())
     private var done = 0
+    private var wallpapers = 0
 
     private class Any : AppWidgetProvider()
 
@@ -68,7 +70,16 @@ class WidgetSettingsTest {
 
     private fun open(widget: HomeWidget) {
         compose.setContent {
-            AppTheme { WidgetSettings(widget, id = 1, choice, onChoose = { choice = it }, onDone = { done++ }) }
+            AppTheme {
+                WidgetSettings(
+                    widget,
+                    id = 1,
+                    choice,
+                    onChoose = { choice = it },
+                    onDone = { done++ },
+                    onWallpapers = { wallpapers++ },
+                )
+            }
         }
         assertEquals(emptyList(), HeardRules.broken(compose), "as a screen reader meets it")
     }
@@ -111,6 +122,27 @@ class WidgetSettingsTest {
         press("تلاوة اليوم")
         compose.runOnIdle { assertEquals(false, choice.extra) }
         compose.onNodeWithText("القارئ").assertDoesNotExist()
+    }
+
+    @Test
+    fun the_wallpapers_of_the_chosen_colour_are_a_press_away() {
+        open(HomeWidget.Radio)
+        press("خلفية تناسب هذا اللون")
+        compose.runOnIdle { assertEquals(1, wallpapers) }
+        val context = RuntimeEnvironment.getApplication()
+        fun grounds(widget: HomeWidget) = WidgetColour.entries.map { widget.wallpapersFor(it, context) }
+        assertEquals(
+            listOf(
+                WallpaperGround.Light, // as the phone is, which is light here
+                WallpaperGround.Light,
+                WallpaperGround.Dark,
+                WallpaperGround.Paper,
+                WallpaperGround.Lamp,
+                null, // its colours are taken from the wallpaper: any may be meant
+            ),
+            grounds(HomeWidget.Quran),
+        )
+        assertEquals(setOf(WallpaperGround.Dark), grounds(HomeWidget.Moon).toSet(), "the moon's sky is always dark")
     }
 
     /** The choices scroll under the button that ends them, which stays in sight. */
