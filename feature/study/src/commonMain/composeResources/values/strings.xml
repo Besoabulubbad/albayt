@@ -71,4 +71,133 @@
     <string name="study_walk_menu">خيارات الموضع</string>
     <string name="study_all_places">كل مواضعها</string>
     <string name="study_open_mushaf">افتح في المصحف</string>
+    <!-- C2 -->
+    <string name="study_part_places">المواضع</string>
+    <string name="study_part_shapes">الرسم</string>
+    <string name="study_shapes_said">كُتبت هذه الصيغة في المصحف على %1$s. الحروف كما رُسمت ، بلا تشكيل.</string>
+    <string name="study_shapes_zero">غير صورة</string>
+    <string name="study_shapes_one">صورة واحدة</string>
+    <string name="study_shapes_two">صورتين</string>
+    <string name="study_shapes_few">%1$s صور</string>
+    <string name="study_shapes_many">%1$s صورة</string>
+    <string name="study_shapes_other">%1$s صورة</string>
+    <string name="study_shapes_three">ثلاث صور</string>
+    <string name="study_shapes_four">أربع صور</string>
+    <!-- Q7a -->
+    <string name="search_title">بحث متقدم</string>
+    <string name="search_start_what">ماذا تريد أن تجمع؟</string>
+    <string name="search_start_places">كل مواضع كلمة</string>
+    <string name="search_start_places_line">بصيغها ، أو بجذرها ، أو كما رُسمت</string>
+    <string name="search_start_together">كلمتان معًا</string>
+    <string name="search_start_together_line">في آية واحدة ، أو متتاليتان ، أو متقاربتان</string>
+    <string name="search_start_phrase">عبارة كما هي</string>
+    <string name="search_start_phrase_line">بترتيب كلماتها</string>
+    <string name="search_kept">بحوث محفوظة</string>
+    <string name="search_in_study">في دراسة %1$s</string>
+    <!-- Ours: the kept searches cannot be read -->
+    <string name="search_kept_error">تعذّر فتح البحوث المحفوظة.</string>
+    <!-- Q7 -->
+    <string name="search_word">الكلمة</string>
+    <string name="search_and">ومعها</string>
+    <string name="search_way">بأي صورة</string>
+    <string name="search_tie">صلتها بالأولى</string>
+    <string name="search_another">كلمة أخرى</string>
+    <string name="search_where">أين</string>
+    <string name="search_standing">موضعها في الآية</string>
+    <string name="search_without">دون كلمة</string>
+    <string name="search_without_none">لا شيء</string>
+    <string name="search_simple">البحث البسيط</string>
+    <string name="search_show_zero">لا آية بهذه الشروط</string>
+    <string name="search_show_one">اعرض آية واحدة</string>
+    <string name="search_show_two">اعرض آيتين</string>
+    <string name="search_show_few">اعرض %1$s آيات</string>
+    <string name="search_show_many">اعرض %1$s آية</string>
+    <string name="search_show_other">اعرض %1$s آية</string>
+    <!-- Ours: a field’s hint, taking an added word out, the button before there is a count, and a page that cannot be read -->
+    <string name="search_hint">اكتب كلمة أو عبارة</string>
+    <string name="search_clear">امسح</string>
+    <string name="search_remove">أزلها</string>
+    <string name="search_show">اعرض</string>
+    <string name="search_type_first">اكتب كلمة أولًا</string>
+    <string name="search_error">تعذّر البحث.</string>
+    <!-- Q7b -->
+    <string name="search_way_of">«%1$s» ، بأي صورة؟</string>
+    <string name="search_way_ask">بأي صورة؟</string>
+    <string name="search_way_typed">كما كتبتها</string>
+    <string name="search_typed_line">الكلمة نفسها ، وما يتصل بأولها: و ، ف ، ب ، ل</string>
+    <string name="search_way_marked">بتشكيلها</string>
+    <string name="search_marked_line">ما كتبته من الحركات يُطابَق</string>
+    <string name="search_way_drawn">كما رُسمت في المصحف</string>
+    <string name="search_drawn_none">لا تُرسم «%1$s» هكذا في المصحف.</string>
+    <string name="search_drawn_so">رسمها:</string>
+    <string name="search_way_forms">كل صيغها</string>
+    <string name="search_forms_of">%1$s ، مع كل ما يتصل بها</string>
+    <string name="search_way_root">الجذر كله</string>
+    <string name="search_root_of">%1$s ، بكل صيغه</string>
+    <string name="search_way_none">لا شيء</string>
+    <!-- Ours: the same three for a phrase, and before a word is typed -->
+    <string name="search_drawn_line">الحروف كما تُرسم في المصحف ، حرفًا بحرف</string>
+    <string name="search_forms_line">الكلمة بكل صيغها ، مع كل ما يتصل بها</string>
+    <string name="search_root_line">كل كلمة من جذرها</string>
+    <!-- The conditions’ choices (COPY.md, “The advanced search (Q7 to Q7e)”) -->
+    <string name="search_tie_same">في الآية نفسها</string>
+    <string name="search_tie_after">تليها مباشرة</string>
+    <string name="search_tie_near">قريبة منها ، حتى خمس كلمات</string>
+    <string name="search_tie_next">في آيتين متتاليتين</string>
+    <string name="search_tie_either">أي منهما</string>
+    <string name="search_standing_any">أي موضع</string>
+    <string name="search_standing_first">أول الآية</string>
+    <string name="search_standing_last">آخر الآية</string>
+    <string name="search_area_whole">كل القرآن</string>
+    <string name="search_area_surahs_row">سور</string>
+    <string name="search_area_juz_row">جزء</string>
+    <string name="search_area_hizb_row">حزب</string>
+    <string name="search_area_ayahs_row">من آية إلى آية</string>
+    <string name="search_area_surah">سورة %1$s</string>
+    <string name="search_area_juz">الجزء\u00A0%1$s</string>
+    <string name="search_area_hizb">الحزب\u00A0%1$s</string>
+    <string name="search_area_ayahs">من %1$s إلى %2$s</string>
+    <!-- Ours: the two fields of «من آية إلى آية» -->
+    <string name="search_ayahs_from">من</string>
+    <string name="search_ayahs_to">إلى</string>
+    <string name="search_ayahs_hint">سورة ورقم الآية</string>
+    <string name="search_ayahs_none">لا آية بهذا الاسم.</string>
+    <string name="search_done">تمّ</string>
+    <!-- The whole search in one line -->
+    <string name="search_said_typed">%1$s كما كتبتها</string>
+    <string name="search_said_marked">%1$s بتشكيلها</string>
+    <string name="search_said_drawn">%1$s كما رُسمت في المصحف</string>
+    <string name="search_said_forms">%1$s بكل صيغها</string>
+    <string name="search_said_root">%1$s بجذرها كله</string>
+    <string name="search_said_first">%1$s في أول الآية</string>
+    <string name="search_said_last">%1$s في آخر الآية</string>
+    <string name="search_said_same">ومعها %1$s في الآية نفسها</string>
+    <string name="search_said_after">وتليها مباشرة %1$s</string>
+    <string name="search_said_near">وقريبًا منها %1$s</string>
+    <string name="search_said_next">ومعها %1$s في آيتين متتاليتين</string>
+    <string name="search_said_either">أو %1$s</string>
+    <string name="search_said_without">دون %1$s</string>
+    <string name="search_in">في %1$s</string>
+    <string name="search_in_whole">في كل القرآن</string>
+    <string name="search_looser_whole">في كل القرآن</string>
+    <!-- Q7c -->
+    <string name="search_look_order">ترتيب المصحف</string>
+    <string name="search_look_surah">حسب السورة</string>
+    <string name="search_look_form">حسب الصيغة</string>
+    <string name="search_look_shape">حسب الرسم</string>
+    <string name="search_keep">احفظ في دراسة</string>
+    <string name="search_keep_itself">احفظ البحث نفسه</string>
+    <string name="search_keep_ayahs">احفظ آياته</string>
+    <string name="search_kept_in">حُفظ البحث في دراسة %1$s.</string>
+    <!-- Ours: the sliders as a screen reader says them, an ayah shown with the one beside it, more words than are searched, and the nearest searches -->
+    <string name="search_to_conditions">شروط البحث</string>
+    <string name="search_ayah_before">الآية السابقة لها</string>
+    <string name="search_ayah_after">الآية التالية لها</string>
+    <string name="search_dropped">بحثنا بأول ١٠ كلمات.</string>
+    <string name="search_looser_ways">هذه أقرب بحوث لها نتائج:</string>
+    <string name="search_looser_none">جرّب كلمات أقل، أو تأكّد من الكتابة.</string>
+    <string name="search_looser_tie">%1$s في أي موضع من الآية نفسها</string>
+    <string name="search_looser_word">من غير كلمة %1$s</string>
+    <string name="search_looser_standing">في أي موضع من الآية</string>
+    <string name="search_looser_without">مع الآيات التي فيها %1$s</string>
 </resources>

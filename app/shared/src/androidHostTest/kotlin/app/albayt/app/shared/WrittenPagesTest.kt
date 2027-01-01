@@ -20,6 +20,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.SoughtWord
+import app.albayt.core.model.StudySearch
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.HouseAccountsKey
@@ -34,6 +36,7 @@ import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RecitingRequestKey
+import app.albayt.core.navigation.StudySearchKey
 import app.albayt.core.realtime.RequestForm
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.CastMember
@@ -73,13 +76,30 @@ class WrittenPagesTest {
 
     @Test
     fun the_search_and_the_words_it_leaves_out() {
-        start()
+        start(study = false)
         phone.open(QuranHubKey, MushafSearchKey())
         field(SEARCH).performTextReplacement("الصبر")
         assertWritten(SEARCH)
         phone.tap("بحث متقدم")
         phone.see("صيغ الكلمة")
         assertWritten("كلمات لا تريدها في الآية", inSight = listOf("اعرض"))
+    }
+
+    @Test
+    fun the_advanced_search_its_word_left_out_and_from_an_ayah_to_an_ayah() {
+        start()
+        phone.open(QuranHubKey, StudySearchKey())
+        assertWritten("الكلمة")
+        phone.open(QuranHubKey, StudySearchKey(StudySearch(SoughtWord("الصلاة")).code))
+        choose("دون كلمة")
+        phone.see("بتشكيلها")
+        assertWritten("دون كلمة")
+        phone.back()
+        phone.gone("بتشكيلها")
+        choose("أين")
+        choose("من آية إلى آية")
+        assertWritten("من", inSight = listOf("تمّ"))
+        assertWritten("إلى", inSight = listOf("تمّ"))
     }
 
     @Test
@@ -236,9 +256,15 @@ class WrittenPagesTest {
         )
     }
 
-    private fun start(person: CastMember? = null) {
+    /** A row of the advanced search, which on a phone this small is under what is first in sight. */
+    private fun choose(row: String) {
+        phone.see(row)
+        compose.onNode(hasText(row)).performScrollTo().performClick()
+    }
+
+    private fun start(person: CastMember? = null, study: Boolean = true) {
         RuntimeEnvironment.setFontScale(LARGEST)
-        phone.start(person)
+        phone.start(person, study)
     }
 
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)

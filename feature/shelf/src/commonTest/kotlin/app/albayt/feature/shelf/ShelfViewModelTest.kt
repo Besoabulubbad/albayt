@@ -4,11 +4,13 @@ import app.albayt.core.analytics.Analytics
 import app.albayt.core.common.Cause
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.Shelf
+import app.albayt.core.domain.StudyDoor
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.navigation.StudySearchStartKey
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.testing.underTheNet
@@ -19,6 +21,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.datetime.DayOfWeek
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -41,9 +44,9 @@ class ShelfViewModelTest {
 
     private val sabr = AyahKey(2, 153)
 
-    private fun TestScope.viewModel(): ShelfViewModel {
+    private fun TestScope.viewModel(door: StudyDoor? = null): ShelfViewModel {
         val shelf = Shelf(quran, collections, actions, notes, StudyWordsInMemory(), FewWords())
-        val model = ShelfViewModel(shelf, clock, Analytics(sent))
+        val model = ShelfViewModel(shelf, clock, Analytics(sent), door)
         testScheduler.advanceUntilIdle()
         return model
     }
@@ -60,6 +63,16 @@ class ShelfViewModelTest {
         // A key that names no page and no verse: the reader opens where the reading was left, or on its first page.
         assertEquals(ShelfEffect.Navigate(MushafKey()), model.effects.first())
         assertEquals(listOf(EMPTY), sent.events, "the empty shelf is a dead end, and its button is not counted")
+    }
+
+    @Test
+    fun where_the_study_is_open_the_tools_are_there_with_nothing_kept_and_open_the_advanced_search() = runAppTest {
+        assertFalse(viewModel().state.value.tools)
+        val model = viewModel(StudyDoor(open = true))
+        assertEquals(ScreenState.Empty, model.state.value.shelf)
+        assertTrue(model.state.value.tools)
+        model.onIntent(ShelfIntent.OpenSearch)
+        assertEquals(ShelfEffect.Navigate(StudySearchStartKey), model.effects.first())
     }
 
     @Test

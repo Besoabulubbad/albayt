@@ -26,10 +26,7 @@ import app.albayt.core.designsystem.component.FootButton
 import app.albayt.core.designsystem.component.FootButtons
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.ModalSheet
-import app.albayt.core.designsystem.component.PageFontFamilies
 import app.albayt.core.designsystem.component.PlacesLine
-import app.albayt.core.designsystem.component.ResultRow
-import app.albayt.core.designsystem.component.ResultVerse
 import app.albayt.core.designsystem.component.RowListPart
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SheetTitle
@@ -40,14 +37,11 @@ import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
 import app.albayt.core.designsystem.component.rememberPageFontFamilies
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.domain.FoundAyah
 import app.albayt.core.domain.StudiedWord
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
-import app.albayt.core.model.PageFont
 import app.albayt.core.model.RootForms
 import app.albayt.core.model.StudyWord
-import app.albayt.core.model.TextForm
 import app.albayt.core.model.rootLetters
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.ScreenState
@@ -100,12 +94,14 @@ import app.albayt.feature.study.resources.study_word_gone
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * One word studied, stateless (design v10 C1 and C1b; docs/specs/screens/study.md). The bar has the word's own name
+ * One word studied, stateless (design v10 C1, C1b and C2; docs/specs/screens/study.md). The bar has the word's own name
  * and its root, with the level it stands on, «من اللغة». Two chips choose between this form and its whole root:
  *
  * - **«هذه الصيغة»:** how many places it has in how many ayahs, a chip that opens the list of its surahs, and every
  *   ayah whole, drawn as a result of the search is, with the word lit.
  * - **«الجذر كله»:** the root's forms, the most frequent first, each opening its own page. They are never one list.
+ *
+ * A form has a second part over those, «الرسم»: the ways the Mushaf writes it ([Shapes]).
  *
  * A word with no root has no chips; a root opened by itself has only its forms. At the foot, «إلى دراسة» and
  * «موضعًا موضعًا», which a word of one place does not have.
@@ -137,7 +133,10 @@ internal fun WordStudyContent(
     Box(modifier.fillMaxSize()) {
         Column {
             Head(studied?.word, format, onIntent)
-            if (studied != null) {
+            if (studied != null && studied.shapes.isNotEmpty()) PartsOfAWord(state.part, onIntent)
+            if (studied != null && state.part == WordPart.Shapes) {
+                Shapes(studied.shapes, format, onIntent, Modifier.weight(1f))
+            } else if (studied != null) {
                 Parts(studied, state.wholeRoot, format, onIntent)
                 Box(Modifier.weight(1f)) {
                     val root = studied.root
@@ -186,6 +185,8 @@ private fun Head(word: StudyWord?, format: AppFormatter, onIntent: (WordStudyInt
         val root = it.rootLetters
         format.parts(
             listOfNotNull(
+                // One of the ways a form is written says first which form that is.
+                (it as? StudyWord.Shape)?.form?.name,
                 when {
                     it is StudyWord.Root -> null
                     it is StudyWord.Formless -> stringResource(Res.string.study_formless)
@@ -250,36 +251,16 @@ private fun Places(
             items(places.ayahs.size, key = keyOf, contentType = { state.form }) { index ->
                 LaunchedEffect(index) { onIntent(WordStudyIntent.Near(index)) }
                 val found = state.shown[index]
-                if (found == null) VerseRowBlocks(rows = 1) else Place(found, state, format, fonts, onIntent)
+                if (found == null) {
+                    VerseRowBlocks(rows = 1)
+                } else {
+                    VerseLine(found, state.form, state.fonts, fonts, placeLine(found, format)) {
+                        onIntent(WordStudyIntent.OpenAyah(found.ayah.key))
+                    }
+                }
             }
         }
     }
-}
-
-/** An ayah that holds the word, drawn as a result of the search is; a press opens the Mushaf at it. */
-@Composable
-private fun Place(
-    found: FoundAyah,
-    state: WordStudyUiState,
-    format: AppFormatter,
-    fonts: PageFontFamilies,
-    onIntent: (WordStudyIntent) -> Unit,
-) {
-    val ayah = found.ayah
-    ResultRow(
-        verse = when (state.form) {
-            TextForm.Bare -> ResultVerse.Text(found.bare.words, found.bare.lit)
-            TextForm.Marked -> ResultVerse.Text(found.marked.words, found.marked.lit)
-            TextForm.Printed -> {
-                val font = state.fonts[ayah.page] ?: PageFont.Fallback
-                ResultVerse.Printed(ayah.words, found.highlighted, ayah.page, font)
-            }
-        },
-        place = placeLine(found, format),
-        spoken = remember(found) { found.marked.words.joinToString(" ") },
-        onClick = { onIntent(WordStudyIntent.OpenAyah(ayah.key)) },
-        fonts = fonts,
-    )
 }
 
 /** C1b: the line that counts the root, its forms as rows, and the line that says why they are apart. */
@@ -297,7 +278,7 @@ private fun Forms(root: RootForms, format: AppFormatter, onIntent: (WordStudyInt
                     },
                     trailing = RowTrailing.Counted(format.digits(form.places)),
                     strongTitle = true,
-                    onClick = { onIntent(WordStudyIntent.OpenForm(form.word)) },
+                    onClick = { onIntent(WordStudyIntent.OpenWord(form.word)) },
                 )
             }
         }
@@ -378,7 +359,7 @@ private fun SurahSheet(
     }
 }
 
-private val Surahs = Plural(
+internal val Surahs = Plural(
     Res.string.study_surahs_zero,
     Res.string.study_surahs_one,
     Res.string.study_surahs_two,
@@ -388,7 +369,7 @@ private val Surahs = Plural(
 )
 
 /** The surahs after «في»: «سورتين»، «٣١ سورة». */
-private val InSurahs = Plural(
+internal val InSurahs = Plural(
     Res.string.study_in_surahs_count_zero,
     Res.string.study_in_surahs_count_one,
     Res.string.study_in_surahs_count_two,

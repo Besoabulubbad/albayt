@@ -11,6 +11,7 @@ import app.albayt.core.model.StudyWord
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.model.WordPlaces
 import app.albayt.core.model.WordRange
+import app.albayt.core.model.WrittenShape
 import app.albayt.core.model.rootLetters
 import app.albayt.core.quran.QuranReader
 import app.albayt.core.quran.QuranStudy
@@ -34,9 +35,14 @@ data class AyahContext(val before: List<FoundAyah>, val after: List<FoundAyah>)
 
 /**
  * A word as its page shows it (design v10 C1, C1b): its [places], and its root form by form, null where it has no
- * root or the page is not of a form.
+ * root or the page is not of a form. [shapes] are the ways the Mushaf writes a form (C2), and none for what is not one.
  */
-data class StudiedWord(val places: WordPlaces, val root: RootForms?, val surahNames: Map<Int, String>) {
+data class StudiedWord(
+    val places: WordPlaces,
+    val root: RootForms?,
+    val surahNames: Map<Int, String>,
+    val shapes: List<WrittenShape> = emptyList(),
+) {
     val word: StudyWord get() = places.word
 }
 
@@ -98,9 +104,12 @@ class Studying(
     @Suppress("ReturnCount") // one early failure exit per data source, via orReturn
     suspend fun word(word: StudyWord): AppResult<StudiedWord> {
         val places = study.placesOf(word).orReturn { return it }
-        val root = word.rootLetters?.let { letters -> study.formsOf(letters).orReturn { return it } }
+        // One way of writing is looked at by itself: its form's page has the root.
+        val root = word.takeIf { it !is StudyWord.Shape }?.rootLetters
+            ?.let { letters -> study.formsOf(letters).orReturn { return it } }
+        val shapes = (word as? StudyWord.Form)?.let { form -> study.shapesOf(form).orReturn { return it } }.orEmpty()
         val names = quran.surahs().orReturn { return it }.associate { it.number to it.name }
-        return AppResult.Success(StudiedWord(places, root, names))
+        return AppResult.Success(StudiedWord(places, root, names, shapes))
     }
 
     /** [hits] as verses to draw, with their places lit, as a result of the search is ([SearchQuranText.show]). */

@@ -1,7 +1,10 @@
 package app.albayt.app.shared
 
 import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -24,10 +27,15 @@ import app.albayt.core.designsystem.component.LocalVerseProbe
 import app.albayt.core.designsystem.component.VerseProbe
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.domain.StudyDoor
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.SoughtWord
+import app.albayt.core.model.StudySearch
 import app.albayt.core.model.Surah
 import app.albayt.core.model.TextForm
+import app.albayt.core.model.WordWay
+import app.albayt.core.navigation.StudyFoundKey
 import app.albayt.core.quran.AyahMatch
 import app.albayt.core.quran.ManualQuery
 import app.albayt.core.quran.MushafAlignment
@@ -39,6 +47,8 @@ import app.albayt.core.quran.WordForms
 import app.albayt.core.quran.WordsMatch
 import app.albayt.core.quran.font.PageFontStore
 import app.albayt.feature.quran.SearchRoute
+import app.albayt.feature.study.FoundScreen
+import app.albayt.feature.study.FoundViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -48,6 +58,7 @@ import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -86,7 +97,15 @@ class SearchDrawingTest(private val form: TextForm) {
 
     @Before
     fun open() {
-        startKoin { modules(appModules + module { single<Context> { RuntimeEnvironment.getApplication() } }) }
+        startKoin {
+            modules(
+                appModules + module {
+                    single<Context> { RuntimeEnvironment.getApplication() }
+                    // The advanced panel is the simple search's where the study is closed.
+                    single { StudyDoor(open = false) }
+                },
+            )
+        }
         runBlocking {
             koin.get<AppSettings>().setTextForm(form)
             koin.get<PrepareQuran>()()
@@ -125,25 +144,49 @@ class SearchDrawingTest(private val form: TextForm) {
             tap("بحث متقدم")
             tap("الجذر")
             type("صبر")
+            field().performImeAction()
         }
+    }
+
+    /** The advanced search of «دراسة» (Q7c): its page draws a result as the search does. */
+    @Test
+    fun a_root_in_the_advanced_search_of_whoever_studies() {
+        val found = runBlocking { search.manual(ManualQuery("صبر", WordsMatch.All, WordForms.Root)) }
+        val key = StudyFoundKey(StudySearch(SoughtWord("صبر", WordWay.Root)).code)
+        val page = koin.get<FoundViewModel> { parametersOf(key) }
+        draw(
+            matches = (found as AppResult.Success).value.ayahs,
+            page = {
+                val state by page.state.collectAsState()
+                FoundScreen(state, page::onIntent)
+            },
+        ) {}
     }
 
     private fun simple(text: String) {
         val found = runBlocking { search.smart(text, typing = false, everyCount = false) }
-        draw(matches = (found as AppResult.Success).value.ayahs) { type(text) }
+        draw(matches = (found as AppResult.Success).value.ayahs) {
+            type(text)
+            field().performImeAction()
+        }
     }
 
-    /** Asks for the search by [ask], as a person does, and holds every result on screen against [matches]. */
-    private fun draw(matches: List<AyahMatch>, ask: () -> Unit) {
+    /** Asks for the search on its [page] by [ask], as a person does, and holds every result on screen to [matches]. */
+    private fun draw(
+        matches: List<AyahMatch>,
+        page: @Composable () -> Unit = {
+            SearchRoute(query = null, navigator = RecordingNavigator(mutableListOf()))
+        },
+        ask: () -> Unit,
+    ) {
         assertTrue(matches.isNotEmpty(), "the engine finds it")
         val expected = runBlocking { matches.take(FIRST).map { expect(it) } }
         compose.setContent {
             CompositionLocalProvider(LocalVerseProbe provides probe) {
-                AppTheme { SearchRoute(query = null, navigator = RecordingNavigator(mutableListOf())) }
+                AppTheme { page() }
             }
         }
         ask()
-        field().performImeAction()
         settle()
         compose.until(WAIT) { row(expected.first().place) != null }
         settle()

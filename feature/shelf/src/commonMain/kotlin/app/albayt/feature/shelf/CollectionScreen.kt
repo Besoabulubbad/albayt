@@ -44,6 +44,7 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.localization.written
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.StudyWord
 import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.dataOrNull
@@ -152,7 +153,14 @@ private fun Head(
         title = open?.name.orEmpty(),
         back = TopBarBack(stringResource(Res.string.shelf_back)) { onIntent(CollectionIntent.Back) },
         actions = if (open != null) listOf(menu) else emptyList(),
-        subtitle = open?.let { studyHolds(if (words) it.words.size else 0, it.verses.size, format) },
+        subtitle = open?.let {
+            val searches = it.words.count { row -> row.word is StudyWord.Search }
+            if (words) {
+                studyHolds(it.words.size - searches, it.verses.size, format, searches)
+            } else {
+                studyHolds(0, it.verses.size, format)
+            }
+        },
     )
 }
 
@@ -243,7 +251,7 @@ private fun LazyListScope.words(open: OpenCollection, format: AppFormatter, onIn
             ListRow(
                 title = row.word.title(),
                 subtitle = walked(row, format),
-                icon = AppIcon.Word,
+                icon = if (row.word is StudyWord.Search) AppIcon.SearchOptions else AppIcon.Word,
                 trailing = RowTrailing.Chevron,
                 strongTitle = true,
                 onClick = { onIntent(CollectionIntent.OpenWord(row)) },

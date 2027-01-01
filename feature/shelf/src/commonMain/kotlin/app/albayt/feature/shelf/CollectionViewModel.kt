@@ -18,10 +18,12 @@ import app.albayt.core.domain.StudyWordRow
 import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.PageFont
+import app.albayt.core.model.StudyWord
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.navigation.StudyFoundKey
 import app.albayt.core.navigation.StudyWalkKey
 import app.albayt.core.navigation.StudyWordKey
 import app.albayt.core.ui.NamedLine
@@ -215,10 +217,17 @@ class CollectionViewModel(
 
     private fun words(collection: OpenCollection) = currentState.words && collection.words.isNotEmpty()
 
-    /** A word's places one by one, from where this study's walk stopped; the page of a word that has only one. */
+    /**
+     * A word's places one by one, from where this study's walk stopped; the page of a word, or of a search, that has
+     * only one.
+     */
     private fun openWord(row: StudyWordRow) {
-        val code = row.word.code
-        val key = if (row.places > 1) StudyWalkKey(code, studyId = id) else StudyWordKey(code)
+        val word = row.word
+        val key = when {
+            row.places > 1 -> StudyWalkKey(word.code, studyId = id)
+            word is StudyWord.Search -> StudyFoundKey(word.search.code)
+            else -> StudyWordKey(word.code)
+        }
         sendEffect(CollectionEffect.Navigate(key))
     }
 

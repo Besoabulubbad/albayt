@@ -24,9 +24,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 
 /**
- * One word studied (design v10 C1, C1b; docs/specs/screens/study.md): every place of a form, each ayah whole with the
- * word lit, and its root form by form. The counts are the whole word's from the first moment; the ayahs are read in
- * steps of [STEP] as the list comes to them.
+ * One word studied (design v10 C1, C1b, C2; docs/specs/screens/study.md): every place of a form, each ayah whole with
+ * the word lit, the ways the Mushaf writes it, and its root form by form. The counts are the whole word's from the
+ * first moment; the ayahs are read in steps of [STEP] as the list comes to them.
  *
  * [code] is the word as a page's key and a study keep it. Nothing is counted but a page that cannot be read, and
  * never which word.
@@ -58,6 +58,7 @@ class WordStudyViewModel(
         read()
     }
 
+    @Suppress("CyclomaticComplexMethod") // one line for each thing the page can be asked: the list is the point
     override fun handle(intent: WordStudyIntent) {
         when (intent) {
             WordStudyIntent.Back -> sendEffect(WordStudyEffect.Back)
@@ -65,13 +66,14 @@ class WordStudyViewModel(
                 fonts.forget()
                 read()
             }
+            is WordStudyIntent.Show -> setState { copy(part = intent.part) }
             is WordStudyIntent.Part -> setState { copy(wholeRoot = intent.wholeRoot) }
             is WordStudyIntent.Near -> near(intent.index)
             is WordStudyIntent.OpenAyah ->
                 sendEffect(WordStudyEffect.Navigate(MushafKey(verseKey = intent.key.toString())))
             is WordStudyIntent.Surahs -> setState { copy(surahs = intent.open) }
             is WordStudyIntent.ToSurah -> toSurah(intent.number)
-            is WordStudyIntent.OpenForm -> sendEffect(WordStudyEffect.Navigate(StudyWordKey(intent.word.code)))
+            is WordStudyIntent.OpenWord -> sendEffect(WordStudyEffect.Navigate(StudyWordKey(intent.word.code)))
             WordStudyIntent.Walk -> inHand()?.let { sendEffect(WordStudyEffect.Navigate(StudyWalkKey(it.code))) }
             WordStudyIntent.ToStudy -> inHand()?.let { keeper.open(ToKeep.Word(it)) }
             is WordStudyIntent.Picked -> keeper.picked(intent.picked)

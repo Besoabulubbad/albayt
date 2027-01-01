@@ -9,17 +9,20 @@ import app.albayt.core.domain.SearchQuranText
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahWord
 import app.albayt.core.model.DoorMention
+import app.albayt.core.model.KeptSearch
 import app.albayt.core.model.KeptWord
 import app.albayt.core.model.RootForm
 import app.albayt.core.model.RootForms
 import app.albayt.core.model.RootUsage
 import app.albayt.core.model.SharedPhrase
+import app.albayt.core.model.StudySearch
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.Surah
 import app.albayt.core.model.SurahOverview
 import app.albayt.core.model.WordMorphology
 import app.albayt.core.model.WordPlaces
 import app.albayt.core.model.WordRange
+import app.albayt.core.model.WrittenShape
 import app.albayt.core.model.rootLetters
 import app.albayt.core.quran.GroupedResults
 import app.albayt.core.quran.Jump
@@ -47,6 +50,7 @@ import kotlin.time.Instant
  */
 internal class StudyWordsInMemory(var now: Instant = Instant.fromEpochMilliseconds(0)) : StudyWordsRepository {
     private val kept = MutableStateFlow(emptyMap<String, List<KeptWord>>())
+    private val added = mutableMapOf<Pair<String, StudyWord>, Instant>()
 
     /** While set, the phone is full: no step of a walk can be written. */
     var full = false
@@ -59,6 +63,7 @@ internal class StudyWordsInMemory(var now: Instant = Instant.fromEpochMillisecon
     override suspend fun setKept(studyId: String, word: StudyWord, kept: Boolean): Boolean {
         val own = this.kept.value[studyId].orEmpty()
         if (own.any { it.word == word } == kept) return false
+        if (kept) added[studyId to word] = now
         val next = if (kept) own + KeptWord(word, null, null) else own.filterNot { it.word == word }
         this.kept.value += studyId to next
         return true
@@ -69,13 +74,31 @@ internal class StudyWordsInMemory(var now: Instant = Instant.fromEpochMillisecon
         val own = kept.value[studyId].orEmpty()
         kept.value += studyId to own.map { if (it.word == word) KeptWord(word, place, now) else it }
     }
+
+    override fun searches(): Flow<List<KeptSearch>> = kept.map { all ->
+        all.flatMap { (study, words) ->
+            words.mapNotNull { word ->
+                (word.word as? StudyWord.Search)?.let {
+                    KeptSearch(study, it.search, word.walkedAt ?: added.getValue(study to word.word))
+                }
+            }
+        }.sortedByDescending { it.usedAt }
+    }
+
+    override suspend fun used(studyId: String, search: StudySearch) {
+        val own = kept.value[studyId].orEmpty()
+        kept.value += studyId to own.map { if (it.word == StudyWord.Search(search)) it.copy(walkedAt = now) else it }
+    }
 }
 
 /**
  * The study of a few words: each of [places] has the places given. An ayah's words are the ones that have a place in
  * it, in order; a root's forms are the ones here of its letters.
  */
-internal class FewWords(private val places: Map<StudyWord, List<WordRange>> = emptyMap()) : QuranStudy {
+internal class FewWords(
+    private val places: Map<StudyWord, List<WordRange>> = emptyMap(),
+    private val shapes: Map<StudyWord, List<WrittenShape>> = emptyMap(),
+) : QuranStudy {
     /** While set, nothing can be read. */
     var broken = false
 
@@ -104,6 +127,10 @@ internal class FewWords(private val places: Map<StudyWord, List<WordRange>> = em
         val forms = places.filterKeys { it.rootLetters == letters }.map { (word, at) -> RootForm(word, at.size) }
         val all = places.filterKeys { it.rootLetters == letters }.values.flatten()
         RootForms(letters, forms, all.size, all.distinctBy { it.key }.size).takeIf { forms.isNotEmpty() }
+    }
+
+    override suspend fun shapesOf(form: StudyWord.Form): AppResult<List<WrittenShape>> = read {
+        shapes[form].orEmpty()
     }
 
     override suspend fun studyWordsAt(ranges: List<WordRange>): AppResult<List<StudyWord>> = read {

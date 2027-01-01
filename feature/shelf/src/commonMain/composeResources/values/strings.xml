@@ -8,6 +8,10 @@
     <!-- A bookmark's row: «البقرة ١٥٣» is the formatter's; a run kept together reads «الملك ١ إلى ٥» (Q1c) -->
     <string name="shelf_ayah_run">%1$s %2$s إلى %3$s</string>
     <string name="shelf_page">الصفحة %1$s</string>
+    <!-- The tools (Q1c) -->
+    <string name="shelf_tools">أدوات الدراسة</string>
+    <string name="shelf_tool_search">بحث متقدم</string>
+    <string name="shelf_tool_search_line">كل مواضع كلمة ، بصيغها ورسمها</string>
     <!-- The empty shelf (E1) -->
     <string name="shelf_empty_title">لا شيء هنا بعد</string>
     <string name="shelf_empty_body">علّم آية أو اكتب ملاحظة ، فتجدها هنا.</string>

@@ -13,6 +13,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.SearchDoor
+import app.albayt.core.navigation.StudyFoundKey
 import app.albayt.core.navigation.StudyWalkKey
 import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.Realtime
@@ -32,6 +33,8 @@ import app.albayt.feature.mushaf.MushafViewModel
 import app.albayt.feature.quran.SearchViewModel
 import app.albayt.feature.shelf.NoteViewModel
 import app.albayt.feature.study.AyahStudyViewModel
+import app.albayt.feature.study.ConditionsViewModel
+import app.albayt.feature.study.FoundViewModel
 import app.albayt.feature.study.WalkViewModel
 import app.albayt.feature.study.WordStudyViewModel
 import io.ktor.client.HttpClientConfig
@@ -86,6 +89,8 @@ class AppModulesTest {
                 definition<AyahStudyViewModel>(AyahKey::class),
                 definition<WordStudyViewModel>(String::class),
                 definition<WalkViewModel>(StudyWalkKey::class),
+                definition<ConditionsViewModel>(String::class, PlaceWords::class),
+                definition<FoundViewModel>(StudyFoundKey::class),
                 // ذِكر's live part and the page of every live take the screen whose dead ends they count.
                 definition<ScheduleViewModel>(ScreenName::class),
                 // The page that sets a live takes the live whose page it is, or none, and the rules' own numbers.

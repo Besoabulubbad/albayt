@@ -43,6 +43,7 @@ import app.albayt.core.designsystem.resources.ic_headphones
 import app.albayt.core.designsystem.resources.ic_info
 import app.albayt.core.designsystem.resources.ic_layers
 import app.albayt.core.designsystem.resources.ic_lightbulb
+import app.albayt.core.designsystem.resources.ic_link_2
 import app.albayt.core.designsystem.resources.ic_list
 import app.albayt.core.designsystem.resources.ic_list_ordered
 import app.albayt.core.designsystem.resources.ic_lock
@@ -79,6 +80,7 @@ import app.albayt.core.designsystem.resources.ic_sun_dawn
 import app.albayt.core.designsystem.resources.ic_sun_evening
 import app.albayt.core.designsystem.resources.ic_sun_morning
 import app.albayt.core.designsystem.resources.ic_target
+import app.albayt.core.designsystem.resources.ic_text_quote
 import app.albayt.core.designsystem.resources.ic_thumbs_down
 import app.albayt.core.designsystem.resources.ic_thumbs_up
 import app.albayt.core.designsystem.resources.ic_thumbs_up_filled
@@ -138,6 +140,8 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Copy(Res.drawable.ic_copy),
     Collection(Res.drawable.ic_layers), // one of the person's collections of ayahs (Q3d)
     Word(Res.drawable.ic_type), // a word a study gathers from (Q9)
+    WordsTogether(Res.drawable.ic_link_2), // «كلمتان معًا» (Q7a)
+    Phrase(Res.drawable.ic_text_quote, drawnFor = LayoutDirection.Ltr), // «عبارة كما هي» (Q7a)
     Study(Res.drawable.ic_sprout), // «ادرس» (Q3b)
     PlaceByPlace(Res.drawable.ic_list_ordered), // «موضعًا موضعًا» (C1). Never mirrored: it holds digits
     Note(Res.drawable.ic_pen_line), // a person's note on an ayah (Q3b, Q1c)

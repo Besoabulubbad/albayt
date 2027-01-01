@@ -184,3 +184,51 @@ Written 1 January 2027 for «دراسة» (design v10, `STUDY.md`; [study.md](sc
 - **A word with neither** (3,308: «لَهُمْ», «هُوَ») is studied by the way it is written, the pause signs beside it aside.
 
 Proven over the whole Quran by `WordStudyProof`, which counts everything a second time from the source files: every form's places; every root's places, equal to the search «الجذر»; its forms, which add up to it; the forms of one spelling, which are together what the search calls one form; and every word of every ayah, which is among the places its row opens and says their number.
+
+## 11. The search of whoever studies
+
+Written 1 January 2027 for «بحث متقدم» of «دراسة» (design v10, `STUDY.md` §4.5, §5.2, §5.4, §5.5; ADR 0070). §6 stays as it is for a phone where «دراسة» is closed.
+
+**A word of the search** is what was typed in one field, by one way («بأي صورة»). Several words in one field are a phrase: they stand in a row, each taken by that way.
+
+| «بأي صورة» | Rule |
+|---|---|
+| كما كتبتها | W1 (§4) |
+| بتشكيلها | «طابق التشكيل» (§6): what was typed is checked |
+| كما رُسمت في المصحف | its letters as the Mushaf writes them (below) |
+| كل صيغها | W3 |
+| الجذر كله | WR (§6) |
+
+**A typed ة is a ة.** The simple search takes it for ه too, since people type one for the other; so «الزكاة» found «زَكَّىٰهَا», and with «كل صيغها» all of that verb. Here a word that ends with a typed ة is found where the text has a ة or a ت at its end, before its forms or its root are looked for. Where no word is written so, it is taken for both.
+
+**Counted and lit by the printed word**, as in §10. A match lights the whole printed words it is in, and distances are counted in printed words.
+
+**How a written shape is read.** From the Mushaf's own word (Digital Khatt) every mark is taken off. A hamza is a letter here and stays, though that text sets it as a mark: with its letter it is أ إ ؤ ئ, and over no letter it stands by itself, drawn «ـٔ». The small waw and ya after a word, the signs of a quarter and a sajda, and the stroke under a small letter are not letters.
+
+- **The whole shape** is the printed word so read: «ٱلصلوة», «للصلوة».
+- **The word's own shape** is the part of it where its stem's letters stand: «صلوة». It is cut from the Mushaf's word, since the data writes its stems otherwise (ٱ as ا, ي as ى): 7,983 of 77,427 stems are not in their word letter for letter, and with those two taken for one, all are but three. Where the stem is not in its word, the whole word is its own shape.
+- **One written word of one form has one own shape.** The data cuts some in two ways, «ألا» whole and as «لا» after «أ». It is taken as most of its places are cut, and the longer where two are even.
+
+**«كما رُسمت في المصحف».** The typed word, its marks aside, is a printed word when it is its last letters, each the same, and only attached letters stand in front, by W1's rule (ل before the article writes لل). A typed bare ا also stands for ٱ أ إ آ, and a typed ء for a hamza over no letter. When it finds nothing, the whole shapes of the places that W1 finds are named, the most frequent first. The page offers each with the places a press of it finds, and leaves out one whose places another already finds: «ٱلصلوة» is offered with 65, and «وٱلصلوة» is not offered.
+
+**«صلتها بالأولى».** Each added word is tied to the first.
+
+| Choice | Rule |
+|---|---|
+| في الآية نفسها | it matches in the ayah |
+| تليها مباشرة | it begins at the printed word after the first ends, or goes on inside the same printed word («يا» then «قوم») |
+| قريبة منها ، حتى خمس كلمات | it begins within five printed words after the first ends, or ends within five before it begins |
+| في آيتين متتاليتين | it matches in the ayah, or in the one before or after it in the same surah. The ayah of the first word is the result; the other is drawn with it when the word is not in the result itself |
+| أي منهما | the ayah is found if either is in it |
+
+An ayah is found when one and the same place of the first word stands where «موضعها في الآية» asks (its first or last printed word being the ayah's) and has every «تليها» and «قريبة» it was asked for, and the ayah has the rest; or when it has a word tied by «أي منهما». Then an ayah that holds the word of «دون كلمة», taken by its own way, is left out, and «أين» is a filter on what is left.
+
+**The places** of a search, which are counted, grouped, walked and lit in a group, are those of the first word and of the words tied by «أي منهما». «حسب الصيغة» groups them by their form, «حسب الرسم» by the word's own shape: most places first, then by letters. Each place is in one group.
+
+| Query | Expected |
+|---|---|
+| «الصلوة» كما رُسمت / «الصلاة» كما رُسمت | 65 places / none; the Mushaf's writing is «ٱلصلوة» (58) |
+| الصلاة + الزكاة, كل صيغها, in one ayah | 26 ayahs |
+| the form «صَلَوٰة» | صلوة 67, صلات 9, صلوت 7 |
+
+Proven over the whole Quran by `StudySearchProof` against `StudyOracle`, written a second time from this page: every one of the 14,867 whole shapes, searched; every shape of every form, equal to the search of it and adding up to the form; every form and root, equal to the search; every word as typed and by its marks; and 8,000 searches at random of up to four words, by every way, tie, place and exclusion.

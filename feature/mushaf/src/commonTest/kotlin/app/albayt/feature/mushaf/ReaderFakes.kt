@@ -142,6 +142,12 @@ internal class Collections : CollectionsRepository {
     override suspend fun setMembership(key: AyahKey, collectionIds: Set<String>, quote: WordRange?) {
         members.value += key to collectionIds
     }
+    override suspend fun addAll(collectionId: String, keys: List<AyahKey>): List<AyahKey> {
+        val missing = keys.filter { collectionId !in members.value[it].orEmpty() }
+        members.value += missing.associateWith { members.value[it].orEmpty() + collectionId }
+        return missing
+    }
+    override suspend fun removeAll(collectionId: String, keys: List<AyahKey>) = Unit
     override suspend fun move(collectionId: String, key: AyahKey, index: Int) = Unit
     override suspend fun setNote(collectionId: String, key: AyahKey, note: String?) = Unit
 }

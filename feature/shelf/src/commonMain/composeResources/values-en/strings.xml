@@ -6,6 +6,9 @@
     <string name="shelf_bookmarks">My bookmarks</string>
     <string name="shelf_ayah_run">%1$s %2$s to %3$s</string>
     <string name="shelf_page">Page %1$s</string>
+    <string name="shelf_tools">Study tools</string>
+    <string name="shelf_tool_search">Advanced search</string>
+    <string name="shelf_tool_search_line">Every place of a word, by its forms and its writing</string>
     <string name="shelf_empty_title">Nothing here yet</string>
     <string name="shelf_empty_body">Bookmark an ayah or write a note, and you will find it here.</string>
     <string name="shelf_open_mushaf">Open the Mushaf</string>

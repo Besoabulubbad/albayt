@@ -53,6 +53,15 @@ interface CollectionsRepository {
      */
     suspend fun setMembership(key: AyahKey, collectionIds: Set<String>, quote: WordRange? = null)
 
+    /**
+     * Puts every one of [keys] in the collection, last and in this order, at once, and says which were not there
+     * before. Those that were keep their place and their note.
+     */
+    suspend fun addAll(collectionId: String, keys: List<AyahKey>): List<AyahKey>
+
+    /** Takes every one of [keys] out of the collection, at once. */
+    suspend fun removeAll(collectionId: String, keys: List<AyahKey>)
+
     /** Moves [key] to [index] (0-based) in the collection's order. */
     suspend fun move(collectionId: String, key: AyahKey, index: Int)
 
@@ -79,6 +88,7 @@ internal class LocalCollectionsRepository(
                     verseCount = row.verses.toInt(),
                     changedAt = Instant.fromEpochMilliseconds(maxOf(row.updated_at, row.verses_updated_at ?: 0L)),
                     wordCount = row.words.toInt(),
+                    searchCount = row.searches.toInt(),
                 )
             }
         }
@@ -140,6 +150,26 @@ internal class LocalCollectionsRepository(
             queries.putVerse(id, surah, ayah, quote?.first?.toLong(), quote?.last?.toLong(), position, at, at)
             queries.touchCollection(at, id)
         }
+    }
+
+    override suspend fun addAll(collectionId: String, keys: List<AyahKey>): List<AyahKey> = write {
+        val at = now()
+        val there = queries.verses(collectionId).executeAsList()
+            .mapTo(HashSet()) { AyahKey(it.surah.toInt(), it.ayah.toInt()) }
+        val added = keys.distinct().filterNot { it in there }
+        val next = queries.nextVersePosition(collectionId).executeAsOne()
+        added.forEachIndexed { i, (surah, ayah) ->
+            queries.putVerse(collectionId, surah.toLong(), ayah.toLong(), null, null, next + i, at, at)
+        }
+        if (added.isNotEmpty()) queries.touchCollection(at, collectionId)
+        added
+    }
+
+    override suspend fun removeAll(collectionId: String, keys: List<AyahKey>) = write {
+        val at = now()
+        keys.forEach { (surah, ayah) -> queries.removeVerse(at, collectionId, surah.toLong(), ayah.toLong()) }
+        if (keys.isNotEmpty()) queries.touchCollection(at, collectionId)
+        Unit
     }
 
     override suspend fun move(collectionId: String, key: AyahKey, index: Int) = write {

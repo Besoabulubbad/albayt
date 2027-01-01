@@ -116,6 +116,48 @@ class StudyJourneyTest {
     }
 
     @Test
+    fun a_search_is_built_in_steps_kept_in_a_study_and_run_again_from_the_shelf() {
+        tap(QURAN)
+        tap(SEARCH)
+        compose.waitUntil(WAIT) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 1 }
+        compose.onNode(hasSetTextAction()).performTextInput("الصلاة")
+        see("بحث متقدم")
+        tap("بحث متقدم")
+
+        // The word typed is the first; its ways say how the Mushaf draws it (docs/specs/search-rules.md §11).
+        see("اعرض ٧٨ آية")
+        tap("بأي صورة")
+        see("ٱلصلوة ٦٥")
+        back()
+        tap("كلمة أخرى")
+        compose.waitUntil(WAIT) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 2 }
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput("الزكاة")
+        tap("اعرض ٢٦ آية")
+        see("٢٦ آية في", part = true)
+        see("الصلاة بكل صيغها ، ومعها الزكاة بكل صيغها في الآية نفسها ، في كل القرآن")
+        tap("حسب الصيغة")
+        tap("احفظ في دراسة")
+        tap("احفظ البحث نفسه")
+        tap("دراسة جديدة")
+        compose.waitUntil(WAIT) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 1 }
+        compose.onNode(hasSetTextAction()).performTextInput(NAME)
+        tap("أضف")
+        see("بحث واحد", part = true)
+        back()
+        gone("دراسة جديدة")
+        see("حُفظ البحث في دراسة «$NAME».")
+        back()
+        see("بأي صورة")
+        back()
+        back()
+        tap(SHELF)
+        tap("بحث متقدم")
+        tap("الصلاة مع الزكاة")
+        see("٢٦ آية في", part = true)
+        assertTrue(sent.events.none { "الصلاة" in it || "الزكاة" in it }, "no event says what was searched for")
+    }
+
+    @Test
     fun an_ayah_is_studied_from_the_reader_and_is_still_selected_on_the_way_back() {
         tap(QURAN)
         tap(FIRST_SURAH)

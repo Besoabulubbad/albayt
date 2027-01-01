@@ -84,7 +84,7 @@ val LocalShortScreen = compositionLocalOf { false }
  *
  * - When its [content] is taller than the room the sheet is given, the content scrolls inside the sheet (design
  *   answers, "Sizes"; the board's Z5). A sheet whose content holds a list that scrolls by itself says so with
- *   [scrolls] off, and gives that list its room.
+ *   [scrolls] off, and that list has the room the actions leave, however long it is.
  * - Its [actions], the sheet's main button and what stands with it, stay at its bottom and never scroll away.
  * - [short] is what its content is told of the screen ([LocalShortScreen]).
  */
@@ -123,7 +123,11 @@ fun SheetSurface(
                     content = content,
                 )
             } else {
-                content()
+                Column(
+                    modifier = Modifier.weight(1f, fill = false),
+                    verticalArrangement = Arrangement.spacedBy(Space.s12),
+                    content = content,
+                )
             }
         }
         actions?.invoke(this)

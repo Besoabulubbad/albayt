@@ -161,4 +161,14 @@ class CollectionsRepositoryTest : PlatformTest() {
     }
 
     private fun at(millis: Long) = Instant.fromEpochMilliseconds(millis)
+
+    @Test
+    fun many_verses_go_in_together_and_only_those_that_were_not_there_are_said_to_be_added() = runAppTest {
+        val study = repository.create("الصلاة")
+        repository.setMembership(kursi, setOf(study))
+        assertEquals(listOf(nur, ikhlas), repository.addAll(study, listOf(kursi, nur, ikhlas)))
+        assertEquals(listOf(kursi, nur, ikhlas), repository.verses(study).first().map { it.key })
+        repository.removeAll(study, listOf(nur, ikhlas))
+        assertEquals(listOf(kursi), repository.verses(study).first().map { it.key })
+    }
 }

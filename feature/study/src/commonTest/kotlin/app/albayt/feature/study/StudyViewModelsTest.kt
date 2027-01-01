@@ -228,7 +228,7 @@ class StudyViewModelsTest {
         model.onIntent(WordStudyIntent.Walk)
         val root = StudyWord.Root("صبر")
         assertEquals(WordStudyEffect.Navigate(StudyWalkKey(root.code)), model.effects.first())
-        model.onIntent(WordStudyIntent.OpenForm(sabir))
+        model.onIntent(WordStudyIntent.OpenWord(sabir))
         assertEquals(WordStudyEffect.Navigate(StudyWordKey(sabir.code)), model.effects.first())
         model.onIntent(WordStudyIntent.OpenAyah(AyahKey(67, 3)))
         assertEquals(WordStudyEffect.Navigate(MushafKey(verseKey = "67:3")), model.effects.first())

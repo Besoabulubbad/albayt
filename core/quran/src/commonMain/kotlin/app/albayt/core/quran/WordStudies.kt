@@ -5,21 +5,24 @@ import app.albayt.core.model.AyahWord
 import app.albayt.core.model.RootForm
 import app.albayt.core.model.RootForms
 import app.albayt.core.model.StudyWord
+import app.albayt.core.model.WholeShape
 import app.albayt.core.model.WordPlaces
 import app.albayt.core.model.WordRange
+import app.albayt.core.model.WrittenShape
 
 /**
  * Every printed word of the Quran by its form, its root, or its writing (docs/specs/search-rules.md §10): made once
  * from the words the search itself reads, so that a count here is the count there.
  */
-internal class WordStudies(ayahs: List<IndexedAyah>) {
+internal class WordStudies(private val ayahs: List<IndexedAyah>, private val shapes: MushafShapes) {
 
-    private val byKey = ayahs.associateBy { it.key }
+    private val at = HashMap<AyahKey, Int>(ayahs.size * 2)
     private val places = HashMap<StudyWord, MutableList<WordRange>>()
     private val formsOf = HashMap<String, MutableSet<StudyWord>>()
 
     init {
-        ayahs.forEach { ayah ->
+        ayahs.forEachIndexed { a, ayah ->
+            at[ayah.key] = a
             ayah.groups.forEachIndexed { m, group ->
                 val range = WordRange(ayah.key, group.first + 1, group.last + 1)
                 val word = ayah.studyWord(m)
@@ -32,18 +35,38 @@ internal class WordStudies(ayahs: List<IndexedAyah>) {
         }
     }
 
-    /** What the [m]th printed word of an ayah is studied as. */
-    private fun IndexedAyah.studyWord(m: Int): StudyWord {
-        val root = roots[m]
-        val form = forms[m]
-        return when {
-            form != null -> StudyWord.Form(form, root)
-            root != null -> StudyWord.Formless(root)
-            else -> StudyWord.Written(asWritten(mushafTexts[m]))
-        }
+    /**
+     * «الرسم» (search-rules §11): how the Mushaf writes [form], by the word's own letters and then by the whole word,
+     * the most frequent first, then by their letters. Null when the text has no such form.
+     */
+    fun shapesOf(form: StudyWord.Form): List<WrittenShape>? = places[form]?.let { all ->
+        all.groupBy(::core).map { (core, standing) ->
+            val wholes = standing.groupingBy(::whole).eachCount()
+                .map { (whole, count) -> WholeShape(StudyWord.Shape(form, WrittenShapes.drawn(whole)), count) }
+            WrittenShape(
+                letters = WrittenShapes.drawn(core),
+                places = standing.size,
+                wholes = wholes.sortedWith(compareByDescending(WholeShape::places).thenBy { it.word.letters }),
+            )
+        }.sortedWith(compareByDescending(WrittenShape::places).thenBy { it.letters })
     }
 
-    fun placesOf(word: StudyWord): WordPlaces? = places[word]?.let { WordPlaces(word, it) }
+    /** The ayah and the printed word that [place] is. */
+    private fun printed(place: WordRange): Pair<Int, Int> {
+        val a = at.getValue(place.key)
+        return a to ayahs[a].groups.indexOfFirst { it.first == place.first - 1 }
+    }
+
+    private fun whole(place: WordRange) = printed(place).let { (a, m) -> shapes.whole(a, m) }
+
+    private fun core(place: WordRange) = printed(place).let { (a, m) -> shapes.core(a, m) }
+
+    fun placesOf(word: StudyWord): WordPlaces? = when (word) {
+        is StudyWord.Shape -> places[word.form]
+            ?.filter { whole(it) == WrittenShapes.read(word.letters) }
+            ?.takeIf { it.isNotEmpty() }
+        else -> places[word]
+    }?.let { WordPlaces(word, it) }
 
     fun formsOf(root: String): RootForms? {
         val all = places[StudyWord.Root(root)] ?: return null
@@ -51,7 +74,7 @@ internal class WordStudies(ayahs: List<IndexedAyah>) {
         return RootForms(root, forms.sortedWith(ORDER), all.size, all.distinctBy { it.key }.size)
     }
 
-    fun wordsOf(key: AyahKey): List<AyahWord>? = byKey[key]?.let { ayah ->
+    fun wordsOf(key: AyahKey): List<AyahWord>? = at[key]?.let(ayahs::get)?.let { ayah ->
         ayah.groups.indices.map { m ->
             val word = ayah.studyWord(m)
             val root = ayah.roots[m]
@@ -61,10 +84,10 @@ internal class WordStudies(ayahs: List<IndexedAyah>) {
 
     /** What the printed words that [ranges] light are studied as, the one with the most of them first. */
     fun behind(ranges: List<WordRange>): List<StudyWord> = ranges.flatMap { range ->
-        val ayah = byKey.getValue(range.key)
+        val ayah = ayahs[at.getValue(range.key)]
         ayah.groups.indices.filter { m -> ayah.groups[m].let { it.first < range.last && it.last + 1 >= range.first } }
             .map { m -> range.key to m }
-    }.distinct().groupingBy { (key, m) -> byKey.getValue(key).studyWord(m) }.eachCount().entries
+    }.distinct().groupingBy { (key, m) -> ayahs[at.getValue(key)].studyWord(m) }.eachCount().entries
         .sortedWith(compareByDescending<Map.Entry<StudyWord, Int>> { it.value }.thenBy { it.key.code })
         .map { it.key }
 
@@ -76,14 +99,25 @@ internal class WordStudies(ayahs: List<IndexedAyah>) {
             .thenBy { it.name }
 
         val RootForm.name: String get() = (word as? StudyWord.Form)?.name.orEmpty()
-
-        /** A printed word without the signs that stand by it and are not of it: a pause, the start of a quarter. */
-        fun asWritten(text: String): String = text.filterNot { it in PAUSES || it == QUARTER }
-
-        val PAUSES = '\u06D6'..'\u06DC'
-        const val QUARTER = '\u06DE'
     }
 }
+
+/** What the [m]th printed word of an ayah is studied as. */
+internal fun IndexedAyah.studyWord(m: Int): StudyWord {
+    val root = roots[m]
+    val form = forms[m]
+    return when {
+        form != null -> StudyWord.Form(form, root)
+        root != null -> StudyWord.Formless(root)
+        else -> StudyWord.Written(asWritten(mushafTexts[m]))
+    }
+}
+
+/** A printed word without the signs that stand by it and are not of it: a pause, the start of a quarter. */
+private fun asWritten(text: String): String = text.filterNot { it in PAUSES || it == QUARTER }
+
+private val PAUSES = '\u06D6'..'\u06DC'
+private const val QUARTER = '\u06DE'
 
 /**
  * A form's name as the data has it, without a shadda on its first letter: «دَّهْر», which the data writes as it stands

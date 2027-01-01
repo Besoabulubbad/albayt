@@ -1,9 +1,11 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -89,6 +91,30 @@ class SheetSizesTest {
         compose.onNodeWithText(LINES.last()).assertIsDisplayed()
         assertTrue(bounds(LINES.last()).bottom <= button.top, "the lines scroll above the button")
         assertEquals(button, bounds(SEND), "the button did not move")
+        compose.onNodeWithText(SEND).performClick()
+        assertEquals(1, sent)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w800dp-h360dp-land-xxhdpi")
+    fun a_sheet_with_a_long_list_of_its_own_keeps_its_button_at_its_bottom() {
+        compose.setContent {
+            AppTheme {
+                ModalSheet(
+                    visible = true,
+                    onDismiss = {},
+                    scrolls = false,
+                    actions = { Button(SEND, { sent++ }, Modifier.fillMaxWidth()) },
+                ) {
+                    Column {
+                        BasicText("عنوان")
+                        LazyColumn { items(200) { BasicText("صف $it") } }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText(SEND).assertIsDisplayed()
+        assertAtTheBottom(bounds(SEND), screen())
         compose.onNodeWithText(SEND).performClick()
         assertEquals(1, sent)
     }

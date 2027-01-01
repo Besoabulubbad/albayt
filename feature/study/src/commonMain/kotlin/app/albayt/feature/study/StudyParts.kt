@@ -8,12 +8,15 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.component.AroundChoice
 import app.albayt.core.designsystem.component.EmptyState
+import app.albayt.core.designsystem.component.PageFontFamilies
+import app.albayt.core.designsystem.component.ResultRow
 import app.albayt.core.designsystem.component.ResultVerse
 import app.albayt.core.designsystem.component.StudyAyah
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.FoundAyah
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.model.PageFont
+import app.albayt.core.model.TextForm
 import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.problem
@@ -81,5 +84,35 @@ internal fun Trouble(title: String, state: ScreenState<*>, problem: Problem?, on
         body = words?.body,
         action = words?.action(ProblemButton.Retry, ProblemButton.Back),
         onAction = { if (words?.button == ProblemButton.Back) onBack() else onRetry() },
+    )
+}
+
+/**
+ * An ayah in a list of «دراسة», drawn as a result of the search is, in the [form] the person chose (ADR 0050), with
+ * its matches lit; [place] says where it is. A press opens the Mushaf at it.
+ */
+@Composable
+internal fun VerseLine(
+    found: FoundAyah,
+    form: TextForm,
+    pageFonts: Map<Int, PageFont>,
+    fonts: PageFontFamilies,
+    place: String,
+    onClick: () -> Unit,
+) {
+    val ayah = found.ayah
+    ResultRow(
+        verse = when (form) {
+            TextForm.Bare -> ResultVerse.Text(found.bare.words, found.bare.lit)
+            TextForm.Marked -> ResultVerse.Text(found.marked.words, found.marked.lit)
+            TextForm.Printed -> {
+                val font = pageFonts[ayah.page] ?: PageFont.Fallback
+                ResultVerse.Printed(ayah.words, found.highlighted, ayah.page, font)
+            }
+        },
+        place = place,
+        spoken = remember(found) { found.marked.words.joinToString(" ") },
+        onClick = onClick,
+        fonts = fonts,
     )
 }

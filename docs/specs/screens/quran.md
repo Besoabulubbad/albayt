@@ -80,7 +80,7 @@ Built 24 December 2026. What a search finds, in what order and how it is counted
 **Not built yet**
 
 - **The search without its two chips, and what it offers when nothing is found (E2).** «كما كتبتها» and «وما اتصل بها» stay until then.
-- **The advanced search on its own page (Q7).**
+- **The advanced search on its own page (Q7)** in a version for everyone: where the study is open it is built, and the chip opens it ([study.md](study.md)).
 
 ### «التنزيلات» (Q10, Q10b)
 

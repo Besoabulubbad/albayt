@@ -6,9 +6,11 @@ import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.quran.QuranReader
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
@@ -117,7 +119,26 @@ class AyahActions(
         val existing = collections().first()
         if (existing.any { CollectionNames.same(it.name.orEmpty(), kept) }) return null
         val id = collections.create(kept)
-        setCollected(keys, id, collected = true)
+        collections.addAll(id, keys)
         return existing.size + 1
     }
+
+    /** The studies that hold every one of [keys], which may be thousands, by their ids, live. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun holdingAll(keys: List<AyahKey>): Flow<Set<String>> = collections().flatMapLatest { studies ->
+        if (studies.isEmpty() || keys.isEmpty()) return@flatMapLatest flowOf(emptySet())
+        combine(
+            studies.map { study ->
+                collections.verses(study.id).map { verses ->
+                    study.id.takeIf { verses.mapTo(HashSet()) { it.key }.containsAll(keys) }
+                }
+            },
+        ) { ids -> ids.filterNotNull().toSet() }
+    }
+
+    /** Puts [keys] in the study at once, in their order, and says which of them were not there before. */
+    suspend fun addAll(studyId: String, keys: List<AyahKey>): List<AyahKey> = collections.addAll(studyId, keys)
+
+    /** Takes [keys] out of the study at once. */
+    suspend fun removeAll(studyId: String, keys: List<AyahKey>) = collections.removeAll(studyId, keys)
 }

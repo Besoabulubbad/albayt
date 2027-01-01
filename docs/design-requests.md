@@ -36,8 +36,27 @@ The package is `design/v10/` since that day. It corrects what was built since ro
 - **Two halves** for Q8 on a screen wider than the column.
 - **A word with one place** has no «موضعًا موضعًا», and a word with no root no chips.
 - **A study opens on its words,** or on its ayahs while it has no word. A word is taken out by the sheet «إلى دراسة».
-- **Not drawn until they lead somewhere:** «أدوات الدراسة» on the shelf, and the parts of Q8 and C1 that come with the next versions. «ادرس» says «كلماتها وجذورها» until there are similar ayahs.
+- **Not drawn until they lead somewhere:** the parts of Q8 and C1, and the rows of «أدوات الدراسة», that come with the next versions. «ادرس» says «كلماتها وجذورها» until there are similar ayahs.
 - **The icon of «موضعًا موضعًا» is never mirrored:** it holds digits.
+
+**What engineering chose with the advanced search** ([ADR 0070](adr/0070-an-advanced-search-is-built-in-steps-and-kept-in-a-study.md), [the pages](specs/screens/study.md), [the rules](specs/search-rules.md), section 11)
+
+- **Several words in one field are a phrase.** «عبارة كما هي» opens the same page with «كما كتبتها» chosen.
+- **The places are the first word's,** and those of words tied by «أي منهما». A second word is a condition.
+- **«تليها» and «قريبة منها» count printed words,** from the same one place of the first word, and «موضعها في الآية» is of that place too.
+- **«في آيتين متتاليتين» draws the other ayah** only when the ayah found does not hold the word itself, and does not count it.
+- **A typed ة is a ة,** or the ت the Mushaf writes for some: «الزكاة» does not find «زكاها».
+- **A hamza the Mushaf draws over no letter** is shown «ـٔ», and a typed ء finds it.
+- **A word's own writing** in C2, where the data cuts one word in two ways, is the one most of its places have.
+- **A chip of C2 opens a page of that writing,** which can be walked and studied.
+- **The Mushaf's writings in Q7b are chips,** each with what a press of it finds. The board's line says one of them, as text.
+- **The ways stay open after a choice;** the other sheets close.
+- **«حسب السورة» counts ayahs,** «حسب الصيغة» and «حسب الرسم» places: there an ayah may be under two headings.
+- **A kept search's short name** is its words: «الصلاة مع الزكاة», «الصلاة أو الزكاة», «صلى على». Two of one name also say their conditions.
+- **Searches are counted apart from words** on a study's card.
+- **The ayahs of a search** come out of a study, pressed again in the same sheet, only if they went in from it.
+- **Ours in words:** «أزلها», «اكتب كلمة أولًا», «اكتب كلمة أو عبارة», the two fields of «من آية إلى آية», «الآية التالية لها», and the nearest searches by name.
+- **Not drawn yet:** «قارن كلمتين», and «الجوار» and «اللغة» beside «الرسم».
 
 **What engineering chose inside these corrections**
 

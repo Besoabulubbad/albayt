@@ -52,6 +52,8 @@ Each line is one question asked of both builders for every case, and each must e
 | Random searches as a person would set them, simple | 3,000 |
 | Random searches as a person would set them, advanced | 3,000 |
 | Every place: each surah, juz and hizb | all |
+| The search of whoever studies (§11): every writing the Mushaf has of a word, every writing of every form, every form and root, every word as typed and by its marks | 14,867 writings, and all |
+| The same search at random: up to four words, every way, tie, place, standing and a word left out | 8,000 |
 | References and quick open: every ayah in every form the rules allow, every page, juz and hizb, ranges in both directions, and the places just outside them | all |
 | Every word as written with its marks, every root and lemma, every whole ayah as a phrase, with the highlighted words compared one by one | all |
 
@@ -86,7 +88,7 @@ Tested as a person searches, on the real app graph and the real Quran:
 
 A result shows its verse in one of three forms (ADR [0050](../adr/0050-search-results-in-three-forms.md)): the printed shape, which the app starts with, ordinary text with its marks, or ordinary text with them hidden. In all three a highlight covers whole words.
 
-- **The words lit on screen are the words the engine named.** The proofs already compare every highlighted word with the oracle's. `SearchDrawingTest` then draws the real search screen over the real Quran, in each of the three forms, for seven searches: one word, a phrase, a root, a word of page 1, a word of page 2, the longest verse (البقرة ٢٨٢) and a call that the Mushaf writes as one word. For every result on screen it reads back what was drawn and holds it against the engine's answer and the verse data:
+- **The words lit on screen are the words the engine named.** The proofs already compare every highlighted word with the oracle's. `SearchDrawingTest` then draws the real search screen over the real Quran, in each of the three forms, for seven searches: one word, a phrase, a root, a word of page 1, a word of page 2, the longest verse (البقرة ٢٨٢) and a call that the Mushaf writes as one word; and the page of the advanced search of «دراسة», for a root. For every result on screen it reads back what was drawn and holds it against the engine's answer and the verse data:
   - the words drawn are the whole verse, in order;
   - the words drawn as matches are exactly the engine's ranges;
   - no word is cut, leaves its verse's room or leaves the screen, and the end mark never starts a line;

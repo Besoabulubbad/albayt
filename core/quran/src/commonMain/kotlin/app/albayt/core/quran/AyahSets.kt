@@ -1,5 +1,6 @@
 package app.albayt.core.quran
 
+import app.albayt.core.model.SearchArea
 import app.albayt.core.model.WordRange
 
 /** What both searches do with the words they found: the ayahs that hold them, together or in a row. */
@@ -99,6 +100,14 @@ internal class Places {
 }
 
 internal fun HashMap<String, Places>.add(key: String, place: Long) = getOrPut(key) { Places() }.add(place)
+
+internal fun IndexedAyah.isIn(area: SearchArea): Boolean = when (area) {
+    SearchArea.WholeQuran -> true
+    is SearchArea.Surahs -> key.surah in area.numbers
+    is SearchArea.Juz -> juz == area.number
+    is SearchArea.Hizb -> hizb == area.number
+    is SearchArea.Ayahs -> !key.isBefore(area.from) && !area.to.isBefore(key)
+}
 
 internal fun IndexedAyah.isIn(scope: SearchScope): Boolean = when (scope) {
     SearchScope.Quran -> true

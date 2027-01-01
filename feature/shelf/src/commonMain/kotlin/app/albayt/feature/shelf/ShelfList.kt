@@ -16,6 +16,7 @@ import app.albayt.core.designsystem.component.CollectionCardLine
 import app.albayt.core.designsystem.component.CollectionCardWords
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.ListRow
+import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowListPart
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SectionHeader
@@ -66,6 +67,9 @@ import app.albayt.feature.shelf.resources.shelf_notes_zero
 import app.albayt.feature.shelf.resources.shelf_open_mushaf
 import app.albayt.feature.shelf.resources.shelf_page
 import app.albayt.feature.shelf.resources.shelf_retry
+import app.albayt.feature.shelf.resources.shelf_tool_search
+import app.albayt.feature.shelf.resources.shelf_tool_search_line
+import app.albayt.feature.shelf.resources.shelf_tools
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -117,7 +121,8 @@ internal fun shelfList(
  * empty shelf's words and «افتح المصحف» (E1).
  * While it is read, grey blocks once the wait has lasted; if it cannot be read, that is said with «أعد المحاولة».
  *
- * The rows of «أدوات الدراسة» are not drawn until the places they open are built (docs/specs/screens/study.md).
+ * Where the study is open, «أدوات الدراسة» stands after the studies, and under the words of an empty shelf too. Its
+ * rows are drawn as the places they open are built (docs/specs/screens/study.md).
  */
 private fun LazyListScope.shelfRows(
     state: ShelfUiState,
@@ -126,15 +131,18 @@ private fun LazyListScope.shelfRows(
     onIntent: (ShelfIntent) -> Unit,
 ) {
     when (val shelf = state.shelf) {
-        is ScreenState.Content -> kept(shelf.data, format, onIntent)
+        is ScreenState.Content -> kept(shelf.data, state.tools, format, onIntent)
         ScreenState.Loading -> if (blocks) item(key = "shelf:blocks") { ShelfBlocks(Modifier.padding(top = Space.s10)) }
-        ScreenState.Empty -> item(key = "shelf:empty") {
-            EmptyState(
-                title = stringResource(Res.string.shelf_empty_title),
-                body = stringResource(Res.string.shelf_empty_body),
-                action = stringResource(Res.string.shelf_open_mushaf),
-                onAction = { onIntent(ShelfIntent.OpenMushaf) },
-            )
+        ScreenState.Empty -> {
+            item(key = "shelf:empty") {
+                EmptyState(
+                    title = stringResource(Res.string.shelf_empty_title),
+                    body = stringResource(Res.string.shelf_empty_body),
+                    action = stringResource(Res.string.shelf_open_mushaf),
+                    onAction = { onIntent(ShelfIntent.OpenMushaf) },
+                )
+            }
+            if (state.tools) tools(onIntent)
         }
         // The shelf is on the phone: it never speaks of a connection.
         is ScreenState.Error, is ScreenState.Offline -> item(key = "shelf:error") {
@@ -148,7 +156,28 @@ private fun LazyListScope.shelfRows(
     }
 }
 
-private fun LazyListScope.kept(shown: ShelfShown, format: AppFormatter, onIntent: (ShelfIntent) -> Unit) {
+/** «أدوات الدراسة» (Q1c): the ways to gather ayahs that begin with no ayah. Their rows come as they are built. */
+private fun LazyListScope.tools(onIntent: (ShelfIntent) -> Unit) {
+    item(key = "shelf:tools") { SectionHeader(stringResource(Res.string.shelf_tools), Modifier.sectionSpace()) }
+    item(key = "shelf:tools-rows") {
+        RowList(Modifier.padding(bottom = Space.s8)) {
+            ListRow(
+                title = stringResource(Res.string.shelf_tool_search),
+                subtitle = stringResource(Res.string.shelf_tool_search_line),
+                icon = AppIcon.SearchOptions,
+                trailing = RowTrailing.Chevron,
+                onClick = { onIntent(ShelfIntent.OpenSearch) },
+            )
+        }
+    }
+}
+
+private fun LazyListScope.kept(
+    shown: ShelfShown,
+    tools: Boolean,
+    format: AppFormatter,
+    onIntent: (ShelfIntent) -> Unit,
+) {
     item(key = "shelf:collections") {
         SectionHeader(
             title = stringResource(Res.string.shelf_collections),
@@ -170,6 +199,7 @@ private fun LazyListScope.kept(shown: ShelfShown, format: AppFormatter, onIntent
             modifier = Modifier.padding(bottom = Space.cardGap),
         )
     }
+    if (tools) tools(onIntent)
     item(key = "shelf:bookmarks") {
         SectionHeader(stringResource(Res.string.shelf_bookmarks), Modifier.sectionSpace())
     }
@@ -254,7 +284,11 @@ private fun card(
     onIntent: (ShelfIntent) -> Unit,
 ): CollectionCardWords = CollectionCardWords(
     name = study.collection.name.orEmpty(),
-    details = studyHolds(if (shown.words) study.collection.wordCount else 0, study.collection.verseCount, format),
+    details = if (shown.words) {
+        studyHolds(study.collection, format)
+    } else {
+        studyHolds(0, study.collection.verseCount, format)
+    },
     day = keptDay(study.day, format),
     onClick = { onIntent(ShelfIntent.OpenCollection(study.collection.id)) },
 )

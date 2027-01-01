@@ -4,7 +4,9 @@ import app.albayt.core.common.AppClock
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.database.UserDatabase
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.KeptSearch
 import app.albayt.core.model.KeptWord
+import app.albayt.core.model.StudySearch
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.WordRange
 import app.cash.sqldelight.coroutines.asFlow
@@ -34,6 +36,12 @@ interface StudyWordsRepository {
 
     /** The walk of [word] in the study stands at [place]. A word the study does not hold is not put in it. */
     suspend fun stopAt(studyId: String, word: StudyWord, place: WordRange)
+
+    /** The searches the person's studies keep, the last used first. One that is in two studies is here twice. */
+    fun searches(): Flow<List<KeptSearch>>
+
+    /** [search] was run again from the study [studyId]: it is the last used. The study itself was not worked on. */
+    suspend fun used(studyId: String, search: StudySearch)
 }
 
 internal class LocalStudyWordsRepository(
@@ -84,6 +92,21 @@ internal class LocalStudyWordsRepository(
             queries.stopAt(surah.toLong(), ayah.toLong(), place.first.toLong(), at, studyId, word.code)
             database.collectionsQueries.touchCollection(at, studyId)
         }
+        Unit
+    }
+
+    override fun searches(): Flow<List<KeptSearch>> =
+        queries.searches().asFlow().mapToList(dispatchers.io).map { rows ->
+            rows.mapNotNull { row ->
+                (StudyWord.of(row.word) as? StudyWord.Search)?.let {
+                    val usedAt = maxOf(row.added_at, row.walked_at ?: 0L)
+                    KeptSearch(row.collection_id, it.search, Instant.fromEpochMilliseconds(usedAt))
+                }
+            }.sortedByDescending { it.usedAt }
+        }
+
+    override suspend fun used(studyId: String, search: StudySearch) = write { at ->
+        queries.usedWord(at, studyId, StudyWord.Search(search).code)
         Unit
     }
 

@@ -16,6 +16,7 @@ import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.navigation.StudySearchStartKey
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
 import app.albayt.core.ui.dataOrNull
@@ -37,7 +38,7 @@ class ShelfViewModel(
     private val clock: AppClock,
     private val analytics: Analytics,
     private val door: StudyDoor? = null,
-) : ScreenViewModel<ShelfUiState, ShelfIntent, ShelfEffect>(ShelfUiState()) {
+) : ScreenViewModel<ShelfUiState, ShelfIntent, ShelfEffect>(ShelfUiState(tools = door?.open == true)) {
 
     private var reading: Job? = null
 
@@ -63,6 +64,7 @@ class ShelfViewModel(
             analytics.log(AnalyticsEvent.ShelfOpenItem(ShelfItemKind.Collection))
             sendEffect(ShelfEffect.Navigate(CollectionKey(intent.id)))
         }
+        ShelfIntent.OpenSearch -> sendEffect(ShelfEffect.Navigate(StudySearchStartKey))
         ShelfIntent.OpenMushaf -> sendEffect(ShelfEffect.Navigate(MushafKey()))
         is ShelfIntent.NewCollection -> setState { copy(naming = if (intent.asking) naming ?: TypedName() else null) }
         is ShelfIntent.NameTyped -> typed(intent.text)

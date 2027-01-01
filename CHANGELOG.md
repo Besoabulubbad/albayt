@@ -4,6 +4,18 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.37.1** (1 January 2027, for early versions).
+
+«دراسة», the first of its four versions: a word and its places ([ADR 0069](docs/adr/0069-the-study-of-a-word-and-a-collection-is-a-study.md), [the pages](docs/specs/screens/study.md)).
+
+- **An ayah and its words:** each with its root and how many places it has, from «ادرس» in the reader.
+- **A word and its places:** every one in the Quran, by surah, and its root with all its forms. From the search, «ادرس هذه الكلمة».
+- **«موضعًا موضعًا»:** the places one at a time, each with the ayah before it and the one after, and it goes on later from where it stopped.
+- **«مجموعاتي» are «دراساتي»:** everything kept in them is as it was, and a study holds words as well as ayahs.
+- **A count put right:** a call that the Mushaf prints joined to its word was counted as two places in the search. It is one.
+- **For early versions alone,** until there is written leave for the data of the roots.
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.36.1** (1 January 2027, for early versions).
 
 Wallpapers that go with the widgets, the second of the designer's sixth round ([ADR 0068](docs/adr/0068-the-app-sets-the-phones-wallpaper.md)).

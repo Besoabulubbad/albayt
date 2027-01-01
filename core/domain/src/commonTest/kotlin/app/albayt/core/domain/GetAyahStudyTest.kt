@@ -23,6 +23,7 @@ import app.albayt.core.model.VerseCollection
 import app.albayt.core.model.WordMorphology
 import app.albayt.core.model.WordPlaces
 import app.albayt.core.model.WordRange
+import app.albayt.core.model.WrittenShape
 import app.albayt.core.quran.QuranReader
 import app.albayt.core.quran.QuranStudy
 import app.albayt.core.testing.runAppTest
@@ -63,6 +64,7 @@ class GetAyahStudyTest {
         override suspend fun wordsOf(key: AyahKey): AppResult<List<AyahWord>> = error("unused")
         override suspend fun placesOf(word: StudyWord): AppResult<WordPlaces> = error("unused")
         override suspend fun formsOf(letters: String): AppResult<RootForms> = error("unused")
+        override suspend fun shapesOf(form: StudyWord.Form): AppResult<List<WrittenShape>> = error("unused")
         override suspend fun studyWordsAt(ranges: List<WordRange>): AppResult<List<StudyWord>> = error("unused")
         override suspend fun prepare() = Unit
         override suspend fun surahOverview(surah: Int, rootCount: Int): AppResult<SurahOverview> = error("unused")
@@ -79,6 +81,8 @@ class GetAyahStudyTest {
         override suspend fun rename(collectionId: String, name: String) = Unit
         override suspend fun delete(collectionId: String) = Unit
         override suspend fun setMembership(key: AyahKey, collectionIds: Set<String>, quote: WordRange?) = Unit
+        override suspend fun addAll(collectionId: String, keys: List<AyahKey>) = keys
+        override suspend fun removeAll(collectionId: String, keys: List<AyahKey>) = Unit
         override suspend fun move(collectionId: String, key: AyahKey, index: Int) = Unit
         override suspend fun setNote(collectionId: String, key: AyahKey, note: String?) = Unit
     }

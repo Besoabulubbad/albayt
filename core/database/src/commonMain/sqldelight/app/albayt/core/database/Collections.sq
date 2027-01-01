@@ -32,7 +32,8 @@ CREATE INDEX collection_verse_by_verse ON collection_verse (surah, ayah);
 
 collections:
 SELECT c.id, c.name, c.is_default, c.updated_at, COUNT(v.surah) AS verses, MAX(v.updated_at) AS verses_updated_at,
-    (SELECT COUNT(*) FROM study_word w WHERE w.collection_id = c.id) AS words
+    (SELECT COUNT(*) FROM study_word w WHERE w.collection_id = c.id AND w.word NOT LIKE 'search/%') AS words,
+    (SELECT COUNT(*) FROM study_word w WHERE w.collection_id = c.id AND w.word LIKE 'search/%') AS searches
 FROM collection c LEFT JOIN collection_verse v ON v.collection_id = c.id AND v.deleted = 0
 WHERE c.deleted = 0
 GROUP BY c.id

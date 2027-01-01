@@ -48,6 +48,13 @@ internal val shelfSnapshots = listOf(
     SnapshotCase("shelf_empty", fullMatrix = true, screen = SnapshotScreen.Page) {
         InTheIndex(ShelfUiState(ScreenState.Empty))
     },
+    // Where «دراسة» is open: its tools after the studies, and under the words of a shelf that holds nothing.
+    SnapshotCase("shelf_tools", fullMatrix = true, screen = SnapshotScreen.Page) {
+        InTheIndex(ShelfUiState(shown(kept), tools = true))
+    },
+    SnapshotCase("shelf_empty_tools", fullMatrix = true, screen = SnapshotScreen.Page) {
+        InTheIndex(ShelfUiState(ScreenState.Empty, tools = true))
+    },
     // One part empty while the other is not; an odd number of collections, one with a name that wraps.
     SnapshotCase("shelf_no_bookmarks", fullMatrix = true) {
         InTheIndex(ShelfUiState(shown(kept.copy(collections = three, bookmarks = emptyList()))))

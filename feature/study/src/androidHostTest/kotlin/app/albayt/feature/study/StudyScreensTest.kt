@@ -115,7 +115,7 @@ class StudyScreensTest {
         show { WordStudyScreen(word.copy(wholeRoot = true), { sent += it }) }
         compose.onNode(hasText("بلا صيغة")).assertHasClickAction()
         compose.onNode(hasText("صَلَّىٰ")).performClick()
-        assertTrue(WordStudyIntent.OpenForm(StudyWord.Form("صَلَّىٰ", "صلو")) in sent)
+        assertTrue(WordStudyIntent.OpenWord(StudyWord.Form("صَلَّىٰ", "صلو")) in sent)
     }
 
     @Test

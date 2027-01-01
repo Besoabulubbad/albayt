@@ -29,6 +29,8 @@ class NavigationTest {
         NoteKey(surah = 67, fromAyah = 1, toAyah = 5),
         DhikrKey, RadioKey, RadioSettingsKey, LiveScheduleKey, LivePlanKey(), LivePlanKey("live-1"),
         LiveKey("live-1"), ReciteKey("live-1"),
+        StudyAyahKey(surah = 2, ayah = 153), StudyWordKey("r:صبر"), StudyWalkKey("r:صبر", studyId = "c1"),
+        StudySearchStartKey, StudySearchKey(), StudySearchKey("صبر"), StudyFoundKey("صبر"),
     )
 
     @Test
