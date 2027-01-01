@@ -27,19 +27,15 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.33.1, on 1 January 2027 |
+| Published to early versions | 0.34.1, on 1 January 2027 |
 | Being prepared | What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.33.1 brings** (for early versions)
+**What 0.34.1 brings** (for early versions)
 
-The widgets, larger and made one's own ([outside.md](docs/specs/screens/outside.md), [ADR 0066](docs/adr/0066-each-widget-is-as-its-person-wants-it.md)).
+A repair of the moon's sky, found on the owner's phone ([moon.md](docs/specs/screens/moon.md)).
 
-- **Words and drawings fill the room** the home screen gives each widget.
-- **قُرآن's has «تلاوة اليوم»:** the hizb in hand, the page to go on from, and the next recitation's time. A press opens that page.
-- **The radio's keeps its dial, with a smaller button.** The button plays; everything around it opens the radio's page.
-- **The moon's is the Moon page's sky:** the moon leaning and lit as it is seen from the person's city, among the real stars.
-- **Each has its settings,** by the radio's gear or a long press: colour, transparency, the size of its words, and what it shows, seen over the person's own wallpaper before it is kept.
-- **Not yet seen on a real phone:** any of the above.
+- **The stars are there while the moon is down.** From its setting to its next rise the Moon page and the moon's widget showed none. They are now those it will rise among. Held by a test over every hour of a month, from five places.
+- **The widgets' «ورقي» is the Mushaf page's paper** as it is since 30 December 2026.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 

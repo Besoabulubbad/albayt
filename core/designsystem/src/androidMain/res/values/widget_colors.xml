@@ -27,7 +27,7 @@
     <color name="widget_dark_text_muted">#A0A09C</color>
     <color name="widget_dark_accent">#FFD43B</color>
     <!-- «ورقي»: the Mushaf's paper -->
-    <color name="widget_paper_ground">#FBF8F1</color>
+    <color name="widget_paper_ground">#F8F3E7</color>
     <color name="widget_paper_surface">#E8E4D8</color>
     <color name="widget_paper_line">#8A8A88</color>
     <color name="widget_paper_line_soft">#D9D5CA</color>

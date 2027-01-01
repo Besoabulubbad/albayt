@@ -4,6 +4,17 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.33.1** (1 January 2027, for early versions).
+
+The widgets, larger and made one's own ([outside.md](docs/specs/screens/outside.md), [ADR 0066](docs/adr/0066-each-widget-is-as-its-person-wants-it.md)).
+
+- **Words and drawings fill the room** the home screen gives each widget.
+- **قُرآن's has «تلاوة اليوم»:** the hizb in hand, the page to go on from, and the next recitation's time. A press opens that page.
+- **The radio's keeps its dial, with a smaller button.** The button plays; everything around it opens the radio's page.
+- **The moon's is the Moon page's sky:** the moon leaning and lit as it is seen from the person's city, among the real stars.
+- **Each has its settings,** by the radio's gear or a long press: colour, transparency, the size of its words, and what it shows, seen over the person's own wallpaper before it is kept.
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.32.1** (1 January 2027, for early versions).
 
 The moon on its page is the one outside ([moon.md](docs/specs/screens/moon.md)).

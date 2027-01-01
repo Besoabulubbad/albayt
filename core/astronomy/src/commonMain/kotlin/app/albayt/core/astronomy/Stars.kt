@@ -35,8 +35,9 @@ class BundledStars(private val read: suspend (String) -> ByteArray) : StarsAroun
 
     override suspend fun around(place: Place?, at: Instant): List<SkyStar> {
         val all = mutex.withLock { stars ?: load().also { stars = it } }
-        val time = at.toTime()
-        val view = MoonView.from(place, time)
+        val view = MoonView.from(place, at.toTime())
+        // The view's own time, which is the next rise while the moon is down: the engine refuses to mix two times.
+        val time = view.time
         return all.mapNotNull { star ->
             view.place(Vector(star.x, star.y, star.z, time), StarsAroundMoon.REACH)
                 ?.let { (across, up) -> SkyStar(across, up, star.magnitude, star.warmth) }
