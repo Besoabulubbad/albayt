@@ -82,7 +82,7 @@ internal fun MoreSheet(
     }
 }
 
-/** The selected ayahs' words from the text, in order, then their reference: what share and copy carry. */
+/** The selected ayahs and their reference, each in its brackets: what share and copy carry ([quoted]). */
 @Composable
 internal fun passageText(passage: Passage, format: AppFormatter): String {
     val from = passage.from
@@ -100,5 +100,20 @@ internal fun passageText(passage: Passage, format: AppFormatter): String {
             format.digits(to.ayah),
         )
     }
-    return passage.ayahs.joinToString(" ") { ayah -> ayah.words.joinToString(" ") { it.text } } + "\n" + reference
+    return quoted(passage, reference)
 }
+
+/**
+ * The ayahs' words from the text, in order, between the brackets that hold a verse in print, and under them
+ * [reference] in square ones (copy-and-accessibility.md §1). The mark with an ayah's number stays where it parts one
+ * ayah from the next; after a single ayah it would only say again what the reference says.
+ */
+internal fun quoted(passage: Passage, reference: String): String {
+    val alone = passage.ayahs.size == 1
+    val words = passage.ayahs.flatMap { it.words }.filterNot { alone && it.isAyahEnd }.joinToString(" ") { it.text }
+    return "$VERSE_OPENS $words $VERSE_CLOSES\n[$reference]"
+}
+
+/** «﴿» and «﴾» by their codes: Unicode does not turn them with the text, so the opening one is the "right" one. */
+private const val VERSE_OPENS = '\uFD3F'
+private const val VERSE_CLOSES = '\uFD3E'

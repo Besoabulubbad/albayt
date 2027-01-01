@@ -10,7 +10,8 @@ It applies to the search engine in `core:quran`, its rules, the Quran's sources,
 2. **Nothing extra.** No ayah is in the results that the rules do not give.
 3. **Right where it is drawn.** Every highlight covers exactly the words that matched, and every count on screen is true.
 4. **The same for every way of typing it:** with or without marks, in any spelling the printed text uses, finished or still being typed.
-5. **Fast enough to feel instant,** with the results in their printed shape.
+5. **What was meant.** A person who types words of an ayah, unfinished or with one mistake, finds that ayah, among few others (owner, 1 January 2027).
+6. **Fast enough to feel instant,** with the results in their printed shape.
 
 ## How it is made provable
 
@@ -19,13 +20,15 @@ It applies to the search engine in `core:quran`, its rules, the Quran's sources,
 - **Every case, not a sample.** The Quran is finite: 6,236 ayahs, about 18,000 different words, 1,642 roots. The proofs ask about all of them.
 - **A harness that is tested too.** `HarnessBitesTest` plants known faults and checks they are caught. A test that cannot fail proves nothing.
 
+- **The meaning is measured, not claimed.** Agreement between two builders proves the rules are kept; it does not prove they are good rules. So words of every ayah are typed the ways people type them, and the ayah they came from must be found ("Intention", below).
+
 ## The layers
 
 | # | Layer | What it proves | Where | When |
 |---|---|---|---|---|
 | 1 | Unit tests | Each rule on small, named cases: normalisation, attached letters, the open taa, one-letter words, references | `commonTest` and host tests of `core:quran` | Every PR |
 | 2 | Golden numbers | The numbers people quote, such as how many ayahs hold a phrase at each step | `SmartSearchGoldenTest`, `ManualSearchGoldenTest`, against section 9 of the rules | Every PR |
-| 3 | **The proofs** | The engine equals the oracle over the whole Quran | Ten proof classes, run with `-PsearchProof=true` | Every change named below |
+| 3 | **The proofs** | The engine equals the oracle over the whole Quran, and brings the ayah that was meant | Thirteen proof classes, run with `-PsearchProof=true` | Every change named below |
 | 4 | ViewModel | What the screen does with a result: counts, the step that answered, the ways on when nothing is found | `SearchViewModelTest` | Every PR touching the screens |
 | 5 | Journeys | The real screen over the real Quran, used as a person uses it | `SearchJourneyTest`, 16 journeys; `SearchBeforeTypingJourneyTest`, 2 | Every PR |
 | 6 | Drawing | Results in each of their three forms (ADR 0050): the whole verse, the right words lit, nothing cut | `SearchDrawingTest`, `PlainVerseTest`; screenshot tests | Every change to the result list |
@@ -56,6 +59,22 @@ Each line is one question asked of both builders for every case, and each must e
 | The same search at random: up to four words, every way, tie, place, standing and a word left out | 8,000 |
 | References and quick open: every ayah in every form the rules allow, every page, juz and hizb, ranges in both directions, and the places just outside them | all |
 | Every word as written with its marks, every root and lemma, every whole ayah as a phrase, with the highlighted words compared one by one | all |
+
+**Intention.** From every ayah long enough, one run of its words, typed in each of these ways. The ayah they came from must be in the results at least as often as the line says, and nine searches in ten must give ten ayahs or fewer. One question in four is also put to the oracle.
+
+| Typed | Searches | The ayah meant is found |
+|---|---|---|
+| Three to five words as they are | 5,610 | 100%, and never less |
+| The last of two to five words begun, while typing | 5,744 | 99.2%, at least 99 |
+| The last of three to five words begun, and search pressed | 5,582 | 99.8%, at least 99.5 |
+| Four to six words, one of them another word | 5,135 | 99.6%, at least 99.5 |
+| Five to seven words, one left out | 4,719 | 99.2%, at least 99 |
+| Four to six words and one too many | 5,135 | 99.98%, at least 99.9 |
+| Three to five words, a letter of one wrong, missing or extra | 5,457 | 99.2%, at least 99 |
+| The opening «و» left out | 421 | 100%, and never less |
+| An opening «و» too many | 3,408 | 98.0%, at least 98 |
+
+Together: 40,980 of 41,211 (1 January 2027). Of the 231 not found, 148 were typed exactly as another ayah has the words, and that ayah was shown. The other 83 had a mistake that brought them nearer to another ayah, or whose words are also apart in one.
 
 - **The count of cases is part of the proof.** Each line prints how many it checked. A proof that checked fewer than the line above says has not passed.
 - **A problem is never waved through.** A difference between the engine and the oracle is a fault in the engine, in the oracle, or in the rules. It is found and fixed; the proof is not edited to pass.

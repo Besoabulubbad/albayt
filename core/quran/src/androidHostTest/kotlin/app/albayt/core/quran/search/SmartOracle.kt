@@ -81,6 +81,14 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
         return plain || lam
     }
 
+    /** §4 W1p: attached letters, then a word that begins with the typed letters as they are. */
+    private fun w1p(q: String, t: String): Boolean = (0..minOf(2, t.length)).any { cut ->
+        val front = t.take(cut)
+        val rest = t.drop(cut)
+        val lam = q.startsWith("ال") && front.endsWith('ل') && rest.startsWith("ل" + q.removePrefix("ال"))
+        validPrefix(front) && (rest.startsWith(q) || lam)
+    }
+
     fun w2(q: String, t: String): Boolean {
         if (q.length == 1) return t == q
         val b = if ((q.startsWith("ال") || q.startsWith("لل")) && q.length >= 4) q.substring(2) else q
@@ -208,7 +216,7 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
         val q = OracleText.queryWords(inner).take(MAX_WORDS)
         if (q.isEmpty()) return SmartExpected(null, emptyMap(), emptyList(), null)
         val found = LinkedHashMap<SearchStep, Map<Int, Set<Int>>>()
-        found[SearchStep.AsWritten] = adjacent(q.map(::byW1)).filterKeys { inScope(it, scope) }
+        found[SearchStep.AsWritten] = stepOne(q, scope, mayBeBegun = q.size > 1 && !quoted)
         val corrections = if (quoted) emptyMap() else ladder(q, scope, partial = typing, found)
         val step = found.keys.firstOrNull { found.getValue(it).isNotEmpty() }
         val chosen = step?.let(found::getValue).orEmpty()
@@ -219,6 +227,13 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
             places = if (q.size == 1 && step != null) printed(chosen) else null,
             corrections = corrections,
         )
+    }
+
+    /** §5 step 1: the words in a row; or, when no ayah has them so, with the last one only begun. */
+    private fun stepOne(q: List<String>, scope: SearchScope, mayBeBegun: Boolean): Map<Int, Set<Int>> {
+        val whole = adjacent(q.map(::byW1)).filterKeys { inScope(it, scope) }
+        if (whole.isNotEmpty() || !mayBeBegun) return whole
+        return adjacent(q.dropLast(1).map(::byW1) + listOf(byStart(q.last()))).filterKeys { inScope(it, scope) }
     }
 
     /** §10: the printed words among the lit ones, each named by where its ayah's own list of printed words has it. */
@@ -233,13 +248,16 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
         found: MutableMap<SearchStep, Map<Int, Set<Int>>>,
     ): Map<String, List<String>> {
         val last = q.lastIndex
-        val w2 = q.mapIndexed { i, word ->
-            if (partial && i == last) byW2(word) + matching { wp(word, it) } else byW2(word)
-        }
-        val name = { i: Int -> if (partial && i == last) "partial:${q[i]}" else q[i] }
+        val w2 = q.dropLast(1).map(::byW2) + listOf(if (partial) unfinished(q.last(), last == 0) else byW2(q.last()))
+        val name = { i: Int -> if (partial && i == last) "partial:${q.size > 1}:${q[i]}" else q[i] }
         val w3 = w2.mapIndexed { i, set -> widened.getOrPut("3${name(i)}") { w3From(q[i], set) } }
         val w4 = w3.mapIndexed { i, set -> widened.getOrPut("4${name(i)}") { w4From(set) } }
-        found[SearchStep.AllWords] = together(w2, all = true).filterKeys { inScope(it, scope) }
+        val near = if (found.getValue(SearchStep.AsWritten).isEmpty()) nearest(q, w2, w3, w4, scope, partial) else null
+        val together = together(w2, all = true).filterKeys { inScope(it, scope) }
+        near?.takeIf { it.first <= 1 }?.let { found[SearchStep.Nearest] = it.second }
+        found[SearchStep.AllWords] = together
+        near?.takeIf { it.first > 1 && (it.second.keys - together.keys).isNotEmpty() }
+            ?.let { found[SearchStep.Nearest] = it.second }
         found[SearchStep.AllForms] = together(w3, all = true).filterKeys { inScope(it, scope) }
         found[SearchStep.Root] = together(w4, all = true).filterKeys { inScope(it, scope) }
         if (found.values.any { it.isNotEmpty() }) return emptyMap()
@@ -247,6 +265,83 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
             .associate { i -> q[i] to candidates(q[i]) }.filterValues { it.isNotEmpty() }
         stepFive(q, w2, corrections)?.let { found[SearchStep.NearSpelling] = it.filterKeys { a -> inScope(a, scope) } }
         return corrections
+    }
+
+    private val startSeen = HashMap<String, Set<Pair<Int, Int>>>()
+    private fun byStart(q: String) = startSeen.getOrPut(q) { matching { w1p(q, it) } }
+
+    /** §5: the last word while it is being typed; one letter after other words is a word begun. */
+    private fun unfinished(word: String, alone: Boolean) =
+        byW2(word) + if (word.length == 1 && !alone) byStart(word) else matching { wp(word, it) }
+
+    /** §5 «أقرب عبارة» for the typed words [q]; [w2], [w3] and [w4] hold what each step gives. Null for one word. */
+    @Suppress("LongParameterList") // what the ladder has in hand
+    private fun nearest(
+        q: List<String>,
+        w2: List<Set<Pair<Int, Int>>>,
+        w3: List<Set<Pair<Int, Int>>>,
+        w4: List<Set<Pair<Int, Int>>>,
+        scope: SearchScope,
+        partial: Boolean,
+    ): Pair<Int, Map<Int, Set<Int>>>? {
+        if (q.size == 1) return null
+        val last = q.lastIndex
+        val same = w2.mapIndexed { i, set -> if (i == last && q[i].length == 1) set + byStart(q[i]) else set }
+        val kin = q.indices.map { i ->
+            val nowhere = same[i].isEmpty() && w4[i].isEmpty()
+            val fixed = if (nowhere && !(partial && i == last)) candidates(q[i]) else emptyList()
+            if (fixed.isEmpty()) w3[i] else fixed.flatMap(::byW2).toSet()
+        }
+        return nearest(same, kin, scope)
+    }
+
+    /**
+     * §5 «أقرب عبارة»: each ayah is read against the typed words from every one of its words on, trying all there is to
+     * try: a typed word on this word of the ayah, a typed word left out, a word of the ayah passed over. Returns the
+     * least cost in halves with the ayahs that have it, or null when none is near enough.
+     */
+    private fun nearest(
+        same: List<Set<Pair<Int, Int>>>,
+        kin: List<Set<Pair<Int, Int>>>,
+        scope: SearchScope,
+    ): Pair<Int, Map<Int, Set<Int>>>? {
+        val n = same.size
+        val allowed = if (n == 2) 1 else if (n <= 4) 2 else 4
+        val holding = same.indices.map { i -> (same[i].map { it.first } + kin[i].map { it.first }).toSet() }
+        val read = ayahs.indices.filter { a -> inScope(a, scope) && holding.count { a in it } >= n - allowed / 2 }
+            .associateWith { a ->
+                read(n, ayahs[a].tokens.size) { i, j -> if (a to j in same[i]) 0 else if (a to j in kin[i]) 1 else 2 }
+            }
+        val least = read.values.minOfOrNull { it.first } ?: return null
+        if (least > allowed) return null
+        return least to read.filterValues { it.first == least }.mapValues { it.value.second }
+    }
+
+    /** The least cost of [n] typed words on [m] words, and every word that stands for one in some reading so cheap. */
+    private fun read(n: Int, m: Int, cost: (Int, Int) -> Int): Pair<Int, Set<Int>> {
+        val known = HashMap<Pair<Int, Int>, Pair<Int, Set<Int>>>()
+        fun cheapest(ways: List<Pair<Int, Set<Int>>>): Pair<Int, Set<Int>> {
+            val least = ways.minOf { it.first }
+            return least to ways.filter { it.first == least }.flatMap { it.second }.toSet()
+        }
+        fun from(i: Int, j: Int): Pair<Int, Set<Int>> = when {
+            i == n -> 0 to emptySet()
+            j == m -> 2 * (n - i) to emptySet()
+            else -> known.getOrPut(i to j) {
+                val here = cost(i, j)
+                val rest = from(i + 1, j + 1)
+                val leftOut = from(i + 1, j)
+                val passed = from(i, j + 1)
+                cheapest(
+                    listOf(
+                        here + rest.first to if (here < 2) rest.second + j else rest.second,
+                        2 + leftOut.first to leftOut.second,
+                        2 + passed.first to passed.second,
+                    ),
+                )
+            }
+        }
+        return cheapest((0..m).map { from(0, it) })
     }
 
     /** §5 step 5: corrected words by W2 of any candidate, the rest as at step 2; null when nothing was corrected. */

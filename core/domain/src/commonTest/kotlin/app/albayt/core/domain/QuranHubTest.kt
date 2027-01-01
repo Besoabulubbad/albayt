@@ -26,10 +26,9 @@ import app.albayt.core.quran.ReferenceWords
 import app.albayt.core.quran.SearchQuery
 import app.albayt.core.quran.SearchResult
 import app.albayt.core.quran.SearchScope
+import app.albayt.core.quran.SearchStep
 import app.albayt.core.quran.SearchTerm
 import app.albayt.core.quran.SmartResult
-import app.albayt.core.quran.WordForms
-import app.albayt.core.quran.WordsMatch
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.flow.Flow
@@ -94,8 +93,17 @@ class QuranHubTest {
             error("unused")
         override suspend fun advanced(query: SearchQuery, limit: Int): AppResult<GroupedResults> = error("unused")
         override suspend fun surahs(query: String): AppResult<List<Surah>> = error("unused")
-        override suspend fun smart(text: String, scope: SearchScope, typing: Boolean, everyCount: Boolean) =
-            AppResult.Success(SmartResult.NOTHING)
+        val steps = mutableListOf<Pair<SearchStep?, Boolean>>()
+        override suspend fun smart(
+            text: String,
+            scope: SearchScope,
+            typing: Boolean,
+            everyCount: Boolean,
+            at: SearchStep?,
+        ): AppResult<SmartResult> {
+            steps += at to typing
+            return AppResult.Success(SmartResult.NOTHING)
+        }
         override suspend fun manual(query: ManualQuery): AppResult<ManualResult> {
             manualQueries += query
             return AppResult.Success(ManualResult(emptyList(), null, emptyList()))
@@ -188,19 +196,13 @@ class QuranHubTest {
     }
 
     @Test
-    fun each_step_chip_is_the_manual_search_with_its_forms() = runAppTest {
+    fun each_step_chip_asks_for_its_own_step_of_the_same_search() = runAppTest {
         val search = Search()
         val searchText = SearchQuranText(search, quran, History(), TestDispatcherProvider())
-        SearchLevel.entries.forEach { searchText.atLevel("صبر", it) }
+        SearchLevel.entries.forEach { searchText.atLevel("صبر", it, typing = true) }
         assertEquals(
-            listOf(
-                WordsMatch.Phrase to WordForms.AsTyped,
-                WordsMatch.All to WordForms.AsTyped,
-                WordsMatch.All to WordForms.AllForms,
-                WordsMatch.All to WordForms.Root,
-                WordsMatch.All to WordForms.Root,
-            ),
-            search.manualQueries.map { it.words to it.forms },
+            SearchLevel.entries.map { it.name to true },
+            search.steps.map { (step, typing) -> step?.name to typing },
         )
     }
 

@@ -102,8 +102,9 @@ class ArchitectureTest {
         fields.assertTrue(
             additionalMessage = "A field calls IsWrittenOn(), or its page ends under the keyboard (KeyboardRoom.kt).",
         ) { file -> Regex("""\bIsWrittenOn\(\)""").containsMatchIn(file.text) }
-        // The rule reads something: the search has its own field, and every other is written in one.
-        assertEquals(listOf("SearchFieldLabels", "WrittenWords"), fields.map { it.name }.sorted())
+        // The rule reads something: every field of the app is written in one, which keeps the cursor after words that
+        // come from outside it.
+        assertEquals(listOf("WrittenWords"), fields.map { it.name })
     }
 
     @Test

@@ -4,6 +4,20 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.38.1** (1 January 2027, for early versions).
+
+The new advanced search, the second version of «دراسة» ([ADR 0070](docs/adr/0070-an-advanced-search-is-built-in-steps-and-kept-in-a-study.md), [the pages](docs/specs/screens/study.md)).
+
+- **A search built in steps:** a word, how it is taken, words with it and how they stand to it, where, and what is left out. The button counts as it is built.
+- **«بأي صورة؟»:** as typed, by its vowel marks, as the Mushaf draws it, in every form, or by its whole root, each with its count before it is chosen.
+- **One result, four ways to look:** in the Mushaf's order, by surah, by form, by writing.
+- **Nothing found is not the end:** the nearest searches that do find something, each with its count.
+- **A search is kept in a study,** or its ayahs are, and it is walked place by place.
+- **«الرسم»:** every way the Mushaf writes a word, with its places.
+- **Proven over the whole Quran:** every writing, form and root, and 8,000 searches at random, counted a second time from the sources.
+- **For early versions alone,** like the rest of «دراسة».
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.37.1** (1 January 2027, for early versions).
 
 «دراسة», the first of its four versions: a word and its places ([ADR 0069](docs/adr/0069-the-study-of-a-word-and-a-collection-is-a-study.md), [the pages](docs/specs/screens/study.md)).

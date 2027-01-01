@@ -65,6 +65,8 @@ internal val quranHubSnapshots = listOf(
         SearchScreen(several.copy(studies = words), {})
     },
     SnapshotCase("search_widened", fullMatrix = true) { SearchScreen(widened, {}) },
+    // A phrase with a word wrong: the nearest ayahs, and the words apart beside them (search-rules §5).
+    SnapshotCase("search_nearest", fullMatrix = true) { SearchScreen(nearest, {}) },
     SnapshotCase("search_place_nothing") { SearchScreen(placeOnly, {}) },
     SnapshotCase("search_quick", fullMatrix = true) { SearchScreen(quick, {}) },
     SnapshotCase("search_before_typing", fullMatrix = true) { SearchScreen(SearchUiState(recent = recent), {}) },
@@ -152,6 +154,15 @@ private val widened = oneWord.copy(
     level = SearchLevel.AllForms,
     shown = SearchSamples.several.take(1),
     hits = List(42) { hit },
+)
+
+private val nearest = oneWord.copy(
+    query = "والحمد رب العالمين",
+    answer = answer(
+        SearchLevel.Nearest,
+        mapOf(SearchLevel.AsWritten to 0, SearchLevel.Nearest to 1, SearchLevel.AllWords to 6),
+    ),
+    level = SearchLevel.Nearest,
 )
 
 private val placeOnly = SearchUiState(

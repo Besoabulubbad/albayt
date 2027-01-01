@@ -11,7 +11,6 @@ import app.albayt.core.model.TextForm
 import app.albayt.core.model.WordRange
 import app.albayt.core.quran.AyahMatch
 import app.albayt.core.quran.ContentReader
-import app.albayt.core.quran.ManualQuery
 import app.albayt.core.quran.MushafAlignment
 import app.albayt.core.quran.PlainVerse
 import app.albayt.core.quran.QuranReader
@@ -22,8 +21,6 @@ import app.albayt.core.quran.ReferenceWords
 import app.albayt.core.quran.SearchQuery
 import app.albayt.core.quran.SearchStep
 import app.albayt.core.quran.SearchTerm
-import app.albayt.core.quran.WordForms
-import app.albayt.core.quran.WordsMatch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -170,7 +167,7 @@ class VerseListLook(settings: AppSettings, private val fonts: VerseFonts) {
 }
 
 /** The ladder's steps (docs/specs/search-rules.md §5), in order from the narrowest. */
-enum class SearchLevel { AsWritten, AllWords, AllForms, Root, NearSpelling }
+enum class SearchLevel { AsWritten, Nearest, AllWords, AllForms, Root, NearSpelling }
 
 /** An ayah a search found, with the content-word ranges to highlight. */
 data class AyahHit(val key: AyahKey, val ranges: List<WordRange>)
@@ -194,7 +191,7 @@ data class PlaceWords(val page: Set<String>, val juz: Set<String>, val hizb: Set
  * What a smart search found (search-rules §5): the [level] it stopped at (null: nothing), its [hits] in Mushaf order,
  * the ayah count at the levels it looked at, the [places] of a one-word query, the words past the 10-word limit, the
  * nearest spellings of words the Quran does not have, and the [place] the text names, if any, with the name of its
- * surah ([placeSurah]) for «افتح البقرة ٢٥٥».
+ * surah ([placeSurah]) for «افتح البقرة ٢٥٥». [typing]: its last word was read as one that may not be finished.
  */
 data class SearchAnswer(
     val level: SearchLevel? = null,
@@ -206,6 +203,7 @@ data class SearchAnswer(
     val corrections: Map<String, List<String>> = emptyMap(),
     val place: TypedPlace? = null,
     val placeSurah: String? = null,
+    val typing: Boolean = false,
 )
 
 /**
@@ -252,6 +250,7 @@ class SearchQuranText(
                 quoted = result.quoted,
                 dropped = result.droppedWords,
                 corrections = result.corrections,
+                typing = typing,
             ),
         )
     }
@@ -272,19 +271,15 @@ class SearchQuranText(
         return AppResult.Success(SearchAnswer(place = place, placeSurah = name))
     }
 
-    /** The ayahs at one level of the ladder, for a chip (search-rules §5, §6). */
-    suspend fun atLevel(text: String, level: SearchLevel): AppResult<List<AyahHit>> {
-        val query = when (level) {
-            SearchLevel.AsWritten -> ManualQuery(text, WordsMatch.Phrase, WordForms.AsTyped)
-            SearchLevel.AllWords -> ManualQuery(text, WordsMatch.All, WordForms.AsTyped)
-            SearchLevel.AllForms -> ManualQuery(text, WordsMatch.All, WordForms.AllForms)
-            SearchLevel.Root, SearchLevel.NearSpelling -> ManualQuery(text, WordsMatch.All, WordForms.Root)
-        }
-        return when (val result = search.manual(query)) {
+    /**
+     * The ayahs at one level of the ladder, for a chip (search-rules §5): the same search, its last word read as it was
+     * when the chip was counted ([typing]), so that the chip shows what it says.
+     */
+    suspend fun atLevel(text: String, level: SearchLevel, typing: Boolean): AppResult<List<AyahHit>> =
+        when (val result = search.smart(text, typing = typing, at = SearchStep.valueOf(level.name))) {
             is AppResult.Success -> AppResult.Success(result.value.ayahs.map { it.toHit() })
             is AppResult.Failure -> result
         }
-    }
 
     /** The ayahs that match [text] under the reader's own choices: nothing is widened (search-rules §6). */
     suspend fun advanced(text: String, choices: AdvancedSearch, typing: Boolean): AppResult<AdvancedAnswer> =

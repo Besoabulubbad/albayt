@@ -46,6 +46,7 @@
     <string name="search_places_many">%1$s موضعًا</string>
     <string name="search_places_other">%1$s موضع</string>
     <!-- The step reached (docs/specs/search-rules.md §5) -->
+    <string name="search_step_nearest">لم نجد العبارة كما كتبتها، فعرضنا أقرب الآيات إليها.</string>
     <string name="search_step_all_words">لم نجد العبارة كما كتبتها، فعرضنا الآيات التي فيها الكلمات معًا.</string>
     <string name="search_step_all_forms">لم نجد العبارة كما كتبتها، فعرضنا الآيات التي فيها الكلمات بكل صيغها.</string>
     <string name="search_step_root">لم نجد العبارة كما كتبتها، فعرضنا الآيات التي فيها الكلمات بالجذر.</string>
@@ -55,6 +56,7 @@
     <string name="search_chip_as_written">كما كتبتها %1$s</string>
     <!-- One word with what is attached to it: «والصبر»، «بالصبر»، «صبرهم» -->
     <string name="search_chip_attached">وما اتصل بها %1$s</string>
+    <string name="search_chip_nearest">أقرب عبارة %1$s</string>
     <string name="search_chip_all_words">الكلمات معًا %1$s</string>
     <!-- References typed instead of words (search-rules §8) -->
     <string name="search_open_ayah">افتح %1$s</string>

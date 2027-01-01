@@ -26,6 +26,7 @@ import app.albayt.core.quran.ReferenceWords
 import app.albayt.core.quran.SearchQuery
 import app.albayt.core.quran.SearchResult
 import app.albayt.core.quran.SearchScope
+import app.albayt.core.quran.SearchStep
 import app.albayt.core.quran.SmartResult
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
@@ -123,6 +124,7 @@ class AyahByNameTest {
             scope: SearchScope,
             typing: Boolean,
             everyCount: Boolean,
+            at: SearchStep?,
         ): AppResult<SmartResult> = error("unused")
         override suspend fun manual(query: ManualQuery): AppResult<ManualResult> = error("unused")
     }

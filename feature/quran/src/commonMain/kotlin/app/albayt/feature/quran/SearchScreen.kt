@@ -77,6 +77,7 @@ import app.albayt.feature.quran.resources.search_back
 import app.albayt.feature.quran.resources.search_chip_all_words
 import app.albayt.feature.quran.resources.search_chip_as_written
 import app.albayt.feature.quran.resources.search_chip_attached
+import app.albayt.feature.quran.resources.search_chip_nearest
 import app.albayt.feature.quran.resources.search_clear
 import app.albayt.feature.quran.resources.search_clear_recent
 import app.albayt.feature.quran.resources.search_did_you_mean
@@ -103,6 +104,7 @@ import app.albayt.feature.quran.resources.search_recent
 import app.albayt.feature.quran.resources.search_results_end
 import app.albayt.feature.quran.resources.search_step_all_forms
 import app.albayt.feature.quran.resources.search_step_all_words
+import app.albayt.feature.quran.resources.search_step_nearest
 import app.albayt.feature.quran.resources.search_step_root
 import app.albayt.feature.quran.resources.search_study_word
 import app.albayt.feature.quran.resources.search_surah_number
@@ -418,8 +420,9 @@ internal fun countLine(places: Int?, count: Int, format: AppFormatter): String {
 internal fun ayahCount(count: Int, format: AppFormatter): String = pluralString(Ayahs, count, format.digits(count))
 
 /**
- * The simple search's two readings, each with its count: «كما كتبتها ٤» and «وما اتصل بها ٢٥» (for several words,
- * «الكلمات معًا»). Every form of a word and its root are in «بحث متقدم» (owner, 2026-12-22).
+ * The simple search's two readings, each with its count: «كما كتبتها ٤» and «وما اتصل بها ٢٥» for one word; for
+ * several, the words in a row («كما كتبتها», or «أقرب عبارة» where no ayah has them so) and «الكلمات معًا». Every form
+ * of a word and its root are in «بحث متقدم» (owner, 2026-12-22).
  */
 @Composable
 private fun simpleChips(
@@ -429,18 +432,34 @@ private fun simpleChips(
     format: AppFormatter,
     onIntent: (SearchIntent) -> Unit,
 ): List<ChipChoice> {
-    val asWritten = answer.counts[SearchLevel.AsWritten] ?: 0
-    val wider = answer.counts[SearchLevel.AllWords] ?: 0
-    val both = asWritten in 1..<wider && (level == SearchLevel.AsWritten || level == SearchLevel.AllWords)
-    if (answer.quoted || !both) return emptyList()
+    val (first, second) = answer.readings() ?: return emptyList()
+    if (level != first && level != second) return emptyList()
     val oneWord = !state.query.trim().contains(' ')
-    return listOf(
-        SearchLevel.AsWritten to stringResource(Res.string.search_chip_as_written, format.digits(asWritten)),
-        SearchLevel.AllWords to stringResource(
-            if (oneWord) Res.string.search_chip_attached else Res.string.search_chip_all_words,
-            format.digits(wider),
-        ),
-    ).map { (step, label) -> ChipChoice(label, step == level) { onIntent(SearchIntent.ShowLevel(step)) } }
+    return listOf(first, second).map { step ->
+        val label = when (step) {
+            SearchLevel.AsWritten -> Res.string.search_chip_as_written
+            SearchLevel.Nearest -> Res.string.search_chip_nearest
+            else -> if (oneWord) Res.string.search_chip_attached else Res.string.search_chip_all_words
+        }
+        val count = format.digits(answer.counts.getValue(step))
+        ChipChoice(stringResource(label, count), step == level) { onIntent(SearchIntent.ShowLevel(step)) }
+    }
+}
+
+/**
+ * The two readings worth offering, the one shown first at the head; null where there is one. The words apart are
+ * offered after the phrase when they are in more ayahs than it; the nearest phrase after them, whenever it was counted:
+ * then it has an ayah they have not (search-rules §5).
+ */
+private fun SearchAnswer.readings(): Pair<SearchLevel, SearchLevel>? {
+    val first = level?.takeIf { !quoted } ?: return null
+    val together = counts[SearchLevel.AllWords] ?: 0
+    return when {
+        first == SearchLevel.AllWords && (counts[SearchLevel.Nearest] ?: 0) > 0 -> first to SearchLevel.Nearest
+        first != SearchLevel.AsWritten && first != SearchLevel.Nearest -> null
+        (counts[first] ?: 0) < together -> first to SearchLevel.AllWords
+        else -> null
+    }
 }
 
 /**
@@ -457,6 +476,7 @@ private fun explanationLine(answer: SearchAnswer, level: SearchLevel, oneWord: B
 }
 
 private fun stepLine(level: SearchLevel): StringResource? = when (level) {
+    SearchLevel.Nearest -> Res.string.search_step_nearest
     SearchLevel.AllWords -> Res.string.search_step_all_words
     SearchLevel.AllForms -> Res.string.search_step_all_forms
     SearchLevel.Root -> Res.string.search_step_root

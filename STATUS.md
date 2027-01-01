@@ -27,21 +27,18 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.38.1, on 1 January 2027 |
+| Published to early versions | 0.39.1, on 1 January 2027 |
 | Being prepared | Three more early versions from the designer's sixth round, one after the other ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)): two of study, and verses as a video. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.38.1 brings** (for early versions)
+**What 0.39.1 brings** (for early versions)
 
-The new advanced search, the second version of «دراسة» ([ADR 0070](docs/adr/0070-an-advanced-search-is-built-in-steps-and-kept-in-a-study.md), [the pages](docs/specs/screens/study.md)).
+The simple search looks for the phrase first ([ADR 0071](docs/adr/0071-the-simple-search-looks-for-the-phrase-first.md)), from what the general supervisor met on a phone that day.
 
-- **A search built in steps:** a word, how it is taken, words with it and how they stand to it, where, and what is left out. The button counts as it is built.
-- **«بأي صورة؟»:** as typed, by its vowel marks, as the Mushaf draws it, in every form, or by its whole root, each with its count before it is chosen.
-- **One result, four ways to look:** in the Mushaf's order, by surah, by form, by writing.
-- **Nothing found is not the end:** the nearest searches that do find something, each with its count.
-- **A search is kept in a study,** or its ayahs are, and it is walked place by place.
-- **«الرسم»:** every way the Mushaf writes a word, with its places.
-- **Proven over the whole Quran:** every writing, form and root, and 8,000 searches at random, counted a second time from the sources.
-- **For early versions alone,** like the rest of «دراسة».
+- **An ayah remembered with one mistake is found:** a word wrong, left out or too many, or a letter wrong. The page says that these are the nearest ayahs, and the words apart are one press away.
+- **A last word not yet finished counts as begun,** from its first letter, so the list does not fill with other ayahs while it is typed.
+- **Measured over the whole Quran:** words of every ayah, typed in nine ways people type them, and how often the ayah they came from is found ([testing/search.md](docs/testing/search.md), "Intention").
+- **A recent search that is pressed** has the cursor after its last letter.
+- **A verse that is copied or shared** stands between the brackets it has in print, with its place in square ones under it.
 - **Not yet seen on a real phone:** any of the above.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
@@ -152,7 +149,7 @@ What the design leaves open is decided by engineering and written in [design-req
 
 ## What is true of the app today
 
-- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.38.1 for early versions. It updates itself. The iPhone app is built and not handed out.
+- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.39.1 for early versions. It updates itself. The iPhone app is built and not handed out.
 - **With no account:** the Mushaf, the search, listening, downloads, the shelf, the radio and the moon. **With one,** in early versions while Google's sign-in is on trial: a name and a picture, the lives' schedule and its reminders, asking to become a reciter; and «إدارة البيت» for those who run it.
 - **Only the early versions have a live in them,** since 0.21.2. It is heard between phones in one house, by a voice server on a machine in it (ADR 0059). No version for everyone has one.
 - **What is sent:** anonymous counts of what is used, on until the person turns them off, and never for a person who holds a role ([the tracking plan](docs/analytics/tracking-plan.md)).

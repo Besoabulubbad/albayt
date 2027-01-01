@@ -241,7 +241,7 @@ abstract class SmartSearchSuite : PlatformTest() {
             .flatMap { a -> a.tokens.zipWithNext { x, y -> OracleText.normalise(x) to OracleText.normalise(y) } }
             .filter { it.second.length >= 3 }.distinct().shuffled(random).take(SAMPLES)
         pairs.forEach { (first, second) ->
-            val text = "$first ${second.substring(0, 2 + random.nextInt(second.length - 2))}"
+            val text = "$first ${second.substring(0, 1 + random.nextInt(second.length - 1))}"
             problems += compareSmart(text, typing = true)
         }
         report("${words.size} words and $SAMPLES pairs cut while typing", problems)
