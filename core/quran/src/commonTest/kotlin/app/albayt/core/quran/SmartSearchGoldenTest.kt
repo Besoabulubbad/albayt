@@ -102,6 +102,28 @@ class SmartSearchGoldenTest : PlatformTest() {
         assertEquals(keys(2 to 45, 2 to 153), typing.keys)
     }
 
+    /** What the owner typed on 1 January 2027 and did not find (search-rules §5). */
+    @Test
+    fun a_phrase_is_found_with_a_word_wrong_or_not_finished() = runAppTest {
+        assertEquals(keys(3 to 7), smart("ولا يعلم تاويله الا الله").keys)
+        assertEquals(SearchStep.Nearest, smart("ولا يعلم تاويله الا الله").step)
+        assertEquals(keys(3 to 7), smart("وما يعلم تاويله الا الله").keys)
+        assertEquals(keys(7 to 81, 27 to 55), smart("تاتون الرجال شهوه").keys)
+        assertEquals(keys(7 to 81, 27 to 55), smart("الرجال شه").keys)
+        assertTrue(AyahKey(3, 7) in smart("وما يعلم ت").keys)
+    }
+
+    @Test
+    fun the_nearest_phrase_comes_before_the_words_apart_only_when_it_is_the_phrase_itself() = runAppTest {
+        // A word in another form, a letter wrong: still the phrase.
+        assertEquals(keys(2 to 256), smart("لا اكراه بالدين").keys)
+        assertEquals(keys(40 to 60), smart("ادعوني استجيب لكم").keys)
+        // Three names that are together in two ayahs, in no row: the words apart are the answer.
+        val names = smart("موسى فرعون هامان")
+        assertEquals(SearchStep.AllWords, names.step)
+        assertEquals(keys(28 to 38, 29 to 39), names.keys)
+    }
+
     @Test
     fun a_quoted_query_never_widens() = runAppTest {
         val quoted = smart("«انهار جنه»")

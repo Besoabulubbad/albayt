@@ -2,10 +2,13 @@ package app.albayt.core.quran
 
 import app.albayt.core.model.AyahKey
 
-/** The ladder's steps (docs/specs/search-rules.md §5), narrowest first. */
+/** The ladder's steps (docs/specs/search-rules.md §5), narrowest first; [Nearest] may come after [AllWords]. */
 enum class SearchStep {
     /** العبارة كما كتبتها: the typed words, adjacent, each with only attached letters in front (W1). */
     AsWritten,
+
+    /** أقرب عبارة: the ayahs nearest to several words read in order, a word wrong, missing or in another form. */
+    Nearest,
 
     /** الكلمات معًا: every word anywhere in the ayah, with prefixes, article and endings (W2). */
     AllWords,
@@ -173,6 +176,16 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
         return lookUp(candidates)
     }
 
+    /** W1p: the letters of [q] as the start of a word, one letter too, with only attached letters in front. */
+    fun begun(q: String): Set<Long> {
+        val starts = PREFIXES.flatMap { p ->
+            listOfNotNull(p + q, if (q.startsWith(ARTICLE) && p.endsWith('ل')) p + "ل" + q.drop(2) else null)
+        }
+        return LinkedHashSet<Long>().also { found ->
+            starts.forEach { start -> beginning(spellings, start) { it }.forEach { at.getValue(it).addTo(found) } }
+        }
+    }
+
     /** W2: prefixes, the article and an attached pronoun or accusative alif around the bare word. */
     fun withAffixes(q: String): Set<Long> {
         if (q.length == 1) return asWritten(q)
@@ -208,6 +221,8 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
     /** Every word of [roots]. */
     fun ofRoots(roots: Set<String>): Set<Long> = widen(emptySet(), roots, byRoot)
 
+    private val spellings: List<String> = at.keys.sorted()
+
     /**
      * Every spelling broken into what may stand in front (prefixes, article) and the rest, sorted by the rest, so a
      * partial word is found by binary search: (rest, spelling).
@@ -223,16 +238,20 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
     fun startingWith(q: String): Set<Long> {
         val bare = bare(q)
         if (bare.length < MIN_BARE) return emptySet()
+        return lookUp(beginning(rests, bare) { it.first }.map { it.second }.distinct())
+    }
+
+    /** The items of [sorted] whose [text] starts with [start], by binary search. */
+    private fun <T> beginning(sorted: List<T>, start: String, text: (T) -> String): List<T> {
         var low = 0
-        var high = rests.size
+        var high = sorted.size
         while (low < high) {
             val mid = (low + high) / 2
-            if (rests[mid].first < bare) low = mid + 1 else high = mid
+            if (text(sorted[mid]) < start) low = mid + 1 else high = mid
         }
-        val spellings = generateSequence(low) { it + 1 }
-            .takeWhile { it < rests.size && rests[it].first.startsWith(bare) }
-            .map { rests[it].second }.toSet()
-        return lookUp(spellings.toList())
+        var end = low
+        while (end < sorted.size && text(sorted[end]).startsWith(start)) end++
+        return sorted.subList(low, end)
     }
 
     /** W5's candidates: spellings one letter away (wrong, missing or extra), most common first, then by letters. */

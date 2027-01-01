@@ -229,7 +229,7 @@ The words of a search that found nothing are the clearest sign of what people lo
 
 **Not sent, and not said, until its place is built** (v3.16). No build sends `search_zero`: the separate place that would keep the words does not exist, and the app is given nothing to send them to. So since 26 December 2026 the switch's words, «ما نحفظه عنك» and the main page's line no longer name them: the app says only what it counts. The rules below stand as the plan for it; the words return to those pages in the change that builds the place.
 
-- Sent only when the whole search found nothing: as written, all the words, every form, the root and the near spellings.
+- Sent only when the whole search found nothing: as written, the nearest phrase, all the words, every form, the root and the near spellings.
 - Not for an advanced search: there the person set the limits, so a zero says nothing about the Quran's words.
 - If the typed text holds a digit, a Latin letter or `@`, nothing is sent, so a number, an address or a handle never leaves the phone.
 - After the search's own normalisation it is 2 to 50 Arabic letters and spaces.
@@ -255,7 +255,7 @@ The words of a search that found nothing are the clearest sign of what people lo
 | `kind` | `problem` | `offline`, `lost`, `service`, `storage`, `file`, `permission`, `kept`, `gone`, `unexpected` |
 | `part` | `problem` | `app`, `listen`, `recitation_download`, `pages`, `quran_data`, `search`, `shelf`, `settings`, `moon`, `update` |
 | `status` | `problem` | `4xx`, `429`, `5xx` |
-| `step` | `search` | `as_written`, `all_words`, `all_forms`, `root`, `near`, `none` |
+| `step` | `search` | `as_written`, `nearest`, `all_words`, `all_forms`, `root`, `near`, `none` |
 | `step` | `permission_answer` | `sheet`, `system` |
 | `results_bucket` | `search` | `0`, `1-10`, `11-100`, `100+` |
 | `rank` | `search_open_result` | `1`, `2-5`, `6+` |

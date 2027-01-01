@@ -24,6 +24,7 @@ import app.albayt.core.platform.UpdateState
 import app.albayt.core.quran.QuranSearch
 import app.albayt.core.quran.SearchQuery
 import app.albayt.core.quran.SearchScope
+import app.albayt.core.quran.SearchStep
 import app.albayt.core.quran.SmartResult
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.expectingFailure
@@ -208,9 +209,10 @@ class UnansweredLineJourneyTest {
             scope: SearchScope,
             typing: Boolean,
             everyCount: Boolean,
+            at: SearchStep?,
         ): AppResult<SmartResult> {
             check(!breaks) { "the search threw" }
-            return real.smart(text, scope, typing, everyCount)
+            return real.smart(text, scope, typing, everyCount, at)
         }
     }
 

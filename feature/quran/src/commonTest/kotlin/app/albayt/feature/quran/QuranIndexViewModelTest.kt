@@ -29,6 +29,7 @@ import app.albayt.core.quran.QuranSearch
 import app.albayt.core.quran.ReferenceWords
 import app.albayt.core.quran.SearchQuery
 import app.albayt.core.quran.SearchScope
+import app.albayt.core.quran.SearchStep
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
@@ -88,8 +89,13 @@ class QuranIndexViewModelTest {
         override suspend fun jump(text: String, pageWords: Set<String>, surahWords: Set<String>) = error("unused")
         override suspend fun advanced(query: SearchQuery, limit: Int) = error("unused")
         override suspend fun surahs(query: String) = error("unused")
-        override suspend fun smart(text: String, scope: SearchScope, typing: Boolean, everyCount: Boolean) =
-            error("unused")
+        override suspend fun smart(
+            text: String,
+            scope: SearchScope,
+            typing: Boolean,
+            everyCount: Boolean,
+            at: SearchStep?,
+        ) = error("unused")
         override suspend fun manual(query: ManualQuery) = error("unused")
         override suspend fun reference(text: String, words: ReferenceWords) = error("unused")
     }

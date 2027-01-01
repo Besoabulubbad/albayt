@@ -36,6 +36,7 @@
     <string name="search_places_few">%1$s places</string>
     <string name="search_places_many">%1$s places</string>
     <string name="search_places_other">%1$s places</string>
+    <string name="search_step_nearest">We did not find the phrase as you typed it, so these are the ayahs nearest to it.</string>
     <string name="search_step_all_words">We did not find the phrase as you typed it, so these are the ayahs that have its words together.</string>
     <string name="search_step_all_forms">We did not find the phrase as you typed it, so these are the ayahs that have its words in any form.</string>
     <string name="search_step_root">We did not find the phrase as you typed it, so these are the ayahs that have words of the same roots.</string>
@@ -43,6 +44,7 @@
     <string name="search_dropped">We searched with the first 10 words.</string>
     <string name="search_chip_as_written">As you typed it %1$s</string>
     <string name="search_chip_attached">And with letters attached %1$s</string>
+    <string name="search_chip_nearest">The nearest phrase %1$s</string>
     <string name="search_chip_all_words">The words together %1$s</string>
     <string name="search_open_ayah">Open %1$s</string>
     <string name="search_open_page">Open page %1$s</string>

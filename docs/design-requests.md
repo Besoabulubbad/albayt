@@ -8,7 +8,7 @@ Rounds 1 to 6 are answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design/v10
 
 ### Round 6: answered on 1 January 2027
 
-The package is `design/v10/` since that day. It corrects what was built since round 5, and draws three new parts: the study of the Quran with a new search, wallpapers, and verses as a video. They are built in seven early versions, in the order of [ADR 0067](adr/0067-round-6-study-wallpapers-and-clips.md). **The first three, the corrections, the wallpapers and a word with its places, are built;** the four after them are what the app owes to this round.
+The package is `design/v10/` since that day. It corrects what was built since round 5, and draws three new parts: the study of the Quran with a new search, wallpapers, and verses as a video. They are built in seven early versions, in the order of [ADR 0067](adr/0067-round-6-study-wallpapers-and-clips.md). **The first four, the corrections, the wallpapers, a word with its places and the new search, are built;** the three after them are what the app owes to this round.
 
 **Found right as it was built:** the moon's widget and the Moon page's sky, the language question, the moderators' tools, the location and the other leaves, a file of a newer version. The fault the designer saw in an English page, an English word in the printed band over a surah, was in a picture of 28 December: the band is held to Arabic by `EnglishWordsTest`. The picture with the fifteenth night over a last quarter was a sample.
 
@@ -105,6 +105,7 @@ None open. The cream of the Mushaf's light paper, which stood here, is the desig
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **The simple search's nearest phrase, and a copied verse in brackets** (1 January 2027; [ADR 0071](adr/0071-the-simple-search-looks-for-the-phrase-first.md)). The owner asked that the search bring what was meant, and that a copied verse have brackets like those of another Quran app, which writes «{ }» and the place in «[ ]». Ours: the third chip «أقرب عبارة» in the same row, and the line «لم نجد العبارة كما كتبتها، فعرضنا أقرب الآيات إليها.» where the step's line already stands; the verse between «﴿ ﴾», which is what print uses for a verse, and our own line of its place in «[ ]».
 - **The stars on the Moon page** (1 January 2027; the owner asked for stars, and the rest is ours): the real ones around the moon and not a pattern; 45 degrees of sky to a phone's width; points from 0.6 to 1.8 in radius, in `white` turning to `moonSun` where a star is warm; no twinkling; none behind a word or among the cards; the top bar there without a ground of its own.
 - **The moon that leans** (the same day; the owner asked that it match the real one): also in the main page's head, and, since 1 January 2027, on the widget; not among the nights of the month. A moon that is down is drawn as it will rise.
 - **«أغلق», what a screen reader hears of the dimmed page beside a sheet** (1 January 2027). It could be pressed and said nothing. It is met after the sheet, so the sheet is heard first.

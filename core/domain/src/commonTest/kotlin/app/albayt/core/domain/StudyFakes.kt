@@ -34,6 +34,7 @@ import app.albayt.core.quran.ReferenceWords
 import app.albayt.core.quran.SearchQuery
 import app.albayt.core.quran.SearchResult
 import app.albayt.core.quran.SearchScope
+import app.albayt.core.quran.SearchStep
 import app.albayt.core.quran.SmartResult
 import app.albayt.core.testing.TestDispatcherProvider
 import kotlinx.coroutines.flow.Flow
@@ -156,8 +157,13 @@ private object NoSearch : QuranSearch {
         error("unused")
     override suspend fun advanced(query: SearchQuery, limit: Int): AppResult<GroupedResults> = error("unused")
     override suspend fun surahs(query: String): AppResult<List<Surah>> = error("unused")
-    override suspend fun smart(text: String, scope: SearchScope, typing: Boolean, everyCount: Boolean) =
-        AppResult.Success(SmartResult.NOTHING)
+    override suspend fun smart(
+        text: String,
+        scope: SearchScope,
+        typing: Boolean,
+        everyCount: Boolean,
+        at: SearchStep?,
+    ) = AppResult.Success(SmartResult.NOTHING)
     override suspend fun manual(query: ManualQuery): AppResult<ManualResult> = error("unused")
     override suspend fun reference(text: String, words: ReferenceWords): AppResult<Reference?> = error("unused")
 }

@@ -64,6 +64,8 @@ Let `q` be a typed word and `t` a text word, both normalised (`t` through its va
 - **W5, near spelling (step 5).** For a typed word of 4 or more letters, the **candidates** are the distinct spellings of the Quran's words (every drawing, §2) at Levenshtein distance exactly 1: one letter wrong, missing or extra. They are ordered by how many words are spelled so, most first, then by their letters. `t` matches if it matches any candidate by W2. Words shorter than 4 letters are never corrected.
 - **Wp, a partial last word (while typing).** Let `b` be the typed word's bare form as in W2 (at least 2 letters). `t` matches if `t` = p + a + x, with p and a as in W2, and x **starts with** `b`. So «والصل» finds «والصلاة» before it is finished.
 
+- **W1p, a last word begun (step 1, and a last word of one letter).** `t` = p + x, with p as in W1, and x **starts with** `q` as it was typed, one letter too; ل + ال is read as in W1. So «الرجال شه» finds «الرجال شهوة», and «وما يعلم ت» finds «وما يعلم تأويله» (1 January 2027).
+
 By construction, W1 ⊆ W2 ⊆ W3 ⊆ W4 for the same `q` and `t`.
 
 ## 5. Smart search (the ladder)
@@ -72,7 +74,8 @@ For a query of words `q1…qn` (n ≥ 1):
 
 | Step | Name | An ayah matches when | Highlighted |
 |---|---|---|---|
-| 1 | العبارة كما كتبتها | It has n adjacent words `t1…tn`, in order, with each `ti` matching `qi` by W1 | the words of every such run |
+| 1 | العبارة كما كتبتها | It has n adjacent words `t1…tn`, in order, with each `ti` matching `qi` by W1. For n ≥ 2, when no ayah in the place searched has them so, `tn` matches `qn` by W1p | the words of every such run |
+| أقرب | أقرب عبارة | n ≥ 2, step 1 found nothing, and the ayah is among those nearest to the phrase (below) | every word that stands for a typed word in any reading of the least cost |
 | 2 | الكلمات معًا | Every `qi` matches some word of the ayah by W2 (any order, anywhere) | every word matching any `qi` by W2 |
 | 3 | بكل صيغها | The same, by W3 | by W3 |
 | 4 | بالجذر | The same, by W4 | by W4 |
@@ -81,17 +84,24 @@ For a query of words `q1…qn` (n ≥ 1):
 - The engine runs the steps in order and **stops at the first step with at least one ayah**.
 - For n = 1, steps 1 and 2 differ only in the affixes.
 - **Step 5** runs only if steps 1–4 found nothing and the query is not quoted. A word is **corrected** when W4 finds it nowhere in the whole Quran and it has at least one candidate; every other word keeps W2. If no word is corrected, the result is **nothing found**. The result names, for each corrected word, its candidates in order («هل تقصد: الأنهار؟» shows the first).
-- **Quoted queries** stop after step 1.
-- **Partial last word (live typing):** while the reader is still typing, the last word matches by W2 or Wp at step 2, and W3 and W4 widen from those matches. Step 1 stays exact, and the last word is never corrected at step 5 (it is not finished).
+- **The nearest phrase (owner, 1 January 2027; [ADR 0071](../adr/0071-the-simple-search-looks-for-the-phrase-first.md)).** The typed words are read against the ayah in order, beginning and ending at any of its words. A reading costs the sum of:
+  - nothing for a typed word on a word it matches by W2. The last word also matches by Wp while it is being typed, and by W1p when it is one letter;
+  - a half for one on a word it matches by W3. When W2 (with the last word's ways above) and W4 find the typed word nowhere in the Quran, it has candidates (W5) and it is not the word being typed, the half is for a word that matches any candidate by W2 instead;
+  - one for a typed word on any other word, for a typed word left out, and for a word of the ayah passed over between two that are read.
+  - **How far is near:** at most a half for 2 words, one for 3 or 4, two for 5 and more. An ayah is considered only when it holds, by the ways above, at least as many of the typed words as n less that number (rounded down).
+  - **Only the ayahs of the least cost** in the place searched are the result.
+  - **Where it stands in the ladder:** at a cost of a half or less it is the phrase itself, and comes **before** step 2. Farther, it comes **after** step 2 and before step 3, and only where it has an ayah that step 2 has not.
+- **Quoted queries** stop after step 1, and W1p is not used.
+- **Partial last word (live typing):** while the reader is still typing, the last word matches by W2 or Wp at step 2 (by W2 or W1p when it is one letter after other words), and W3 and W4 widen from those matches. Step 1 is the same, and the last word is never corrected at step 5 (it is not finished).
 - **The result reports:**
   - the step used and its ayahs;
-  - the ayah count at **every** step 1–4, whichever step was used, so the chips can show the step used, the narrower and the wider one (a quoted query reports step 1 only), and step 5's count when it ran;
+  - the ayah count at **every** step 1–4, and of the nearest phrase when it is in the ladder, whichever step was used, so the chips can show the step used, the narrower and the wider one (a quoted query reports step 1 only), and step 5's count when it ran;
   - the corrected words (step 5);
   - the words dropped by the 10-word limit.
 - **Places:** for one-word queries, the number of highlighted words.
 - **Order:** Mushaf order (surah, then ayah). No ayah appears twice.
 
-**What the app asks for (owner, 2026-12-22):** the simple search shows steps 1 and 2 with their counts, so it asks for a quicker answer (`everyCount = false`). Steps 3 and 4 are then looked up only when steps 1 and 2 find nothing. The step, the ayahs, the highlights and the corrections are the same as the full answer's; the proofs compare the two on every query. Every form and the root are chosen by the reader in «بحث متقدم» (§6).
+**What the app asks for (owner, 2026-12-22):** the simple search shows step 1, the nearest phrase and step 2 with their counts, so it asks for a quicker answer (`everyCount = false`). Steps 3 and 4 are then looked up only when steps 1 and 2 find nothing. The step, the ayahs, the highlights and the corrections are the same as the full answer's; the proofs compare the two on every query. Every form and the root are chosen by the reader in «بحث متقدم» (§6).
 
 ## 6. Manual search (C7)
 
@@ -163,6 +173,11 @@ Computed on the shipped text under these rules. Small results list their ayahs. 
 | عباد | counts by step 15 / 96 / 242 / 251 |
 | رحمة | step 1: 73 ayahs, including the open taa (7:56, 11:73…); counts by step 73 / 79 / 140 / 313 |
 | ق | step 1: 50:1 only |
+| ولا يعلم تأويله إلا الله | the nearest phrase: 3:7 |
+| تأتون الرجال شهوة | step 1: 7:81, 27:55 |
+| الرجال شه | step 1, the last word begun: 7:81, 27:55 |
+| لا إكراه بالدين / ادعوني أستجيب لكم | the nearest phrase: 2:256 / 40:60 |
+| موسى فرعون هامان | step 2: 28:38, 29:39 |
 | ٢:٢١٩ | opens البقرة ٢١٩ |
 
 | «الجذر»: صبر, ص ب ر, ص-ب-ر, الصابرين | 103 words in 93 ayahs |

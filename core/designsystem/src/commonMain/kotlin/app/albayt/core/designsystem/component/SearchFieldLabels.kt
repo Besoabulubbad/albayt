@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -24,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -64,7 +62,6 @@ fun SearchField(
     onOptions: (() -> Unit)? = null,
     focusRequester: FocusRequester? = null,
 ) {
-    IsWrittenOn()
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.pill)
     val interaction = remember { MutableInteractionSource() }
@@ -88,15 +85,13 @@ fun SearchField(
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             // The field says its name, which is these words unless it has one of its own.
             if (value.isEmpty()) FieldHint(placeholder, Modifier.clearAndSetSemantics { })
-            BasicTextField(
+            // A search chosen from the recent ones has the caret after its last letter, to go on typing.
+            WrittenWords(
                 value = value,
                 onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = AppTheme.text.field.copy(color = colors.text).inItsDirection(value),
-                cursorBrush = SolidColor(colors.accentInk),
-                interactionSource = interaction,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(
+                interaction = interaction,
+                keyboard = KeyboardOptions(imeAction = ImeAction.Search),
+                onKey = KeyboardActions(
                     onSearch = {
                         focus.clearFocus() // the keyboard makes room for the results
                         onSearch?.invoke()
@@ -107,6 +102,7 @@ fun SearchField(
                     .focusRequester(field)
                     .padding(vertical = Space.s8)
                     .semantics { contentDescription = labels.name ?: placeholder },
+                maxLines = 1,
             )
         }
         if (value.isNotEmpty()) {

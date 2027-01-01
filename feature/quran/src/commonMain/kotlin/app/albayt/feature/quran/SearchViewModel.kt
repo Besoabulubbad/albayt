@@ -330,9 +330,10 @@ class SearchViewModel(
 
     private fun showLevel(level: SearchLevel) {
         val text = currentState.query.trim()
+        val typing = currentState.answer?.typing == true
         running?.cancel()
         running = launch {
-            when (val hits = search.atLevel(text, level)) {
+            when (val hits = search.atLevel(text, level, typing)) {
                 is AppResult.Success -> showFirst(hits.value, typing = false) { copy(level = level) }
                 is AppResult.Failure -> fail(hits.error)
             }
@@ -550,6 +551,7 @@ class SearchViewModel(
 
     private fun SearchLevel?.toStep(): SearchStepCode = when (this) {
         SearchLevel.AsWritten -> SearchStepCode.AsWritten
+        SearchLevel.Nearest -> SearchStepCode.Nearest
         SearchLevel.AllWords -> SearchStepCode.AllWords
         SearchLevel.AllForms -> SearchStepCode.AllForms
         SearchLevel.Root -> SearchStepCode.Root

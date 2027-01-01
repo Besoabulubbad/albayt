@@ -97,6 +97,9 @@ class SearchViewModelTest {
 
         val smartCalls = mutableListOf<Pair<String, Boolean>>()
         val manual = mutableListOf<ManualQuery>()
+
+        /** The steps a chip asked for. */
+        val steps = mutableListOf<SearchStep>()
         var reference: Reference? = null
 
         /** What finds nothing. */
@@ -118,13 +121,17 @@ class SearchViewModelTest {
             scope: SearchScope,
             typing: Boolean,
             everyCount: Boolean,
+            at: SearchStep?,
         ): AppResult<SmartResult> {
             smartCalls += text to typing
+            at?.let { steps += it }
             breaks?.let { throw it }
             if (broken) return AppResult.Failure(AppError.Unexpected())
             val counts = mapOf(SearchStep.AsWritten to 1, SearchStep.AllWords to 2)
             if (reference is Reference.Ayah) return AppResult.Success(SmartResult.NOTHING)
-            return AppResult.Success(SmartResult(SearchStep.AsWritten, listOf(found), counts, 1, false, emptyList()))
+            val other = AyahMatch(AyahKey(1, 3), listOf(WordRange(AyahKey(1, 3), 1, 1)))
+            val ayahs = if (at == SearchStep.AllWords) listOf(found, other) else listOf(found)
+            return AppResult.Success(SmartResult(SearchStep.AsWritten, ayahs, counts, 1, false, emptyList()))
         }
         override suspend fun manual(query: ManualQuery): AppResult<ManualResult> {
             manual += query
@@ -518,7 +525,7 @@ class SearchViewModelTest {
         testScheduler.advanceUntilIdle()
         model.onIntent(SearchIntent.ShowLevel(SearchLevel.AllWords))
         testScheduler.advanceUntilIdle()
-        assertEquals(WordForms.AsTyped, search.manual.single().forms)
+        assertEquals(listOf(SearchStep.AllWords), search.steps)
         assertEquals(SearchLevel.AllWords, model.state.value.level)
         assertEquals(2, model.state.value.hits.size)
     }
