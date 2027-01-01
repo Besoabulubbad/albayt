@@ -19,6 +19,7 @@ import android.widget.RemoteViews
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import app.albayt.core.designsystem.LightMushafPage
 import app.albayt.core.designsystem.R
 import app.albayt.core.designsystem.component.DialState
 import app.albayt.core.designsystem.component.MoonTurn
@@ -27,7 +28,6 @@ import app.albayt.core.designsystem.tokens.AppPalette
 import app.albayt.core.designsystem.tokens.BrandColors
 import app.albayt.core.designsystem.tokens.DarkPalette
 import app.albayt.core.designsystem.tokens.LightPalette
-import app.albayt.core.designsystem.tokens.MushafPapers
 import app.albayt.core.testing.ScreenshotSuite
 import app.albayt.core.testing.comparePicture
 import kotlinx.coroutines.runBlocking
@@ -293,7 +293,8 @@ class WidgetPicturesTest {
         grounds(WidgetColour.Light, LightPalette)
         // The moon's page is always dark, and so is its widget.
         grounds(WidgetColour.Dark, DarkPalette)
-        val paper = MushafPapers.light
+        // The page as the app draws it, which is not the designer's file's.
+        val paper = LightMushafPage
         mapOf(
             WidgetInk.Ground to paper.paper,
             WidgetInk.Surface to paper.neutral,

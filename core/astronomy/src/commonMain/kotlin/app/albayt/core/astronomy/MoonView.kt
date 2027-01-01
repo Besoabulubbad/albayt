@@ -24,7 +24,7 @@ import kotlin.math.sin
  * hand. Everything is a direction among the stars of the year 2000. With no observer the sky's north is up, seen from
  * the earth's centre.
  */
-internal class MoonView(private val observer: Observer?, private val time: Time) {
+internal class MoonView(private val observer: Observer?, val time: Time) {
     private val moon = seen(Body.Moon)
     private val middle = moon / moon.length()
     private val right: Vector
@@ -88,5 +88,3 @@ internal class MoonView(private val observer: Observer?, private val time: Time)
 
 private fun Vector.cross(other: Vector) =
     Vector(y * other.z - z * other.y, z * other.x - x * other.z, x * other.y - y * other.x, t)
-
-private fun Vector.dot(other: Vector) = x * other.x + y * other.y + z * other.z

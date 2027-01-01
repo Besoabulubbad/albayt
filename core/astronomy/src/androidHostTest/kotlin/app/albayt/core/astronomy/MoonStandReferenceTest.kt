@@ -14,6 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
@@ -126,5 +127,28 @@ class MoonStandReferenceTest {
         val late = stars.around(mecca, Instant.parse("2027-01-01T01:00:00Z") + 7.hours)
         val (rising, setting) = nearest(early) to nearest(late)
         assertTrue(rising.across < 0 && setting.across > 0, "$rising then $setting")
+    }
+
+    @Test
+    fun while_the_moon_is_down_the_stars_are_those_of_its_next_rise(): Unit = runBlocking {
+        val mecca = Reference.SITES.getValue("MECCA")
+        val down = Instant.parse("2027-01-01T15:00:00Z")
+        val rise = checkNotNull(EngineSky().moonPath(mecca, down).rise).time
+        val (now, rising) = nearest(stars.around(mecca, down)) to nearest(stars.around(mecca, rise + 1.minutes))
+        assertTrue(hypot(now.across - rising.across, now.up - rising.up) < 0.1, "$now against $rising")
+    }
+
+    @Test
+    fun there_are_stars_at_every_hour_of_a_month(): Unit = runBlocking {
+        val sky = EngineSky()
+        val from = Instant.parse("2027-01-01T00:00:00Z")
+        Reference.SITES.forEach { (name, place) ->
+            val times = List(30 * 24) { from + it.hours }
+            assertTrue(times.any { sky.moonPosition(place, it).altitude < 0 }, "$name: the moon is never down")
+            times.forEach { at ->
+                val around = stars.around(place, at)
+                assertTrue(around.size > 300, "$name at $at: ${around.size}")
+            }
+        }
     }
 }
