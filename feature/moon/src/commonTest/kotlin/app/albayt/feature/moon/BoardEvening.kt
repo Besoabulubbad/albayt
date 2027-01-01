@@ -8,6 +8,7 @@ import app.albayt.core.model.Culmination
 import app.albayt.core.model.HorizonEvent
 import app.albayt.core.model.LunarNight
 import app.albayt.core.model.MoonPhaseName
+import app.albayt.core.model.MoonStand
 import app.albayt.core.model.Place
 import app.albayt.core.model.SkyPosition
 import kotlinx.datetime.TimeZone
@@ -45,7 +46,13 @@ internal object BoardEvening {
     )
 
     /** The full moon of that evening: the winter one, and the closest of the year. */
-    val moon = MoonTonight(MoonPhaseName.Full, litFraction = 0.9974, waxing = true, distanceKm = 356_980.0)
+    val moon = MoonTonight(
+        phase = MoonPhaseName.Full,
+        litFraction = 0.9974,
+        waxing = true,
+        distanceKm = 356_980.0,
+        stand = MoonStand(north = 288.979, light = 329.635),
+    )
 
     val tonight = moon.copy(sky = overAmman)
 }

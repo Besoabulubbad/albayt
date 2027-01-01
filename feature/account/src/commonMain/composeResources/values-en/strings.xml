@@ -214,7 +214,7 @@
     <string name="sources_stars">The places of the bright stars</string>
     <string name="sources_stars_from">Yale Bright Star Catalogue</string>
     <string name="sources_stars_by">Hoffleit and Warren, 1991</string>
-    <string name="sources_moon">The picture of the moon’s surface</string>
+    <string name="sources_moon">The picture of the moon’s surface, and the stars around it</string>
     <string name="sources_moon_from">NASA Scientific Visualization Studio</string>
     <string name="sources_moon_by">From the measurements of the Lunar Reconnaissance Orbiter</string>
     <string name="sources_moon_terms">Public domain</string>

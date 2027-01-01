@@ -32,14 +32,14 @@ import kotlin.time.Instant
  * (design answers, "Sizes"): the page in its column with dark sides, a sheet no taller than nine tenths of the screen.
  */
 internal val moonSnapshots = listOf(
-    SnapshotCase("moon", fullMatrix = true, screen = SnapshotScreen.NightPage) {
-        MoonScreen(MoonUiState(BoardEvening.tonight, doors = BoardMonth.doors, reminding = RemindingState()), {})
-    },
+    SnapshotCase("moon", fullMatrix = true, screen = SnapshotScreen.NightPage) { MoonScreen(boardPage, {}) },
+    // A waning moon in the morning: it leans, lit from the sun's side, and a bright star stands over it.
+    SnapshotCase("moon_waning", fullMatrix = true, screen = SnapshotScreen.NightPage) { MoonScreen(waning, {}) },
     // The page pushed up: the moon passes whole over the bar; the cards still end at the bar.
     // At the larger text sizes the page is long enough to be pushed that far.
     SnapshotCase("moon_pushedUp", fullMatrix = true) {
         MoonScreen(
-            MoonUiState(BoardEvening.tonight, doors = BoardMonth.doors, reminding = RemindingState()),
+            boardPage,
             {},
             scroll = rememberScrollState(initial = PUSHED_UP),
         )
@@ -151,6 +151,24 @@ internal val moonSnapshots = listOf(
 )
 
 /** The morning of the same day: the moon has set, and the page tells its next rise. */
+private val boardPage = MoonUiState(
+    moon = BoardEvening.tonight,
+    doors = BoardMonth.doors,
+    reminding = RemindingState(),
+    stars = BoardSkies.fullMoon,
+)
+
+private val waning = boardPage.copy(
+    moon = BoardEvening.tonight.copy(
+        phase = MoonPhaseName.LastQuarter,
+        litFraction = 0.3522,
+        waxing = false,
+        distanceKm = 392_800.0,
+        stand = BoardSkies.waningStand,
+    ),
+    stars = BoardSkies.waningMoon,
+)
+
 private val morning = BoardEvening.moon.copy(
     litFraction = 0.9903,
     distanceKm = 357_696.0,

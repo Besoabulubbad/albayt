@@ -14,6 +14,7 @@ import app.albayt.core.model.LunarNight
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.MonthNight
 import app.albayt.core.model.MoonPhaseName
+import app.albayt.core.model.MoonStand
 import app.albayt.core.model.MoonState
 import app.albayt.core.model.NextCrescent
 import app.albayt.core.model.NextEclipses
@@ -355,6 +356,8 @@ class MoonPagesTest {
         override fun nextNewMoon(after: Instant): Instant = error("unused")
         override fun lunarNight(place: Place, at: Instant): LunarNight? = night
         override fun moonPosition(place: Place, at: Instant): SkyPosition = error("unused")
+        override fun moonStand(place: Place?, at: Instant) =
+            MoonStand(north = 10.0, light = 100.0)
         override fun moonPath(place: Place, at: Instant): SkyPath = SkyPath(null, null, null, null, emptyList())
     }
 }

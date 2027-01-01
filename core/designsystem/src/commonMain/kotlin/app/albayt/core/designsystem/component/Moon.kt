@@ -9,26 +9,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.FixedColors
 import kotlin.math.abs
-import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
 /**
  * The moon at a phase, drawn for the app as it is seen in the sky (owner, 25 December 2026: "add the more details
@@ -46,7 +39,11 @@ import kotlin.math.sqrt
  * - [lit] is the lit fraction (0 to 1). Waxing, the light is on the right as seen from the northern half of the
  *   world. For someone in the southern half ([southernSky]) the whole picture is turned by half a turn, surface
  *   and light together. The sky is not mirrored in right-to-left layouts.
- * - **Its outline** is `line` at about half its strength: the disc's own edge is soft and needs less of one.
+ * - **It leans as the real one does** (owner, 1 January 2027: "real moon light from different angle … can we match
+ *   real moon?") where [turn] says how: the light from its true side, and the surface turned with the sky. Without
+ *   one the moon stands upright, as the nights of a month do side by side.
+ * - **Its outline** is on a light ground only, `line` at about half its strength: there a moon's pale edge needs one.
+ *   On a dark ground it has none, since no moon in the sky has a ring around it (owner, the same day).
  *
  * **How it is drawn.** The rule is [moonPixels], one colour for each pixel, the same on Android and the iPhone. A
  * picture is shaded once for each size, lit part (to a thousandth), direction and half of the world, off the main
@@ -54,7 +51,8 @@ import kotlin.math.sqrt
  * picture is not kept yet, the same moon is drawn from a small picture made at once, and the true one follows.
  *
  * **Its light** (owner, 24 December 2026): the lit part shines. A soft light of its own colour lies around it,
- * outside the disc only, so the moon's own colours stay as they are. The light follows the lit part's shape,
+ * outside the disc only, so the moon's own colours stay as they are. Every lit point of the disc gives its share of
+ * it ([haloPixels]), so it is strongest beside the lit edge and thins out past its two ends without a step. It
  * reaches half the moon's radius, and is fainter the less of the moon is lit; a new moon has none. It is drawn
  * outside the component's own bounds and takes no room in a layout. **On a light ground there is none:** light
  * cannot shine on white.
@@ -72,48 +70,64 @@ fun MoonPhase(
     modifier: Modifier = Modifier,
     southernSky: Boolean = false,
     light: Boolean = true,
+    turn: MoonTurn? = null,
 ) {
     val fraction = lit.coerceIn(0f, 1f)
-    val litOnRight = waxing != southernSky
     val dark = AppTheme.dark
-    val shines = light && dark && fraction > 0f
-    val outline = AppTheme.colors.line.copy(alpha = if (dark) OUTLINE_ON_DARK else OUTLINE_ON_LIGHT)
     val side = with(LocalDensity.current) { size.roundToPx() }
-    val picture = moonPicture(MoonKey.of(side, fraction, waxing, southernSky))
+    val key = MoonKey.of(side, fraction, waxing, southernSky && turn == null, turn.lean(waxing))
+    val picture = moonPicture(key)
+    val halo = if (light && dark && key.lit > 0) moonHalo(key) else null
+    val turned = turn?.frame(waxing) ?: 0f
+    val outline = if (dark) {
+        Modifier
+    } else {
+        Modifier.border(Border.hairline, AppTheme.colors.line.copy(alpha = OUTLINE_ON_LIGHT), CircleShape)
+    }
     Spacer(
-        modifier.size(size).border(Border.hairline, outline, CircleShape).drawWithCache {
-            val radius = this.size.minDimension / 2
-            val centre = Offset(this.size.width / 2, this.size.height / 2)
-            val disc = Path().apply { addOval(Rect(centre, radius)) }
-            val shape = litShape(centre, radius, fraction, litOnRight)
-            val glow = Moonlight(centre, radius, fraction)
+        modifier.size(size).then(outline).drawWithCache {
             val place = IntSize(this.size.width.roundToInt(), this.size.height.roundToInt())
+            val beyond = (this.size.minDimension / 2 * HALO_REACH).roundToInt()
+            val around = IntSize(place.width + 2 * beyond, place.height + 2 * beyond)
+            val tint = ColorFilter.tint(FixedColors.moonLit)
             onDrawBehind {
-                if (shines) {
-                    drawIntoCanvas { canvas ->
-                        // The light is gathered on its own layer, then laid down once in the lit colour.
-                        canvas.saveLayer(glow.bounds, glow.paint)
-                        clipPath(disc, ClipOp.Difference) {
-                            glow.strokes.forEach { stroke ->
-                                drawPath(shape, FixedColors.white, LAYER, stroke, blendMode = BlendMode.Plus)
-                            }
-                        }
-                        canvas.restore()
+                rotate(turned) {
+                    if (halo != null) {
+                        drawImage(
+                            halo,
+                            dstOffset = IntOffset(-beyond, -beyond),
+                            dstSize = around,
+                            colorFilter = tint,
+                            filterQuality = FilterQuality.High,
+                        )
                     }
+                    drawImage(picture.value, dstSize = place)
                 }
-                drawImage(picture.value, dstSize = place)
             }
         },
     )
 }
 
 /**
+ * How a moon leans, in degrees clockwise from straight up: where its own [north] points, and where its [light] comes
+ * from. Its picture is shaded with the light straight from the side ([MoonKey]), the surface leaning in it by the
+ * difference of the two, and is then turned as a whole. So the sky's slow turning makes no new picture.
+ */
+data class MoonTurn(val north: Float, val light: Float) {
+    /** How far the picture is turned, for its light to come from where it does. */
+    internal fun frame(waxing: Boolean): Float = light - if (waxing) QUARTER_TURN else QUARTER_TURN + HALF_TURN
+}
+
+/** How far the surface leans in the picture, in whole degrees from 0 to 359; 0 for a moon that stands upright. */
+internal fun MoonTurn?.lean(waxing: Boolean): Int =
+    if (this == null) 0 else (north - frame(waxing)).roundToInt().mod(FULL_TURN)
+
+/**
  * The lit part of a moon of [radius] around [centre] as a shape with a hard edge: the limb on the lit side, a half
  * circle, closed by the terminator, half an ellipse whose width is the limb's times |2 × lit − 1|. Past half lit
- * the terminator bulges into the dark side; before it, into the lit one. The moon's light around it follows this
- * shape, and the small moons inside the drawings of the moon pages (the crescent over the horizon, the earth and
- * the moon seen from above) are drawn with it, in the design's two colours: they are signs in a diagram, not the
- * moon in the sky.
+ * the terminator bulges into the dark side; before it, into the lit one. The small moons inside the drawings of the
+ * moon pages (the crescent over the horizon, the earth and the moon seen from above) are drawn with it, in the
+ * design's two colours: they are signs in a diagram, not the moon in the sky.
  */
 internal fun litShape(centre: Offset, radius: Float, lit: Float, litOnRight: Boolean): Path = Path().apply {
     if (lit <= 0f) return@apply
@@ -127,53 +141,13 @@ internal fun litShape(centre: Offset, radius: Float, lit: Float, litOnRight: Boo
     close()
 }
 
-/**
- * The light around a moon of [radius] that is [lit]: the lit part's outline drawn [LAYERS] times, each wider and all
- * equally faint, and added up, so that together they are strongest at the moon's edge and gone at [REACH] of its
- * radius. The widths grow with the square of their order, which makes the light fall quickly at first and then
- * linger, as a glow does.
- *
- * The layers are added up in plain white on a layer of their own, and that layer is laid down once through [paint],
- * which gives it the lit colour and the strength the phase has. Laying each faint layer down in the colour itself
- * rounds each of its three parts apart, and the light comes out tinted.
- */
-private class Moonlight(centre: Offset, radius: Float, lit: Float) {
-    val strokes: List<Stroke> = (1..LAYERS).map { order ->
-        val reach = radius * REACH * (order.toFloat() / LAYERS).pow(FALL)
-        Stroke(width = 2 * reach, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    }
-
-    /** The room the light takes: the moon and its reach around it. */
-    val bounds: Rect = Rect(centre, radius * (1 + REACH) + 1f)
-
-    val paint: Paint = Paint().apply {
-        alpha = STRENGTH * sqrt(lit)
-        colorFilter = ColorFilter.tint(FixedColors.moonLit)
-    }
-}
-
-/** How much of `line` the moon's outline is, on a dark ground and on a light one. */
-private const val OUTLINE_ON_DARK = 0.5f
+/** How much of `line` the moon's outline is on a light ground. */
 private const val OUTLINE_ON_LIGHT = 0.55f
 
 private const val QUARTER_TURN = 90f
 private const val HALF_TURN = 180f
+private const val FULL_TURN = 360
 private const val HALF = 0.5f
 
 /** Narrower than this, in pixels, the terminator is a straight line. */
 private const val HAIR = 0.01f
-
-/** How far the light reaches, as a share of the moon's radius. */
-private const val REACH = 0.5f
-
-/** How strong the light is at the edge of a full moon, as a share of the lit colour. */
-private const val STRENGTH = 0.45f
-
-/** How the light falls with distance: 2 is quick at first, then lingering. */
-private const val FALL = 2f
-
-/** How many layers the light is drawn in: enough that no step between two is seen. */
-private const val LAYERS = 32
-
-/** What one layer adds: all of them together are the whole. */
-private const val LAYER = 1f / LAYERS

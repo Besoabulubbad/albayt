@@ -8,6 +8,7 @@ import app.albayt.core.model.MonthCount
 import app.albayt.core.model.MonthNight
 import app.albayt.core.model.MoonDay
 import app.albayt.core.model.MoonPhaseName
+import app.albayt.core.model.MoonStand
 import app.albayt.core.model.MoonState
 import app.albayt.core.model.NextCrescent
 import app.albayt.core.model.NightMoon
@@ -39,6 +40,7 @@ import kotlin.time.Instant
  * The sky over a place, computed on the device (docs/specs/screens.md §2; ADR 0017). Features reach it through use
  * cases; nothing here knows about screens or the network.
  */
+@Suppress("TooManyFunctions") // one question of the sky each
 interface Sky {
     fun moon(at: Instant): MoonState
     fun moonDay(place: Place, date: LocalDate, zone: TimeZone): MoonDay
@@ -53,6 +55,12 @@ interface Sky {
 
     /** Where the moon stands now, seen from [place] (refraction included). */
     fun moonPosition(place: Place, at: Instant): SkyPosition
+
+    /**
+     * How the moon leans for someone at [place], and where its light comes from; while it is down, as it will stand
+     * when it next rises. With no place, as it stands when the sky's north is up.
+     */
+    fun moonStand(place: Place?, at: Instant): MoonStand
 
     /** The passage the moon is on at [at], or the next one if it is down, sampled every [stepMinutes]. */
     fun moonPath(place: Place, at: Instant, stepMinutes: Int = DEFAULT_STEP_MINUTES): SkyPath
@@ -222,6 +230,8 @@ class EngineSky(private val count: MonthCountSource = MonthCountSource { MonthCo
         val hor = horizontal(Body.Moon, place.observer(), at.toTime())
         return SkyPosition(at, hor.azimuth, hor.altitude)
     }
+
+    override fun moonStand(place: Place?, at: Instant): MoonStand = MoonView.from(place, at.toTime()).stand()
 
     override fun moonPath(place: Place, at: Instant, stepMinutes: Int): SkyPath =
         Paths.path(Body.Moon, place.observer(), at.toTime(), stepMinutes)

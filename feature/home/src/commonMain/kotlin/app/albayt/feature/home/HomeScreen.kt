@@ -15,6 +15,7 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.MoonPhaseName
+import app.albayt.core.ui.turn
 import app.albayt.feature.home.resources.Res
 import app.albayt.feature.home.resources.home_account
 import app.albayt.feature.home.resources.home_app_name
@@ -87,7 +88,7 @@ fun HomeScreen(
                         waxing = moon.waxing,
                         label = headSpoken(moon, format),
                         onClick = { onIntent(HomeIntent.OpenMoon) },
-                        southernSky = moon.southernSky,
+                        turn = moon.stand?.turn(),
                     )
                 },
                 account = headAccount(state.account) { onIntent(HomeIntent.OpenAccount) },

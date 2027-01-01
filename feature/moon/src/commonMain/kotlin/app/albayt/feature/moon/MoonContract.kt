@@ -4,6 +4,7 @@ import app.albayt.core.domain.MoonDoors
 import app.albayt.core.domain.MoonReminderKind
 import app.albayt.core.domain.MoonTonight
 import app.albayt.core.model.City
+import app.albayt.core.model.SkyStar
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonMomentsKey
@@ -23,6 +24,8 @@ import app.albayt.core.ui.UiState
  * - [cities] is the sheet «مدينتك» while it is open.
  * - [doors] is what the doors to the moon's other pages say, once it is computed for the city; a door whose page
  *   has nothing for the city is not shown.
+ * - [stars] are the stars around the moon; empty until they are read, and where they cannot be: the page is whole
+ *   without them.
  */
 data class MoonUiState(
     val moon: MoonTonight? = null,
@@ -30,6 +33,7 @@ data class MoonUiState(
     val doors: MoonDoors? = null,
     val reminding: RemindingState? = null,
     val cityGone: Boolean = false,
+    val stars: List<SkyStar> = emptyList(),
 ) : UiState
 
 /**

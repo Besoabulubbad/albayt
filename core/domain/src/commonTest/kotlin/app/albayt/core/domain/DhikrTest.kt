@@ -14,6 +14,7 @@ import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.Hizb
 import app.albayt.core.model.LunarNight
 import app.albayt.core.model.MoonPhaseName
+import app.albayt.core.model.MoonStand
 import app.albayt.core.model.MoonState
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.Place
@@ -74,6 +75,8 @@ class DhikrTest {
         }
         override fun lunarNight(place: Place, at: Instant) = LunarNight(23, at, at, RAJAB_CONJUNCTION)
         override fun moonPosition(place: Place, at: Instant): SkyPosition = error("unused")
+        override fun moonStand(place: Place?, at: Instant) =
+            MoonStand(north = if ((place?.latitude ?: 0.0) < 0) 200.0 else 20.0, light = 250.0)
         override fun moonPath(place: Place, at: Instant): SkyPath = error("unused")
     }
 
@@ -89,12 +92,11 @@ class DhikrTest {
         assertFalse(nowhere.waxing)
         assertNull(nowhere.lunarNight)
         assertNull(nowhere.lunarMonth)
-        assertFalse(nowhere.southernSky)
+        assertEquals(20.0, nowhere.stand?.north)
         val mecca = moon(Place(21.4, 39.8))
         assertEquals(23, mecca.lunarNight)
         assertEquals(HijriMonth.Rajab, mecca.lunarMonth, "the head names the month the night is in")
-        assertFalse(mecca.southernSky)
-        assertTrue(moon(Place(-33.9, 151.2)).southernSky, "south of the equator the moon is seen turned round")
+        assertEquals(200.0, moon(Place(-33.9, 151.2)).stand?.north, "it leans as it is seen from the place")
         assertTrue(GetMoonToday(Sky(wednesday - 3.days, 40.0), Clock(wednesday))(null).waxing)
     }
 

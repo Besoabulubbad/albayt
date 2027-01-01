@@ -8,6 +8,7 @@ import app.albayt.core.model.Ayah
 import app.albayt.core.model.DoorEntry
 import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.MoonPhaseName
+import app.albayt.core.model.MoonStand
 import app.albayt.core.model.Place
 import app.albayt.core.quran.ContentReader
 import app.albayt.core.quran.QuranReader
@@ -22,8 +23,8 @@ import kotlin.time.Instant
 /**
  * The moon for the main page's head (design v10 H1): the phase, the lit part, the moon's age and the nights to المحاق
  * are the same everywhere. «الليلة n» and the month's name need a place, since a night starts at sunset: [lunarNight]
- * and [lunarMonth] are null without one, and where the sun does not set. [southernSky] says the place is south of the
- * equator, where the moon is seen turned round.
+ * and [lunarMonth] are null without one, and where the sun does not set. [stand] is how the moon leans for whoever
+ * looks at it.
  */
 data class MoonToday(
     val phase: MoonPhaseName,
@@ -34,7 +35,7 @@ data class MoonToday(
     val nightsToNewMoon: Int,
     val lunarNight: Int?,
     val lunarMonth: HijriMonth? = null,
-    val southernSky: Boolean = false,
+    val stand: MoonStand? = null,
 )
 
 /** Computes [MoonToday] on the device. */
@@ -55,7 +56,7 @@ class GetMoonToday(private val sky: SkyRepository, private val clock: AppClock) 
             nightsToNewMoon = ceil((next - now) / 1.days).toInt(),
             lunarNight = night?.number,
             lunarMonth = night?.month,
-            southernSky = place != null && place.latitude < 0,
+            stand = sky.moonStand(place, now),
         )
     }
 

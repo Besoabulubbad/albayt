@@ -66,8 +66,8 @@ data class HeadMoon(
     val waxing: Boolean,
     val label: String,
     val onClick: () -> Unit,
-    /** South of the equator the moon is seen turned round. */
-    val southernSky: Boolean = false,
+    /** How it leans in the sky of whoever looks at it. */
+    val turn: MoonTurn? = null,
 )
 
 /** The way to the account in the head of the main page. */
@@ -134,8 +134,8 @@ fun MainHead(
         ) {
             TouchTarget {
                 if (moon != null) {
-                    MoonPhase(moon.lit, moon.waxing, BoardMeasure.headMoon, southernSky = moon.southernSky)
-                    MoonMadeAhead(moon.lit, moon.waxing, BoardMeasure.pageMoon, moon.southernSky)
+                    MoonPhase(moon.lit, moon.waxing, BoardMeasure.headMoon, turn = moon.turn)
+                    MoonMadeAhead(moon.lit, moon.waxing, BoardMeasure.pageMoon, moon.turn)
                 } else {
                     Box(Modifier.size(BoardMeasure.headMoon).border(Border.hairline, colors.lineSoft, CircleShape))
                 }

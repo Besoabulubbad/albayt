@@ -4,6 +4,16 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.31.1** (1 January 2027, for early versions).
+
+An announcement that reaches the phones, a reason for what fails, and an app that is easier to hear.
+
+- **The announcement line can be sent as a notification.** An owner presses «أرسله تنبيهًا» under the line, answers one question, and it reaches whoever is signed in and lets the app notify. The same words are sent once, and one line a day ([account.md](docs/specs/screens/account.md), O8). A phone on an earlier version is told nothing.
+- **What fails says why:** the moon's place, the update, and the first download say their own reason and what to do ([errors.md](docs/specs/errors.md), versions 7 to 9).
+- **With a screen reader:** a night of the month can be chosen, a chip says whether it is chosen, a row is heard as one, and what closes a sheet has a name. Every page is now held to this where its picture is drawn.
+- **Looked at on an emulator:** the app on its side with a camera cut-out and the keyboard, on a tablet's screen, and what the usage counts really send ([the tracking plan](docs/analytics/tracking-plan.md)).
+- **Not yet seen on a real phone:** the announcement's notification arriving, and any of the above.
+
 **Version 0.30.1** (31 December 2026, for early versions).
 
 What a person keeps, and what they listen to, survive a phone that is full, a file that is damaged and a network that goes ([errors.md](docs/specs/errors.md), versions 6 and 3).

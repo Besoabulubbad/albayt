@@ -27,18 +27,18 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.31.1, on 1 January 2027 |
+| Published to early versions | 0.32.1, on 1 January 2027 |
 | Being prepared | What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.31.1 brings** (for early versions)
+**What 0.32.1 brings** (for early versions)
 
-An announcement that reaches the phones, a reason for what fails, and an app that is easier to hear.
+The moon on its page is the one outside ([moon.md](docs/specs/screens/moon.md)).
 
-- **The announcement line can be sent as a notification.** An owner presses «أرسله تنبيهًا» under the line, answers one question, and it reaches whoever is signed in and lets the app notify. The same words are sent once, and one line a day ([account.md](docs/specs/screens/account.md), O8). A phone on an earlier version is told nothing.
-- **What fails says why:** the moon's place, the update, and the first download say their own reason and what to do ([errors.md](docs/specs/errors.md), versions 7 to 9).
-- **With a screen reader:** a night of the month can be chosen, a chip says whether it is chosen, a row is heard as one, and what closes a sheet has a name. Every page is now held to this where its picture is drawn.
-- **Looked at on an emulator:** the app on its side with a camera cut-out and the keyboard, on a tablet's screen, and what the usage counts really send ([the tracking plan](docs/analytics/tracking-plan.md)).
-- **Not yet seen on a real phone:** the announcement's notification arriving, and any of the above.
+- **It leans and is lit as it is seen from the person's city,** and turns through the night as it rises, crosses and sets; so does the small moon at the head of the main page. Held to JPL Horizons over a month from three places: the surface within a tenth of a degree, the light within a fifth.
+- **The stars around it are the real ones,** with the five planets, where they stand from the moon at that moment. They keep clear of every word.
+- **The line around it is gone** on a dark ground, and its light thins out past the ends of the lit edge instead of stopping there.
+- **Not the sky's own:** the moon is drawn some thirty times larger than it is among these stars, and the page shows them by day too.
+- **Not yet seen on a real phone:** any of the above.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.
 
@@ -148,7 +148,7 @@ What the design leaves open is decided by engineering and written in [design-req
 
 ## What is true of the app today
 
-- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.31.1 for early versions. It updates itself. The iPhone app is built and not handed out.
+- **Handed out** as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases): 0.27.0 for everyone, 0.32.1 for early versions. It updates itself. The iPhone app is built and not handed out.
 - **With no account:** the Mushaf, the search, listening, downloads, the shelf, the radio and the moon. **With one,** in early versions while Google's sign-in is on trial: a name and a picture, the lives' schedule and its reminders, asking to become a reciter; and «إدارة البيت» for those who run it.
 - **Only the early versions have a live in them,** since 0.21.2. It is heard between phones in one house, by a voice server on a machine in it (ADR 0059). No version for everyone has one.
 - **What is sent:** anonymous counts of what is used, on until the person turns them off, and never for a person who holds a role ([the tracking plan](docs/analytics/tracking-plan.md)).
