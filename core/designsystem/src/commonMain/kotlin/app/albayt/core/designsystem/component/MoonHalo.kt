@@ -39,7 +39,7 @@ internal fun haloPixels(side: Int, sun: MoonSun): IntArray {
         } else {
             val kept = 1f - out.coerceAtLeast(0f)
             val share = (scattered(x, y, sources) / whole).pow(EVEN) * kept.pow(FALL)
-            val alpha = (STRENGTH * share * FULL + HALF).toInt().coerceIn(0, FULL)
+            val alpha = (MOON_GLOW * share * FULL + HALF).toInt().coerceIn(0, FULL)
             (alpha shl ALPHA_SHIFT) or WHITE
         }
     }
@@ -66,8 +66,8 @@ private fun scattered(x: Float, y: Float, sources: List<FloatArray>): Float {
 /** How far the light reaches beyond the moon, as a share of its radius. */
 internal const val HALO_REACH = 0.5f
 
-/** How strong the light is beside a full moon, as a share of the lit colour. */
-private const val STRENGTH = 0.45f
+/** How strong the light is beside a full moon, as a share of the lit colour: the design's `share.moonGlow`. */
+private const val MOON_GLOW = 0.45f
 
 /** How far a point's light spreads before it is a quarter as strong, as a share of the moon's radius. */
 private const val SPREAD = 0.4f

@@ -18,6 +18,7 @@ import app.albayt.core.ui.resources.problem_kept_newer
 import app.albayt.core.ui.resources.problem_kept_newer_more
 import app.albayt.core.ui.resources.problem_lost
 import app.albayt.core.ui.resources.problem_lost_recitation
+import app.albayt.core.ui.resources.problem_lost_waiting
 import app.albayt.core.ui.resources.problem_not_kept
 import app.albayt.core.ui.resources.problem_offline
 import app.albayt.core.ui.resources.problem_offline_waiting
@@ -210,7 +211,7 @@ fun SoundFailure.said(): String = stringResource(lines().line)
 fun PlaybackState.problem(): String? {
     val lines = failure?.lines() ?: when (held) {
         null -> null
-        SoundFailure.ConnectionLost -> Problem.BeingSolved(Cause.Lost).lines()
+        SoundFailure.ConnectionLost -> ProblemLines(Res.string.problem_lost_waiting, toldOnce = true)
         else -> Problem.BeingSolved(Cause.Offline).lines()
     }
     return lines?.let { stringResource(it.line) }

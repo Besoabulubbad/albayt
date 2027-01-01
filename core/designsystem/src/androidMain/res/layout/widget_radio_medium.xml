@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- إذاعة القرآن, medium (DESIGN-ANSWERS §28): the same with the surah on air, laid out as the medium moon is. -->
+<!-- إذاعة القرآن, medium (design v10 G6): the dial, and beside it the title on the gear's line, over who recites and what is on air. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     style="@style/WidgetRoot">
@@ -48,30 +48,45 @@
 
             <FrameLayout
                 android:id="@+id/widget_play"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_gravity="center"
                 android:clickable="true">
+
+                <ProgressBar
+                    android:id="@+id/widget_play_turning"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:indeterminateDrawable="@drawable/widget_play_turning"
+                    android:indeterminateDuration="1600"
+                    android:indeterminateOnly="true"
+                    android:visibility="gone" />
 
                 <ImageView
                     android:id="@+id/widget_play_ring"
                     style="@style/WidgetIcon"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:src="@drawable/widget_play_ring" />
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/widget_play_ring"
+                    android:visibility="gone" />
 
                 <ImageView
                     android:id="@+id/widget_play_disc"
                     style="@style/WidgetIcon"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center"
                     android:src="@drawable/widget_play_disc" />
 
                 <ImageView
                     android:id="@+id/widget_play_sign"
                     style="@style/WidgetIcon"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center"
                     android:src="@drawable/widget_play_start"
                     android:tint="@color/widget_ground" />
             </FrameLayout>
@@ -79,7 +94,7 @@
 
         <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -87,7 +102,6 @@
                 android:id="@+id/widget_head"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -102,26 +116,27 @@
                 <ImageView
                     android:id="@+id/widget_title"
                     style="@style/WidgetWord" />
-
-                <ImageView
-                    android:id="@+id/widget_on_air"
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginStart="7dp"
-                    android:src="@drawable/widget_dot" />
             </LinearLayout>
 
-            <ImageView
-                android:id="@+id/widget_station"
-                style="@style/WidgetWord" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="vertical">
 
-            <ImageView
-                android:id="@+id/widget_now"
-                style="@style/WidgetWord.Muted" />
+                <ImageView
+                    android:id="@+id/widget_station"
+                    style="@style/WidgetWord" />
 
-            <ImageView
-                android:id="@+id/widget_next"
-                style="@style/WidgetWord.Muted" />
+                <ImageView
+                    android:id="@+id/widget_now"
+                    style="@style/WidgetWord.Muted" />
+
+                <ImageView
+                    android:id="@+id/widget_next"
+                    style="@style/WidgetWord.Muted" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 

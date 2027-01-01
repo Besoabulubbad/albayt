@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import app.albayt.core.designsystem.R
 import app.albayt.core.designsystem.component.MoonTurn
 import app.albayt.core.designsystem.component.PageStar
+import app.albayt.core.designsystem.tokens.Measure
 import kotlin.math.min
 
 /** The moon as it is drawn: how much is lit, whether it grows, how it leans, and the stars that are around it now. */
@@ -47,6 +48,7 @@ suspend fun moonWidget(
         drawing.room,
         drawing.look.copy(colour = WidgetColour.Dark),
         drawing.rtl,
+        drawing.brightWallpaper,
     )
     val room = drawing.room
     val beside = room.width >= BESIDE && room.width >= room.height * BESIDE_SHARE
@@ -57,6 +59,7 @@ suspend fun moonWidget(
         WidgetScale(room, BOARD, fixed = BOARD - WORDS, words = WORDS, asked)
     }
     val sheet = WidgetSheet(dark, R.layout.widget_moon, scale)
+    sheet.bare = true
     sheet.views.setOnClickPendingIntent(R.id.widget_root, opens)
     sheet.views.setContentDescription(R.id.widget_sky, says.title)
     val (middle, radius, words) = if (beside) sheet.beside(room, says, drawing.rtl) else sheet.over(room, says)
@@ -76,7 +79,7 @@ private fun WidgetSheet.over(room: WidgetRoom, says: MoonWidgetSays): MoonPlaced
     val written = listOf(
         word(R.id.widget_night, if (whole) says.nightOfMonth else says.night, WidgetWord.Main, inside),
         word(R.id.widget_line, if (whole) says.lit else short, WidgetWord.Small, inside, WidgetInk.Muted),
-        word(R.id.widget_line_2, says.riseAndSet.takeIf { whole }, WidgetWord.Small, inside, WidgetInk.Muted),
+        third(says.riseAndSet.takeIf { whole }, inside),
     )
     padding(R.id.widget_content, EDGE, EDGE, EDGE, FOOT)
     views.setInt(R.id.widget_content, "setGravity", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
@@ -99,7 +102,7 @@ private fun WidgetSheet.beside(room: WidgetRoom, says: MoonWidgetSays, rtl: Bool
     val written = listOf(
         word(R.id.widget_night, says.nightOfMonth, WidgetWord.Main, inside),
         word(R.id.widget_line, says.lit, WidgetWord.Small, inside, WidgetInk.Muted),
-        word(R.id.widget_line_2, says.riseAndSet, WidgetWord.Small, inside, WidgetInk.Muted),
+        third(says.riseAndSet, inside),
     )
     padding(R.id.widget_content, taken, EDGE, EDGE, EDGE)
     views.setInt(R.id.widget_content, "setGravity", Gravity.CENTER_VERTICAL or Gravity.START)
@@ -114,11 +117,20 @@ private fun WidgetSheet.beside(room: WidgetRoom, says: MoonWidgetSays, rtl: Bool
     )
 }
 
+/** The third line, which goes before the second does: it is there where its room holds the whole of it. */
+private fun WidgetSheet.third(line: String?, inside: Float): Bitmap? = word(
+    R.id.widget_line_2,
+    line?.takeIf { fits(it, WidgetWord.Small, inside) },
+    WidgetWord.Small,
+    inside,
+    WidgetInk.Muted,
+)
+
 private fun WidgetSheet.sizeOf(written: List<Bitmap?>): Pair<Float, Float> =
     written.maxOf(::widthOf) to written.map(::heightOf).sum()
 
 private const val BOARD = 154f
-private const val WIDE_BOARD = 324f
+private val WIDE_BOARD = Measure.widgetRoom.value
 
 /** The moon stands beside its words in a room this wide, and this much wider than it is high. */
 private const val BESIDE = 270f

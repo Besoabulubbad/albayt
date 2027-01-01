@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- A sound on its way (design v10 Q4c, G6): a quarter of a ring around the button. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="44dp"
-    android:height="44dp"
-    android:viewportWidth="44"
-    android:viewportHeight="44">
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
     <path
-        android:pathData="M1 22a21 21 0 1 0 42 0a21 21 0 1 0 -42 0z"
+        android:pathData="M24 1.5A22.5 22.5 0 0 1 46.5 24"
         android:strokeColor="@android:color/white"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="1.5" />
+        android:strokeWidth="2.5" />
 </vector>

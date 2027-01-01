@@ -2,9 +2,26 @@
 
 What engineering still needs from the design. **The open list is the first section: design v10.** Everything after it is the record of requests on designs v4 to v9, kept as history; a later design or [ADR 0036](adr/0036-design-v10-final.md) has answered or ended them.
 
-## v10: answered five times, and what the app still owes to the answers (30 December 2026)
+## v10: answered six times, and what the app still owes to the answers (1 January 2027)
 
-Rounds 1 to 5 are answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design/v10/DESIGN-ANSWERS-v10.md), and the board is redrawn to match (ADR [0038](adr/0038-design-v10-answers.md), [0041](adr/0041-round-2-and-the-apps-own-update.md), [0042](adr/0042-design-v10-final-package.md), [0063](adr/0063-design-v10-rounds-4-and-5.md)). Every "meanwhile" of those rounds has ended: build what that file says. Nothing is open with the designer today.
+Rounds 1 to 6 are answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design/v10/DESIGN-ANSWERS-v10.md), and the board is redrawn to match (ADR [0038](adr/0038-design-v10-answers.md), [0041](adr/0041-round-2-and-the-apps-own-update.md), [0042](adr/0042-design-v10-final-package.md), [0063](adr/0063-design-v10-rounds-4-and-5.md), [0067](adr/0067-round-6-study-wallpapers-and-clips.md)). Every "meanwhile" of those rounds has ended: build what that file says. Nothing is open with the designer today.
+
+### Round 6: answered on 1 January 2027
+
+The package is `design/v10/` since that day. It corrects what was built since round 5, and draws three new parts: the study of the Quran with a new search, wallpapers, and verses as a video. They are built in seven early versions, in the order of [ADR 0067](adr/0067-round-6-study-wallpapers-and-clips.md). **The first, the corrections, is built;** the six after it are what the app owes to this round.
+
+**Found right as it was built:** the moon's widget and the Moon page's sky, the language question, the moderators' tools, the location and the other leaves, a file of a newer version. The fault the designer saw in an English page, an English word in the printed band over a surah, was in a picture of 28 December: the band is held to Arabic by `EnglishWordsTest`. The picture with the fifteenth night over a last quarter was a sample.
+
+**What engineering chose inside these corrections**
+
+- **The radio's button is 0.34 of the dial, as drawn, and its target 48.** Before Android 12 a widget cannot give the turning ring our colours, so there it stands still, as it does for whoever asked for less movement.
+- **With «تلاوة اليوم» hidden** the field stops at 56 like everywhere, and the room left over stands over and under the two rows.
+- **In the least room a widget's parts may be 0.8 of their size at 324.** The rule says never less than their size; at 110 wide the radio would lose its dial.
+- **A bright star near a word or the moon loses its halo, not its place.** Moving it would put a real star where none is. The 24 are measured from the disc, since the glow has no edge.
+- **The strength of the moon's glow is named in the code** (`MOON_GLOW`): the token file is the designer's.
+- **The day after a line was sent** the page says «أُرسل إشعار أمس. يُرسل التالي بعد ٩:٤١ ص اليوم.», beside the designer's «أُرسل إشعار اليوم. يُرسل التالي بعد ٩:٤١ ص غدًا.»: a day's wait reaches into the next day.
+- **The waiting line of the dock is the player bar's too.** It is one recitation.
+- **The radio widget's «القارئ» is chosen as it was built,** not by a row that opens a page: there is one station.
 
 ### Rounds 4 and 5: answered on 30 December 2026
 
@@ -36,7 +53,7 @@ The package of 30 December is `design/v10/` since that night. It answers round 4
 
 ### Decided by the owner, for the designer to know
 
-- **The Mushaf's light paper is `#F8F3E7`, the cream inside the frame of الفاتحة's page** (the owner, 30 December 2026: "in quran light mode, I need to change the background color similar to الفاتحة yellowish"). `mushafPage.light.paper` in `tokens.json` says `#FBF8F1`; the file is the designer's and was not changed, so the two differ until the designer's next package takes the owner's colour. The other seven colours of the light page are the token's. On the new paper the page's words keep their contrast (the ink 17.8 to 1, the quiet words 5.8 to 1), and the band behind a recited ayah is as light on every page as it already was on الفاتحة's.
+None open. The cream of the Mushaf's light paper, which stood here, is the design's own since round 6.
 
 ### Decided, not asked
 
@@ -45,7 +62,7 @@ The final package left three choices to the owner. The owner handed them to engi
 - **The stars on the Moon page** (1 January 2027; the owner asked for stars, and the rest is ours): the real ones around the moon and not a pattern; 45 degrees of sky to a phone's width; points from 0.6 to 1.8 in radius, in `white` turning to `moonSun` where a star is warm; no twinkling; none behind a word or among the cards; the top bar there without a ground of its own.
 - **The moon that leans** (the same day; the owner asked that it match the real one): also in the main page's head, and, since 1 January 2027, on the widget; not among the nights of the month. A moon that is down is drawn as it will rise.
 - **«أغلق», what a screen reader hears of the dimmed page beside a sheet** (1 January 2027). It could be pressed and said nothing. It is met after the sheet, so the sheet is heard first.
-- **The announcement line as a notification** (1 January 2027; ADR 0054, amended a fourth time; [account.md](specs/screens/account.md), «أرسله تنبيهًا»). No frame draws it.
+- **The announcement line as a notification** (1 January 2027; ADR 0054, amended a fourth time; [account.md](specs/screens/account.md), «أرسله إشعارًا»). Drawn since, in O8b, as it was built.
   - **It is a second button and not a second switch:** outlined, under the line's caption, there only while everyone sees the very words in the field. A switch would send again with each correction.
   - **One question first,** in the sheet's shape: it reaches many people and is not taken back. The act is in the main button's colour, since nothing is lost by it.
   - **Once for the same words, and one a day.** The number is ours: an announcement is rare, and a phone that is told often is silenced.
@@ -58,7 +75,7 @@ The final package left three choices to the owner. The owner handed them to engi
   - **Before the phone's question at the first download:** X1's sheet with «نُريك أين وصل التنزيل» and «نحتاج إذن الإشعارات لتراه بعد إغلاق التطبيق. والتنزيل بدأ ، ولا ينتظر جوابك.» Asked once.
   - **The check for an update that the place answered wrongly:** «تعذّر الفحص ، الخدمة لا تستجيب الآن.»
 - **«تلاوة اليوم», where the board's T0 to T7 are silent** (engineering, 31 December 2026, as the frames were built). The entry that stood here, of the page built before it was drawn, ended with round 5: the designer redrew every piece of it.
-  - **«ابدأ من حزب آخر» is a page of the sixty hizbs alone** (31 December 2026), drawn with Q1b's band and row. The index in the Mushaf lists quarters; the reading goes by whole hizbs, and a quarter's row would lead to a place it cannot begin from. The words of its one question are ours: the board asks for the question and does not write it.
+  - **«ابدأ من حزب آخر» is a page of the sixty hizbs alone** (31 December 2026), drawn with Q1b's band, and since round 6 with a row of its own (T8). The index in the Mushaf lists quarters; the reading goes by whole hizbs, and a quarter's row would lead to a place it cannot begin from. The words of its one question are ours: the board asks for the question and does not write it.
   - **The reading's bar in the Mushaf does not hide by itself.** The reader's own bar leaves after four seconds and on a page turn; this one is the reading's, and its marks are how a hizb is seen to move. A tap outside the words leaves it too.
   - **«نهاية الحزب ٣» stands under the top bar for as long as the hizb's last page is on screen,** in the app's line for something that lasts, not for the moment the page is turned: a moment is easy to miss, and the turn itself closes the reader.
   - **The last page's foot** says «الحزب ٣ ، الصفحة الأخيرة» over «اضغط حين تتمّها ، أو اقلب الصفحة», with «أتممت الحزب» for «توقّف هنا». The Mushaf's last hizb has no page to turn to, so a button has to finish it.
@@ -1202,7 +1219,7 @@ Also decided while building, where the package is silent:
   - **A press on the title or the ground of قُرآن's widget** opens the index. Each door answers in all the room under it, not in its button alone.
   - **Text grows to 1.3 of its size** and no further, in a room that does not grow.
   - **The doors' list icon** is not turned round, as the board draws it.
-  - Designer: please draw the radio's medium widget, and قُرآن's on tall cells, if this is not what you would have.
+  - Drawn since, in G5 and G6 (round 6).
 - **The widgets made one's own** (1 January 2027; [ADR 0066](adr/0066-each-widget-is-as-its-person-wants-it.md)). The owner asked for larger words, the radio's design kept with a smaller button, a way to its reciter, the Moon page's new moon, the daily reading, and a widget's colour and transparency. Engineering chose:
   - **The radio's button** is a third of the dial, and never under 32 dp; it was 0.42 of it.
   - **«تلاوة اليوم» is a card under the search,** and comes before the three doors where there is room for one of them alone.

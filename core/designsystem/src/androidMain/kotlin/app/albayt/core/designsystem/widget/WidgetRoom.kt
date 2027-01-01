@@ -6,16 +6,24 @@ import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
 import android.widget.RemoteViews
+import app.albayt.core.designsystem.tokens.Shares
 import kotlin.math.min
 
 /** The room a home screen gives a widget, in its own dp. */
 data class WidgetRoom(val width: Float, val height: Float)
 
 /**
- * One drawing of a widget: in which [room], how the person wants it ([look]), and whether its words are read from the
- * right ([rtl]).
+ * One drawing of a widget: in which [room], how the person wants it ([look]), whether its words are read from the
+ * right ([rtl]), and whether the wallpaper behind it is a bright one, on which the phone writes in black
+ * ([brightWallpaper]).
  */
-class WidgetDrawing(val context: Context, val room: WidgetRoom, val look: WidgetLook, val rtl: Boolean = true)
+class WidgetDrawing(
+    val context: Context,
+    val room: WidgetRoom,
+    val look: WidgetLook,
+    val rtl: Boolean = true,
+    val brightWallpaper: Boolean = false,
+)
 
 /**
  * The rooms a widget stands in, as the home screen says them in [options]: from Android 12 each of them, held upright
@@ -67,6 +75,6 @@ internal class WidgetScale(
 
     private companion object {
         const val LEAST = 0.8f
-        const val MOST = 1.35f
+        const val MOST = 1 + Shares.widgetGrowMost
     }
 }

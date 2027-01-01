@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -190,6 +191,8 @@ class DailyScreenTest {
         // The third hizb is in hand: the list begins at its juz, the second.
         compose.onNodeWithText("الجزء ٢").assertIsDisplayed()
         assertEquals(0, compose.onAllNodes(hasText("الجزء ١")).fetchSemanticsNodes().size)
+        // It is in the list as the others are, and the only one that says so.
+        compose.onNode(hasText("أنت هنا") and button).assert(hasText("البقرة ، الآية ١٤٢"))
         compose.onNode(hasText("آل عمران ، الآية ٩٣") and button).performClick()
         assertEquals(listOf<DailyIntent>(DailyIntent.Hizb.Ask(7)), sent)
 

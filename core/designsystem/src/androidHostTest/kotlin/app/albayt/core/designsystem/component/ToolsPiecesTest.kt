@@ -257,7 +257,7 @@ class ToolsPiecesTest {
             Column {
                 ReportRow("عمر", "٣ بلاغات ، مخفية", acts, words = "كلمات الرسالة")
                 Divider()
-                ReportRow("نور", "بلاغ عن الشخص", listOf(ToolAct("لا شيء", "لا شيء: نور", onPress = null)))
+                ReportRow("نور", "بلاغ عن الشخص", listOf(ToolAct("أغلق البلاغ", "أغلق البلاغ: نور", onPress = null)))
             }
         }
         for (scale in listOf(1f, 1.3f, 2f)) {
@@ -276,7 +276,7 @@ class ToolsPiecesTest {
                 assertEquals(listOf("keep", "delete", "stop", "out"), pressed, "$scale in $width")
                 // A person who was reported without a message has no words of their own to be heard.
                 compose.onNode(hasContentDescription("نور ، بلاغ عن الشخص")).assertExists()
-                named("لا شيء: نور").assertIsNotEnabled()
+                named("أغلق البلاغ: نور").assertIsNotEnabled()
             }
         }
     }

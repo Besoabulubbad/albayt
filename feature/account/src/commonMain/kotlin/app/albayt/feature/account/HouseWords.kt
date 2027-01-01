@@ -147,6 +147,8 @@ internal fun ChangeTime.dayWords(format: AppFormatter): String = when (day) {
  */
 @Composable
 internal fun ChangeTime.words(format: AppFormatter): String {
-    val recent = day == today || day == today.minus(1, DateTimeUnit.DAY)
     return if (recent) format.parts(dayWords(format), format.clock(time.hour, time.minute)) else dayWords(format)
 }
+
+/** Today's or yesterday's: its hour is said with its day. */
+internal val ChangeTime.recent: Boolean get() = day == today || day == today.minus(1, DateTimeUnit.DAY)

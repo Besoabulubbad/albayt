@@ -52,7 +52,7 @@ import app.albayt.core.designsystem.tokens.Size as Sizes
  * A slider over a few steps (the board's `.sld`, «حجم الخط»): a `surface2` track 4 high, filled in `text` from its
  * start to a round `text` thumb of 20, in a target 48 high. A tap or a drag moves the thumb to the nearest of
  * [steps] places. [label] is what it changes and [valueText] the chosen value, both spoken; a screen reader moves it
- * a step at a time.
+ * a step at a time. With [stops] each place is marked on the track (G8).
  */
 @Composable
 fun StepSlider(
@@ -62,6 +62,7 @@ fun StepSlider(
     label: String,
     valueText: String,
     modifier: Modifier = Modifier,
+    stops: Boolean = false,
 ) {
     require(steps >= 2) { "A slider needs two places at least" }
     val colors = AppTheme.colors
@@ -105,6 +106,13 @@ fun StepSlider(
         val filled = if (rtl) size.width - x else x
         drawRoundRect(colors.text, Offset(from, top), Size(filled, track), round)
         drawCircle(colors.text, thumb, Offset(x, size.height / 2))
+        if (stops) {
+            repeat(steps) { step ->
+                val at = (thumb + (size.width - 2 * thumb) * step / last).let { if (rtl) size.width - it else it }
+                val under = if (step <= selected) colors.bg else colors.textMuted
+                drawCircle(under, BoardMeasure.sliderStop.toPx() / 2, Offset(at, size.height / 2))
+            }
+        }
     }
 }
 

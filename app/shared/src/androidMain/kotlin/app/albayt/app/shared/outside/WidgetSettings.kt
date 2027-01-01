@@ -1,7 +1,5 @@
 package app.albayt.app.shared.outside
 
-import android.app.WallpaperColors
-import android.app.WallpaperManager
 import android.content.Context
 import android.os.Build
 import android.view.MotionEvent
@@ -83,6 +81,7 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.widget.WidgetColour
 import app.albayt.core.designsystem.widget.WidgetLook
 import app.albayt.core.designsystem.widget.WidgetText
+import app.albayt.core.designsystem.widget.disc
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import org.jetbrains.compose.resources.StringResource
@@ -160,13 +159,14 @@ private fun ColumnScope.Choices(widget: HomeWidget, choice: WidgetChoice, onChoo
     if (widget != HomeWidget.Moon) Colours(look.colour) { chosen(look.copy(colour = it)) }
     val format = AppFormatter(LocalAppLanguage.current)
     val clear = stringResource(Res.string.outside_look_percent, format.digits(look.clear))
-    SheetPart(stringResource(Res.string.outside_look_clear), note = clear) {
+    SheetPart(stringResource(Res.string.outside_look_clear), value = clear) {
         StepSlider(
             steps = CLEAR_STEPS,
             selected = look.clear / CLEAR_STEP,
             onSelect = { chosen(look.copy(clear = it * CLEAR_STEP)) },
             label = stringResource(Res.string.outside_look_clear),
             valueText = clear,
+            stops = true,
         )
     }
     SheetPart(stringResource(Res.string.outside_look_text)) {
@@ -198,12 +198,18 @@ private fun ColumnScope.Choices(widget: HomeWidget, choice: WidgetChoice, onChoo
 @Composable
 private fun Colours(chosen: WidgetColour, onChoose: (WidgetColour) -> Unit) =
     SheetPart(stringResource(Res.string.outside_look_colour)) {
+        val context = LocalContext.current
         FlowRow(
             Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(Space.s8),
         ) {
             WidgetColour.entries.filter { it.offered }.forEach { colour ->
-                Chip(stringResource(colour.title()), selected = colour == chosen, onClick = { onChoose(colour) })
+                Chip(
+                    stringResource(colour.title()),
+                    selected = colour == chosen,
+                    onClick = { onChoose(colour) },
+                    disc = colour.disc(context),
+                )
             }
         }
     }
@@ -253,13 +259,6 @@ private fun ComponentActivity.BarsOverWallpaper() {
             isAppearanceLightNavigationBars = !dark
         }
     }
-}
-
-/** Android says so from Android 12; before it the clock is written in white, as most home screens do. */
-private fun Context.brightWallpaper(): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
-    val colours = WallpaperManager.getInstance(this).getWallpaperColors(WallpaperManager.FLAG_SYSTEM) ?: return false
-    return colours.colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0
 }
 
 private val WidgetColour.offered: Boolean

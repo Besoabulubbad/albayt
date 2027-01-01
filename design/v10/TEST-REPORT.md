@@ -1,23 +1,23 @@
 # البيت v10: test report
 
-30 December 2026 (rounds 4 and 5), after 23 December. What was tested is the design board: every screen as it is drawn, by a script and then by eye. The app itself was not tested here.
+1 January 2027 (round 6, study, wallpapers, video), after 30 and 23 December. What was tested is the design board: every screen as it is drawn, by a script and then by eye. The app itself was not tested here.
 
 ## In one line
 
-Every screen passes every check in all 24 looks (four widths, three text sizes, light and dark). **No finding is left.** The one that was left on 23 December was in the old T4, which is redrawn. Rounds 4 and 5 added 18 frames; what the scripts found in them, and what was done, is in its own part below.
+Every phone screen passes every check in all 24 looks (four widths, three text sizes, light and dark). **No finding is left.** 1 January added 38 frames, 31 of them phone screens; what the scripts found in them, and what was done, is in its own part below. Seven of the new frames are not phones (the widgets, the wallpapers, the clip designs, pictures from the app): the scripts do not measure those, and they were looked at by eye.
 
-Since round 3, point 4, a second script checks the token file against the board: every value measured on the board has a name in `tokens.json`. It passes, and both scripts were run again on the final board of 30 December.
+Since round 3, point 4, a second script checks the token file against the board: every value measured on the board has a name in `tokens.json`. It passes, and both scripts were run again on the final board of 1 January.
 
 ## What was run
 
 | | |
 |---|---|
-| Screens | 316 phone screens on the board: every screen in light and in dark (the moon's seven and the alarm's page are dark only). 36 more than on 23 December: the 18 frames of rounds 4 and 5 |
+| Screens | 376 phone screens on the board: every screen in light and in dark (the moon's seven, the alarm's page and two wallpaper pages are dark only). 60 more than on 30 December: the 31 phone frames of 1 January |
 | Widths, inside the phone | 320, 360, 412 and 560 dp. 560 is the widest the column gets on a phone on its side and on a tablet |
 | Text sizes | 100%, 130%, 200% |
-| Looks | 4 widths by 3 sizes = 12, each in both themes. 3,792 screens drawn and measured, about 95,000 pieces of text |
+| Looks | 4 widths by 3 sizes = 12, each in both themes. 4,512 screens drawn and measured, about 113,000 pieces of text |
 | The frames of sizes | Z1 to Z10, each at its own size: a phone on its side (800 by 360), a tablet (800 by 1140), 200% text, a 320 dp screen |
-| The token file | `tokens.json` against every app screen of the board, 311 by code and theme (all but the phone's own lock screen and notification shades): about 3,700 corners, 8,700 lines, 315 shadows, 6,200 text styles, 18,400 colours, 25,600 spacings and 43 fades, each looked up in the file. 80 named roles and measures compared with the component they name. The file checked against the rules of the app's generator, and against the 39 values its tests expect today |
+| The token file | `tokens.json` against every app screen of the board, 371 by code and theme (all but the phone's own lock screen and notification shades): about 4,200 corners, 9,700 lines, 337 shadows, 7,300 text styles, 20,800 colours, 29,800 spacings and 47 fades, each looked up in the file. 80 named roles and measures compared with the board's own components. The generator's rules, and the 39 values its tests expect |
 | The real page fonts | Q6, Q8, Q9, L3a, L4a and L4b, at 320, 360 and 412 wide, at 100% and 200%, light and dark: 72 pictures, made again on 30 December from the changed board |
 | Against the last delivery | Every screen was compared with its picture in the last package, to catch anything the new rules moved by accident. One thing was caught and fixed (the desktop page's letters) |
 
@@ -126,6 +126,39 @@ Both scripts were run on the new and the redrawn frames as they were made, and o
 
 **The launcher icon was measured, not judged:** drawn at ten pixels to the unit, the farthest ink of the old foreground was 37.9 from the centre of the 108 grid, and of the new one 32.0. The safe circle is 33.
 
+## 1 January 2027: round 6, study, wallpapers, video
+
+Both scripts were run on the new frames as they were made, and on the whole board at the end.
+
+**What the first script found, and what was done**
+
+| Found | Where | Done |
+|---|---|---|
+| Two buttons side by side left the screen at 200%, by up to 131 | C1, C1b, Q7, Q7b, Q7c | The new frames had marked the pair in a way that met an older rule and stopped them standing one over the other. They now use the board's one rule for two buttons |
+| Words squeezed beside a button at 200% | P2, the wallpaper's bar | From 150% the button goes under the words |
+| A control of three parts with long words, squeezed at 320 and 200% | Q7e | From 150% its parts stand one over the other |
+| A fixed screen taller than itself, or a page that fell below its sheet | Q7b, Q9e, V6, F1, O8b | The page under a sheet is the part of it that shows; the two pages with no sheet grow with their words |
+| A row of thumbnails, and the widgets drawn on a wallpaper, wider than a 320 screen | P1, P2, P3, V2, V6 | They follow the width. At large text the six designs stand in two rows |
+| A long chip that could not wrap | C5, «السياق» | The chip says one word; what it shows is a line beside it |
+| **The printed-page design of a clip took the dark page's ink on light paper,** 1.15 to 1 | V2, V6, dark | A clip's picture keeps its own inks whatever the app's look. Found by the contrast check |
+
+A first whole run was made on a copy of the board that had lost its fonts. Its 331 findings, nearly all in old frames, came from wider stand-in letters and were thrown away; the runs that count were made with the fonts.
+
+**What the token check found, and what was done**
+
+| Found | Done |
+|---|---|
+| Six pins broken: new pieces had changed a row's and a list's own padding, corner and height | Those pieces have their own names (`or6`, `subr6`, `vm6` on the board) and no longer restyle a row or a list |
+| Two spacings of 18, which has no name | 20 |
+| A widget's drawing and a clip's picture, inside a phone, measured as if they were app screens | Skipped, as the older widget drawings always were: their sizes are parts of their own width (`share.widgetGrowMost`, `share.clipVerse` and the rest) |
+| The check expected the old paper for `colorFixed.mushafPage` | It expects `#F8F3E7`. **Engineering's own test does the same and must follow:** `DesignTokenCodegenTest`, line 62 |
+
+**Worked out, not judged:** every pair of word and ground in the two widget grounds and in the six clip designs holds 4.5 to 1. The least are the quiet words on the paper's pieces, 5.0, and on the lamp's yellow, 5.2.
+
+**Counted from the repository's own data,** not typed: every number on the study frames (a root's forms, a form's places, its written shapes, its neighbours, two words compared, the verses like an ayah). A script checked each number in `STUDY.md` against that data. The build's repairs of the lemma links were not all applied, so the app's own counts may differ a little, and win.
+
+**Looked at by eye:** every new and redrawn phone frame in light and in dark at 360 and 100%; C1, Q7c, Q7e and P2 at 320 with 200%; the twenty wallpapers together on one sheet; the six clip designs; the widgets at both rooms.
+
 ## What is left
 
 Nothing from the scripts.
@@ -134,6 +167,9 @@ Nothing from the scripts.
 
 Said plainly, so nobody reads more into "passes" than is there.
 
+- **What is not a phone screen.** The widgets (G5 to G7), the twenty wallpapers (P4) and the six clip designs (V3) are drawings of other surfaces. No script measures them. A clip was not made, a wallpaper was not set on a phone, and a widget was not put on a home screen.
+- **The study's engine.** The board shows what each screen says. That the search can answer each question within its bar, and that every count equals the search's, is engineering's to prove (`STUDY.md`, section 5.7).
+- **English.** No English word was set on the board.
 - **The app.** These are the board's screens, drawn by a browser. Android and iOS set type a little differently. Every rule here should be checked again on the built screens.
 - **A phone on its side:** five screens were drawn and looked at (Z1 to Z5). Every other screen is covered by a rule (it scrolls, pinned bars stay), and by the 560 dp run for its column, not by a drawing of its own.
 - **Tablets:** one drawing (Z6) and the rule.

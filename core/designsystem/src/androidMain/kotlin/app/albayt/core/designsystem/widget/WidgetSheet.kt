@@ -2,6 +2,7 @@ package app.albayt.core.designsystem.widget
 
 import android.app.PendingIntent
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Build
 import android.util.TypedValue
 import android.view.View
@@ -24,6 +25,13 @@ internal class WidgetSheet(
     val words = WidgetWords(context, drawing.rtl)
     val views = RemoteViews(context.packageName, layout)
 
+    /** What is written next stands on the widget's ground itself, with no field or card of its own under it. */
+    var bare = false
+    private val overWallpaper get() = bare && look.onWallpaper
+
+    /** The colours that are read on the wallpaper, as the phone chooses them for its own labels. */
+    private val labels = if (drawing.brightWallpaper) WidgetColour.Light else WidgetColour.Dark
+
     init {
         if (!drawing.rtl) views.setInt(R.id.widget_root, "setLayoutDirection", View.LAYOUT_DIRECTION_LTR)
         tint(R.id.widget_ground, WidgetInk.Ground)
@@ -39,12 +47,24 @@ internal class WidgetSheet(
      */
     fun tint(@IdRes id: Int, ink: WidgetInk) {
         val shown = look.inkOf(ink)
+        if (overWallpaper) return views.setInt(id, "setColorFilter", context.getColor(labels.of(shown)))
         val colour = look.colour.of(shown)
         when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> views.setColor(id, "setColorFilter", colour)
             look.colour != WidgetColour.Phone || shown != ink ->
                 views.setInt(id, "setColorFilter", context.getColor(colour))
         }
+    }
+
+    /**
+     * Gives the progress bar [id] the colour of [ink]. False where the home screen takes no colour for one, before
+     * Android 12: the bar would then turn in a colour that is not the widget's.
+     */
+    fun turning(@IdRes id: Int, ink: WidgetInk): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val colours = if (overWallpaper) labels else look.colour
+        views.setColorStateList(id, "setIndeterminateTintList", colours.of(look.inkOf(ink)))
+        return true
     }
 
     /** A shape that something stands on: a field, a card, a door's outline. */
@@ -60,11 +80,17 @@ internal class WidgetSheet(
     }
 
     /** Before Android 12 a part keeps the size the layout gives it. */
-    fun size(@IdRes id: Int, width: Float, height: Float) {
+    fun size(@IdRes id: Int, width: Float, height: Float) = exactly(id, sized(width), sized(height))
+
+    /** The same in the room's own dp, for a part whose size was already worked out from it. */
+    fun exactly(@IdRes id: Int, width: Float, height: Float = width) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        views.setViewLayoutWidth(id, sized(width), TypedValue.COMPLEX_UNIT_DIP)
-        views.setViewLayoutHeight(id, sized(height), TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutWidth(id, width, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutHeight(id, height, TypedValue.COMPLEX_UNIT_DIP)
     }
+
+    /** What a part of [dp] in the layout is on this phone: before Android 12 it keeps the layout's size. */
+    fun laid(dp: Float): Float = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) dp else sized(dp)
 
     /**
      * Writes [text] in the place [id], no wider than [room] dp; with no text the place is gone. Returns its picture.
@@ -81,10 +107,12 @@ internal class WidgetSheet(
     ): Bitmap? {
         show(id, text != null)
         if (text == null) return null
-        val picture = words.picture(text, word, room, growth)
+        // A light word on the wallpaper has a shade under it, so it is drawn in its colours and takes none after.
+        val light = if (overWallpaper && !drawing.brightWallpaper) labels.of(look.inkOf(ink)) else null
+        val picture = words.picture(text, word, room, growth, shaded = light?.let(context::getColor))
         views.setImageViewBitmap(id, picture)
         views.setContentDescription(id, text)
-        tint(id, ink)
+        if (light == null) tint(id, ink) else views.setInt(id, "setColorFilter", Color.TRANSPARENT)
         return picture
     }
 

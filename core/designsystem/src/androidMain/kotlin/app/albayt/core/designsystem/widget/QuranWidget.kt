@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.DrawableRes
 import app.albayt.core.designsystem.R
+import app.albayt.core.designsystem.tokens.Measure
 
 /** A row under the doors: a search with its [day], or a surah with none. */
 class QuranWidgetRow(val text: String, val day: String?, val press: PendingIntent)
@@ -50,9 +51,9 @@ class QuranWidgetPresses(
 )
 
 /**
- * The widget of قُرآن (design v10 G1, G2; ADR 0066). The search is always there. Under it, as far as the height goes:
- * the day's recitation, the three doors into the index, and three rows. Where only one fits under the search it is the
- * recitation; where even that does not, the doors, which are lower. The person may want it [withDay] or without.
+ * The widget of قُرآن (design v10 G5; ADR 0066). The search is always there. Under it, as far as the height goes: the
+ * day's recitation, the three doors into the index, and three rows. As the room shrinks the rows go first, then the
+ * doors, then the recitation, whose place the doors take: they are lower. The person may want it [withDay] or without.
  */
 fun quranWidget(
     drawing: WidgetDrawing,
@@ -71,7 +72,12 @@ fun quranWidget(
     val scale = WidgetScale(drawing.room, BOARD_WIDTH, fixed = 0f, words = laidOut, asked, spare)
     val sheet = WidgetSheet(drawing, R.layout.widget_quran, scale)
     val inside = drawing.room.width - AROUND
+    val gaps = GAP * listOf(day != null, doors, rows).count { it }
+    val (shared, weights) = height - AROUND - gaps to laidOut - AROUND - gaps
+    // The field stops growing with the room before the rest does; what is then left over stands over and under it all.
+    val spareRoom = (shared - Measure.widgetFieldMost.value * weights / SEARCH).coerceAtLeast(0f) / 2
     with(sheet) {
+        padding(R.id.widget_content, EDGE, EDGE + spareRoom, EDGE, EDGE + spareRoom)
         views.setContentDescription(R.id.widget_ground, says.title)
         views.setOnClickPendingIntent(R.id.widget_root, presses.index)
         surface(R.id.widget_search_ground)
@@ -84,6 +90,7 @@ fun quranWidget(
         show(R.id.widget_doors, doors)
         if (doors) doors(says, presses, inside)
         show(R.id.widget_rows, rows)
+        bare = true
         if (rows) rows(says, inside - ROW_SIDES)
     }
     return sheet.views
@@ -93,12 +100,15 @@ private fun WidgetSheet.day(day: QuranWidgetDay, inside: Float) {
     surface(R.id.widget_day_ground)
     icon(R.id.widget_day_icon, DAY_ICON, WidgetInk.Text, day.sun.icon)
     press(R.id.widget_day, listOfNotNull(day.title, day.line, day.next).joinToString("، "), day.press)
-    val room = inside - DAY_SIDES - sized(DAY_ICON)
+    val beside = laid(DAY_ICON) + AFTER_ICON
+    val room = inside - DAY_SIDES - beside
     val title = word(R.id.widget_day_title, day.title, WidgetWord.Day, room)
     val left = room - widthOf(title) - BETWEEN
     val next = day.next?.takeIf { left > 0 && fits(it, WidgetWord.Line, left) }
     word(R.id.widget_day_next, next, WidgetWord.Line, left, WidgetInk.Muted)
     word(R.id.widget_day_line, day.line, WidgetWord.Line, room, WidgetInk.Muted)
+    // The sun stands on the first line; the second begins where the first's words do.
+    padding(R.id.widget_day_second, beside, 0f, 0f, 0f)
 }
 
 private class DoorPlace(val door: Int, val ground: Int, val icon: Int, val word: Int)
@@ -150,7 +160,9 @@ private fun WidgetSheet.rows(says: QuranWidgetSays, room: Float) {
 }
 
 /** The heights the layout's parts were laid out for, each with the gap over it; its weights are the same numbers. */
-private const val AROUND = 26f
+private const val EDGE = 13f
+private const val AROUND = 2 * EDGE
+private const val GAP = 8f
 private const val SEARCH = 44f
 private const val DAY = 70f
 private const val DOORS = 48f
@@ -158,7 +170,7 @@ private const val ROWS = 112f
 
 /** A part is there from a little under its height: everything is then drawn that little smaller. */
 private const val ALMOST = 0.95f
-private const val BOARD_WIDTH = 324f
+private val BOARD_WIDTH = Measure.widgetRoom.value
 
 /** How much larger the words may be than they are, each in the height its place has already: a row has the least. */
 private const val SPARE = 1.3f
@@ -167,7 +179,8 @@ private const val ROWS_SPARE = 1.15f
 private const val SEARCH_ICON = 18f
 private const val FIELD_SIDES = 37f
 private const val DAY_ICON = 26f
-private const val DAY_SIDES = 37f
+private const val AFTER_ICON = 11f
+private const val DAY_SIDES = 26f
 private const val DOOR_ICON = 16f
 private const val DOOR_SIDES = 12f
 private const val DOOR_GAP = 5f

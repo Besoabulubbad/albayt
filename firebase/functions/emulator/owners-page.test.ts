@@ -229,15 +229,15 @@ test("the announcement line is an owner's to write, and others are shown it only
   const reader = person("Member");
   await remove("house/announcement");
   assert.equal(await lineFor(reader.token), null);
-  assert.deepEqual((await did("house", owner.token, { ask: "settings" })).announcement, { text: "", shown: false, told: false });
+  assert.deepEqual((await did("house", owner.token, { ask: "settings" })).announcement, { text: "", shown: false, told: false, last: null });
   const written = (await did("house", owner.token, { ask: "setAnnouncement", text: "  بث جديد غدًا\nبعد الفجر ", shown: true })).announcement;
-  assert.deepEqual(written, { text: "بث جديد غدًا بعد الفجر", shown: true, told: false });
+  assert.deepEqual(written, { text: "بث جديد غدًا بعد الفجر", shown: true, told: false, last: null });
   for (const kind of SIGNED_IN) assert.equal(await lineFor(person(kind).token), "بث جديد غدًا بعد الفجر", kind);
   // Hidden, it keeps its words for the owner, and nobody is shown it.
   await did("house", owner.token, { ask: "setAnnouncement", text: "بث جديد غدًا بعد الفجر", shown: false });
   assert.equal(await lineFor(reader.token), null);
   assert.ok(!JSON.stringify(await call("house", reader.token, { ask: "open" })).includes("بث جديد"), "a hidden line is sent to nobody but an owner");
-  assert.deepEqual((await did("house", person("TopOwner").token, { ask: "settings" })).announcement, { text: "بث جديد غدًا بعد الفجر", shown: false, told: false });
+  assert.deepEqual((await did("house", person("TopOwner").token, { ask: "settings" })).announcement, { text: "بث جديد غدًا بعد الفجر", shown: false, told: false, last: null });
   // Every line the rules refuse is refused with their reason, and changes nothing.
   const lines: [string, boolean][] = [["س".repeat(81), false], ["انظر https://example.com", false], ["example.com", true], ["   ", true]];
   for (const [text, shown] of lines) {
@@ -287,13 +287,14 @@ test("the line is sent to the phones by its own press: a word that says nothing,
     // Every field of the word, so that one more is seen here: not the line, and not who sent it.
     assert.deepEqual(wire.takeOfSubjects(), [{ to: { topic: "lives" }, data: { kind: "line-told" }, ttlMs: DAY, quiet: true }]);
     assert.equal(await toldTo(reader), at);
-    assert.deepEqual((await did("house", owner.token, { ask: "settings" })).announcement, { text: "بث جديد غدًا", shown: true, told: true });
+    assert.deepEqual((await did("house", owner.token, { ask: "settings" })).announcement, { text: "بث جديد غدًا", shown: true, told: true, last: at });
 
     // Hidden, or other words: a phone that hears late is not told that they were sent.
     await set("بث جديد غدًا", false);
     assert.equal(await toldTo(reader), null);
     assert.equal(await refusal("house", owner.token, tell("بث جديد غدًا", at + 2 * DAY)), "NotShown");
-    await set("بث جديد الليلة");
+    // Other words keep when a line was last sent: the page says from when another may be.
+    assert.deepEqual((await set("بث جديد الليلة")).announcement, { text: "بث جديد الليلة", shown: true, told: false, last: at });
     assert.equal(await toldTo(reader), null);
     assert.equal(await refusal("house", owner.token, tell("بث جديد الليلة", at + DAY - 1)), "TooSoon");
     // A failure after a line was sent puts that one back as the last.

@@ -354,6 +354,8 @@
     <!-- %1$s the hizb's surah, %2$s the page the person is on -->
     <string name="daily_place_at">%1$s ، الصفحة %2$s</string>
     <string name="daily_start_from">ابدأ من حزب آخر</string>
+    <!-- T8: on the hizb in hand, in the list of the sixty -->
+    <string name="daily_here">أنت هنا</string>
     <string name="daily_start_here">ابدأ من هنا</string>
     <!-- The page of the sixty hizbs: a juz's band, where a hizb begins, and what a screen reader hears of a page -->
     <string name="daily_juz">الجزء %1$s</string>

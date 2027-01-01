@@ -1,5 +1,6 @@
 package app.albayt.feature.account
 
+import app.albayt.core.common.AppClock
 import app.albayt.core.common.Cause
 import app.albayt.core.live.AnnouncementRefusal
 import app.albayt.core.live.AnnouncementRules
@@ -21,17 +22,18 @@ import app.albayt.core.realtime.Session
  * - **What is typed is not taken away** by the line arriving from the service: the field follows the kept words only
  *   until something else is typed in it.
  * - **Sending the line to the phones is a press of its own,** asked once before it is done: a line written, corrected
- *   or shown tells nobody. What was sent is the line the page was showing, or nothing.
+ *   or shown tells nobody. What was sent is the line the page was showing, or nothing. Within a day of one sent the
+ *   press is off, and the page says from when it is not.
  * - **The rules are the service's,** and the page asks them too: a link is said under the field as it is typed.
  */
-class AirViewModel(session: Session, house: House) :
+class AirViewModel(session: Session, house: House, private val clock: AppClock) :
     OwnerSetsViewModel<AirUiState, AirIntent, AirEffect>(
         house.state.value.announcement.let { kept ->
             AirUiState(
                 closed = closedFor(session.state.value, readsTheLine(house.state.value)),
                 kept = kept,
                 text = kept?.text.orEmpty(),
-            )
+            ).timed(clock)
         },
         session,
         house,
@@ -53,7 +55,7 @@ class AirViewModel(session: Session, house: House) :
         if (closed != null) return@setState AirUiState(closed = closed)
         val now = state.announcement
         val untouched = kept == null || !changed
-        copy(closed = null, kept = now, text = if (untouched) now?.text.orEmpty() else text)
+        copy(closed = null, kept = now, text = if (untouched) now?.text.orEmpty() else text).timed(clock)
     }
 
     override fun handle(intent: AirIntent) {
@@ -78,7 +80,7 @@ class AirViewModel(session: Session, house: House) :
     }
 
     private fun askFirst() {
-        if (currentState.mayTell && !currentState.busy) setState { copy(asking = true) }
+        if (currentState.mayTell) setState { copy(asking = true) }
     }
 
     /** What was said of the last press goes with the next one. */
@@ -87,13 +89,13 @@ class AirViewModel(session: Session, house: House) :
     private fun tell() {
         val state = currentState
         val read = state.kept?.text ?: return
-        if (!state.mayTell || state.busy) return setState { copy(asking = false) }
+        if (!state.mayTell) return setState { copy(asking = false) }
         setState { quiet().copy(asking = false, telling = true) }
         write {
             when (val answer = house.tellLine(read)) {
                 is Answer.Done -> {
                     changeAnswered()
-                    setState { copy(telling = false, kept = answer.value) }
+                    setState { copy(telling = false, kept = answer.value).timed(clock) }
                 }
                 is Answer.Refused -> notTold(answer.why)
                 is Answer.Failed -> changeLost(answer.cause)
@@ -134,6 +136,7 @@ class AirViewModel(session: Session, house: House) :
                     setState {
                         val same = this.text == text
                         copy(saving = false, kept = answer.value, text = if (same) answer.value.text else this.text)
+                            .timed(clock)
                     }
                 }
                 is Answer.Refused -> notSet(answer.why)
@@ -159,6 +162,13 @@ class AirViewModel(session: Session, house: House) :
             if (telling) copy(telling = false, tellFailed = problem) else copy(saving = false, failed = problem)
         }
     }
+}
+
+/** The line's own times by the phone's clock: when one was last sent, and from when another may be. */
+private fun AirUiState.timed(clock: AppClock): AirUiState {
+    val last = kept?.lastSent
+    val next = last?.let { it + AnnouncementRules.APART }?.takeIf { it.ms > clock.now().toEpochMilliseconds() }
+    return copy(lastSent = last?.let { changeTime(it, clock) }, nextFrom = next?.let { changeTime(it, clock) })
 }
 
 /**

@@ -380,7 +380,7 @@ class OwnerSetsPagesTest {
         var state by mutableStateOf(air("سطر", shown = true))
         val sent = mutableListOf<AirIntent>()
         compose.setContent { AppTheme { AirScreen(state, { sent += it }, reducedMotion = true) } }
-        compose.onNode(hasText("أرسله تنبيهًا") and button).performScrollTo().performClick()
+        compose.onNode(hasText("أرسله إشعارًا") and button).performScrollTo().performClick()
         assertEquals(listOf<AirIntent>(AirIntent.Tell), sent)
         state = state.copy(asking = true)
         compose.waitForIdle()
@@ -389,11 +389,30 @@ class OwnerSetsPagesTest {
         assertEquals(listOf(AirIntent.CloseTelling, AirIntent.TellNow), sent.takeLast(2))
         state = state.copy(asking = false, telling = true)
         compose.waitForIdle()
-        compose.onNode(hasText("أرسله تنبيهًا") and button).assertIsNotEnabled()
+        compose.onNode(hasText("أرسله إشعارًا") and button).assertIsNotEnabled()
         state = air("سطر", shown = true).let { it.copy(kept = it.kept?.copy(told = true)) }
         compose.waitForIdle()
-        lacks("أرسله تنبيهًا")
-        compose.onNode(hasText("أُرسل هذا السطر تنبيهًا.")).performScrollTo()
+        lacks("أرسله إشعارًا")
+        compose.onNode(hasText("أُرسل هذا السطر إشعارًا.")).performScrollTo()
+
+        // Where the service says when, so does the page.
+        val (first, second) = LocalDate(2027, 1, 1) to LocalDate(2027, 1, 2)
+        val at = LocalTime(9, 41)
+        state = state.copy(lastSent = ChangeTime(first, at, first))
+        compose.waitForIdle()
+        compose.onNode(hasText("أُرسل هذا السطر إشعارًا ، اليوم ٩:٤١ ص.")).performScrollTo()
+
+        // Another line within the day: the press is there, off, and under it from when it is not.
+        for ((today, said) in mapOf(
+            first to "أُرسل إشعار اليوم. يُرسل التالي بعد ٩:٤١ ص غدًا.",
+            second to "أُرسل إشعار أمس. يُرسل التالي بعد ٩:٤١ ص اليوم.",
+        )) {
+            state = air("غيره", shown = true)
+                .copy(lastSent = ChangeTime(first, at, today), nextFrom = ChangeTime(second, at, today))
+            compose.waitForIdle()
+            compose.onNode(hasText(said)).performScrollTo()
+            compose.onNode(hasText("أرسله إشعارًا") and button).assertIsNotEnabled()
+        }
     }
 
     @Test
@@ -404,8 +423,8 @@ class OwnerSetsPagesTest {
         sees("محطات الإذاعة", "سطر الإعلان", "تأتي المحطات مع إصدارات البيت ، فلا تُضاف من هنا ولا تُوقف.")
         val station = compose.onNode(hasText("علي جابر"), useUnmergedTree = true).fetchSemanticsNode()
         assertEquals(null, station.config.getOrNull(SemanticsActions.OnClick))
-        lacks("أضف", "احفظ", "أرسله تنبيهًا")
-        sees("يراه في ذِكر من دخل بحسابه ، حين يفتح البيت أو يعود إليه. ولا يصل تنبيهًا إلا بزر الإرسال.")
+        lacks("أضف", "احفظ", "أرسله إشعارًا")
+        sees("يراه في ذِكر من دخل بحسابه ، حين يفتح البيت أو يعود إليه. ولا يصل إشعارًا إلا بزر الإرسال.")
         sees("حتى ٨٠ حرفًا ، بلا روابط.", "٠ / ٨٠")
         compose.onNode(hasText("أظهر السطر") and switch).assert(hasStateDescription("مغلق")).performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("سطر")

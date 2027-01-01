@@ -1,7 +1,11 @@
 package app.albayt.core.designsystem.widget
 
+import android.content.Context
 import androidx.annotation.ColorRes
+import androidx.compose.ui.graphics.Color
 import app.albayt.core.designsystem.R
+import app.albayt.core.designsystem.component.ColourDisc
+import app.albayt.core.designsystem.tokens.Shares
 
 /** What a colour of a widget is for. */
 internal enum class WidgetInk { Ground, Surface, Line, LineSoft, Text, Muted, Accent }
@@ -92,6 +96,21 @@ enum class WidgetColour(
     }
 }
 
+/**
+ * What a person choosing a ground sees of it before its word (G8): the ground itself; the light and the dark where it
+ * follows the phone; the ground and the accent of the colours taken from the wallpaper.
+ */
+fun WidgetColour.disc(context: Context): ColourDisc {
+    fun of(colour: WidgetColour, ink: WidgetInk) = Color(context.getColor(colour.of(ink)))
+    val ground = of(this, WidgetInk.Ground)
+    return when (this) {
+        WidgetColour.Phone ->
+            ColourDisc(of(WidgetColour.Light, WidgetInk.Ground), of(WidgetColour.Dark, WidgetInk.Ground))
+        WidgetColour.Wallpaper -> ColourDisc(ground, of(this, WidgetInk.Accent))
+        else -> ColourDisc(ground)
+    }
+}
+
 /** How large a widget's words are beyond what its room makes them: as the phone's own text, or larger than it. */
 enum class WidgetText(internal val least: Float) { AsPhone(1f), Large(1.15f), Largest(1.3f) }
 
@@ -122,10 +141,17 @@ data class WidgetLook(
         else -> ink
     }
 
+    /**
+     * Over this much wallpaper a word that stands on the ground itself is read on the wallpaper, and takes the colour
+     * the phone gives its own labels there (the design's answers, round 6, A4).
+     */
+    internal val onWallpaper: Boolean get() = clear >= SHADE_FROM
+
     private companion object {
         const val WHOLE = 100
         const val FULL = 255
-        const val LEAST_SURFACE = 140
+        const val LEAST_SURFACE = (Shares.widgetPieceLeast * FULL).toInt()
+        const val SHADE_FROM = (Shares.widgetShadeFrom * WHOLE).toInt()
         const val QUIET_UNTIL = 40
     }
 }

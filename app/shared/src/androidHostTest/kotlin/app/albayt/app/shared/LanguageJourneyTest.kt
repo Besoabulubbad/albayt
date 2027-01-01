@@ -106,7 +106,7 @@ class LanguageJourneyTest {
     }
 
     private companion object {
-        const val QUESTION = "Which language for the pages?"
+        const val QUESTION = "Which language should the pages be in?"
         const val ARABIC = "العربية"
         const val ENGLISH = "English"
         const val WAIT = 20_000L

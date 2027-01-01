@@ -6,16 +6,23 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -47,12 +54,21 @@ fun Chip(
     icon: AppIcon? = null,
     trailing: AppIcon? = null,
     action: Boolean = false,
-) = Chip(text, selected, onClick, Measure.chip, modifier, icon, trailing, action)
+    disc: ColourDisc? = null,
+) = Chip(text, selected, onClick, Measure.chip, modifier, icon, trailing, action, disc = disc)
+
+/**
+ * The colour a chip is the choice of, as a disc before its word (G8): [first] alone, or beside [second], each half of
+ * the disc, where the choice is of two.
+ */
+@Immutable
+data class ColourDisc(val first: Color, val second: Color = first)
 
 /**
  * A chip whose body is [height] tall: 32, or 36 as a row's one action (U8). [said] is what a screen reader hears of it
  * where its words alone do not say enough («اقبل», of one request among several). [tight], it has 8 at its sides, where
  * several stand in one line (the board's `.mbar .chip`); [danger], its outline and words are the danger's (`.dgr`).
+ * [disc] stands before its words.
  */
 @Composable
 internal fun Chip(
@@ -67,6 +83,7 @@ internal fun Chip(
     said: String? = null,
     tight: Boolean = false,
     danger: Boolean = false,
+    disc: ColourDisc? = null,
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.pill)
@@ -74,15 +91,10 @@ internal fun Chip(
         if (selected) colors.text else Color.Transparent,
         movement(Durations.fast),
     )
-    val content = when {
-        danger -> colors.danger
-        selected -> colors.bg
-        else -> colors.text
-    }
-    val outline = when {
-        danger -> colors.danger
-        selected -> colors.text
-        else -> colors.line
+    val (content, outline) = when {
+        danger -> colors.danger to colors.danger
+        selected -> colors.bg to colors.text
+        else -> colors.text to colors.line
     }
     val border = Modifier.border(Border.hairline, outline, shape)
     TouchTarget(modifier) {
@@ -101,11 +113,31 @@ internal fun Chip(
             horizontalArrangement = Arrangement.spacedBy(Space.s4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (disc != null) Disc(disc)
             if (icon != null) Icon(icon, contentDescription = null, tint = content, size = Size.iconSmall)
             BasicText(text, style = AppTheme.text.chip.copy(color = content))
             if (trailing != null) Icon(trailing, contentDescription = null, tint = content, size = Size.iconSmall)
         }
     }
+}
+
+/** [disc] with a hairline around it, which keeps a colour that is the page's own in sight. */
+@Composable
+private fun Disc(disc: ColourDisc) {
+    val line = AppTheme.colors.line
+    Spacer(
+        Modifier.size(Measure.colourDisc).clip(CircleShape).border(Border.hairline, line, CircleShape).drawBehind {
+            drawRect(disc.first)
+            // The second is the half under the line from the lower left to the upper right.
+            val half = Path().apply {
+                moveTo(size.width, 0f)
+                lineTo(size.width, size.height)
+                lineTo(0f, size.height)
+                close()
+            }
+            drawPath(half, disc.second)
+        },
+    )
 }
 
 /**

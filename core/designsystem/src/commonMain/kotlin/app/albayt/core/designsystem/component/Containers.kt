@@ -220,7 +220,7 @@ private fun RowTrailing.Bell.asToggle() = RowTrailing.Toggle(on, onChange, onLab
  * under it in `caption` (the third line of a notable moment, H10), and a [trailing] part. Rows inside one list are
  * split by `lineSoft` (the caller's [Divider]). A subtitle that is the person's own words (a note's first line) is
  * kept to one line ([subtitleOnOneLine]) and cut with «…»; every other subtitle wraps. [strongTitle], the title is
- * in `subhead`, as the board writes the rows of a schedule (W2, W2b).
+ * in `subhead`, as the board writes the rows of a schedule (W2, W2b). [danger], its icon and title are the danger's.
  *
  * A row may also have a button at its [start], where its icon would be (O7: the mark that moves a subject): an
  * [IconButton] with its spoken label, in the room [RowTrailing.Action] takes at the other end.
@@ -240,9 +240,11 @@ fun ListRow(
     subtitleOnOneLine: Boolean = false,
     strongTitle: Boolean = false,
     start: RowTrailing.Action? = null,
+    danger: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
+    val (ink, iconInk) = if (danger) colors.danger to colors.danger else colors.text to colors.textMuted
     val goesUnder = trailing is RowTrailing.Button || trailing is RowTrailing.Voice
     val under = goesUnder && LocalDensity.current.fontScale >= TextScales.large
     Column(
@@ -259,9 +261,9 @@ fun ListRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (start != null) RowEnd(start)
-            if (icon != null) Icon(icon, contentDescription = null, tint = colors.textMuted, size = Size.icon)
+            if (icon != null) Icon(icon, contentDescription = null, tint = iconInk, size = Size.icon)
             Column(Modifier.weight(1f)) {
-                BasicText(title, style = rowTitle(strongTitle).copy(color = colors.text))
+                BasicText(title, style = rowTitle(strongTitle).copy(color = ink))
                 if (subtitle != null) {
                     BasicText(
                         subtitle,

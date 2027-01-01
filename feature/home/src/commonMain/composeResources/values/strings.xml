@@ -47,9 +47,9 @@
     <string name="language_app">البيت</string>
     <string name="language_app_in_english">Albayt</string>
     <string name="language_title">بأي لغة تكون الصفحات؟</string>
-    <string name="language_title_in_english">Which language for the pages?</string>
+    <string name="language_title_in_english">Which language should the pages be in?</string>
     <string name="language_arabic">العربية</string>
     <string name="language_english">English</string>
     <string name="language_note">القرآن بالعربية في اللغتين. وتغيّر اللغة متى شئت من الإعدادات.</string>
-    <string name="language_note_in_english">The Quran is in Arabic in both. You can change the language in the settings whenever you like.</string>
+    <string name="language_note_in_english">The Quran is in Arabic in both. You can change the language in the settings at any time.</string>
 </resources>

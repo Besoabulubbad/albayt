@@ -384,7 +384,7 @@
     <string name="live_report_hidden">مخفية</string>
     <string name="live_report_person">عن الشخص</string>
     <string name="live_report_keep">أبقِها</string>
-    <string name="live_report_nothing">لا شيء</string>
+    <string name="live_report_nothing">أغلق البلاغ</string>
     <string name="live_report_delete">احذف</string>
     <string name="live_report_stop">أوقف الكتابة</string>
     <string name="live_report_remove">أخرِج</string>

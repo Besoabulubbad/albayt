@@ -243,7 +243,7 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
         )) {
             assertEquals<ToolIntent>(ReportsIntent.Judge(message, act), does("$words: \u2068كريم\u2069"))
         }
-        assertEquals<ToolIntent>(ReportsIntent.Judge(person, ReportAct.Keep), does("لا شيء: \u2068نور\u2069"))
+        assertEquals<ToolIntent>(ReportsIntent.Judge(person, ReportAct.Keep), does("أغلق البلاغ: \u2068نور\u2069"))
         gone("احذف: \u2068نور\u2069")
         gone("أبقِها: \u2068نور\u2069")
     }
@@ -252,9 +252,9 @@ class ToolsSheetsScreenTest : ToolsScreenCheck() {
     fun a_row_on_its_way_and_a_phone_that_returns_take_no_press() {
         reported(listOf(theReports[0].copy(busy = true)) + theReports.drop(1))
         named("احذف: \u2068كريم\u2069").assertIsNotEnabled()
-        does("لا شيء: \u2068نور\u2069")
+        does("أغلق البلاغ: \u2068نور\u2069")
         reported(returning = true)
-        listOf("احذف: \u2068كريم\u2069", "لا شيء: \u2068نور\u2069").forEach { named(it).assertIsNotEnabled() }
+        listOf("احذف: \u2068كريم\u2069", "أغلق البلاغ: \u2068نور\u2069").forEach { named(it).assertIsNotEnabled() }
     }
 
     @Test

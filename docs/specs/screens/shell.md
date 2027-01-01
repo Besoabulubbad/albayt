@@ -6,7 +6,7 @@ Part of [the screens' page](../screens.md), which lists every part and where it 
 
 Built 31 December 2026, on the owner's word that day: "main language of the app is Arabic. And we should ask users first use which language they prefer" ([ADR 0014](../../adr/0014-language-ready.md)). No frame of the design draws it; what was chosen is in [the design requests](../../design-requests.md).
 
-- **It is the first thing the app shows** on a phone it was newly put on: the mark and the name, «بأي لغة تكون الصفحات؟» with "Which language for the pages?", and two buttons, «العربية» and "English". One press answers, and the app opens on the main page in that language.
+- **It is the first thing the app shows** on a phone it was newly put on: the mark and the name, «بأي لغة تكون الصفحات؟» with "Which language should the pages be in?", and two buttons, «العربية» and "English". One press answers, and the app opens on the main page in that language.
 - **«العربية» is first, and is the page's one main action.** The page is laid out right to left. Each line stands in both languages, since nobody knows yet which is read, and each button is in its own.
 - **A note says what does not change:** the Quran is in Arabic in both, and the language can be changed in الإعدادات.
 - **Nothing of the app begins before the answer:** no page, no line under the head, no download of the pages' fonts. What a widget or a notification asked for waits, and opens after it.

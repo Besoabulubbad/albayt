@@ -9,6 +9,8 @@ import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.text.TextUtils
+import androidx.compose.ui.graphics.toArgb
+import app.albayt.core.designsystem.tokens.Elevations
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -80,11 +82,21 @@ internal class WidgetWords(private val context: Context, private val rtl: Boolea
     fun together(texts: List<String>, word: WidgetWord, room: Float, growth: Float): Float =
         texts.minOf { fitting(it, word, room, growth) } / word.size
 
-    /** [text] no wider than [room], grown by [growth] where it can be. */
-    fun picture(text: String, word: WidgetWord, room: Float, growth: Float): Bitmap {
-        val most = room * metrics.density
-        val paint = pen(word, fitting(text, word, room, growth))
-        val shown = cut(text, paint, most + HAIR)
+    /**
+     * [text] no wider than [room], grown by [growth] where it can be: its shape alone, or, for a light word on the
+     * wallpaper, in the colour [shaded] over the softest of the design's shadows.
+     */
+    fun picture(text: String, word: WidgetWord, room: Float, growth: Float, shaded: Int? = null): Bitmap {
+        val shade = Elevations.level1
+        val side = if (shaded == null) 0f else shade.blur.value
+        val paint = pen(word, fitting(text, word, room - 2 * side, growth))
+        if (shaded != null) {
+            paint.color = shaded
+            val (soft, down) = shade.blur.value * metrics.density to shade.offsetY.value * metrics.density
+            paint.setShadowLayer(soft, 0f, down, shade.color.toArgb())
+        }
+        val shown = cut(text, paint, (room - 2 * side) * metrics.density + HAIR)
+        val beside = (side * metrics.density).roundToInt()
         val width = (ceil(Layout.getDesiredWidth(shown, paint)) + 1).roundToInt()
         val line = StaticLayout.Builder
             .obtain(shown, 0, shown.length, paint, width)
@@ -92,9 +104,10 @@ internal class WidgetWords(private val context: Context, private val rtl: Boolea
             .setIncludePad(false)
             .setMaxLines(1)
             .build()
-        return Bitmap.createBitmap(line.width, line.height, Bitmap.Config.ALPHA_8).also { picture ->
+        val kept = if (shaded == null) Bitmap.Config.ALPHA_8 else Bitmap.Config.ARGB_8888
+        return Bitmap.createBitmap(line.width + 2 * beside, line.height, kept).also { picture ->
             picture.density = metrics.densityDpi
-            line.draw(Canvas(picture))
+            line.draw(Canvas(picture).apply { translate(beside.toFloat(), 0f) })
         }
     }
 

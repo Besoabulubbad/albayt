@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.tokens.BoardMeasure
 import app.albayt.core.designsystem.tokens.Border
+import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
@@ -322,6 +324,59 @@ fun QuarterRow(
             style = AppTheme.text.meta.copy(color = colors.textMuted),
             modifier = Modifier.spokenAs(pageSpoken),
         )
+    }
+}
+
+/**
+ * A hizb among the sixty (T8): its [number] in an outlined circle, [title], where it begins, and its [page]. The hizb
+ * in hand has its circle filled with the accent, and the tag [here] after its title; the others have none.
+ */
+@Composable
+fun HizbRow(
+    number: String,
+    numberSpoken: String,
+    title: String,
+    page: String,
+    pageSpoken: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    here: String? = null,
+) {
+    val colors = AppTheme.colors
+    IndexRowFrame(modifier.tappable(RectangleShape, Role.Button, onClick, ringInside = true)) {
+        HizbCircle(number, inHand = here != null, Modifier.spokenAs(numberSpoken))
+        FlowRow(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(Space.s6),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
+            if (here != null) Tag(here)
+        }
+        BasicText(
+            page,
+            style = AppTheme.text.meta.copy(color = colors.textMuted),
+            modifier = Modifier.spokenAs(pageSpoken),
+        )
+    }
+}
+
+/** The number is part of a drawing, so it follows the text size as far as 130%, as on a quarter's pie. */
+@Composable
+private fun HizbCircle(number: String, inHand: Boolean, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    val edge = if (inHand) colors.accent else colors.line
+    Box(
+        modifier
+            .size(Measure.hizbCircle)
+            .background(if (inHand) colors.accent else Color.Transparent, CircleShape)
+            .border(Border.hairline, edge, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        val held = (TextScales.mid / LocalDensity.current.fontScale).coerceAtMost(1f)
+        val style = AppTheme.text.chip
+        val ink = if (inHand) colors.onAccent else colors.text
+        BasicText(number, style = style.copy(color = ink, fontSize = style.fontSize * held), maxLines = 1)
     }
 }
 

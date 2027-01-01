@@ -191,7 +191,7 @@ internal class StandInOwnersPage(
         service.asked(phone) {
             announcementRefusal(me().role, text, shown)?.let { Answer.Refused(it) } ?: run {
                 val kept = announcementAsKept(text)
-                announcement = Announcement(kept, shown, told = toldLine?.text == kept)
+                announcement = Announcement(kept, shown, told = toldLine?.text == kept, lastSent = toldLine?.at)
                 Answer.Done(announcement)
             }
         }
@@ -199,7 +199,7 @@ internal class StandInOwnersPage(
     override suspend fun tellLine(read: String): Answer<Announcement, TellingRefusal> = service.asked(phone) {
         tellingRefusal(me().role, announcement, read, toldLine, now)?.let { Answer.Refused(it) } ?: run {
             toldLine = ToldLine(announcement.text, now)
-            announcement = announcement.copy(told = true)
+            announcement = announcement.copy(told = true, lastSent = now)
             Answer.Done(announcement)
         }
     }

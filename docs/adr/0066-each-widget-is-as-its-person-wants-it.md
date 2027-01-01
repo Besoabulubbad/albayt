@@ -19,7 +19,7 @@ On the owner's phone the widgets looked poor and their words small. That phone's
 
 ## Decision outcome
 
-- **One drawing for each room.** Android 12 and later says the exact rooms a widget stands in, and is handed a drawing for each; an earlier phone is handed one for its least width and most height. `WidgetScale` grows the parts (0.8 to 1.35 of the board's) and the words with the room.
+- **One drawing for each room.** Android 12 and later says the exact rooms a widget stands in, and is handed a drawing for each; an earlier phone is handed one for its least width and most height. `WidgetScale` grows the parts (0.8 to 1.3 of the board's) and the words with the room.
 - **A widget's look is its own:** a ground's colour, how clear it is, and the size of its words (`WidgetLook`), with one thing that can be hidden. It is kept by the widget's number in the app's preferences (`WidgetChoices`), forgotten when the widget leaves, and carried over when Android gives it another number.
 - **A settings page of one window** (`WidgetSettingsActivity`), declared as the widget's own settings. Android opens it from the home screen in the app's name, so it is not exported. It is optional: a widget is placed without a question. It shows the same drawing the home screen gets, over the phone's wallpaper, and takes no press on it.
 - **The colours are resources,** so a widget that follows the phone turns dark with no drawing from us, and one that follows the wallpaper uses the system's own palette (Android 12).
@@ -36,7 +36,7 @@ On the owner's phone the widgets looked poor and their words small. That phone's
 
 - **Good:** the words are as large as the room lets them be, on every home screen.
 - **Good:** no new library and no new permission.
-- **Bad:** with a clear ground the words stand on the person's own picture, and no test can promise they are read. The settings show it as it will be before it is kept.
+- **Bad:** with a clear ground the words stand on the person's own picture, and no test can promise they are read. The settings show it as it will be before it is kept. Eased on 1 January 2027 (round 6): the pieces keep six tenths of their ground, and words on the ground itself take the colour the phone gives its own labels, from 60 up.
 - **Bad:** before Android 12 a home screen has no way to the settings of a widget already placed but the radio's gear. The others take theirs when they are placed.
 
 ## How it is proven

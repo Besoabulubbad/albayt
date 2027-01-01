@@ -34,13 +34,6 @@
             <ImageView
                 android:id="@+id/widget_title"
                 style="@style/WidgetWord" />
-
-            <ImageView
-                android:id="@+id/widget_on_air"
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:layout_marginStart="7dp"
-                android:src="@drawable/widget_dot" />
         </LinearLayout>
 
         <FrameLayout
@@ -76,30 +69,45 @@
 
             <FrameLayout
                 android:id="@+id/widget_play"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_gravity="center"
                 android:clickable="true">
+
+                <ProgressBar
+                    android:id="@+id/widget_play_turning"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:indeterminateDrawable="@drawable/widget_play_turning"
+                    android:indeterminateDuration="1600"
+                    android:indeterminateOnly="true"
+                    android:visibility="gone" />
 
                 <ImageView
                     android:id="@+id/widget_play_ring"
                     style="@style/WidgetIcon"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:src="@drawable/widget_play_ring" />
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/widget_play_ring"
+                    android:visibility="gone" />
 
                 <ImageView
                     android:id="@+id/widget_play_disc"
                     style="@style/WidgetIcon"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center"
                     android:src="@drawable/widget_play_disc" />
 
                 <ImageView
                     android:id="@+id/widget_play_sign"
                     style="@style/WidgetIcon"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center"
                     android:src="@drawable/widget_play_start"
                     android:tint="@color/widget_ground" />
             </FrameLayout>

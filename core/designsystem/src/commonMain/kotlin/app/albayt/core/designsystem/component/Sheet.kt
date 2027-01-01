@@ -401,21 +401,19 @@ fun SheetListHead(title: String, modifier: Modifier = Modifier) = Column(
 
 /**
  * One part of a sheet that has several (the board's M5): its [title] in `label`, a heading, close over what it holds
- * ([content], a card of rows), and under that a [note] in `caption`, where there is something to say of it.
+ * ([content], a card of rows), and under that a [note] in `caption`, where there is something to say of it. [value] is
+ * what is chosen in it now, at the end of the title's line (G8).
  */
 @Composable
 fun SheetPart(
     title: String,
     modifier: Modifier = Modifier,
     note: String? = null,
+    value: String? = null,
     content: @Composable () -> Unit,
 ) = Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s6)) {
     val sides = Modifier.padding(horizontal = Space.s2)
-    BasicText(
-        title,
-        style = AppTheme.text.label.copy(color = AppTheme.colors.text),
-        modifier = sides.semantics { heading() },
-    )
+    SheetLabel(title, sides, note = value)
     content()
     if (note != null) {
         BasicText(note, style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted), modifier = sides)

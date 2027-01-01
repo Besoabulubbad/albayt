@@ -13,6 +13,10 @@ import app.albayt.core.live.SubjectsRefusal
 import app.albayt.core.live.TellingRefusal
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.plus
 
 /**
  * What an owner sets (design v10 O6 to O8; docs/specs/screens/account.md): what is open with the question before a
@@ -118,7 +122,12 @@ internal val ownerSetsSnapshots = listOf(
         AirScreen(air(LINE, shown = true).copy(asking = true), {})
     },
     SnapshotCase("air_told") {
-        AirScreen(air(LINE, shown = true).let { it.copy(kept = it.kept?.copy(told = true)) }, {})
+        val told = air(LINE, shown = true).let { it.copy(kept = it.kept?.copy(told = true)) }
+        AirScreen(told.copy(lastSent = ChangeTime(NewYear, NINE, NewYear)), {})
+    },
+    SnapshotCase("air_tell_next", fullMatrix = true) {
+        val next = ChangeTime(NewYear.plus(1, DateTimeUnit.DAY), NINE, NewYear)
+        AirScreen(air(LINE, shown = true).copy(lastSent = ChangeTime(NewYear, NINE, NewYear), nextFrom = next), {})
     },
     SnapshotCase("air_tell_soon") {
         AirScreen(air(LINE, shown = true).copy(tellRefused = TellingRefusal.TooSoon), {})
@@ -184,6 +193,9 @@ private val edited = SubjectSheet.Write(four, SubjectId("1"), name = "شرح ا�
 private fun Sheet(sheet: SubjectSheet) = SubjectsScreen(subjects(four).copy(sheet = sheet), {}, reducedMotion = true)
 
 private const val LINE = "بث جديد غدًا بعد الفجر ، نقرأ فيه الحزب الأول معًا"
+
+private val NewYear = LocalDate(2027, 1, 1)
+private val NINE = LocalTime(9, 41)
 
 private fun air(line: String, shown: Boolean = false) =
     AirUiState(fetching = Fetching.Done, kept = Announcement(line, shown), text = line)

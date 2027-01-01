@@ -682,15 +682,18 @@ private val housePromises = listOf(
             assertEquals(expected, phone(who).house.tellLine(line.text).refusalOrNull(), "$who")
         }
         assertEquals(TellingRefusal.ChangedElsewhere, owner.house.tellLine("غيره").refusalOrNull())
-        assertEquals(line.copy(told = true), owner.house.tellLine(line.text).done())
-        assertEquals(line.copy(told = true), owner.house.state.value.announcement)
+        val sent = owner.house.tellLine(line.text).done()
+        val at = assertNotNull(sent.lastSent, "when it was sent is said")
+        assertEquals(line.copy(told = true, lastSent = at), sent)
+        assertEquals(sent, owner.house.state.value.announcement)
         assertEquals(TellingRefusal.ToldAlready, owner.house.tellLine(line.text).refusalOrNull())
         // Another line is not the one that was sent, and waits its day; the same words again are.
         val other = owner.house.setAnnouncement("بث جديد الليلة", shown = true).done()
         assertFalse(other.told)
+        assertEquals(at, other.lastSent, "its day is counted from the one that was sent")
         assertEquals(TellingRefusal.TooSoon, owner.house.tellLine(other.text).refusalOrNull())
         val hidden = owner.house.setAnnouncement(line.text, shown = false).done()
-        assertEquals(line.copy(shown = false, told = true), hidden)
+        assertEquals(sent.copy(shown = false), hidden)
         assertEquals(TellingRefusal.NotShown, owner.house.tellLine(line.text).refusalOrNull())
     },
 )
