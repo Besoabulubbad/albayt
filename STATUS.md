@@ -16,7 +16,7 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | The main page, the theme, every size of screen, the app's own update | all | Small things, under "Owed" |
 | القمر | 8 of 8 | Nothing |
 | The Mushaf, search and listening ([map](docs/specs/stage-2-map.md)) | 12 of 15 | The advanced search's own page for everyone (it is in early versions); what the search offers when nothing is found; choosing the ayah for «استمع حتى» |
-| المرجعيات and «دراسة» ([map](docs/specs/stage-3-map.md)) | 7 of 11, 1 under way | The list of the collections, and the rest of «دراسة»: findings inside it, its lock |
+| المرجعيات and «دراسة» ([map](docs/specs/stage-3-map.md)) | 9 of 11, 1 under way | The list of the collections |
 | ذِكر and the radio ([map](docs/specs/stage-4-map.md)) | 11 of 14 | More stations, the iPhone's player, and the proof of two phones side by side |
 | The live, accounts and roles ([map](docs/specs/stage-5-map.md)) | 12 of 18, 2 under way | The rest of an account, the iPhone's side, what the tracking still owes, the proof |
 | Outside the app: widgets, shortcuts, notifications | 1 of 3, 1 under way | The widgets and the shortcuts are on Android ([the page](docs/specs/screens/outside.md)). Left: the last notifications, and all of it on the iPhone |
@@ -27,19 +27,20 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.40.1, on 2 January 2027 |
-| Being prepared | Two more early versions from the designer's sixth round, one after the other ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)): the last of study, and verses as a video. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
+| Published to early versions | 0.41.1, on 2 January 2027 |
+| Being prepared | One more early version from the designer's sixth round ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)): verses as a video. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.40.1 brings** (for early versions)
+**What 0.41.1 brings** (for early versions)
 
-Words together, the third version of «دراسة» ([ADR 0072](docs/adr/0072-words-together-are-counted-when-asked-and-alike-means-four-words.md), [the pages](docs/specs/screens/study.md)).
+Findings, and the lock: the last version of «دراسة» ([ADR 0073](docs/adr/0073-a-persons-findings-keep-every-wording-and-the-study-has-a-lock.md), [a study](docs/specs/screens/shelf.md), [the pages](docs/specs/screens/study.md)).
 
-- **«الجوار»:** what stands right before a word, right after it, and with it in the ayah, each with its count and a press away from its places, both words lit.
-- **«قارن كلمتين»:** two words by their numbers, and three lists: the ayahs they share, and those each has alone.
-- **«المتشابهة»:** the ayahs that share four words in a row or more with the one being studied, with what is shared lit.
-- **«الآيات المتشابهة»:** every such run in the Quran, the longest first.
-- **Mended in the word data:** «مَن» stood under «مِن», so the page of «مِن» counted 835 places that are not its own. Each now has its own page; fourteen words more went back to their own names.
-- **Proven over the whole Quran:** the neighbours of every form, the ayahs like every ayah and every run, counted a second time from the sources.
+- **A study asks a question,** and its ayahs are put in sections, from the study itself, from the Mushaf and while a word is walked place by place.
+- **«الخلاصات»:** what a person concludes, in their own words, resting on ayahs of the Quran, each with the word that is meant. Every earlier wording is kept and can be brought back.
+- **«دراسات متصلة»:** studies tied to each other. **«صدّر نصًّا»** gives a whole study as text, every ayah whole with its place.
+- **«في دراساتي»:** everything a person wrote or kept about one ayah, in one place.
+- **«اللغة»:** a word's root, its form and the root's forms, and the person's own note on the root, which every word of the root shows.
+- **The lock:** an owner closes «دراسة», opens it for some or for everyone, and each phone follows. What a person made is never closed.
+- **All of it stays on the phone,** and what was kept before the update is read back after it, from every published version.
 - **For early versions alone,** like the rest of «دراسة».
 - **Not yet seen on a real phone:** any of the above.
 
@@ -101,7 +102,7 @@ The last notifications (stage 6; the widgets and the shortcuts are built on Andr
 | 4.1 | **What is kept cannot be lost in silence:** a full phone, a damaged file or a newer one is said plainly, and nothing kept is dropped ([errors.md](docs/specs/errors.md), version 6) | Done, in 0.30.1. The iPhone's side comes with its turn |
 | 4.2 | Every sound that fails says why, and goes on by itself when the connection returns (the same page, version 3) | Done, in 0.30.1. To be heard on a real phone |
 | 4.3 | The last three pieces of the Mushaf, search and listening, and the list of the collections, each of their pages saying the cause of its failure (versions 4 and 5) | Nothing |
-| 4.4 | «دراسة», in four early versions begun in January 2027 ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)): a word and its places (in 0.37.1), the new search (in 0.38.1), words together (in 0.40.1), findings | For early versions, nothing. For everyone, an answer on the licence of the roots' source |
+| 4.4 | «دراسة», in four early versions begun in January 2027 ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)): a word and its places (in 0.37.1), the new search (in 0.38.1), words together (in 0.40.1), findings and the lock (in 0.41.1) | For early versions, nothing. For everyone, an answer on the licence of the roots' source |
 
 *Done when* the exits of stages 2 and 3 in [the plan](docs/plan.md) are met.
 

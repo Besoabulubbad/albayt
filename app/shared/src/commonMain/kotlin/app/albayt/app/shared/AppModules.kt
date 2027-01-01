@@ -16,7 +16,6 @@ import app.albayt.core.data.UsageStore
 import app.albayt.core.data.dataModule
 import app.albayt.core.database.databaseModule
 import app.albayt.core.domain.AppSettings
-import app.albayt.core.domain.StudyDoor
 import app.albayt.core.domain.domainModule
 import app.albayt.core.firebase.firebaseModule
 import app.albayt.core.platform.EarlyVersions
@@ -66,7 +65,7 @@ val appModule: Module = module {
     }
     single { ScreenViews(get()) }
     // «دراسة» is open unless the build says otherwise: Android's says it for each (ADR 0069).
-    single { StudyDoor(open = true) }
+    single { studyDoor(open = true) }
     single { EarlierToo() }
     single<EarlyVersions> {
         val settings = get<AppSettings>()

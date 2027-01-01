@@ -576,11 +576,21 @@ class HouseOnFirebaseTest {
         first.refresh()
         assertEquals(setOf(PartId("furqan")), first.house.state.value.open)
         first.session.signOut()
-        // Another person, on a service that cannot say what is open for them: nothing is, until it can.
+        // Another person, for whom nothing is open.
         phone.sheet.answer = SheetAnswer.Chosen("word-of-noor", "نور")
         val accounts = phone.start()
         assertNotNull(accounts.session.signIn(google).valueOrNull())
         assertEquals(emptySet(), accounts.house.state.value.open)
+    }
+
+    @Test
+    fun a_phone_remembers_that_nothing_is_open_apart_from_not_having_been_told() = runTest {
+        val phone = phone()
+        phone.service.parts = mutableMapOf("study" to ("Closed" to emptyList()))
+        val member = phone.signedInAs(Role.Member)
+        member.refresh()
+        assertEquals(emptySet(), member.house.state.value.open)
+        assertEquals(emptySet(), phone.start().house.state.value.open, "as it opens, before any answer")
     }
 
     private companion object {

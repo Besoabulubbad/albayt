@@ -32,7 +32,10 @@ import app.albayt.feature.live.LiveViewModel
 import app.albayt.feature.live.ReciteViewModel
 import app.albayt.feature.mushaf.MushafViewModel
 import app.albayt.feature.quran.SearchViewModel
+import app.albayt.feature.shelf.FindingAyahsViewModel
+import app.albayt.feature.shelf.FindingViewModel
 import app.albayt.feature.shelf.NoteViewModel
+import app.albayt.feature.shelf.RootNoteViewModel
 import app.albayt.feature.study.AyahStudyViewModel
 import app.albayt.feature.study.BesideViewModel
 import app.albayt.feature.study.CompareViewModel
@@ -88,6 +91,11 @@ class AppModulesTest {
                 definition<WallpaperViewModel>(Wallpaper::class, WidgetsOutside::class),
                 // Whether «دراسة» is open is the build's own word, not a definition.
                 definition<StudyDoor>(Boolean::class),
+                // A finding's page takes its study and itself, as the page that gives it ayahs does; a root's note, the
+                // root.
+                definition<FindingViewModel>(String::class),
+                definition<FindingAyahsViewModel>(String::class),
+                definition<RootNoteViewModel>(String::class),
                 // The pages of «دراسة» take what is studied; the three ways to them may be in a build without them.
                 definition<AyahStudyViewModel>(StudyAyahKey::class),
                 definition<WordStudyViewModel>(String::class),

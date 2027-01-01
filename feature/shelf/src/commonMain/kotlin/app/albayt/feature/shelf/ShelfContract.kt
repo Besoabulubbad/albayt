@@ -6,6 +6,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.AppNavKey
+import app.albayt.core.ui.KeptDay
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
@@ -56,13 +57,16 @@ data class TypedName(val text: String = "", val taken: Boolean = false, val fail
 
 /**
  * «المرجعيات» (design v10 Q1c; empty, E1): [shelf] is what is kept, `Empty` while nothing is; [naming] is the name
- * being typed for a new collection while «جديدة» asks for it, and null while it does not. [tools], «أدوات الدراسة» is
- * shown: the study is open in this version.
+ * being typed for a new study while «جديدة» asks for it, with the [question] it asks, and null while it does not.
+ * [tools], «أدوات الدراسة» is shown: this version has the study; [locked], its rows are there and the house has closed
+ * them for this person (Q8L).
  */
 data class ShelfUiState(
     val shelf: ScreenState<ShelfShown> = ScreenState.Loading,
     val naming: TypedName? = null,
+    val question: String = "",
     val tools: Boolean = false,
+    val locked: Boolean = false,
 ) : UiState
 
 sealed interface ShelfIntent : UiIntent {
@@ -88,6 +92,9 @@ sealed interface ShelfIntent : UiIntent {
     /** «جديدة», and leaving its sheet without making anything. */
     data class NewCollection(val asking: Boolean) : ShelfIntent
     data class NameTyped(val text: String) : ShelfIntent
+
+    /** The question the new study asks, where the study is open. */
+    data class QuestionTyped(val text: String) : ShelfIntent
 
     /** «أضف», or the keyboard's done key. */
     data object NameDone : ShelfIntent

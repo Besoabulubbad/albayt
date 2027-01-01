@@ -26,6 +26,7 @@ import app.albayt.core.domain.Radio
 import app.albayt.core.domain.ReadMushaf
 import app.albayt.core.domain.ReaderSettings
 import app.albayt.core.domain.StudyDoor
+import app.albayt.core.domain.StudyParts
 import app.albayt.core.domain.UntilAnswer
 import app.albayt.core.domain.settingValue
 import app.albayt.core.model.AyahKey
@@ -48,10 +49,12 @@ import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.platform.ScreenReader
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
+import app.albayt.core.ui.SectionPressed
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlin.time.Duration
 
@@ -94,6 +97,7 @@ class MushafViewModel(
     private val beside: LiveBeside,
     private val daily: DailyReading? = null,
     private val door: StudyDoor? = null,
+    private val parts: StudyParts? = null,
 ) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState(studyOpen = door?.open == true)) {
 
     private val mushafFonts = downloads.fonts
@@ -125,6 +129,7 @@ class MushafViewModel(
         launch { listening.state.collect(::played) }
         launch { radio.state.collect { onRadio(it) } }
         launch { radio.ayahOnAir.collect(::airMoved) }
+        door?.let { study -> launch { study.locked.collect { setState { copy(studyLocked = it) } } } }
         launch { beside.state.collect(::onLive) }
         // Only the reader the daily reading opened counts pages and has its bar (ADR 0062).
         dailyMode?.let { reading -> launch(twiceIsSafe = true) { reading.day.collect(::onDaily) } }
@@ -477,7 +482,7 @@ class MushafViewModel(
      */
     private fun tapped(key: AyahKey) {
         select(key)
-        val chosen = currentState.studyOpen && currentState.look?.tapOpensStudy == true
+        val chosen = currentState.studyOpen && !currentState.studyLocked && currentState.look?.tapOpensStudy == true
         if (chosen && currentState.selection?.contains(key) == true) study(key)
     }
 
@@ -599,6 +604,7 @@ class MushafViewModel(
     private fun collect(intent: MushafIntent.Collect) = when (intent) {
         is MushafIntent.Collections -> if (intent.open) openCollections() else closeCollections()
         is MushafIntent.InCollection -> inCollection(intent.id)
+        is MushafIntent.InSection -> inSection(intent.studyId, intent.pressed)
         is MushafIntent.NameCollection -> setState { copy(collecting = collecting?.copy(naming = intent.asking)) }
         is MushafIntent.NameTyped -> typed(intent.text)
         MushafIntent.NameDone -> nameDone()
@@ -610,16 +616,20 @@ class MushafViewModel(
      */
     private fun openCollections() {
         val keys = selected() ?: return
-        setState { copy(collecting = Collecting(), notice = null, moreOpen = false) }
+        // One ayah can be filed under a study's sections too, where the study is open.
+        val ayah = keys.singleOrNull().takeIf { door?.open == true }
+        val sections = parts?.takeIf { ayah != null }?.sections() ?: flowOf(emptyMap())
+        setState { copy(collecting = Collecting(ayah = ayah), notice = null, moreOpen = false) }
         collectingJob?.cancel()
         collectingJob = launch {
-            combine(actions.collections(), actions.holding(keys.take(MAX_SAVED_WATCHED)), ::Pair)
-                .collect { (all, holding) ->
+            combine(actions.collections(), actions.holding(keys.take(MAX_SAVED_WATCHED)), sections, ::Triple)
+                .collect { (all, holding, sections) ->
                     setState {
                         copy(
                             collecting = collecting?.copy(
                                 collections = all,
                                 holding = holding,
+                                sections = sections,
                                 name = collecting.name.among(all),
                             ),
                         )
@@ -640,6 +650,18 @@ class MushafViewModel(
         write {
             val changed = actions.setCollected(keys, id, adding)
             if (changed && adding) analytics.log(AnalyticsEvent.CollectionAdd(CollectionFrom.SavedLine))
+        }
+    }
+
+    private fun inSection(studyId: String, pressed: SectionPressed) {
+        val (parts, key) = (parts ?: return) to (currentState.collecting?.ayah ?: return)
+        write {
+            when (pressed) {
+                is SectionPressed.In -> parts.file(pressed.sectionId, key, pressed.filed)
+                SectionPressed.None -> parts.unfile(studyId, key)
+                // The sheet has no way to a new section: a study's own page has.
+                SectionPressed.New -> Unit
+            }
         }
     }
 

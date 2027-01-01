@@ -16,6 +16,32 @@ Part of [the screens' page](../screens.md), which lists every part and where it 
 - **A search kept in a study** is a row among its words, with the sliders. A card and a study's head count searches apart: «كلمة واحدة ، بحث واحد ، ١٢ آية».
 - **«أدوات الدراسة»** (Q1c) stands after the studies, and under the words of an empty shelf too, where the study is open. It has three rows: «بحث متقدم», «قارن كلمتين» and «الآيات المتشابهة» ([study.md](study.md)).
 
+**Since 2 January 2027 a study is arranged, and concluded in** (Q9 to Q9e; [ADR 0073](../../adr/0073-a-persons-findings-keep-every-wording-and-the-study-has-a-lock.md)). Where this differs from the lines above, this is right.
+
+- **Three parts:** «الكلمات», «الآيات» and «الخلاصات». A card and a study's head count the findings too: «٤ خلاصات».
+- **A new study from the shelf (Q9e)** asks for its name and, if the person likes, its question: «سؤالها ، إن شئت». «ابدأ» makes it and opens it. «تبقى على هاتفك ، لك وحدك.» stands under the fields. Made from an ayah's sheet, a study asks for its name alone.
+- **The question** stands over the words, with «غيّر سؤال الدراسة». A study without one draws nothing there; «سؤال الدراسة» in the page's ⋮ writes it. An emptied question is none. 500 letters at most.
+- **A word's ⋮** moves it up or down, or takes it out, which asks first: «تخرج الكلمة من هذه الدراسة ، ومعها الموضع الذي توقفت عنده.»
+- **Sections (Q9b)** are of the ayahs. «قسم» adds one; a section's ⋮ renames or deletes it. Deleting one asks, and leaves its ayahs in the study. An ayah may stand in several, and is listed under each; those in none stand under «بلا قسم», last. Moving an ayah up or down keeps it inside the section it is moved in.
+  - **«انقل إلى قسم»** in an ayah's ⋮ shows the sections as chips. With no section yet it asks for the first one's name.
+  - **A name** is 40 letters at most, and no two sections of one study share one: «في الدراسة قسم بهذا الاسم.»
+- **«دراسات متصلة»** (ties) is the last thing under the words: a chip for each study this one is tied to, which opens it, and «دراسة» with a plus. That opens «اربط بدراسة», the person's other studies; a tied one has «فكّ الربط». A tie holds from both sides. With no other study the part is not drawn.
+- **«صدّر نصًّا»** in the page's ⋮ gives the study to the phone's own sheet as plain text: its name and question; each finding with the ayahs it rests on; the ayahs under their sections. Every ayah is whole, in its brackets, with its place. Notes are not in it: they are of an ayah, not of a study.
+- **«احذف الدراسة»** says what goes: «تُحذف هذه الدراسة وأقسامها وخلاصاتها من جهازك ولا تعود. ملاحظاتك وعلاماتك تبقى كما هي.»
+
+**«الخلاصات» (Q9c)** are cards, the last changed first: the words, how many ayahs it rests on, and «عُدّلت مرتين». «خلاصة جديدة» opens the page of a new one.
+
+**A finding's page (Q9d):**
+
+- **The field** is kept as it is typed, 2,000 letters at most. Under it, the day it was written and the day it was changed.
+- **«تستند إلى»:** its ayahs, each whole and always in the printed shape. A press on a word means that word: it is lit, and a second press puts it out. «اختر الكلمة المقصودة» in the ayah's ⋮ does the same from a list, for whoever does not see the page. «أزل من الخلاصة» takes the ayah out.
+- **«أضف آية من الدراسة»** opens the study's ayahs: a press chooses one, and a press on a chosen one lets it go. The ayahs stand in the order they were added.
+- **«الصيغ السابقة»** opens in place, the newest first, each with its day and «أعد هذه الصيغة». One visit to the page is one wording.
+- **⋮** has «انسخ», the words with their ayahs, and «احذف الخلاصة», which asks.
+- **Left with neither words nor ayahs,** it is not kept.
+
+**While «دراسة» is closed for the person** (Q8L), all of this stays open and only the words are locked ([study.md](study.md), "The lock").
+
 ### «المرجعيات»: the shelf's tab, and one collection opened (Q1c, Q9, E1)
 
 Built 25 December 2026 (stage 3, versions 3 and 4 of [its map](../stage-3-map.md)). The board draws the tab (Q1c) and the empty shelf (E1); it draws no page for one collection, so that page is ours. Notes joined the same day ("Notes", below). These are the decisions on top of the board; the ones the documents left open are logged in [design-requests.md](../../design-requests.md), "Decided, not asked".

@@ -259,7 +259,7 @@
     <string name="keep_ours_deleted">When you delete your account they are deleted at once, and five stay: your account number, reserved with no owner; the lines of the roles’ record, with a mark in place of your name; Google’s backups for up to 180 days; the database as it was an hour ago, for those who run the project alone; and the network address you signed in from, in Google’s log for a few weeks.</string>
     <string name="keep_phone">On your phone</string>
     <string name="keep_phone_text">They stay on your phone and do not reach us. If your phone’s backup is on, they are kept with it so that you find them on your new phone.</string>
-    <string name="keep_phone_shelf">Your notes, studies and bookmarks</string>
+    <string name="keep_phone_shelf">Your notes, studies, findings and bookmarks</string>
     <string name="keep_phone_search">Your last searches, and your city</string>
     <string name="keep_phone_daily">Your reading times, and where you stopped</string>
     <string name="keep_told">So that news of an update reaches you</string>
@@ -542,7 +542,7 @@
     <string name="parts_people_many">%1$s people, change them</string>
     <string name="parts_people_other">%1$s people, change them</string>
     <string name="parts_note">“Certain people” need to be signed in. Without a connection the app stays with what it last knew.</string>
-    <string name="part_not_here">The part “%1$s” has not come to Albayt yet. What you choose here is kept, and works the day it comes.</string>
+    <string name="part_early">“%1$s” is in the early versions alone for now. What you choose here holds there, and stays for the day it reaches everyone.</string>
     <string name="part_close_title">Close the part “%1$s”?</string>
     <string name="part_people_title">Keep the part “%1$s” for certain people?</string>
     <string name="part_everyone_title">Open the part “%1$s” to everyone?</string>

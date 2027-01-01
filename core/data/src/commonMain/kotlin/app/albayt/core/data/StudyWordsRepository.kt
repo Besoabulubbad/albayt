@@ -34,6 +34,9 @@ interface StudyWordsRepository {
      */
     suspend fun setKept(studyId: String, word: StudyWord, kept: Boolean): Boolean
 
+    /** Moves [word] to [index] (0-based) in the study's order. */
+    suspend fun move(studyId: String, word: StudyWord, index: Int)
+
     /** The walk of [word] in the study stands at [place]. A word the study does not hold is not put in it. */
     suspend fun stopAt(studyId: String, word: StudyWord, place: WordRange)
 
@@ -84,6 +87,15 @@ internal class LocalStudyWordsRepository(
             database.collectionsQueries.touchCollection(at, studyId)
         }
         there != kept
+    }
+
+    override suspend fun move(studyId: String, word: StudyWord, index: Int) = write { at ->
+        val order = queries.wordsOf(studyId).executeAsList().map { it.word }
+        if (word.code in order) {
+            val moved = (order - word.code).toMutableList().apply { add(index.coerceIn(0, size), word.code) }
+            moved.forEachIndexed { i, code -> queries.setWordPosition((i + 1).toLong(), studyId, code) }
+            database.collectionsQueries.touchCollection(at, studyId)
+        }
     }
 
     override suspend fun stopAt(studyId: String, word: StudyWord, place: WordRange) = write { at ->

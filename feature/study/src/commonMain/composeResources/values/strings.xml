@@ -241,4 +241,34 @@
     <string name="compare_together_none">لا تجتمعان في آية.</string>
     <string name="compare_first_none">لا تنفرد الأولى في آية.</string>
     <string name="compare_second_none">لا تنفرد الثانية في آية.</string>
+    <!-- «اللغة» of a word (C4) -->
+    <string name="study_part_language">اللغة</string>
+    <string name="study_language_root">الجذر</string>
+    <string name="study_language_form">الصيغة</string>
+    <string name="study_language_forms">صيغ الجذر في القرآن</string>
+    <string name="study_forms_alone_one">واحدة</string>
+    <string name="study_forms_alone_two">اثنتان</string>
+    <string name="study_forms_alone_three">ثلاث</string>
+    <string name="study_forms_alone_four">أربع</string>
+    <string name="study_in_places_zero">في لا موضع</string>
+    <string name="study_in_places_one">في موضع واحد</string>
+    <string name="study_in_places_two">في موضعين</string>
+    <string name="study_in_places_few">في %1$s مواضع</string>
+    <string name="study_in_places_many">في %1$s موضعًا</string>
+    <string name="study_in_places_other">في %1$s موضع</string>
+    <string name="study_root_written">ما كتبته عن هذا الجذر</string>
+    <string name="study_root_note">ملاحظة على الجذر</string>
+    <string name="study_root_note_write">اكتب ما وجدته عن هذا الجذر في كلام العرب</string>
+    <string name="study_root_note_kept">تبقى على هاتفك ، وتظهر مع كل كلمة من هذا الجذر.</string>
+    <!-- «في دراساتي» of an ayah (Q8c) -->
+    <string name="study_part_mine">في دراساتي</string>
+    <string name="study_mine_note">ملاحظتي</string>
+    <string name="study_mine_studies">في الدراسات</string>
+    <string name="study_mine_findings">خلاصات تستند إليها</string>
+    <string name="study_mine_empty_title">لا شيء هنا بعد</string>
+    <string name="study_mine_empty">اكتب ملاحظة أو أضف الآية إلى دراسة ، فتجدها هنا.</string>
+    <string name="study_study_named">دراسة %1$s</string>
+    <string name="study_finding_unwritten">اكتب ما خلصت إليه ، بكلماتك.</string>
+    <!-- The study a walk began from (C5) -->
+    <string name="study_in_study">في دراسة «%1$s»</string>
 </resources>

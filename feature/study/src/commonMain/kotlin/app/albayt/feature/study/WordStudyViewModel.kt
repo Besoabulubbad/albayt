@@ -8,11 +8,13 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.AyahHit
+import app.albayt.core.domain.RootNotes
 import app.albayt.core.domain.StudiedWord
 import app.albayt.core.domain.Studying
 import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.StudyWord
 import app.albayt.core.navigation.MushafKey
+import app.albayt.core.navigation.RootNoteKey
 import app.albayt.core.navigation.StudyBesideKey
 import app.albayt.core.navigation.StudyWalkKey
 import app.albayt.core.navigation.StudyWordKey
@@ -33,11 +35,13 @@ class WordStudyViewModel(
     private val code: String,
     private val studying: Studying,
     actions: AyahActions,
+    private val rootNotes: RootNotes,
     look: VerseListLook,
     private val analytics: Analytics,
 ) : ScreenViewModel<WordStudyUiState, WordStudyIntent, WordStudyEffect>(WordStudyUiState()) {
 
     private var reading: Job? = null
+    private var noteJob: Job? = null
     private var failures = 0
 
     private val work = PageWork(
@@ -76,6 +80,8 @@ class WordStudyViewModel(
             is WordStudyIntent.Surahs -> setState { copy(surahs = intent.open) }
             is WordStudyIntent.ToSurah -> toSurah(intent.number)
             is WordStudyIntent.OpenWord -> sendEffect(WordStudyEffect.Navigate(StudyWordKey(intent.word.code)))
+            WordStudyIntent.OpenRootNote ->
+                root()?.let { sendEffect(WordStudyEffect.Navigate(RootNoteKey(it))) }
             WordStudyIntent.Walk -> inHand()?.let { sendEffect(WordStudyEffect.Navigate(StudyWalkKey(it.code))) }
             WordStudyIntent.ToStudy -> inHand()?.let { keeper.open(toKeep(it)) }
             is WordStudyIntent.OpenSide -> currentState.word.dataOrNull?.word?.let {
@@ -83,6 +89,15 @@ class WordStudyViewModel(
             }
             is WordStudyIntent.Picked -> keeper.picked(intent.picked)
         }
+    }
+
+    private fun root(): String? = currentState.word.dataOrNull?.root?.root
+
+    /** The note on the word's root, live: its page is opened from here. */
+    private fun followRootNote() {
+        noteJob?.cancel()
+        val root = root() ?: return
+        noteJob = launch { rootNotes.firstLine(root).collect { setState { copy(rootNote = it) } } }
     }
 
     /** What the foot's two buttons are about: the form, or the whole root while that is what the page shows. */
@@ -131,6 +146,7 @@ class WordStudyViewModel(
                 problem = null,
             )
         }
+        followRootNote()
     }
 
     /** The list goes to the first ayah of a surah once it is read, so that it lands on the ayah and not on its room. */

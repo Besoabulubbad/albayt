@@ -42,6 +42,10 @@ INSERT OR IGNORE INTO study_word (collection_id, word, position, added_at) VALUE
 removeWord:
 DELETE FROM study_word WHERE collection_id = ? AND word = ?;
 
+-- The person moved a word in the study's list.
+setWordPosition:
+UPDATE study_word SET position = ? WHERE collection_id = ? AND word = ?;
+
 deleteWordsOf:
 DELETE FROM study_word WHERE collection_id = ?;
 

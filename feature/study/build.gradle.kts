@@ -12,6 +12,7 @@ kotlin {
             implementation(project(":core:platform")) // reduced motion for the sheets
         }
         commonTest.dependencies {
+            implementation(libs.kotlinx.datetime) // the day a finding was written, as the shelf's clock has it
             // The ViewModel tests run the real use cases over fake data (see the Konsist rule's note).
             implementation(project(":core:data"))
             implementation(project(":core:quran"))

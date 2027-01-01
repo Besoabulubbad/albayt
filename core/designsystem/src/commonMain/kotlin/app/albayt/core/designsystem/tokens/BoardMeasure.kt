@@ -114,6 +114,9 @@ internal object BoardMeasure {
     /** A5: a field of several lines is at least this tall. */
     val tallField: Dp = 132.dp
 
+    /** Q9d: the field of a finding, over the ayahs it rests on, is at least this tall. */
+    val findingField: Dp = 96.dp
+
     /** O8: the field of the announcement line, one line that may wrap, is at least this tall. */
     val lineField: Dp = 84.dp
 

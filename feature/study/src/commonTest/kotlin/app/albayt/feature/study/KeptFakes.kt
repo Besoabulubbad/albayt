@@ -1,5 +1,6 @@
 package app.albayt.feature.study
 
+import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppFailure
 import app.albayt.core.common.AppResult
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
 /**
@@ -58,6 +60,9 @@ internal class KeptCollections(var now: Instant = Instant.fromEpochMilliseconds(
     private fun room() {
         if (full) throw AppFailure(AppError.NoRoom)
     }
+
+    /** The named ones' names, by their ids. */
+    fun named(): Map<String, String> = named.value.filterNot { it.isDefault }.associate { it.id to it.name.orEmpty() }
 
     override fun collections(): Flow<List<VerseCollection>> = combine(named, held) { named, held ->
         check(!broken) { "the collections cannot be read" }
@@ -267,4 +272,10 @@ internal class KeptFonts : VerseFonts {
     }
 
     fun arrive(page: Int): PageFont = PageFont.Exact(page, bytes = byteArrayOf()).also { here.value += page to it }
+}
+
+/** A clock that says what it is told, in a zone with no summer time. */
+internal class StudyClock(var at: Instant) : AppClock {
+    override val timeZone: TimeZone = TimeZone.UTC
+    override fun now(): Instant = at
 }

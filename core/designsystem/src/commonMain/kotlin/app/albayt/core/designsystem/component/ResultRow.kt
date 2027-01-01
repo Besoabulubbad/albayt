@@ -1,11 +1,13 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -23,6 +25,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontFamily
@@ -92,6 +95,9 @@ enum class VerseList(internal val share: Float) {
  * Where the ayah has a note of the person's own, the row may show its first line ([note]) under the line that says
  * where the verse is ([RowNote]). And a row that only shows its verse, over the field a note is written in, has no
  * [onClick]: it is then no button, and is read as the verse it is.
+ *
+ * Where a word of it may be chosen, the printed shape gives [onWord] the place of the one that is pressed. Where the
+ * verse itself is chosen among others, [chosen] says whether it is, with a still check at the end of its line.
  */
 @Composable
 fun ResultRow(
@@ -104,6 +110,8 @@ fun ResultRow(
     menu: TextLink? = null,
     list: VerseList = VerseList.Search,
     note: RowNote? = null,
+    chosen: Boolean? = null,
+    onWord: ((Int) -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
     val said = spokenVerse(listOf(place), listOf(spoken))
@@ -117,7 +125,10 @@ fun ResultRow(
             .fillMaxWidth()
             .then(press)
             .lineUnder(colors.lineSoft)
-            .semantics(mergeDescendants = true) { contentDescription = said }
+            .semantics(mergeDescendants = true) {
+                contentDescription = said
+                if (chosen != null) selected = chosen
+            }
             .padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s6, bottom = Space.s8),
     ) {
         when (verse) {
@@ -128,25 +139,42 @@ fun ResultRow(
                 page = verse.page,
                 family = (verse.font as? PageFont.Exact)?.let { fonts?.family(it) },
                 share = list.share,
+                onWord = onWord,
             )
         }
-        val where = AppTheme.text.meta.copy(color = colors.textMuted)
-        if (menu == null) {
-            BasicText(place, style = where, modifier = Modifier.padding(top = Space.s2))
+        PlaceLine(place, menu, chosen)
+        if (note != null) NoteLine(note)
+    }
+}
+
+/** Where the verse is, and at the line's end what the row ends with: its ⋮, or the check of one that is chosen. */
+@Composable
+private fun PlaceLine(place: String, menu: TextLink?, chosen: Boolean?) {
+    val colors = AppTheme.colors
+    val where = AppTheme.text.meta.copy(color = colors.textMuted)
+    if (menu == null && chosen == null) {
+        BasicText(place, style = where, modifier = Modifier.padding(top = Space.s2))
+        return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        BasicText(place, style = where, modifier = Modifier.weight(1f).padding(top = Space.s2))
+        if (menu != null) {
+            IconButton(
+                icon = AppIcon.Menu,
+                label = menu.label,
+                onClick = menu.onClick,
+                modifier = Modifier.takingRoom(BoardMeasure.rowButton),
+                tint = colors.textMuted,
+                size = Size.iconMedium,
+            )
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(place, style = where, modifier = Modifier.weight(1f).padding(top = Space.s2))
-                IconButton(
-                    icon = AppIcon.Menu,
-                    label = menu.label,
-                    onClick = menu.onClick,
-                    modifier = Modifier.takingRoom(BoardMeasure.rowButton),
-                    tint = colors.textMuted,
-                    size = Size.iconMedium,
-                )
+            // The room is kept, so that choosing a verse moves nothing.
+            Box(Modifier.size(Size.icon)) {
+                if (chosen == true) {
+                    Icon(AppIcon.Done, contentDescription = null, tint = colors.text, size = Size.icon)
+                }
             }
         }
-        if (note != null) NoteLine(note)
     }
 }
 

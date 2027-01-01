@@ -2,6 +2,7 @@ package app.albayt.feature.study
 
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.ProblemPart
+import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
@@ -9,12 +10,17 @@ import app.albayt.core.common.Problem
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.AyahHit
 import app.albayt.core.domain.FoundAyah
+import app.albayt.core.domain.KeptOfAyah
+import app.albayt.core.domain.StudyParts
 import app.albayt.core.domain.Studying
 import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.AyahKey
+import app.albayt.core.navigation.CollectionKey
+import app.albayt.core.navigation.FindingKey
 import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.StudyAyahKey
 import app.albayt.core.navigation.StudyWordKey
+import app.albayt.core.ui.KeptDay
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
@@ -23,15 +29,20 @@ import kotlinx.coroutines.Job
  * One ayah studied (design v10 Q8, Q8b; docs/specs/screens/study.md): its words with their roots, the ayahs around
  * it and the three things done with it: a note, a bookmark, a place in a study. The arrows go to the ayah before
  * and after on this same page, past a surah's end, so that one press on Back returns to where the study was opened
- * from. The ayahs like it are its second part, which stays open as the arrows go on.
+ * from. The ayahs like it are its second part, and what the person wrote and kept about it the third; the part that is
+ * open stays open as the arrows go on.
  *
  * Nothing is counted but a page that cannot be read: the tracking plan has no name for this page yet, and which ayah
  * is studied is never counted.
  */
+@Suppress("LongParameterList") // one use case for each thing the page does
 class AyahStudyViewModel(
     opened: StudyAyahKey,
     private val studying: Studying,
     private val actions: AyahActions,
+    parts: StudyParts,
+    private val kept: KeptOfAyah,
+    private val clock: AppClock,
     look: VerseListLook,
     private val analytics: Analytics,
 ) : ScreenViewModel<AyahStudyUiState, AyahStudyIntent, AyahStudyEffect>(
@@ -41,6 +52,7 @@ class AyahStudyViewModel(
     private var reading: Job? = null
     private var aroundJob: Job? = null
     private var savedJob: Job? = null
+    private var mineJob: Job? = null
     private var alikeJob: Job? = null
     private var failures = 0
 
@@ -49,7 +61,7 @@ class AyahStudyViewModel(
         { failed, kept -> write(failed, kept) },
         { launch(twiceIsSafe = true, work = it) },
     )
-    private val keeper = StudyKeeper(studying, actions, work)
+    private val keeper = StudyKeeper(studying, actions, work, parts)
     private val fonts = PageFonts(look, work) { page, font -> setState { copy(fonts = fonts + (page to font)) } }
     private val verses = ListedVerses(
         studying,
@@ -64,6 +76,7 @@ class AyahStudyViewModel(
         read()
     }
 
+    @Suppress("CyclomaticComplexMethod") // one line for each thing the page can be asked: the list is the point
     override fun handle(intent: AyahStudyIntent) {
         when (intent) {
             AyahStudyIntent.Back -> sendEffect(AyahStudyEffect.Back)
@@ -90,6 +103,9 @@ class AyahStudyViewModel(
             }
             is AyahStudyIntent.OpenWord -> sendEffect(AyahStudyEffect.Navigate(StudyWordKey(intent.word.code)))
             AyahStudyIntent.OpenNote -> sendEffect(AyahStudyEffect.Navigate(NoteKey(key.surah, key.ayah, key.ayah)))
+            is AyahStudyIntent.OpenStudy -> sendEffect(AyahStudyEffect.Navigate(CollectionKey(intent.id)))
+            is AyahStudyIntent.OpenFinding ->
+                sendEffect(AyahStudyEffect.Navigate(FindingKey(intent.studyId, intent.id)))
             AyahStudyIntent.Bookmark -> write { actions.toggleSaved(key) }
             AyahStudyIntent.ToStudy -> keeper.open(ToKeep.Verse(key))
             is AyahStudyIntent.Picked -> keeper.picked(intent.picked)
@@ -102,6 +118,7 @@ class AyahStudyViewModel(
         reading?.cancel()
         aroundJob?.cancel()
         savedJob?.cancel()
+        mineJob?.cancel()
         alikeJob?.cancel()
         reading = launch(twiceIsSafe = true) {
             when (val read = studying.ayah(asked)) {
@@ -126,6 +143,12 @@ class AyahStudyViewModel(
             }
         }
         savedJob = launch { actions.saved(asked).collect { setState { copy(saved = it) } } }
+        mineJob = launch {
+            kept.of(asked).collect { all ->
+                val days = all.findings.associate { it.id to KeptDay.of(it.changedAt, clock.now(), clock.timeZone) }
+                setState { copy(mine = AyahMine(all, days)) }
+            }
+        }
     }
 
     /** The ayahs like this one are read once for an ayah, when their part is open. */

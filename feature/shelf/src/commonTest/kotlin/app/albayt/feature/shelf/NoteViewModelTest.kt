@@ -75,7 +75,7 @@ class NoteViewModelTest {
     private fun TestScope.idle() = testScheduler.advanceUntilIdle()
 
     /** Less than the wait after a key, and the rest of it. */
-    private fun TestScope.almost() = advanceTimeBy(NoteViewModel.KEEP_AFTER - STEP)
+    private fun TestScope.almost() = advanceTimeBy(AsTyped.AFTER - STEP)
     private fun TestScope.theRest() {
         advanceTimeBy(STEP + STEP)
         runCurrent()
@@ -228,18 +228,10 @@ class NoteViewModelTest {
     // ---- The limit
 
     @Test
-    fun the_field_takes_no_more_than_a_note_may_hold_and_says_how_near_it_is() = runAppTest { d ->
+    fun the_field_takes_no_more_than_a_note_may_hold() = runAppTest { d ->
         val model = page(kursi, d)
-        model.onIntent(NoteIntent.Typed("م".repeat(NoteWords.NEAR_LIMIT - 1)))
-        assertNull(model.state.value.count, "far from the limit nothing is counted on the screen")
-        model.onIntent(NoteIntent.Typed("م".repeat(NoteWords.NEAR_LIMIT)))
-        assertEquals(NoteWords.NEAR_LIMIT, model.state.value.count)
-        assertFalse(model.state.value.full)
-
         model.onIntent(NoteIntent.Typed("م".repeat(NoteWords.MAX_LENGTH + 50)))
         assertEquals(NoteWords.MAX_LENGTH, model.state.value.text.length)
-        assertTrue(model.state.value.full)
-        assertEquals(NoteWords.MAX_LENGTH, model.state.value.count)
         idle()
         assertEquals(NoteWords.MAX_LENGTH, kept.at(kursi)?.length)
         // A key past the limit changes nothing, and writes nothing again.

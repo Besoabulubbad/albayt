@@ -126,6 +126,7 @@ A phone that has the app holds a file a published version made: `user.db`, with 
 | `as-v0.9.0-made-it/1.db` | v0.9.0, v0.10.0 | The same tables, columns, defaults and index. One comment inside `reading_position` was reworded, and SQLite keeps a table's comments, so both forms are on phones |
 | `2.db` | the version that brings notes (25 December 2026) | Schema version 2: version 1 and the table `note`, a person's notes, with its key's own index |
 | `3.db` | the version that brings a study's words (1 January 2027) | Schema version 3: version 2 and the table `study_word`, the words of a study, their order, and where each walk stopped |
+| `4.db` | the version that brings findings (2 January 2027) | Schema version 4: version 3 and eight tables for what a person makes of a study: `study_question`, `study_tie`, `study_section`, `section_ayah`, `finding`, `finding_ayah`, `finding_wording`, and `root_note` |
 
 Versions 0.1.0 to 0.12.1 all made schema version 1: none of them changed a table, a column, an index or a default. A phone that was updated holds the form its first version made.
 
@@ -135,8 +136,9 @@ Versions 0.1.0 to 0.12.1 all made schema version 1: none of them changed a table
 |---|---|---|
 | `migrations/1.sqm` | 1 to 2 | Adds the empty table `note`. No row of any other table is moved or changed. The old column `collection_verse.note` stays, unused: a column is not dropped |
 | `migrations/2.sqm` | 2 to 3 | Adds the empty table `study_word`. A collection is a study from then on, in the same row with the same id: no row of any table is moved or changed |
+| `migrations/3.sqm` | 3 to 4 | Adds the eight empty tables. No row of any other table is moved or changed |
 
-Each table is made with the same words by its migration and by its `.sq` file (`Notes.sq`, `StudyWords.sq`), with no comment inside them, so a phone that was updated and one that began with this version hold one form of the schema (`KeptSchemaTest`).
+Each table is made with the same words by its migration and by its `.sq` file (`Notes.sq`, `StudyWords.sq`, `StudyParts.sq`, `Findings.sq`, `RootNotes.sq`), with no comment inside them, so a phone that was updated and one that began with this version hold one form of the schema (`KeptSchemaTest`).
 
 **What guards it**, with every change:
 

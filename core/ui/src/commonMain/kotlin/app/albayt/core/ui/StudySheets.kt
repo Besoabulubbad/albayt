@@ -3,6 +3,7 @@ package app.albayt.core.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,8 +25,11 @@ import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.lastOf
 import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.model.AyahKey
+import app.albayt.core.model.StudySection
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.ui.resources.Res
 import app.albayt.core.ui.resources.study_add_to
@@ -39,13 +43,16 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * «أضف إلى دراسة» as its sheet shows it (design v10 Q3d): the person's [studies] (null until they are read), those
  * that are [holding] what is being added, and the [name] typed for a new one, which takes the sheet's place while it
- * is asked for ([naming]).
+ * is asked for ([naming]). Where it is one ayah that is added ([ayah]), a study that holds it has its [sections],
+ * by the study's id, as chips under its row.
  */
 data class StudyPick(
     val studies: List<VerseCollection>?,
     val holding: Set<String>,
     val name: StudyName,
     val naming: Boolean,
+    val sections: Map<String, List<StudySection>> = emptyMap(),
+    val ayah: AyahKey? = null,
 )
 
 /**
@@ -68,6 +75,9 @@ sealed interface StudyPicked {
     /** A study's row: what is being added goes into it, or comes out of it. */
     data class In(val studyId: String) : StudyPicked
 
+    /** A chip of the sections of a study that holds the ayah. */
+    data class Section(val studyId: String, val pressed: SectionPressed) : StudyPicked
+
     /** «دراسة جديدة», and leaving its asking without a name. */
     data class Naming(val asking: Boolean) : StudyPicked
     data class Typed(val text: String) : StudyPicked
@@ -79,8 +89,9 @@ sealed interface StudyPicked {
 /**
  * «أضف إلى دراسة» (design v10 Q3d), one sheet for an ayah and for a word: the person's studies, the last worked on
  * first, each with what it holds and a still check when what is being added is in it; a press puts it in or takes it
- * out. The last row, «دراسة جديدة», asks for a name in a sheet of its own; closing that one comes back here. Nothing
- * is open while [pick] is null.
+ * out. An ayah is filed from here too: a study that holds it and has sections shows them as chips under its row, with
+ * the section it stands in for its line. The last row, «دراسة جديدة», asks for a name in a sheet of its own; closing
+ * that one comes back here. Nothing is open while [pick] is null.
  */
 @Composable
 fun StudySheets(
@@ -103,17 +114,30 @@ fun StudySheets(
         onDismiss = { onPicked(StudyPicked.Naming(asking = false)) },
         reducedMotion = reducedMotion,
         actions = {
-            Button(
-                stringResource(Res.string.study_name_add),
-                { onPicked(StudyPicked.Named) },
-                Modifier.fillMaxWidth(),
-                enabled = shown?.name?.usable == true,
-            )
+            NameButton(stringResource(Res.string.study_name_add), shown?.name) { onPicked(StudyPicked.Named) }
         },
     ) {
-        if (shown != null) NameAsking(shown.name, asking = pick?.naming == true, format, onPicked)
+        if (shown != null) {
+            NameAsking(
+                shown.name,
+                asking = pick?.naming == true,
+                NameWords(
+                    stringResource(Res.string.study_new),
+                    stringResource(Res.string.study_name),
+                    stringResource(Res.string.study_name_taken),
+                ),
+                format,
+                onTyped = { onPicked(StudyPicked.Typed(it)) },
+                onDone = { onPicked(StudyPicked.Named) },
+            )
+        }
     }
 }
+
+/** The button of a sheet that asks for a name, which cannot be pressed until the name can be kept. */
+@Composable
+internal fun NameButton(text: String, name: StudyName?, onClick: () -> Unit) =
+    Button(text, onClick, Modifier.fillMaxWidth(), enabled = name?.usable == true)
 
 @Composable
 private fun StudyList(pick: StudyPick, format: AppFormatter, onPicked: (StudyPicked) -> Unit) {
@@ -123,15 +147,28 @@ private fun StudyList(pick: StudyPick, format: AppFormatter, onPicked: (StudyPic
         RowList(inSheet = true) {
             pick.studies.orEmpty().forEach { study ->
                 val holds = study.id in pick.holding
+                val key = pick.ayah
+                val sections = if (holds && key != null) pick.sections[study.id].orEmpty() else emptyList()
                 ListRow(
                     title = study.name.orEmpty(),
                     // The phone's own word says whether what is being added is in it.
                     modifier = Modifier.semantics { selected = holds },
-                    subtitle = studyHolds(study, format),
+                    subtitle = inSections(sections.filter { key in it.ayahs }.map { it.name }, format)
+                        ?: studyHolds(study, format),
                     icon = AppIcon.Collection,
                     trailing = if (holds) RowTrailing.Check else RowTrailing.None,
                     onClick = { onPicked(StudyPicked.In(study.id)) },
                 )
+                if (key != null && sections.isNotEmpty()) {
+                    SectionChips(
+                        sections,
+                        key,
+                        { onPicked(StudyPicked.Section(study.id, it)) },
+                        // In line with the row's words, after its icon.
+                        Modifier.padding(start = Space.rowPaddingH + Size.icon + Space.rowPartsGap, end = Space.s12),
+                        none = true,
+                    )
+                }
                 Divider()
             }
             ListRow(
@@ -143,12 +180,22 @@ private fun StudyList(pick: StudyPick, format: AppFormatter, onPicked: (StudyPic
     }
 }
 
+/** The words of a sheet that asks for a name: its [head], the field's own [asks], and what a [taken] name is told. */
+internal class NameWords(val head: String, val asks: String, val taken: String)
+
 /**
- * «دراسة جديدة» asks for its name: the field, in use with the keyboard up as soon as the sheet opens, and under it
- * how long a name may be, or that one of the person's studies has this name already.
+ * A sheet asks for a name: the field, in use with the keyboard up as soon as the sheet opens, and under it how long a
+ * name may be, or that another one has this name already.
  */
 @Composable
-private fun NameAsking(name: StudyName, asking: Boolean, format: AppFormatter, onPicked: (StudyPicked) -> Unit) {
+internal fun NameAsking(
+    name: StudyName,
+    asking: Boolean,
+    words: NameWords,
+    format: AppFormatter,
+    onTyped: (String) -> Unit,
+    onDone: () -> Unit,
+) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(asking) {
@@ -162,18 +209,18 @@ private fun NameAsking(name: StudyName, asking: Boolean, format: AppFormatter, o
     }
     val failed = name.failed
     Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-        SheetHead(stringResource(Res.string.study_new))
+        SheetHead(words.head)
         NameField(
             value = name.text,
-            onValueChange = { onPicked(StudyPicked.Typed(it)) },
-            placeholder = stringResource(Res.string.study_name),
+            onValueChange = onTyped,
+            placeholder = words.asks,
             note = when {
-                name.taken -> stringResource(Res.string.study_name_taken)
+                name.taken -> words.taken
                 failed != null -> failed.notKept()
                 else -> stringResource(Res.string.study_name_limit, format.digits(name.limit))
             },
             refusing = name.taken || failed != null,
-            onDone = { onPicked(StudyPicked.Named) },
+            onDone = onDone,
             focusRequester = focus,
         )
     }

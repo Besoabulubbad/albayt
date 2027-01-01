@@ -5,7 +5,12 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problems
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.AyahActions
+import app.albayt.core.domain.FindingVisit
+import app.albayt.core.domain.Findings
+import app.albayt.core.domain.KeptOfAyah
 import app.albayt.core.domain.Notes
+import app.albayt.core.domain.RootNotes
+import app.albayt.core.domain.StudyParts
 import app.albayt.core.domain.Studying
 import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.AyahKey
@@ -14,8 +19,11 @@ import app.albayt.core.model.PageFont
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.TextForm
 import app.albayt.core.model.WordRange
+import app.albayt.core.navigation.CollectionKey
+import app.albayt.core.navigation.FindingKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.navigation.RootNoteKey
 import app.albayt.core.navigation.StudyAyahKey
 import app.albayt.core.navigation.StudyWalkKey
 import app.albayt.core.navigation.StudyWordKey
@@ -23,7 +31,10 @@ import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.testing.underTheNet
+import app.albayt.core.ui.KeptDay
 import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.SectionNaming
+import app.albayt.core.ui.SectionPressed
 import app.albayt.core.ui.StudyPicked
 import app.albayt.core.ui.dataOrNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,6 +48,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /**
  * The pages of «دراسة» (design v10 Q8, C1, C1b, C5) over the real use cases, with a small Quran and what a person
@@ -47,7 +59,8 @@ import kotlin.test.assertTrue
 class StudyViewModelsTest {
 
     private val quran = KeptQuran()
-    private val actions = AyahActions(quran, KeptCollections())
+    private val collections = KeptCollections()
+    private val actions = AyahActions(quran, collections)
     private val settings = AppSettings(KeptPrefs())
     private val fonts = KeptFonts()
     private val look = VerseListLook(settings, fonts)
@@ -70,6 +83,15 @@ class StudyViewModelsTest {
         ),
     )
     private val studying by lazy { Studying(quran, study, verses(quran), actions, kept) }
+    private val clock = StudyClock(Instant.parse("2027-01-02T12:00:00Z"))
+    private val partsKept = StudyPartsInMemory(
+        { collections.named() },
+    ) { id, key -> collections.addAll(id, listOf(key)) }
+    private val parts = StudyParts(partsKept, actions)
+    private val findings by lazy {
+        Findings(verses(quran), FindingsInMemory(clock.at) { collections.named() }, actions, TestDispatcherProvider())
+    }
+    private val rootNotes by lazy { RootNotes(RootNotesInMemory(), TestDispatcherProvider()) }
 
     private fun TestScope.idle() = testScheduler.advanceUntilIdle()
 
@@ -78,16 +100,19 @@ class StudyViewModelsTest {
             StudyAyahKey(key.surah, key.ayah, alike),
             studying,
             actions,
+            parts,
+            KeptOfAyah(notes, actions, parts, findings),
+            clock,
             look,
             Analytics(sent),
         ).also { idle() }
 
     private fun TestScope.wordPage(word: StudyWord) = wordPage(word.code)
     private fun TestScope.wordPage(code: String) =
-        WordStudyViewModel(code, studying, actions, look, Analytics(sent)).also { idle() }
+        WordStudyViewModel(code, studying, actions, rootNotes, look, Analytics(sent)).also { idle() }
 
     private fun TestScope.walk(word: StudyWord, studyId: String? = null) =
-        WalkViewModel(StudyWalkKey(word.code, studyId), studying, actions, notes, look, Analytics(sent))
+        WalkViewModel(StudyWalkKey(word.code, studyId), studying, actions, notes, parts, look, Analytics(sent))
             .also { idle() }
 
     private val AyahStudyViewModel.studied get() = assertNotNull(state.value.ayah.dataOrNull)
@@ -371,5 +396,93 @@ class StudyViewModelsTest {
         model.onIntent(WalkIntent.Retry)
         idle()
         assertEquals(2, model.stands.number)
+    }
+
+    // ---- What the person has of an ayah, and where it stands in their studies
+
+    @Test
+    fun an_ayah_s_page_gathers_the_note_the_studies_and_the_findings_that_are_the_person_s() = runAppTest {
+        val key = AyahKey(2, 1)
+        val model = ayahPage(key)
+        assertEquals(true, model.state.value.mine?.kept?.isEmpty)
+        val id = study()
+        parts.newSection(id, "الأمر به", key)
+        notes.keep(NotePlace(2, 1, 1), "ملاحظتي")
+        findings.keep("f1", id, "خلاصة", FindingVisit("f1", ""))
+        findings.restOn("f1", id, listOf(key))
+        idle()
+        val mine = assertNotNull(model.state.value.mine)
+        assertEquals("ملاحظتي", mine.kept.note)
+        assertEquals(listOf("الصبر" to listOf("الأمر به")), mine.kept.studies.map { it.name to it.sections })
+        assertEquals(listOf("خلاصة"), mine.kept.findings.map { it.words })
+        assertEquals(KeptDay.Today, mine.days["f1"])
+        model.onIntent(AyahStudyIntent.OpenFinding(id, "f1"))
+        assertEquals(AyahStudyEffect.Navigate(FindingKey(id, "f1")), model.effects.first())
+        model.onIntent(AyahStudyIntent.OpenStudy(id))
+        assertEquals(AyahStudyEffect.Navigate(CollectionKey(id)), model.effects.first())
+
+        model.onIntent(AyahStudyIntent.Turn(AyahKey(2, 2)))
+        idle()
+        assertEquals(true, model.state.value.mine?.kept?.isEmpty, "the next ayah has its own")
+    }
+
+    @Test
+    fun an_ayah_is_filed_under_a_study_s_sections_from_the_study_sheet() = runAppTest {
+        val key = AyahKey(2, 1)
+        val id = study()
+        parts.newSection(id, "الأمر به")
+        val model = ayahPage(key)
+        model.onIntent(AyahStudyIntent.ToStudy)
+        idle()
+        val section = assertNotNull(model.state.value.pick).sections.getValue(id).single()
+        assertEquals(key, model.state.value.pick?.ayah)
+        model.onIntent(AyahStudyIntent.Picked(StudyPicked.Section(id, SectionPressed.In(section.id, filed = true))))
+        idle()
+        assertEquals(setOf(id), model.state.value.pick?.holding, "an ayah in a section is in its study")
+        assertEquals(setOf(key), model.state.value.pick?.sections?.getValue(id)?.single()?.ayahs)
+        model.onIntent(AyahStudyIntent.Picked(StudyPicked.Section(id, SectionPressed.None)))
+        idle()
+        assertEquals(emptySet(), model.state.value.pick?.sections?.getValue(id)?.single()?.ayahs)
+        assertEquals(setOf(id), model.state.value.pick?.holding, "out of the section, and in the study still")
+    }
+
+    @Test
+    fun a_walk_begun_in_a_study_files_each_ayah_as_it_is_met() = runAppTest {
+        assertNull(walk(sabr).state.value.study, "a walk of its own files nothing")
+        val id = study()
+        val model = walk(sabr, id)
+        assertEquals("الصبر", model.state.value.study?.name)
+        val met = model.stands.verse.ayah.key
+        model.onIntent(WalkIntent.Section(SectionPressed.New))
+        model.onIntent(WalkIntent.Naming(SectionNaming.Typed("الأمر به")))
+        idle()
+        assertEquals(true, model.state.value.study?.naming?.usable)
+        model.onIntent(WalkIntent.Naming(SectionNaming.Done))
+        idle()
+        val made = assertNotNull(model.state.value.study).sections.single()
+        assertNull(model.state.value.study?.naming)
+        assertEquals(setOf(met), made.ayahs)
+        model.onIntent(WalkIntent.Section(SectionPressed.New))
+        model.onIntent(WalkIntent.Naming(SectionNaming.Typed("الأمر به")))
+        idle()
+        assertEquals(true, model.state.value.study?.naming?.taken, "no two alike in a study")
+        model.onIntent(WalkIntent.Naming(SectionNaming.Closed))
+        model.onIntent(WalkIntent.Section(SectionPressed.None))
+        idle()
+        assertEquals(emptySet(), model.state.value.study?.sections?.single()?.ayahs)
+    }
+
+    @Test
+    fun what_the_person_wrote_on_a_root_stands_on_the_page_of_its_words() = runAppTest {
+        val model = wordPage(sabr)
+        assertNull(model.state.value.rootNote)
+        rootNotes.keep("صبر", "الحبس والمنع")
+        idle()
+        assertEquals("الحبس والمنع", model.state.value.rootNote)
+        model.onIntent(WordStudyIntent.Show(WordPart.Language))
+        assertEquals(WordPart.Language, model.state.value.part)
+        model.onIntent(WordStudyIntent.OpenRootNote)
+        assertEquals(WordStudyEffect.Navigate(RootNoteKey("صبر")), model.effects.first())
+        assertNull(wordPage(alone).state.value.rootNote, "a word with no root has no such note")
     }
 }

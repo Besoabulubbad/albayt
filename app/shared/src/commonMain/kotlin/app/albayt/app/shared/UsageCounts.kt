@@ -41,6 +41,8 @@ import app.albayt.core.navigation.DailyReadingKey
 import app.albayt.core.navigation.DailyTimesKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
+import app.albayt.core.navigation.FindingAyahsKey
+import app.albayt.core.navigation.FindingKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseAirKey
@@ -74,6 +76,7 @@ import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.ReciteKey
 import app.albayt.core.navigation.RecitingRequestKey
+import app.albayt.core.navigation.RootNoteKey
 import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SettingsAccountNewsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
@@ -151,6 +154,7 @@ internal fun screenName(key: AppNavKey): ScreenName? = when (key) {
     is StudyAyahKey, is StudyWordKey, is StudyWalkKey -> null
     StudySearchStartKey, is StudySearchKey, is StudyFoundKey -> null
     is StudyBesideKey, is StudyCompareKey, StudyAlikeKey -> null
+    is FindingKey, is FindingAyahsKey, is RootNoteKey -> null
     DhikrKey -> ScreenName.Dhikr
     RadioKey -> ScreenName.Radio
     // The daily reading is on the phone alone, and the tracking plan has no name for its page (ADR 0062).

@@ -17,10 +17,12 @@ import app.albayt.core.model.PageFont
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.SleepTimer
+import app.albayt.core.model.StudySection
 import app.albayt.core.model.SurahNameFont
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.SectionPressed
 import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
 import app.albayt.core.ui.UiState
@@ -50,8 +52,12 @@ data class MushafUiState(
     val saved: Boolean = false,
     val note: SelectionNote? = null,
     val moreOpen: Boolean = false,
-    /** Whether «دراسة» is open in this build: «ادرس» in «المزيد», and «الدراسة مباشرة» in the settings. */
+    /** Whether this build has «دراسة»: «ادرس» in «المزيد», and «الدراسة مباشرة» in the settings. */
     val studyOpen: Boolean = false,
+    /**
+     * The house has closed «دراسة» for this person (Q8L): both stay where they are, with the lock, and open nothing.
+     */
+    val studyLocked: Boolean = false,
     val notice: Notice? = null,
     /** «أضف إلى دراسة» (Q3d) while it is open over the selection. */
     val collecting: Collecting? = null,
@@ -148,13 +154,15 @@ data class SelectionNote(val place: NotePlace, val surahName: String, val firstL
 /**
  * «أضف إلى دراسة» (design v10 Q3d): the person's [collections] (null until they are read), the ones [holding] every
  * selected ayah, which carry the check, and «دراسة جديدة»: the [name] typed for it, and whether it is being asked
- * for ([naming]) in place of the list.
+ * for ([naming]) in place of the list. With one [ayah] selected, each study's [sections], for it to be filed under.
  */
 data class Collecting(
     val collections: List<VerseCollection>? = null,
     val holding: Set<String> = emptySet(),
     val name: NewName = NewName(),
     val naming: Boolean = false,
+    val sections: Map<String, List<StudySection>> = emptyMap(),
+    val ayah: AyahKey? = null,
 )
 
 /**
@@ -379,6 +387,9 @@ sealed interface MushafIntent : UiIntent {
 
     /** A tap on a collection's row: the selected ayahs go into it, or, when it holds them all, come out of it. */
     data class InCollection(val id: String) : Collect
+
+    /** A chip of a study's sections: the selected ayah is filed under it, or taken out. */
+    data class InSection(val studyId: String, val pressed: SectionPressed) : Collect
 
     /** «دراسة جديدة» asks for its name ([asking]), or the asking is closed and the list shows again. */
     data class NameCollection(val asking: Boolean) : Collect

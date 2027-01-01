@@ -11,6 +11,7 @@ import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.AyahContext
 import app.albayt.core.domain.AyahHit
 import app.albayt.core.domain.Notes
+import app.albayt.core.domain.StudyParts
 import app.albayt.core.domain.Studying
 import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.AyahKey
@@ -37,11 +38,13 @@ import kotlinx.coroutines.flow.combine
  * app loses nothing. Opening the page keeps nothing: looking at a finished walk does not undo it. Opened from a
  * word's own page, it begins at the first place and remembers none.
  */
+@Suppress("LongParameterList") // one use case for each thing the page does
 class WalkViewModel(
     private val key: StudyWalkKey,
     private val studying: Studying,
     private val actions: AyahActions,
     private val notes: Notes,
+    parts: StudyParts,
     look: VerseListLook,
     private val analytics: Analytics,
 ) : ScreenViewModel<WalkUiState, WalkIntent, WalkEffect>(WalkUiState(word = StudyWord.of(key.word))) {
@@ -55,11 +58,16 @@ class WalkViewModel(
     private var failures = 0
 
     private val work = PageWork({ launch(work = it) }, { failed, kept -> write(failed, kept) })
-    private val keeper = StudyKeeper(studying, actions, work)
+    private val keeper = StudyKeeper(studying, actions, work, parts)
+    private val sections = key.studyId?.let { WalkSections(it, studying, parts, work) }
     private val fonts = PageFonts(look, work) { page, font -> setState { copy(fonts = fonts + (page to font)) } }
 
     init {
         launch { keeper.pick.collect { setState { copy(pick = it) } } }
+        if (sections != null) {
+            launch { sections.study.collect { setState { copy(study = it) } } }
+            sections.follow()
+        }
         read()
     }
 
@@ -79,6 +87,8 @@ class WalkViewModel(
                 ayah()?.let { sendEffect(WalkEffect.Navigate(NoteKey(it.surah, it.ayah, it.ayah))) }
             WalkIntent.ToStudy -> ayah()?.let { keeper.open(ToKeep.Verse(it)) }
             is WalkIntent.Picked -> keeper.picked(intent.picked)
+            is WalkIntent.Section -> ayah()?.let { sections?.pressed(intent.pressed, it) }
+            is WalkIntent.Naming -> sections?.naming(intent.did)
             is WalkIntent.Menu -> setState { copy(menu = intent.open) }
             WalkIntent.AllPlaces -> {
                 // A search's places are all on the page of what it found.

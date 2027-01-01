@@ -46,4 +46,23 @@
     <string name="study_run_few">%1$s كلمات متتابعة</string>
     <string name="study_run_many">%1$s كلمة متتابعة</string>
     <string name="study_run_other">%1$s كلمة متتابعة</string>
+    <!-- What a person concluded in a study (Q9, Q1c: «٤ خلاصات») -->
+    <string name="study_findings_zero">لا خلاصات</string>
+    <string name="study_findings_one">خلاصة واحدة</string>
+    <string name="study_findings_two">خلاصتان</string>
+    <string name="study_findings_few">%1$s خلاصات</string>
+    <string name="study_findings_many">%1$s خلاصة</string>
+    <string name="study_findings_other">%1$s خلاصة</string>
+    <!-- The sections of a study (Q9b, Q3d, C5). What a taken name is told is ours -->
+    <string name="study_section">قسم</string>
+    <string name="study_no_section">بلا قسم</string>
+    <string name="study_in_section">في قسم %1$s</string>
+    <string name="study_section_named">«%1$s»</string>
+    <string name="study_section_new">قسم جديد</string>
+    <string name="study_section_name">اسم القسم</string>
+    <string name="study_section_taken">في الدراسة قسم بهذا الاسم.</string>
+    <string name="study_section_add">أضف</string>
+    <string name="study_section_save">احفظ</string>
+    <!-- Q8L: a way into the study that is closed for this person. -->
+    <string name="study_soon">قريبًا</string>
 </resources>

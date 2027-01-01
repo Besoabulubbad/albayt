@@ -16,6 +16,12 @@ import app.albayt.core.ui.resources.study_beside_before
 import app.albayt.core.ui.resources.study_beside_first
 import app.albayt.core.ui.resources.study_beside_last
 import app.albayt.core.ui.resources.study_beside_with
+import app.albayt.core.ui.resources.study_findings_few
+import app.albayt.core.ui.resources.study_findings_many
+import app.albayt.core.ui.resources.study_findings_one
+import app.albayt.core.ui.resources.study_findings_other
+import app.albayt.core.ui.resources.study_findings_two
+import app.albayt.core.ui.resources.study_findings_zero
 import app.albayt.core.ui.resources.study_places_few
 import app.albayt.core.ui.resources.study_places_many
 import app.albayt.core.ui.resources.study_places_one
@@ -116,21 +122,32 @@ fun rootName(letters: String): String =
 fun placesCounted(count: Int, format: AppFormatter): String = pluralString(Places, count, format.digits(count))
 
 /**
- * What a study holds, on its card, under its name and in the sheet that adds to one: «كلمتان ، ١٢ آية», or «١٢ آية» for
- * one that gathers from no word.
+ * What a study holds, on its card, under its name and in the sheet that adds to one: «كلمتان ، ١٢ آية ، ٤ خلاصات», or
+ * «١٢ آية» for one that gathers from no word and concludes nothing yet.
  */
 @Composable
 fun studyHolds(study: VerseCollection, format: AppFormatter): String =
-    studyHolds(study.wordCount, study.verseCount, format, study.searchCount)
+    studyHolds(study.wordCount, study.verseCount, format, study.searchCount, study.findingCount)
 
 @Composable
-fun studyHolds(words: Int, ayahs: Int, format: AppFormatter, searches: Int = 0): String = format.parts(
+fun studyHolds(
+    words: Int,
+    ayahs: Int,
+    format: AppFormatter,
+    searches: Int = 0,
+    findings: Int = 0,
+): String = format.parts(
     listOfNotNull(
         pluralString(Words, words, format.digits(words)).takeIf { words > 0 },
         pluralString(Searches, searches, format.digits(searches)).takeIf { searches > 0 },
-        pluralString(Ayahs, ayahs, format.digits(ayahs)).takeIf { ayahs > 0 || words + searches == 0 },
+        pluralString(Ayahs, ayahs, format.digits(ayahs)).takeIf { ayahs > 0 || words + searches + findings == 0 },
+        pluralString(Findings, findings, format.digits(findings)).takeIf { findings > 0 },
     ),
 )
+
+/** «آية واحدة»، «آيتان»، «٣ آيات»: the count beside a heading. */
+@Composable
+fun ayahsCounted(count: Int, format: AppFormatter): String = pluralString(Ayahs, count, format.digits(count))
 
 /** Between the letters of a root: a space that does not let a line break inside it. */
 private const val LETTERS_APART = "\u00A0"
@@ -160,6 +177,15 @@ private val Words = Plural(
     Res.string.study_words_few,
     Res.string.study_words_many,
     Res.string.study_words_other,
+)
+
+private val Findings = Plural(
+    Res.string.study_findings_zero,
+    Res.string.study_findings_one,
+    Res.string.study_findings_two,
+    Res.string.study_findings_few,
+    Res.string.study_findings_many,
+    Res.string.study_findings_other,
 )
 
 private val Searches = Plural(

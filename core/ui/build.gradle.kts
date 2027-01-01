@@ -15,6 +15,7 @@ kotlin {
             api(libs.compose.components.resources) // Plural holds StringResources
             api(libs.androidx.lifecycle.viewmodel)
             api(libs.kotlinx.coroutines.core)
+            api(libs.kotlinx.datetime) // the day something was kept, as it is said today
         }
         commonTest.dependencies {
             implementation(project(":core:testing"))

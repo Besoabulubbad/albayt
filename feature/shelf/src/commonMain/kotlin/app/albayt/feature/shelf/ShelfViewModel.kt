@@ -12,6 +12,7 @@ import app.albayt.core.domain.CollectionNames
 import app.albayt.core.domain.Shelf
 import app.albayt.core.domain.ShelfContent
 import app.albayt.core.domain.StudyDoor
+import app.albayt.core.domain.StudyQuestion
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.MushafKey
@@ -19,6 +20,7 @@ import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.StudyAlikeKey
 import app.albayt.core.navigation.StudyCompareKey
 import app.albayt.core.navigation.StudySearchStartKey
+import app.albayt.core.ui.KeptDay
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
 import app.albayt.core.ui.dataOrNull
@@ -49,6 +51,7 @@ class ShelfViewModel(
 
     init {
         read()
+        door?.let { study -> launch { study.locked.collect { setState { copy(locked = it) } } } }
     }
 
     @Suppress("CyclomaticComplexMethod") // one line for each thing the shelf can be asked: the list is the point
@@ -70,8 +73,11 @@ class ShelfViewModel(
         ShelfIntent.OpenCompare -> sendEffect(ShelfEffect.Navigate(StudyCompareKey()))
         ShelfIntent.OpenAlike -> sendEffect(ShelfEffect.Navigate(StudyAlikeKey))
         ShelfIntent.OpenMushaf -> sendEffect(ShelfEffect.Navigate(MushafKey()))
-        is ShelfIntent.NewCollection -> setState { copy(naming = if (intent.asking) naming ?: TypedName() else null) }
+        is ShelfIntent.NewCollection -> setState {
+            copy(naming = if (intent.asking) naming ?: TypedName() else null, question = "")
+        }
         is ShelfIntent.NameTyped -> typed(intent.text)
+        is ShelfIntent.QuestionTyped -> setState { copy(question = StudyQuestion.LIMIT.typed(intent.text)) }
         ShelfIntent.NameDone -> nameDone()
         ShelfIntent.Retry -> read()
     }
@@ -132,18 +138,19 @@ class ShelfViewModel(
     }
 
     /**
-     * «أضف»: the collection is made, empty, and its card comes first. A name taken meanwhile keeps the sheet, and so
-     * does one that could not be kept, with why.
+     * The study is made, empty, and its card comes first; where the study is open it begins there and then. A name
+     * taken meanwhile keeps the sheet, and so does one that could not be kept, with why.
      */
     private fun nameDone() {
         val name = currentState.naming?.takeIf { it.usable } ?: return
         write(onFailed = { cause -> setState { copy(naming = naming?.copy(failed = cause)) } }) {
-            val count = shelf.create(name.text)
-            if (count == null) {
+            val made = shelf.create(name.text, currentState.question)
+            if (made == null) {
                 setState { copy(naming = naming?.copy(taken = true)) }
             } else {
-                analytics.log(AnalyticsEvent.CollectionCreate(bucket(count)))
-                setState { copy(naming = null) }
+                analytics.log(AnalyticsEvent.CollectionCreate(bucket(made.many)))
+                setState { copy(naming = null, question = "") }
+                if (currentState.tools) sendEffect(ShelfEffect.Navigate(CollectionKey(made.id)))
             }
         }
     }

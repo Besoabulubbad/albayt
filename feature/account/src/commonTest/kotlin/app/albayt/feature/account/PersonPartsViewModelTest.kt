@@ -68,7 +68,7 @@ class PersonPartsViewModelTest {
         assertEquals(PersonPart(study, OpenFor.People, theirs = true), page.state.value.parts.single())
         assertEquals(
             true to false,
-            (study.id in sara.house.state.value.open) to (study.id in nour.house.state.value.open),
+            (study.id in sara.house.state.value.open.orEmpty()) to (study.id in nour.house.state.value.open.orEmpty()),
         )
         page.onIntent(PersonIntent.SwitchPart(study, open = false))
         settle()
@@ -82,7 +82,7 @@ class PersonPartsViewModelTest {
         settle()
         own.onIntent(PersonIntent.SwitchPart(study, open = true))
         settle()
-        assertTrue(study.id in phone.house.state.value.open)
+        assertTrue(study.id in phone.house.state.value.open.orEmpty())
     }
 
     @Test

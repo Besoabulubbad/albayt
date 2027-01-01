@@ -12,6 +12,8 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.Passage
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.written
+import app.albayt.core.ui.LockedRow
+import app.albayt.core.ui.verseQuote
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_more_run
 import app.albayt.feature.mushaf.resources.reader_note
@@ -39,6 +41,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun MoreSheet(
     note: SelectionNote,
     study: Boolean,
+    locked: Boolean,
     format: AppFormatter,
     onIntent: (MushafIntent) -> Unit,
 ) {
@@ -70,19 +73,23 @@ internal fun MoreSheet(
             )
             if (study && place.single) {
                 Divider()
-                ListRow(
-                    title = stringResource(Res.string.reader_study),
-                    subtitle = stringResource(Res.string.reader_study_what),
-                    icon = AppIcon.Study,
-                    trailing = RowTrailing.Chevron,
-                    onClick = { onIntent(MushafIntent.Study) },
-                )
+                if (locked) {
+                    LockedRow(stringResource(Res.string.reader_study), AppIcon.Study)
+                } else {
+                    ListRow(
+                        title = stringResource(Res.string.reader_study),
+                        subtitle = stringResource(Res.string.reader_study_what),
+                        icon = AppIcon.Study,
+                        trailing = RowTrailing.Chevron,
+                        onClick = { onIntent(MushafIntent.Study) },
+                    )
+                }
             }
         }
     }
 }
 
-/** The selected ayahs and their reference, each in its brackets: what share and copy carry ([quoted]). */
+/** The selected ayahs and their reference, each in its brackets: what share and copy carry ([verseQuote]). */
 @Composable
 internal fun passageText(passage: Passage, format: AppFormatter): String {
     val from = passage.from
@@ -100,20 +107,5 @@ internal fun passageText(passage: Passage, format: AppFormatter): String {
             format.digits(to.ayah),
         )
     }
-    return quoted(passage, reference)
+    return verseQuote(passage.ayahs, reference)
 }
-
-/**
- * The ayahs' words from the text, in order, between the brackets that hold a verse in print, and under them
- * [reference] in square ones (copy-and-accessibility.md §1). The mark with an ayah's number stays where it parts one
- * ayah from the next; after a single ayah it would only say again what the reference says.
- */
-internal fun quoted(passage: Passage, reference: String): String {
-    val alone = passage.ayahs.size == 1
-    val words = passage.ayahs.flatMap { it.words }.filterNot { alone && it.isAyahEnd }.joinToString(" ") { it.text }
-    return "$VERSE_OPENS $words $VERSE_CLOSES\n[$reference]"
-}
-
-/** «﴿» and «﴾» by their codes: Unicode does not turn them with the text, so the opening one is the "right" one. */
-private const val VERSE_OPENS = '\uFD3F'
-private const val VERSE_CLOSES = '\uFD3E'

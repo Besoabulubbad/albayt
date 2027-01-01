@@ -14,11 +14,13 @@ import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SegmentedControl
+import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.PageMargins
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.ui.LockedRow
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_bars_after
 import app.albayt.feature.mushaf.resources.reader_downloads
@@ -56,6 +58,7 @@ internal fun ReadingSettingsSheet(
     look: ReadingLook,
     rows: SettingsRows,
     study: Boolean,
+    locked: Boolean,
     format: AppFormatter,
     onIntent: (MushafIntent) -> Unit,
 ) {
@@ -66,7 +69,9 @@ internal fun ReadingSettingsSheet(
             style = AppTheme.text.title.copy(color = AppTheme.colors.text),
             modifier = Modifier.padding(bottom = Space.s8).semantics { heading() },
         )
-        if (study) {
+        if (study && locked) {
+            TapOpensLocked()
+        } else if (study) {
             Choice(
                 label = stringResource(Res.string.reader_tap_opens),
                 options = listOf(
@@ -102,6 +107,17 @@ internal fun ReadingSettingsSheet(
         )
         Rows(look, rows, format, onIntent)
     }
+}
+
+/** «الضغط على آية يفتح» while the house has closed «دراسة» for this person (Q8L): a press opens the tools. */
+@Composable
+private fun TapOpensLocked() = Column(Modifier.padding(bottom = Space.s10)) {
+    BasicText(
+        stringResource(Res.string.reader_tap_opens),
+        style = AppTheme.text.label.copy(color = AppTheme.colors.text),
+        modifier = Modifier.padding(start = Space.s2, end = Space.s2, bottom = Space.s6).semantics { heading() },
+    )
+    RowList(inSheet = true) { LockedRow(stringResource(Res.string.reader_tap_study), AppIcon.Study) }
 }
 
 /** A choice among a few (the board's `t-label` over a `.seg`): what is chosen, then the choices side by side. */

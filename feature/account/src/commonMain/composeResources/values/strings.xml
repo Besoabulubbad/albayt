@@ -324,7 +324,7 @@
     <string name="keep_ours_deleted">حين تحذف حسابك تُحذف فورًا ، ويبقى خمسة: رقم حسابك محجوزًا بلا صاحب ، وسطور سجلّ الأدوار بعلامة مكان اسمك ، ونُسخ Google الاحتياطية حتى ١٨٠ يومًا ، وقاعدة البيانات كما كانت قبل ساعة لمن يدير المشروع وحده ، وعنوان الاتصال الذي جاء منه دخولك في سجل Google بضعة أسابيع.</string>
     <string name="keep_phone">على هاتفك</string>
     <string name="keep_phone_text">تبقى على هاتفك ولا تصل إلينا. إن كان النسخ الاحتياطي في هاتفك يعمل ، حُفظت معه لتجدها في هاتفك الجديد.</string>
-    <string name="keep_phone_shelf">ملاحظاتك ودراساتك وعلاماتك</string>
+    <string name="keep_phone_shelf">ملاحظاتك ودراساتك وخلاصاتك وعلاماتك</string>
     <string name="keep_phone_search">آخر ما بحثت عنه ، ومدينتك</string>
     <!-- The daily reading (ADR 0062): its times and its place are on the phone alone -->
     <string name="keep_phone_daily">أوقات تلاوتك ، وأين وقفت فيها</string>
@@ -684,7 +684,7 @@
     <string name="parts_people_other">%1$s شخص ، غيّرهم</string>
     <string name="parts_note">«لأشخاص» يحتاج دخولهم بحساب. دون اتصال يبقى التطبيق على آخر ما عرفه.</string>
     <!-- A part that is not in the app yet: what is chosen for it is kept, and holds from the day it comes -->
-    <string name="part_not_here">لم يصل قسم «%1$s» إلى البيت بعد. ما تختاره هنا يُحفظ ، ويعمل يوم يصل.</string>
+    <string name="part_early">قسم «%1$s» في النسخ المبكرة وحدها الآن. ما تختاره هنا يعمل فيها ، ويبقى يوم يصل إلى الجميع.</string>
     <!-- The one question before a part is taken from those who have it, or those named for it are let go -->
     <string name="part_close_title">تغلق قسم «%1$s»؟</string>
     <string name="part_people_title">تجعل قسم «%1$s» لأشخاص؟</string>

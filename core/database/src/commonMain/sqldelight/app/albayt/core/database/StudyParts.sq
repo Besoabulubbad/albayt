@@ -1,0 +1,115 @@
+-- What a study holds beside its words and its ayahs (design v10 Q9 to Q9b; docs/specs/screens/study.md): its
+-- question, the sections its ayahs stand in, and its ties to other studies. A study is a row of `collection`, and
+-- `study_id` is that row's id. Times are epoch ms.
+--
+-- - A study has one question, or no row.
+-- - A tie is one row for two studies, the lesser id first, so that it shows on both and is undone once.
+-- - An ayah may stand in several sections, and in a section only while it is in the section's study.
+--
+-- What is taken away is a deleted row: there is no flag. What a person wrote here is overwritten as a note is
+-- (`Erasing`).
+--
+-- Made by migration 3 (migrations/3.sqm), with these very words: the statements here and the ones there are kept the
+-- same letter for letter, and none has a comment inside it, so a phone that was updated and a phone that began with
+-- this version hold one form of each table.
+
+CREATE TABLE study_question (
+    study_id TEXT NOT NULL PRIMARY KEY,
+    words TEXT NOT NULL,
+    changed_at INTEGER NOT NULL
+);
+
+CREATE TABLE study_tie (
+    study_id TEXT NOT NULL,
+    other_id TEXT NOT NULL,
+    tied_at INTEGER NOT NULL,
+    PRIMARY KEY (study_id, other_id)
+);
+
+CREATE TABLE study_section (
+    id TEXT NOT NULL PRIMARY KEY,
+    study_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    made_at INTEGER NOT NULL
+);
+
+CREATE TABLE section_ayah (
+    section_id TEXT NOT NULL,
+    surah INTEGER NOT NULL,
+    ayah INTEGER NOT NULL,
+    filed_at INTEGER NOT NULL,
+    PRIMARY KEY (section_id, surah, ayah)
+);
+
+questionOf:
+SELECT words FROM study_question WHERE study_id = ?;
+
+putQuestion:
+INSERT OR REPLACE INTO study_question (study_id, words, changed_at) VALUES (?, ?, ?);
+
+deleteQuestion:
+DELETE FROM study_question WHERE study_id = ?;
+
+-- The studies tied to one, from either side of the tie, in the order they were tied.
+tiedTo:
+SELECT c.id, c.name FROM study_tie t
+JOIN collection c ON c.id = CASE WHEN t.study_id = :study THEN t.other_id ELSE t.study_id END
+WHERE (t.study_id = :study OR t.other_id = :study) AND c.deleted = 0
+ORDER BY t.tied_at, c.id;
+
+tie:
+INSERT OR IGNORE INTO study_tie (study_id, other_id, tied_at) VALUES (?, ?, ?);
+
+untie:
+DELETE FROM study_tie WHERE study_id = ? AND other_id = ?;
+
+deleteTiesOf:
+DELETE FROM study_tie WHERE study_id = :study OR other_id = :study;
+
+-- Every section of every study, in each study's own order.
+sections:
+SELECT s.id, s.study_id, s.name FROM study_section s JOIN collection c ON c.id = s.study_id
+WHERE c.deleted = 0
+ORDER BY s.study_id, s.position;
+
+-- Every ayah that stands in a section.
+filed:
+SELECT a.section_id, a.surah, a.ayah FROM section_ayah a
+JOIN study_section s ON s.id = a.section_id JOIN collection c ON c.id = s.study_id
+WHERE c.deleted = 0;
+
+studyOfSection:
+SELECT study_id FROM study_section WHERE id = ?;
+
+nextSectionPosition:
+SELECT COALESCE(MAX(position), 0) + 1 FROM study_section WHERE study_id = ?;
+
+insertSection:
+INSERT INTO study_section (id, study_id, name, position, made_at) VALUES (?, ?, ?, ?, ?);
+
+renameSection:
+UPDATE study_section SET name = ? WHERE id = ?;
+
+deleteSection:
+DELETE FROM study_section WHERE id = ?;
+
+deleteAyahsOfSection:
+DELETE FROM section_ayah WHERE section_id = ?;
+
+deleteSectionsOf:
+DELETE FROM study_section WHERE study_id = ?;
+
+deleteAyahsOfSectionsOf:
+DELETE FROM section_ayah WHERE section_id IN (SELECT id FROM study_section WHERE study_id = ?);
+
+file:
+INSERT OR IGNORE INTO section_ayah (section_id, surah, ayah, filed_at) VALUES (?, ?, ?, ?);
+
+takeOut:
+DELETE FROM section_ayah WHERE section_id = ? AND surah = ? AND ayah = ?;
+
+-- An ayah taken out of a study leaves every section of it.
+takeOutOfStudy:
+DELETE FROM section_ayah
+WHERE surah = ? AND ayah = ? AND section_id IN (SELECT id FROM study_section WHERE study_id = ?);

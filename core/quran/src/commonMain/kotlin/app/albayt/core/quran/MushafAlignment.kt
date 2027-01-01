@@ -53,6 +53,13 @@ object MushafAlignment {
         return first + 1..last + 1
     }
 
+    /**
+     * The content words that the Mushaf word at [position] (from 1) of the ayah [key] shows: what a press on it means.
+     * Null for the ayah's end mark, which shows no word.
+     */
+    fun contentWords(key: AyahKey, position: Int, words: List<String>): WordRange? =
+        groups(key, words).getOrNull(position - 1)?.let { WordRange(key, it.first + 1, it.last + 1) }
+
     private fun List<String>.startsWith(index: Int, prefix: List<String>): Boolean =
         index + prefix.size <= size && subList(index, index + prefix.size) == prefix
 }

@@ -16,7 +16,7 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.words
 import app.albayt.feature.account.resources.Res
-import app.albayt.feature.account.resources.part_not_here
+import app.albayt.feature.account.resources.part_early
 import app.albayt.feature.account.resources.part_study
 import app.albayt.feature.account.resources.sets_failed
 import app.albayt.feature.account.resources.sets_last_known
@@ -86,7 +86,8 @@ internal fun AppPart.title(): StringResource = when (this) {
     AppPart.Study -> Res.string.part_study
 }
 
-/** «لم يصل قسم «دراسة» إلى البيت بعد. …», for a part whose place in the app is not built, and null for any other. */
+/** «قسم «دراسة» في النسخ المبكرة وحدها الآن. …»: which versions have the part, where not every one has it. */
 @Composable
-internal fun AppPart.waits(): String? =
-    if (here) null else stringResource(Res.string.part_not_here, stringResource(title()))
+internal fun AppPart.waits(): String = when (this) {
+    AppPart.Study -> stringResource(Res.string.part_early, stringResource(title()))
+}

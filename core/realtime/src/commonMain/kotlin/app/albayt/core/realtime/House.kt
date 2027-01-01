@@ -55,8 +55,9 @@ data class PartLine(val change: PartChange, val by: Face?, val of: Face?)
 data class PartRow(val id: PartId, val access: PartAccess)
 
 /**
- * [open] are the parts of the app that are open for this person now (ADR 0040): for someone signed out, those open
- * for everyone. [line] is the announcement everyone is shown now (O8), or null while there is none.
+ * [open] are the parts of the app that are open for this person now (ADR 0040), and null while the service has not
+ * said: in a build with no service, or for a phone nobody is signed in on where its side asks nothing. [line] is the
+ * announcement everyone is shown now (O8), or null while there is none.
  *
  * The rest is what the person's role holds of the owner's page, and each is null for a person who may not read it:
  * [record] (a role given or taken) and [opened] (a part opened or closed), which together are the record of
@@ -68,7 +69,7 @@ data class PartRow(val id: PartId, val access: PartAccess)
  * phone yet ([House.refresh] asks it).
  */
 data class HouseState(
-    val open: Set<PartId> = emptySet(),
+    val open: Set<PartId>? = null,
     val finds: Boolean = false,
     val browses: Boolean = false,
     val record: List<RecordLine>? = null,

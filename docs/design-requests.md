@@ -56,7 +56,6 @@ The package is `design/v10/` since that day. It corrects what was built since ro
 - **Searches are counted apart from words** on a study's card.
 - **The ayahs of a search** come out of a study, pressed again in the same sheet, only if they went in from it.
 - **Ours in words:** «أزلها», «اكتب كلمة أولًا», «اكتب كلمة أو عبارة», the two fields of «من آية إلى آية», «الآية التالية لها», and the nearest searches by name.
-- **Not drawn yet:** «اللغة» beside «الرسم».
 
 **What engineering chose with words together** ([ADR 0072](adr/0072-words-together-are-counted-when-asked-and-alike-means-four-words.md), [the pages](specs/screens/study.md), [the rules](specs/search-rules.md), section 12)
 
@@ -69,6 +68,26 @@ The package is `design/v10/` since that day. It corrects what was built since ro
 - **Ours in words:** «لا تجتمعان في آية.», «لا تنفرد الأولى في آية.», «لا تنفرد الثانية في آية.», «كلمات متتابعة تشترك فيها آيات ، الأطول أولًا», «تعذّر فتح الآيات المتشابهة.»
 - **A run kept in a study** goes in as its ayahs.
 - **On the largest text** the parts of the ayah's page stand one over another.
+
+**What engineering chose with findings and the lock** ([ADR 0073](adr/0073-a-persons-findings-keep-every-wording-and-the-study-has-a-lock.md), [a study](specs/screens/shelf.md), [the pages](specs/screens/study.md))
+
+- **One visit to a finding is one wording.** An emptied field goes back to the words before the visit, and a finding left with neither words nor ayahs is not kept.
+- **The question has a row only when there is one.** Without it, «سؤال الدراسة» is in the page's ⋮.
+- **A word of a study has a ⋮,** to move it or take it out. Taking it out asks, since where the walk stopped goes with it.
+- **«دراسة» with a plus opens one sheet** to tie and to untie. With no other study, the part is not drawn.
+- **A section made from an ayah's sheet** has the ayah in it, and closes the sheets. Leaving its name returns to the sheet.
+- **A study made from an ayah's sheet** asks for its name alone: the ayah is what the person is doing there.
+- **The ayahs of a finding are always printed,** whatever lists of verses are set to, because a press is on a word of them. The ayah's ⋮ gives the same words as a list.
+- **The walk keeps «إلى دراسة»** beside the chips of the study it began from.
+- **The reader's sheet files one ayah** under a study's sections; several go into the study alone.
+- **The longest each may be:** a section's name 40, like a study's; the question 500; a finding and a note on a root 2,000.
+- **Ours in words:** «اكتب ما خلصت إليه ، بكلماتك.», «أضف آية من الدراسة», «اختر الكلمة المقصودة», «لم تُسند إلى آية بعد», «في الدراسة قسم بهذا الاسم.», what taking a word out says, and what deleting a study, a section or a finding says. «ما نحفظه عنك» says «ملاحظاتك ودراساتك وخلاصاتك وعلاماتك».
+- **The lock is at the row's end** and «قريبًا» is its second line. The row is not pressed, so nothing is counted and no page explains it.
+- **In «إعدادات القراءة» the locked row takes the place of the choice:** of its two answers one is closed.
+- **A word of a study is locked too,** with the lock in the place of its icon, and keeps its ⋮. The design names the ways to a word's page, and this is one of them. «تابع من حيث توقفت» is not drawn.
+- **«بحث متقدم» opens the search's own conditions while the study is closed.** The design says the simple search stays; whoever had conditions yesterday still has them.
+- **Someone who is not signed in has what their version has.** The app asks the service nothing for them.
+- **The owner's page no longer says that «دراسة» has not come.** It says «قسم «دراسة» في النسخ المبكرة وحدها الآن. ما تختاره هنا يعمل فيها ، ويبقى يوم يصل إلى الجميع.»
 
 **What engineering chose inside these corrections**
 

@@ -110,19 +110,19 @@ class CollectionScreenTest {
         val menu = compose.onNodeWithContentDescription("خيارات الفاتحة ٥")
         menu.assertWidthIsAtLeast(TARGET).assertHeightIsAtLeast(TARGET)
         menu.performClick()
-        assertEquals(listOf<CollectionIntent>(CollectionIntent.VerseMenu(fifth)), sent)
+        assertEquals(listOf<CollectionIntent>(CollectionIntent.VerseMenu(AyahInStudy(fifth))), sent)
     }
 
     @Test
     fun an_ayah_in_the_middle_can_go_both_ways_or_be_taken_out() {
-        show(open.copy(verseMenu = fifth))
+        show(open.copy(verseMenu = AyahInStudy(fifth)))
         compose.onNodeWithText("حرّك لأعلى").performClick()
         compose.onNodeWithText("حرّك لأسفل").performClick()
         compose.onNodeWithText("أزل من الدراسة").performClick()
         assertEquals(
             listOf<CollectionIntent>(
-                CollectionIntent.Move(fifth, down = false),
-                CollectionIntent.Move(fifth, down = true),
+                CollectionIntent.Move(AyahInStudy(fifth), down = false),
+                CollectionIntent.Move(AyahInStudy(fifth), down = true),
                 CollectionIntent.AskRemove(fifth),
             ),
             sent,
@@ -131,10 +131,10 @@ class CollectionScreenTest {
 
     @Test
     fun the_first_ayah_has_no_way_up_and_the_last_no_way_down() {
-        show(open.copy(verseMenu = second))
+        show(open.copy(verseMenu = AyahInStudy(second)))
         compose.onAllNodesWithText("حرّك لأعلى").assertCountEquals(0)
         compose.onNodeWithText("حرّك لأسفل").assertExists()
-        show(open.copy(verseMenu = seventh))
+        show(open.copy(verseMenu = AyahInStudy(seventh)))
         compose.onNodeWithText("حرّك لأعلى").assertExists()
         compose.onAllNodesWithText("حرّك لأسفل").assertCountEquals(0)
         compose.onNodeWithText("أزل من الدراسة").assertExists()
@@ -170,7 +170,7 @@ class CollectionScreenTest {
 
     @Test
     fun an_ayah_s_menu_begins_with_the_way_to_its_note() {
-        show(open.copy(verseMenu = fifth))
+        show(open.copy(verseMenu = AyahInStudy(fifth)))
         val note = compose.onNodeWithText("ملاحظة")
         val up = compose.onNodeWithText("حرّك لأعلى")
         assertTrue(note.getUnclippedBoundsInRoot().bottom <= up.getUnclippedBoundsInRoot().top, "the first row")

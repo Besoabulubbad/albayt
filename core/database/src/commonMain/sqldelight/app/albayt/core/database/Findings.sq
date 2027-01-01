@@ -1,0 +1,106 @@
+-- What a person concluded in a study (design v10 Q9c, Q9d; docs/specs/screens/study.md), on the device: its words,
+-- the ayahs it rests on, and every wording it had before. Plain text; times are epoch ms.
+--
+-- - `finding_ayah`: the ayah, and the content words of it that are meant (`first_word` to `last_word`, 1-based, one
+--   printed word), both null where none was chosen. An ayah is in a finding once.
+-- - `finding_wording`: words a finding had. `worded_at` is when they were written, `replaced_at` when others took
+--   their place. One visit to a finding's page leaves one row at most.
+--
+-- A finding that is deleted is deleted rows, its earlier wordings with it, and what they leave in the file is
+-- overwritten (`Erasing`).
+--
+-- Made by migration 3 (migrations/3.sqm), with these very words (see StudyParts.sq).
+
+CREATE TABLE finding (
+    id TEXT NOT NULL PRIMARY KEY,
+    study_id TEXT NOT NULL,
+    words TEXT NOT NULL,
+    written_at INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL
+);
+
+CREATE TABLE finding_ayah (
+    finding_id TEXT NOT NULL,
+    surah INTEGER NOT NULL,
+    ayah INTEGER NOT NULL,
+    first_word INTEGER,
+    last_word INTEGER,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (finding_id, surah, ayah)
+);
+
+CREATE TABLE finding_wording (
+    id TEXT NOT NULL PRIMARY KEY,
+    finding_id TEXT NOT NULL,
+    words TEXT NOT NULL,
+    worded_at INTEGER NOT NULL,
+    replaced_at INTEGER NOT NULL
+);
+
+-- Every finding of the studies that are there, the last changed first.
+findings:
+SELECT f.id, f.study_id, c.name AS study, f.words, f.changed_at,
+    (SELECT COUNT(*) FROM finding_ayah a WHERE a.finding_id = f.id) AS ayahs,
+    (SELECT COUNT(*) FROM finding_wording w WHERE w.finding_id = f.id) AS wordings
+FROM finding f JOIN collection c ON c.id = f.study_id
+WHERE c.deleted = 0
+ORDER BY f.changed_at DESC, f.id;
+
+-- Which findings rest on an ayah.
+restingOn:
+SELECT finding_id FROM finding_ayah WHERE surah = ? AND ayah = ?;
+
+finding:
+SELECT study_id, words, written_at, changed_at FROM finding WHERE id = ?;
+
+ayahsOf:
+SELECT surah, ayah, first_word, last_word FROM finding_ayah WHERE finding_id = ? ORDER BY position;
+
+-- The last replaced first.
+wordingsOf:
+SELECT id, words, worded_at, replaced_at FROM finding_wording WHERE finding_id = ?
+ORDER BY replaced_at DESC, worded_at DESC;
+
+insertFinding:
+INSERT INTO finding (id, study_id, words, written_at, changed_at) VALUES (?, ?, ?, ?, ?);
+
+changeFinding:
+UPDATE finding SET words = ?, changed_at = ? WHERE id = ?;
+
+keepWording:
+INSERT OR IGNORE INTO finding_wording (id, finding_id, words, worded_at, replaced_at) VALUES (?, ?, ?, ?, ?);
+
+dropWording:
+DELETE FROM finding_wording WHERE id = ?;
+
+nextAyahPosition:
+SELECT COALESCE(MAX(position), 0) + 1 FROM finding_ayah WHERE finding_id = ?;
+
+-- An ayah that is there keeps its place and its word.
+restOn:
+INSERT OR IGNORE INTO finding_ayah (finding_id, surah, ayah, first_word, last_word, position)
+VALUES (?, ?, ?, NULL, NULL, ?);
+
+meanWord:
+UPDATE finding_ayah SET first_word = ?, last_word = ? WHERE finding_id = ? AND surah = ? AND ayah = ?;
+
+liftAyah:
+DELETE FROM finding_ayah WHERE finding_id = ? AND surah = ? AND ayah = ?;
+
+deleteFinding:
+DELETE FROM finding WHERE id = ?;
+
+deleteAyahsOf:
+DELETE FROM finding_ayah WHERE finding_id = ?;
+
+deleteWordingsOf:
+DELETE FROM finding_wording WHERE finding_id = ?;
+
+deleteAyahsOfStudy:
+DELETE FROM finding_ayah WHERE finding_id IN (SELECT id FROM finding WHERE study_id = ?);
+
+deleteWordingsOfStudy:
+DELETE FROM finding_wording WHERE finding_id IN (SELECT id FROM finding WHERE study_id = ?);
+
+deleteFindingsOfStudy:
+DELETE FROM finding WHERE study_id = ?;

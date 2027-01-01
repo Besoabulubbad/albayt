@@ -90,6 +90,13 @@ internal val mushafSnapshots = listOf(
     SnapshotCase("reader_more_study", fullMatrix = true) {
         MushafScreen(selected.copy(moreOpen = true, studyOpen = true), {})
     },
+    // «دراسة» closed for this person (Q8L): its two ways in stay, with the lock.
+    SnapshotCase("reader_more_study_locked", fullMatrix = true) {
+        MushafScreen(selected.copy(moreOpen = true, studyOpen = true, studyLocked = true), {})
+    },
+    SnapshotCase("reader_settings_study_locked", fullMatrix = true) {
+        MushafScreen(settings.copy(studyOpen = true, studyLocked = true), {})
+    },
     SnapshotCase("reader_settings", fullMatrix = true) { MushafScreen(settings, {}) },
     SnapshotCase("reader_settings_study", fullMatrix = true) { MushafScreen(settings.copy(studyOpen = true), {}) },
     SnapshotCase("reader_settings_listening", fullMatrix = true) {

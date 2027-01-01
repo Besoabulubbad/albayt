@@ -486,16 +486,16 @@ private val housePromises = listOf(
         val visitor = phone(Who.Visitor)
         val part = assertNotNull(owner.house.state.value.parts, "an owner reads the parts").first().id
         owner.house.setPart(part, PartAccess.Chosen(setOf(member.me().id))).done()
-        assertTrue(part in member.house.state.value.open)
-        assertFalse(part in other.house.state.value.open)
-        assertFalse(part in visitor.house.state.value.open, "open for chosen people needs their account")
+        assertTrue(part in member.house.state.value.open.orEmpty())
+        assertFalse(part in other.house.state.value.open.orEmpty())
+        assertFalse(part in visitor.house.state.value.open.orEmpty(), "open for chosen people needs their account")
         owner.house.setPart(part, PartAccess.Everyone).done()
-        assertTrue(listOf(member, other).all { part in it.house.state.value.open })
+        assertTrue(listOf(member, other).all { part in it.house.state.value.open.orEmpty() })
         // "Everyone, signed in or not": a phone nobody is signed in on has it too, where its side of the seam asks
         // the service anything for such a phone; where it asks nothing, it is told of nothing.
-        assertEquals(tellsVisitors, part in visitor.house.state.value.open, "a visitor's phone")
+        assertEquals(tellsVisitors, part in visitor.house.state.value.open.orEmpty(), "a visitor's phone")
         owner.house.setPart(part, PartAccess.Closed).done()
-        assertTrue(listOf(owner, member, other, visitor).none { part in it.house.state.value.open })
+        assertTrue(listOf(owner, member, other, visitor).none { part in it.house.state.value.open.orEmpty() })
         assertEquals(PartAccess.Closed, assertNotNull(owner.house.state.value.parts).first { it.id == part }.access)
         // Refused, each with its reason.
         val everyone = PartAccess.Everyone
@@ -529,10 +529,10 @@ private val housePromises = listOf(
         // On a closed part the switch opens it for that person alone.
         owner.house.setPartFor(part, member.me().id, open = true).done()
         assertEquals(PartAccess.Chosen(setOf(member.me().id)), access())
-        assertTrue(part in member.house.state.value.open)
-        assertFalse(part in other.house.state.value.open)
+        assertTrue(part in member.house.state.value.open.orEmpty())
+        assertFalse(part in other.house.state.value.open.orEmpty())
         owner.house.setPartFor(part, other.me().id, open = true).done()
-        assertTrue(listOf(member, other).all { part in it.house.state.value.open })
+        assertTrue(listOf(member, other).all { part in it.house.state.value.open.orEmpty() })
         assertEquals(
             setOf(member.me().face, other.me().face),
             owner.house.chosen(part).done().map { it.face }.toSet(),
@@ -553,8 +553,8 @@ private val housePromises = listOf(
         assertEquals(written, steps().size)
         // One switch off leaves the other person as they were; the last one off leaves a part for nobody named.
         owner.house.setPartFor(part, member.me().id, open = false).done()
-        assertFalse(part in member.house.state.value.open)
-        assertTrue(part in other.house.state.value.open)
+        assertFalse(part in member.house.state.value.open.orEmpty())
+        assertTrue(part in other.house.state.value.open.orEmpty())
         owner.house.setPartFor(part, other.me().id, open = false).done()
         assertEquals(PartAccess.Chosen(emptySet()), access())
         assertTrue(owner.house.chosen(part).done().isEmpty())

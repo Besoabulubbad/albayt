@@ -15,23 +15,18 @@ import app.albayt.core.domain.Notes
 import app.albayt.core.domain.OpenNote
 import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.NotePlace
-import app.albayt.core.model.PageFont
 import app.albayt.core.model.TextForm
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
 import app.albayt.core.ui.dataOrNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.delay
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The page a note is written on (docs/specs/screens.md, "Notes"), for the note of one [place].
  *
  * **Kept as typed.** There is no save button.
- * - What is typed is kept [KEEP_AFTER] after a key: a key that comes while a keeping waits is kept with it, so what
+ * - What is typed is kept [AsTyped.AFTER] after a key: a key that comes while a keeping waits is kept with it, so what
  *   is on the screen is never older on the device than that wait.
  * - It is kept at once when the app leaves the front, and when the page is closed, whichever way it is closed: the
  *   keeping then outlives this ViewModel ([Notes.keepAfterLeaving]).
@@ -62,14 +57,14 @@ class NoteViewModel(
     /** The form the person chose, once it is read: the ayahs wait for it, so they are drawn once. */
     private val formRead = CompletableDeferred<Unit>()
 
-    /** Each page whose font is followed, with the first font it was given. */
-    private val firstFonts = mutableMapOf<Int, CompletableDeferred<PageFont>>()
+    private val fonts = ShownFonts(look, { launch(work = it) }) { page, font ->
+        setState { copy(fonts = fonts + (page to font)) }
+    }
 
-    /** The keeping that waits its moment after a key; null while none waits. */
-    private var waiting: Job? = null
+    private val words = AsTyped({ launch(work = it) }, ::keep)
 
     /** Whether the person typed in this visit: until then the note on the device is not touched. */
-    private var typed = false
+    private val typed get() = words.typed
 
     /** Whether the place had a note when the page opened; null until that is read. */
     private var hadNote: Boolean? = null
@@ -97,9 +92,9 @@ class NoteViewModel(
         NoteIntent.Back -> sendEffect(NoteEffect.Back)
         NoteIntent.Retry -> read()
         is NoteIntent.Typed -> typed(intent.text)
-        NoteIntent.Left -> keepAtOnce()
+        NoteIntent.Left -> words.atOnce()
         NoteIntent.TryAgain ->
-            if (currentState.failed == NoteFailure.Delete) answerDelete(delete = true) else keepAtOnce()
+            if (currentState.failed == NoteFailure.Delete) answerDelete(delete = true) else words.atOnce()
         is NoteIntent.Menu -> setState { copy(menu = intent.open) }
         NoteIntent.AskDelete -> setState { copy(menu = false, deleting = true) }
         is NoteIntent.AnswerDelete -> answerDelete(intent.delete)
@@ -112,8 +107,8 @@ class NoteViewModel(
      */
     override fun onCleared() {
         if (typed) {
-            val words = NoteWords.kept(currentState.text)
-            if (words != null && words != onDevice) count()
+            val held = NoteWords.kept(currentState.text)
+            if (held != null && held != onDevice) count()
             notes.keepAfterLeaving(place, currentState.text)
         }
         super.onCleared()
@@ -131,7 +126,7 @@ class NoteViewModel(
             following = launch(twiceIsSafe = true) {
                 look.form.collect { form ->
                     // The fonts first, so the ayahs change their form once.
-                    if (form == TextForm.Printed) follow(currentState.note.dataOrNull)
+                    if (form == TextForm.Printed) fonts.follow(currentState.note.dataOrNull?.verses.orEmpty())
                     setState { copy(form = form) }
                     formRead.complete(Unit)
                 }
@@ -142,7 +137,7 @@ class NoteViewModel(
             when (val opened = notes.open(place)) {
                 is AppResult.Success -> {
                     val note = opened.value
-                    if (currentState.form == TextForm.Printed) follow(note)
+                    if (currentState.form == TextForm.Printed) fonts.follow(note.verses)
                     hadNote = hadNote ?: (note.words != null)
                     if (!typed) onDevice = note.words
                     failures = 0
@@ -191,25 +186,10 @@ class NoteViewModel(
     private fun typed(text: String) {
         // Only a page that shows its field can be typed in.
         if (currentState.note !is ScreenState.Content) return
-        val words = NoteWords.typed(text)
-        if (words == currentState.text) return
-        typed = true
-        setState { copy(text = words) }
-        if (waiting == null) {
-            waiting = launch {
-                delay(KEEP_AFTER)
-                waiting = null
-                keep()
-            }
-        }
-    }
-
-    /** Whatever waits is kept now, without its wait. */
-    private fun keepAtOnce() {
-        if (!typed) return
-        waiting?.cancel()
-        waiting = null
-        launch { keep() }
+        val now = NoteWords.typed(text)
+        if (now == currentState.text) return
+        setState { copy(text = now) }
+        words.typed()
     }
 
     /** Keeps what the field holds now, and says on the page whether it could. */
@@ -239,8 +219,7 @@ class NoteViewModel(
     private fun answerDelete(delete: Boolean) {
         setState { copy(deleting = false) }
         if (!delete) return
-        waiting?.cancel()
-        waiting = null
+        words.drop()
         launch {
             when (val result = notes.delete(place)) {
                 is AppResult.Success -> {
@@ -253,35 +232,5 @@ class NoteViewModel(
                     setState { copy(failed = NoteFailure.Delete, failedBy = causeOf(result.error)) }
             }
         }
-    }
-
-    /**
-     * Follows the font of each page the ayahs of [note] are printed on, and waits for what each is now: its own
-     * font, or the fallback. So a verse is drawn once, in the shape it has, and changes only when its font arrives
-     * later.
-     */
-    private suspend fun follow(note: OpenNote?) {
-        note?.verses.orEmpty().map { it.ayah.page }.distinct().map { page ->
-            firstFonts.getOrPut(page) {
-                CompletableDeferred<PageFont>().also { first ->
-                    launch {
-                        try {
-                            look.font(page).collect { font ->
-                                setState { copy(fonts = fonts + (page to font)) }
-                                first.complete(font)
-                            }
-                        } finally {
-                            // A following that ended before its first font is begun anew by the next reading.
-                            if (!first.isCompleted) firstFonts.remove(page)
-                        }
-                    }
-                }
-            }
-        }.awaitAll()
-    }
-
-    companion object {
-        /** How long after a key what is typed is kept on the device. */
-        val KEEP_AFTER: Duration = 500.milliseconds
     }
 }

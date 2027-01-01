@@ -23,7 +23,9 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.SoughtWord
 import app.albayt.core.model.StudySearch
 import app.albayt.core.navigation.AccountKey
+import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DhikrKey
+import app.albayt.core.navigation.FindingKey
 import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseAirKey
 import app.albayt.core.navigation.HouseKey
@@ -36,10 +38,12 @@ import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RecitingRequestKey
+import app.albayt.core.navigation.RootNoteKey
 import app.albayt.core.navigation.StudySearchKey
 import app.albayt.core.realtime.RequestForm
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.CastMember
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -133,13 +137,37 @@ class WrittenPagesTest {
         phone.open(QuranHubKey)
         phone.tap("المرجعيات")
         phone.tap("جديدة")
-        assertWritten("اسم الدراسة", inSight = listOf("أضف"))
+        assertWritten("اسم الدراسة", inSight = listOf("ابدأ"))
+        assertWritten("ما الذي تريد أن تفهمه؟", inSight = listOf("ابدأ"))
         phone.back()
         phone.gone("دراسة جديدة")
         phone.tap("آيات الحمد")
         phone.tap("خيارات الدراسة")
         phone.tap("أعد التسمية")
         assertWritten("اسم الدراسة", inSight = listOf("احفظ"))
+    }
+
+    @Test
+    fun a_studys_question_a_section_a_finding_and_a_note_on_a_root() {
+        start()
+        val study = runBlocking {
+            val koin = GlobalContext.get()
+            koin.get<AyahActions>().newCollection("آيات الحمد", listOf(AyahKey(1, 2)))
+            koin.get<AyahActions>().studies().first().single().id
+        }
+        phone.open(QuranHubKey, CollectionKey(study))
+        phone.tap("خيارات الدراسة")
+        phone.tap("سؤال الدراسة")
+        assertWritten("ما الذي تريد أن تفهمه؟", inSight = listOf("احفظ"))
+        phone.back()
+        phone.gone("سؤال الدراسة")
+        phone.tap("خيارات الفاتحة ٢")
+        phone.tap("انقل إلى قسم")
+        assertWritten("اسم القسم", inSight = listOf("أضف"))
+        phone.open(QuranHubKey, FindingKey(study, "one"))
+        assertWritten("اكتب ما خلصت إليه ، بكلماتك.")
+        phone.open(QuranHubKey, RootNoteKey("حمد"))
+        assertWritten("اكتب ما وجدته عن هذا الجذر في كلام العرب")
     }
 
     // ---- القمر

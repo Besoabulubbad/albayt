@@ -8,8 +8,11 @@ import org.koin.dsl.module
 
 /** Koin module: the repositories. */
 val dataModule: Module = module {
-    single<CollectionsRepository> { LocalCollectionsRepository(get(), get(), get()) }
+    single<CollectionsRepository> { LocalCollectionsRepository(get(), get(), get(), get()) }
     single<StudyWordsRepository> { LocalStudyWordsRepository(get(), get(), get()) }
+    single<StudyPartsRepository> { LocalStudyPartsRepository(get(), get(), get(), get()) }
+    single<FindingsRepository> { LocalFindingsRepository(get(), get(), get(), get()) }
+    single<RootNotesRepository> { LocalRootNotesRepository(get(), get(), get(), get()) }
     single<NotesRepository> { LocalNotesRepository(get(), get(), get(), get()) }
     single<ReadingRepository> { LocalReadingRepository(get(), get(), get()) }
     single { LocalSearchHistoryRepository(get(), get(), get()) } binds

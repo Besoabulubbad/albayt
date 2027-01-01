@@ -27,6 +27,7 @@ import org.koin.dsl.koinApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -61,7 +62,7 @@ class NoServiceTest {
         // Not an empty schedule, which would say that no live is coming: no schedule.
         assertEquals(ScheduleState.NotHere, NoService.schedule.state.value)
         assertEquals(HouseState(), NoService.house.state.value)
-        assertTrue(NoService.house.state.value.open.isEmpty())
+        assertNull(NoService.house.state.value.open)
         assertEquals(RequestsState(), NoService.requests.state.value)
         assertTrue(!NoService.requests.state.value.served, "nothing of a request is offered")
         assertEquals(LiveLink.Out, NoService.lives.state.value)

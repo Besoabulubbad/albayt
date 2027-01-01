@@ -22,12 +22,11 @@ sealed interface Fetching {
 /**
  * A part of the app that this version has a name for (O6, ADR 0040). The service may list others: a part this app
  * does not hold is not listed, since a switch for it would change nothing here (the map of stage 5, point 24).
- *
- * [here]: the part is in the app. «دراسة» is not yet (stage 3 of the plan): what an owner sets for it is kept by the
- * service and holds from the day it comes, and the pages say so. The day it is built, this word changes with it.
+ * «دراسة» is in the versions that carry it (ADR 0069), and what is set here locks it there for whoever it is closed for
+ * (Q8L).
  */
-enum class AppPart(val id: PartId, val here: Boolean) {
-    Study(PartId("study"), here = false),
+enum class AppPart(val id: PartId) {
+    Study(PartId("study")),
     ;
 
     companion object {

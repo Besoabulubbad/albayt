@@ -42,6 +42,7 @@ import app.albayt.core.designsystem.resources.ic_eye
 import app.albayt.core.designsystem.resources.ic_flag
 import app.albayt.core.designsystem.resources.ic_hand
 import app.albayt.core.designsystem.resources.ic_headphones
+import app.albayt.core.designsystem.resources.ic_history
 import app.albayt.core.designsystem.resources.ic_info
 import app.albayt.core.designsystem.resources.ic_layers
 import app.albayt.core.designsystem.resources.ic_lightbulb
@@ -59,6 +60,7 @@ import app.albayt.core.designsystem.resources.ic_mic_off
 import app.albayt.core.designsystem.resources.ic_minus
 import app.albayt.core.designsystem.resources.ic_pause
 import app.albayt.core.designsystem.resources.ic_pen_line
+import app.albayt.core.designsystem.resources.ic_pencil
 import app.albayt.core.designsystem.resources.ic_play
 import app.albayt.core.designsystem.resources.ic_plus
 import app.albayt.core.designsystem.resources.ic_pointer
@@ -149,6 +151,9 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Study(Res.drawable.ic_sprout), // «ادرس» (Q3b)
     PlaceByPlace(Res.drawable.ic_list_ordered), // «موضعًا موضعًا» (C1). Never mirrored: it holds digits
     Note(Res.drawable.ic_pen_line), // a person's note on an ayah (Q3b, Q1c)
+    Question(Res.drawable.ic_pencil), // a study's question, changed (Q9)
+    Finding(Res.drawable.ic_text_quote, drawnFor = LayoutDirection.Ltr), // what a person concluded (Q9c, Q8c)
+    Wordings(Res.drawable.ic_history), // the wordings a finding had (Q9d). A clock: never mirrored
 
     // Listening
     Play(Res.drawable.ic_play), // media play never mirrors; only chevrons and arrows do

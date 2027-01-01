@@ -316,6 +316,17 @@ class SearchQuranText(
         )
     }
 
+    /**
+     * The word of the ayah [key] that is drawn at [place] of it (0-based, as [FoundAyah.highlighted] counts); null for
+     * the ayah's mark.
+     */
+    @Suppress("ReturnCount") // one early failure exit per data source, via orReturn
+    suspend fun wordDrawnAt(key: AyahKey, place: Int): AppResult<WordRange?> {
+        val opening = quran.ayah(AyahKey(1, 1)).orReturn { return it }.tanzilText.split(' ')
+        val words = QuranText.words(key, quran.ayah(key).orReturn { return it }.tanzilText, opening)
+        return AppResult.Success(MushafAlignment.contentWords(key, place + 1, words))
+    }
+
     /** Recent searches, newest first, on the device only. */
     fun recent(): Flow<List<String>> = history.recent().map { queries ->
         queries.mapNotNull { query -> query.read().takeIf { it.isNotBlank() } }.distinct()

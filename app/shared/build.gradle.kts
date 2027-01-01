@@ -31,7 +31,7 @@ kotlin {
             implementation(project(":core:astronomy"))
             implementation(project(":core:database"))
             implementation(project(":core:data"))
-            implementation(project(":core:domain"))
+            api(project(":core:domain")) // studyDoor is what a build binds its own StudyDoor with
             implementation(project(":core:realtime")) // the seam to the service, bound to nothing by default
             implementation(project(":core:live")) // the role the main page's line names (H1e)
             implementation(project(":core:model")) // the ayah the dock names
@@ -108,6 +108,8 @@ val quranJourneys = providers.gradleProperty("quranJourneys").map(String::toBool
 val qpcWoffDir = providers.environmentVariable("QPC_WOFF_DIR").orElse("")
 val surahNamesWoff = providers.environmentVariable("SURAH_NAMES_WOFF").orElse("")
 tasks.withType<Test>().configureEach {
+    // One program walks the whole app, page after page, over the whole Quran: in Gradle's own 512 MB it stood still.
+    maxHeapSize = "1536m"
     // Declared, so a result with the fonts is never taken for one without them, nor a whole run for an ordinary one.
     inputs.property("qpcWoffDir", qpcWoffDir)
     environment("QPC_WOFF_DIR", qpcWoffDir.get())

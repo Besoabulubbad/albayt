@@ -29,31 +29,6 @@
     <string name="shelf_collection_error">تعذّر فتح الدراسة.</string>
     <string name="shelf_retry">أعد المحاولة</string>
 
-    <!-- The day something was kept (Q1c, Q9: «اليوم», «أمس», «الجمعة»); an older day is written as the Moon pages write a day -->
-    <string name="shelf_today">اليوم</string>
-    <string name="shelf_yesterday">أمس</string>
-    <string name="shelf_weekday_monday">الاثنين</string>
-    <string name="shelf_weekday_tuesday">الثلاثاء</string>
-    <string name="shelf_weekday_wednesday">الأربعاء</string>
-    <string name="shelf_weekday_thursday">الخميس</string>
-    <string name="shelf_weekday_friday">الجمعة</string>
-    <string name="shelf_weekday_saturday">السبت</string>
-    <string name="shelf_weekday_sunday">الأحد</string>
-    <string name="shelf_date">%1$s %2$s</string>
-    <string name="shelf_date_year">%1$s %2$s %3$s</string>
-    <string name="shelf_january">يناير</string>
-    <string name="shelf_february">فبراير</string>
-    <string name="shelf_march">مارس</string>
-    <string name="shelf_april">أبريل</string>
-    <string name="shelf_may">مايو</string>
-    <string name="shelf_june">يونيو</string>
-    <string name="shelf_july">يوليو</string>
-    <string name="shelf_august">أغسطس</string>
-    <string name="shelf_september">سبتمبر</string>
-    <string name="shelf_october">أكتوبر</string>
-    <string name="shelf_november">نوفمبر</string>
-    <string name="shelf_december">ديسمبر</string>
-
     <!-- «ملاحظاتي» (Q1c's row, here a part of the tab) and its line «٧ ملاحظات على ٥ آيات ، لك وحدك»: the notes as they are counted («ملاحظة واحدة»، «ملاحظتان»، «٧ ملاحظات»، «١٢ ملاحظة»), and the ayahs after «على» («آية واحدة»، «آيتين»، «٥ آيات»، «١٢ آية») -->
     <string name="shelf_notes">ملاحظاتي</string>
     <string name="shelf_notes_on">%1$s على %2$s</string>
@@ -115,7 +90,7 @@
     <string name="shelf_remove_title">إزالة %1$s من الدراسة</string>
     <string name="shelf_remove_body">تخرج الآية من هذه الدراسة وحدها. علامتها وملاحظتها ودراساتها الأخرى تبقى كما هي.</string>
     <string name="shelf_remove_yes">أزل</string>
-    <!-- A study's words (Q9): the walk to go on with, the page's two parts, and a word's row. «أضف كلمة» is the board's «أضف كلمة أو بحثًا» until a search can be kept in a study -->
+    <!-- A study's words (Q9): the walk to go on with, the page's two parts, and a word's row. -->
     <string name="shelf_go_on">تابع من حيث توقفت</string>
     <string name="shelf_go_on_place">الموضع %1$s من %2$s</string>
     <string name="shelf_go_on_yes">تابع</string>
@@ -123,6 +98,82 @@
     <string name="shelf_part_ayahs">الآيات</string>
     <string name="shelf_word_stopped">توقفت عند %1$s</string>
     <string name="shelf_word_finished">بلغت آخرها</string>
-    <string name="shelf_word_add">أضف كلمة</string>
+    <string name="shelf_word_add">أضف كلمة أو بحثًا</string>
     <string name="shelf_no_words">أضف كلمة لتبدأ.</string>
+
+    <!-- A study arranged (Q9 to Q9b): its question, its sections, its ties, the order of its words, and the study as text -->
+    <string name="shelf_question">سؤال الدراسة</string>
+    <string name="shelf_question_ask">ما الذي تريد أن تفهمه؟</string>
+    <string name="shelf_question_change">غيّر سؤال الدراسة</string>
+    <string name="shelf_part_findings">الخلاصات</string>
+    <string name="shelf_ayahs_empty_body">أضف إليها آيات من المصحف أو من مواضع كلمة ، فتجدها هنا.</string>
+    <string name="shelf_section_add">قسم</string>
+    <string name="shelf_no_section">بلا قسم</string>
+    <string name="shelf_to_section">انقل إلى قسم</string>
+    <string name="shelf_section_delete">احذف القسم</string>
+    <string name="shelf_section_delete_title">حذف القسم «%1$s»</string>
+    <string name="shelf_section_delete_body">يُحذف القسم وتبقى آياته في الدراسة.</string>
+    <string name="shelf_section_keep">أبقِه</string>
+    <!-- Before a word is taken out: the board draws the question of an ayah alone; this one is ours -->
+    <string name="shelf_remove_word_body">تخرج الكلمة من هذه الدراسة ، ومعها الموضع الذي توقفت عنده.</string>
+    <string name="shelf_tied">دراسات متصلة</string>
+    <string name="shelf_tie">دراسة</string>
+    <string name="shelf_tie_to">اربط بدراسة</string>
+    <string name="shelf_untie">فكّ الربط</string>
+    <string name="shelf_untie_said">فكّ الربط بدراسة «%1$s»</string>
+    <string name="shelf_export">صدّر نصًّا</string>
+    <!-- Where an ayah is, under it, in a study or a finding given as text: as the reader gives one -->
+    <string name="shelf_share_ref">سورة %1$s ، الآية %2$s</string>
+    <string name="shelf_delete_study">تُحذف هذه الدراسة وأقسامها وخلاصاتها من جهازك ولا تعود. ملاحظاتك وعلاماتك تبقى كما هي.</string>
+
+    <!-- «الخلاصات» (Q9c) and the page of one (Q9d) -->
+    <string name="shelf_finding">خلاصة</string>
+    <string name="shelf_finding_new">خلاصة جديدة</string>
+    <string name="shelf_finding_write">اكتب ما خلصت إليه ، بكلماتك.</string>
+    <string name="shelf_finding_written">كُتبت %1$s</string>
+    <string name="shelf_finding_changed">عُدّلت %1$s</string>
+    <string name="shelf_finding_add_ayah">أضف آية من الدراسة</string>
+    <string name="shelf_finding_menu">خيارات الخلاصة</string>
+    <string name="shelf_finding_copy">انسخ</string>
+    <string name="shelf_finding_delete">احذف الخلاصة</string>
+    <string name="shelf_finding_delete_title">حذف الخلاصة</string>
+    <string name="shelf_finding_delete_body">تُحذف هذه الخلاصة وصيغها السابقة من جهازك ولا تعود.</string>
+    <string name="shelf_finding_mean">اختر الكلمة المقصودة</string>
+    <string name="shelf_finding_lift">أزل من الخلاصة</string>
+    <string name="shelf_finding_error">تعذّر فتح الخلاصة.</string>
+    <string name="shelf_finding_not_kept">تعذّر حفظ الخلاصة.</string>
+    <string name="shelf_finding_ayahs_not_kept">تعذّر حفظ آيات الخلاصة.</string>
+    <string name="shelf_finding_not_deleted">تعذّر حذف الخلاصة.</string>
+    <string name="shelf_rests_on">تستند إلى</string>
+    <string name="shelf_rests_zero">لم تُسند إلى آية بعد</string>
+    <string name="shelf_rests_one">تستند إلى آية واحدة</string>
+    <string name="shelf_rests_two">تستند إلى آيتين</string>
+    <string name="shelf_rests_few">تستند إلى %1$s آيات</string>
+    <string name="shelf_rests_many">تستند إلى %1$s آية</string>
+    <string name="shelf_rests_other">تستند إلى %1$s آية</string>
+    <string name="shelf_reworded_zero">لم تُعدّل</string>
+    <string name="shelf_reworded_one">عُدّلت مرة</string>
+    <string name="shelf_reworded_two">عُدّلت مرتين</string>
+    <string name="shelf_reworded_few">عُدّلت %1$s مرات</string>
+    <string name="shelf_reworded_many">عُدّلت %1$s مرة</string>
+    <string name="shelf_reworded_other">عُدّلت %1$s مرة</string>
+    <string name="shelf_wordings">الصيغ السابقة</string>
+    <string name="shelf_wordings_zero">لا صيغ سابقة</string>
+    <string name="shelf_wordings_one">صيغة سابقة واحدة</string>
+    <string name="shelf_wordings_two">صيغتان سابقتان</string>
+    <string name="shelf_wordings_few">%1$s صيغ سابقة</string>
+    <string name="shelf_wordings_many">%1$s صيغة سابقة</string>
+    <string name="shelf_wordings_other">%1$s صيغة سابقة</string>
+    <string name="shelf_wording_back">أعد هذه الصيغة</string>
+
+    <!-- The note on a root (C4): the head's words are the row's, with the root's letters -->
+    <string name="shelf_root_note">ملاحظة على الجذر %1$s</string>
+    <string name="shelf_root_note_write">اكتب ما وجدته عن هذا الجذر في كلام العرب</string>
+    <string name="shelf_root_note_kept">تبقى على هاتفك ، وتظهر مع كل كلمة من هذا الجذر.</string>
+    <!-- A new study on the shelf (Q9e) -->
+    <string name="shelf_collection_question">سؤالها ، إن شئت</string>
+    <string name="shelf_collection_yours">تبقى على هاتفك ، لك وحدك.</string>
+    <string name="shelf_collection_start">ابدأ</string>
+    <string name="shelf_study_named">دراسة %1$s</string>
+    <string name="shelf_word_locked">قريبًا</string>
 </resources>

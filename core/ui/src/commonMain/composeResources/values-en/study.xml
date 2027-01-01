@@ -39,4 +39,21 @@
     <string name="study_run_few">%1$s words in a row</string>
     <string name="study_run_many">%1$s words in a row</string>
     <string name="study_run_other">%1$s words in a row</string>
+    <string name="study_findings_zero">no findings</string>
+    <string name="study_findings_one">1 finding</string>
+    <string name="study_findings_two">2 findings</string>
+    <string name="study_findings_few">%1$s findings</string>
+    <string name="study_findings_many">%1$s findings</string>
+    <string name="study_findings_other">%1$s findings</string>
+    <string name="study_section">Section</string>
+    <string name="study_no_section">No section</string>
+    <string name="study_in_section">In section %1$s</string>
+    <string name="study_section_named">“%1$s”</string>
+    <string name="study_section_new">New section</string>
+    <string name="study_section_name">The section’s name</string>
+    <string name="study_section_taken">The study has a section with this name.</string>
+    <string name="study_section_add">Add</string>
+    <string name="study_section_save">Save</string>
+    <!-- Q8L: a way into the study that is closed for this person. -->
+    <string name="study_soon">Soon</string>
 </resources>

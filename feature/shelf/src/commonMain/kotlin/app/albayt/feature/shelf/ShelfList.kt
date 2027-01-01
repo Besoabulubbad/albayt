@@ -31,8 +31,10 @@ import app.albayt.core.localization.written
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.platform.MotionSettings
 import app.albayt.core.ui.CollectEffects
+import app.albayt.core.ui.LockedRow
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.keptDay
 import app.albayt.core.ui.pluralString
 import app.albayt.core.ui.problem
 import app.albayt.core.ui.studyHolds
@@ -137,7 +139,7 @@ private fun LazyListScope.shelfRows(
     onIntent: (ShelfIntent) -> Unit,
 ) {
     when (val shelf = state.shelf) {
-        is ScreenState.Content -> kept(shelf.data, state.tools, format, onIntent)
+        is ScreenState.Content -> kept(shelf.data, state, format, onIntent)
         ScreenState.Loading -> if (blocks) item(key = "shelf:blocks") { ShelfBlocks(Modifier.padding(top = Space.s10)) }
         ScreenState.Empty -> {
             item(key = "shelf:empty") {
@@ -148,7 +150,7 @@ private fun LazyListScope.shelfRows(
                     onAction = { onIntent(ShelfIntent.OpenMushaf) },
                 )
             }
-            if (state.tools) tools(onIntent)
+            if (state.tools) tools(state.locked, onIntent)
         }
         // The shelf is on the phone: it never speaks of a connection.
         is ScreenState.Error, is ScreenState.Offline -> item(key = "shelf:error") {
@@ -162,20 +164,22 @@ private fun LazyListScope.shelfRows(
     }
 }
 
-/** «أدوات الدراسة» (Q1c): the three ways to gather ayahs that begin with no ayah. */
-private fun LazyListScope.tools(onIntent: (ShelfIntent) -> Unit) {
+/**
+ * «أدوات الدراسة» (Q1c): the three ways to gather ayahs that begin with no ayah; [locked], each with its lock (Q8L).
+ */
+private fun LazyListScope.tools(locked: Boolean, onIntent: (ShelfIntent) -> Unit) {
     item(key = "shelf:tools") { SectionHeader(stringResource(Res.string.shelf_tools), Modifier.sectionSpace()) }
     item(key = "shelf:tools-rows") {
         RowList(Modifier.padding(bottom = Space.s8)) {
-            Tool(Res.string.shelf_tool_search, Res.string.shelf_tool_search_line, AppIcon.SearchOptions) {
+            Tool(locked, Res.string.shelf_tool_search, Res.string.shelf_tool_search_line, AppIcon.SearchOptions) {
                 onIntent(ShelfIntent.OpenSearch)
             }
             Divider()
-            Tool(Res.string.shelf_tool_compare, Res.string.shelf_tool_compare_line, AppIcon.Compare) {
+            Tool(locked, Res.string.shelf_tool_compare, Res.string.shelf_tool_compare_line, AppIcon.Compare) {
                 onIntent(ShelfIntent.OpenCompare)
             }
             Divider()
-            Tool(Res.string.shelf_tool_alike, Res.string.shelf_tool_alike_line, AppIcon.Alike) {
+            Tool(locked, Res.string.shelf_tool_alike, Res.string.shelf_tool_alike_line, AppIcon.Alike) {
                 onIntent(ShelfIntent.OpenAlike)
             }
         }
@@ -183,17 +187,22 @@ private fun LazyListScope.tools(onIntent: (ShelfIntent) -> Unit) {
 }
 
 @Composable
-private fun Tool(title: StringResource, line: StringResource, icon: AppIcon, onClick: () -> Unit) = ListRow(
-    title = stringResource(title),
-    subtitle = stringResource(line),
-    icon = icon,
-    trailing = RowTrailing.Chevron,
-    onClick = onClick,
-)
+private fun Tool(locked: Boolean, title: StringResource, line: StringResource, icon: AppIcon, onClick: () -> Unit) =
+    if (locked) {
+        LockedRow(stringResource(title), icon)
+    } else {
+        ListRow(
+            title = stringResource(title),
+            subtitle = stringResource(line),
+            icon = icon,
+            trailing = RowTrailing.Chevron,
+            onClick = onClick,
+        )
+    }
 
 private fun LazyListScope.kept(
     shown: ShelfShown,
-    tools: Boolean,
+    state: ShelfUiState,
     format: AppFormatter,
     onIntent: (ShelfIntent) -> Unit,
 ) {
@@ -218,7 +227,7 @@ private fun LazyListScope.kept(
             modifier = Modifier.padding(bottom = Space.cardGap),
         )
     }
-    if (tools) tools(onIntent)
+    if (state.tools) tools(state.locked, onIntent)
     item(key = "shelf:bookmarks") {
         SectionHeader(stringResource(Res.string.shelf_bookmarks), Modifier.sectionSpace())
     }
@@ -326,7 +335,7 @@ private fun PartLine(text: String) {
     )
 }
 
-/** «جديدة» asks for the new collection's name. */
+/** «جديدة» asks for the new study's name, and where the study is open for the question it asks. */
 @Composable
 private fun ShelfSheets(
     state: ShelfUiState,
@@ -334,6 +343,10 @@ private fun ShelfSheets(
     onIntent: (ShelfIntent) -> Unit,
     reducedMotion: Boolean,
 ) {
+    if (state.tools) {
+        NewStudySheet(state.naming, state.question, format, onIntent, reducedMotion)
+        return
+    }
     NameSheet(
         name = state.naming,
         head = stringResource(Res.string.shelf_collection_new),

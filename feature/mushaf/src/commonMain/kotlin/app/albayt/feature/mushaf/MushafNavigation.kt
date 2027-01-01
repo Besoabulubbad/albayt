@@ -32,6 +32,7 @@ val mushafModule: Module = module {
             get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
             daily = get(),
             door = get(),
+            parts = get(),
         )
     }
 }

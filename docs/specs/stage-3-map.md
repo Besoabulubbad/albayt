@@ -225,7 +225,7 @@ The kept data first, then the shelf, then notes, then «دراسة», then the l
 - Could break: nothing built. Guards: `SharedPhrasesTest`, `QuranDatabaseBuilderTest`.
 - **Search: yes if point 6 changes what is found,** since that changes the build of the database. Built on today's phrases as they are: no.
 
-**9. «ملاحظاتي» inside «دراسة»** (the third part of Q8)
+**9. «ملاحظاتي» inside «دراسة»** (the third part of Q8). **Built, 2 January 2027,** as «في دراساتي» (Q8c), with the findings ([ADR 0073](../adr/0073-a-persons-findings-keep-every-wording-and-the-study-has-a-lock.md)).
 - Needs first: versions 5 and 6.
 - Guards: `GetAyahStudyTest` (`collections_and_notes_stay_live`).
 - Search: no.
@@ -236,7 +236,7 @@ The kept data first, then the shelf, then notes, then «دراسة», then the l
 - Could break: every tap on the page. Guards: `ReaderSettingsTest`, `MushafViewModelTest` (tap tests), `SelectionBarTest`, `BarHidingTest`.
 - Search: no.
 
-**11. The lock** (Q8L)
+**11. The lock** (Q8L). **Built, 2 January 2027** ([study.md](screens/study.md), "The lock"). Points 26 and 27 are settled there: the service's last word is kept on the phone, and «قريبًا» is the one word for both.
 - Needs first: version 2 for the answer, and versions 6, 8 and 10 for the four controls that take the lock. Open point 27.
 - Adds: the segment and the rows with a lock, the line «قريبًا», `locked_tap` with `study`.
 - Could break: «الدراسة مباشرة» when the part closes (answers, round 2: the tap then opens the ayah's tools). Guards: the tests of version 2, `HomeViewModelTest` for the pattern.

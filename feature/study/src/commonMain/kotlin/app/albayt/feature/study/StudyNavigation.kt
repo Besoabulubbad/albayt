@@ -39,9 +39,9 @@ fun EntryProviderScope<NavKey>.studyEntries(navigator: Navigator) {
 
 /** Koin module: the pages' ViewModels, each keyed by what it opens. */
 val studyModule: Module = module {
-    viewModel { (key: StudyAyahKey) -> AyahStudyViewModel(key, get(), get(), get(), get()) }
-    viewModel { (word: String) -> WordStudyViewModel(word, get(), get(), get(), get()) }
-    viewModel { (key: StudyWalkKey) -> WalkViewModel(key, get(), get(), get(), get(), get()) }
+    viewModel { (key: StudyAyahKey) -> AyahStudyViewModel(key, get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { (word: String) -> WordStudyViewModel(word, get(), get(), get(), get(), get()) }
+    viewModel { (key: StudyWalkKey) -> WalkViewModel(key, get(), get(), get(), get(), get(), get()) }
     viewModel { (key: StudyBesideKey) -> BesideViewModel(key, get(), get()) }
     viewModel { AlikeViewModel(get(), get(), get()) }
     viewModel { (search: String?) -> CompareViewModel(search, get(), get(), get(), get(), get()) }
@@ -50,5 +50,5 @@ val studyModule: Module = module {
         // The app's own words for a page, a juz, a hizb and a surah come with the page, for «من آية إلى آية».
         ConditionsViewModel(search, get(), get<AyahByName> { parametersOf(words) }, get())
     }
-    viewModel { (key: StudyFoundKey) -> FoundViewModel(key.search, get(), get(), get(), get(), get()) }
+    viewModel { (key: StudyFoundKey) -> FoundViewModel(key.search, get(), get(), get(), get(), get(), get()) }
 }

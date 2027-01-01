@@ -42,6 +42,9 @@ internal class ShelfCollections(var now: Instant = Instant.fromEpochMilliseconds
     /** While set, the collections cannot be read. */
     var broken = false
 
+    /** The named ones' names, by their ids. */
+    fun named(): Map<String, String> = named.value.filterNot { it.isDefault }.associate { it.id to it.name.orEmpty() }
+
     override fun collections(): Flow<List<VerseCollection>> = combine(named, held) { named, held ->
         check(!broken) { "the collections cannot be read" }
         named.sortedByDescending { it.isDefault }.map { collection ->

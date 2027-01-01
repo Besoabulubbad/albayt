@@ -17,7 +17,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A question before something is taken away, in a sheet: what will happen, in a title and one line, then the answer
- * that does it, in the look of a deletion, over «أبقِها». Leaving the sheet without an answer keeps everything.
+ * that does it, in the look of a deletion, over «أبقِها», or [keep] where what goes is a «هو» in Arabic. Leaving the
+ * sheet without an answer keeps everything.
  */
 @Composable
 internal fun Question(
@@ -27,6 +28,7 @@ internal fun Question(
     yes: String,
     onAnswer: (Boolean) -> Unit,
     reducedMotion: Boolean,
+    keep: String? = null,
 ) {
     ModalSheet(
         visible = visible,
@@ -36,7 +38,7 @@ internal fun Question(
             Column(Modifier.padding(top = Space.s4), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
                 Button(yes, { onAnswer(true) }, Modifier.fillMaxWidth(), kind = ButtonKind.Danger)
                 Button(
-                    stringResource(Res.string.shelf_keep),
+                    keep ?: stringResource(Res.string.shelf_keep),
                     { onAnswer(false) },
                     Modifier.fillMaxWidth(),
                     kind = ButtonKind.Secondary,

@@ -45,6 +45,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * The search, live with every letter (search-rules §5: the last word is a prefix until the reader stops or submits).
@@ -70,6 +72,7 @@ class SearchViewModel(
     private val look: VerseListLook,
     private val analytics: Analytics,
     private val studying: Studying? = null,
+    private val studyLocked: Flow<Boolean> = flowOf(false),
 ) : ScreenViewModel<SearchUiState, SearchIntent, SearchEffect>(SearchUiState(query = initialQuery.orEmpty())) {
 
     private var running: Job? = null
@@ -92,6 +95,9 @@ class SearchViewModel(
     /** Whether this visit has said that a search could not be run: it is said once. */
     private var failureCounted = false
 
+    /** «دراسة» is closed for this person (design v10 Q8L): the simple search stays as it is without it. */
+    private var locked = false
+
     /** How many searches in a row could not be run: the second says more than the first. */
     private var failures = 0
 
@@ -103,6 +109,7 @@ class SearchViewModel(
         // The words' places are made ready after the search itself, which does not wait for them: a word answered
         // before they are ready gets its row when they are.
         studying?.let {
+            launch { studyLocked.collect { closed -> studyIs(closed) } }
             launch(twiceIsSafe = true) {
                 it.prepare()
                 studyReady = true
@@ -368,12 +375,21 @@ class SearchViewModel(
         (show(rest) as? AppResult.Success)?.let { setState { copy(shown = shown + it.value) } }
     }
 
+    /** The house closed «دراسة» for this person, or opened it: the row that leads to it goes, or comes. */
+    private suspend fun studyIs(closed: Boolean) {
+        if (closed == locked) return
+        locked = closed
+        val studies = studiesOf(currentState.hits)
+        setState { copy(studies = studies) }
+    }
+
     /**
      * What the one word typed is studied as (Q6, «ادرس هذه الكلمة»): the words behind its places. Several words typed
      * have none, nor has a place that lights no word. Where it cannot be read the results stand without the row.
      */
     private suspend fun studiesOf(hits: List<AyahHit>): List<StudyWord> {
         val one = currentState.query.trim().let { it.isNotEmpty() && ' ' !in it }
+        val studying = studying.takeUnless { locked }
         if (studying == null || !studyReady || !one) return emptyList()
         return (studying.behind(hits) as? AppResult.Success)?.value.orEmpty()
     }
@@ -420,7 +436,7 @@ class SearchViewModel(
 
     private fun advanced(intent: SearchIntent.Advanced) = when (intent) {
         // Where the study is open, «بحث متقدم» is its own place, and it opens with what is typed here.
-        SearchIntent.ToggleAdvanced -> if (studying == null) toggleAdvanced() else openStudySearch()
+        SearchIntent.ToggleAdvanced -> if (studying == null || locked) toggleAdvanced() else openStudySearch()
         is SearchIntent.Choose -> choose(intent.choices)
         is SearchIntent.ListPlaces -> setState { copy(picking = intent.kind) }
         is SearchIntent.ChoosePlace -> {

@@ -46,7 +46,8 @@ data class FoundCounts(val ayahs: Int, val places: Int, val surahs: Int, val dro
  * What an advanced search found (design v10 Q7c): its [counts]; the [lines] of the chosen [look], with the ayahs read
  * so far ([shown]); the nearest searches that do find something, where this one found nothing ([looser]); the sheet
  * that asks what to keep ([keeping]) and the one of the studies ([pick]); and the studies that keep this search
- * ([keptIn], by name).
+ * ([keptIn], by name). [locked], «دراسة» is closed for this person (Q8L): a search they kept is the simple list, with
+ * no other ways to look, no conditions and no walk.
  */
 data class FoundUiState(
     val search: StudySearch? = null,
@@ -61,6 +62,7 @@ data class FoundUiState(
     val keeping: Boolean = false,
     val pick: StudyPick? = null,
     val keptIn: List<String> = emptyList(),
+    val locked: Boolean = false,
     val problem: Problem? = null,
 ) : UiState
 

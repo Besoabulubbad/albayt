@@ -75,14 +75,16 @@ import app.albayt.feature.study.resources.study_no_root
 import app.albayt.feature.study.resources.study_note
 import app.albayt.feature.study.resources.study_page
 import app.albayt.feature.study.resources.study_part_alike
+import app.albayt.feature.study.resources.study_part_mine
 import app.albayt.feature.study.resources.study_part_words
 import app.albayt.feature.study.resources.study_to_study
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * One ayah studied, stateless (design v10 Q8; docs/specs/screens/study.md): its place with the two arrows; the ayah
- * whole in its card, with the ayahs around it once «السياق» is pressed; its two parts, «الكلمات», with «من اللغة» and a
- * row for every word, and «المتشابهة», the ayahs like it (Q8b); and at the foot a note, a bookmark and «إلى دراسة».
+ * whole in its card, with the ayahs around it once «السياق» is pressed; its three parts, «الكلمات», with «من اللغة» and
+ * a row for every word, «المتشابهة», the ayahs like it (Q8b), and «في دراساتي», what is kept of it (Q8c); and at the
+ * foot a note, a bookmark and «إلى دراسة».
  *
  * On a phone upright the card stays over the words while they scroll, as long as it leaves them half of the height.
  * On a screen wider than the page's column the card has the start half and the parts the end half.
@@ -197,6 +199,7 @@ private fun Studied(
         when (state.part) {
             AyahPart.Words -> Words(state, studied, over, format, fonts, onIntent)
             AyahPart.Alike -> Alike(state, studied.verse.ayah.key, over, format, fonts, onIntent)
+            AyahPart.Mine -> Mine(state.mine, over, format, onIntent)
         }
     }
     if (halves) {
@@ -234,10 +237,14 @@ private fun AyahCard(
     )
 }
 
-/** «الكلمات ، المتشابهة»: the parts of the page that are built. */
+/** «الكلمات ، المتشابهة ، في دراساتي». */
 @Composable
 private fun Parts(part: AyahPart, onIntent: (AyahStudyIntent) -> Unit) = SegmentedControl(
-    options = listOf(stringResource(Res.string.study_part_words), stringResource(Res.string.study_part_alike)),
+    options = listOf(
+        stringResource(Res.string.study_part_words),
+        stringResource(Res.string.study_part_alike),
+        stringResource(Res.string.study_part_mine),
+    ),
     selected = part.ordinal,
     onSelect = { onIntent(AyahStudyIntent.Part(AyahPart.entries[it])) },
     modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter).padding(bottom = Space.s8),

@@ -2,6 +2,7 @@ package app.albayt.core.data
 
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.DispatcherProvider
+import app.albayt.core.database.Erasing
 import app.albayt.core.database.UserDatabase
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.CollectedVerse
@@ -72,6 +73,7 @@ interface CollectionsRepository {
 @OptIn(ExperimentalUuidApi::class)
 internal class LocalCollectionsRepository(
     private val database: UserDatabase,
+    private val erasing: Erasing,
     private val clock: AppClock,
     private val dispatchers: DispatcherProvider,
 ) : CollectionsRepository {
@@ -89,6 +91,7 @@ internal class LocalCollectionsRepository(
                     changedAt = Instant.fromEpochMilliseconds(maxOf(row.updated_at, row.verses_updated_at ?: 0L)),
                     wordCount = row.words.toInt(),
                     searchCount = row.searches.toInt(),
+                    findingCount = row.findings.toInt(),
                 )
             }
         }
@@ -126,13 +129,40 @@ internal class LocalCollectionsRepository(
         write { queries.renameCollection(name.trim(), now(), collectionId) }
     }
 
-    override suspend fun delete(collectionId: String) = write {
-        if (queries.defaultCollection().executeAsOneOrNull() != collectionId) {
-            val at = now()
-            queries.deleteCollection(at, collectionId)
-            queries.deleteVersesOf(at, collectionId)
-            database.studyWordsQueries.deleteWordsOf(collectionId)
+    override suspend fun delete(collectionId: String) {
+        val deleted = write {
+            (queries.defaultCollection().executeAsOneOrNull() != collectionId).also { named ->
+                if (named) deleteWhole(collectionId)
+            }
         }
+        // Outside the transaction: the log of recent writes still holds the pages as they were.
+        if (deleted) erasing.emptyTheLog()
+    }
+
+    /** The study with all that is its own: what the person wrote in it is overwritten, and not only taken out. */
+    private fun deleteWhole(studyId: String) {
+        erasing.overwriteWhatIsRemoved()
+        val at = now()
+        queries.deleteCollection(at, studyId)
+        queries.deleteVersesOf(at, studyId)
+        database.studyWordsQueries.deleteWordsOf(studyId)
+        with(database.studyPartsQueries) {
+            deleteQuestion(studyId)
+            deleteTiesOf(studyId)
+            deleteAyahsOfSectionsOf(studyId)
+            deleteSectionsOf(studyId)
+        }
+        with(database.findingsQueries) {
+            deleteAyahsOfStudy(studyId)
+            deleteWordingsOfStudy(studyId)
+            deleteFindingsOfStudy(studyId)
+        }
+    }
+
+    /** An ayah that leaves a study leaves every section of it; the findings that rest on it still do. */
+    private fun takeOut(studyId: String, surah: Long, ayah: Long, at: Long) {
+        queries.removeVerse(at, studyId, surah, ayah)
+        database.studyPartsQueries.takeOutOfStudy(surah, ayah, studyId)
     }
 
     override suspend fun setMembership(key: AyahKey, collectionIds: Set<String>, quote: WordRange?) = write {
@@ -142,7 +172,7 @@ internal class LocalCollectionsRepository(
         val ayah = key.ayah.toLong()
         val current = queries.membership(surah, ayah).executeAsList().toSet()
         (current - collectionIds).forEach { id ->
-            queries.removeVerse(at, id, surah, ayah)
+            takeOut(id, surah, ayah, at)
             queries.touchCollection(at, id)
         }
         (collectionIds - current).forEach { id ->
@@ -167,7 +197,7 @@ internal class LocalCollectionsRepository(
 
     override suspend fun removeAll(collectionId: String, keys: List<AyahKey>) = write {
         val at = now()
-        keys.forEach { (surah, ayah) -> queries.removeVerse(at, collectionId, surah.toLong(), ayah.toLong()) }
+        keys.forEach { (surah, ayah) -> takeOut(collectionId, surah.toLong(), ayah.toLong(), at) }
         if (keys.isNotEmpty()) queries.touchCollection(at, collectionId)
         Unit
     }

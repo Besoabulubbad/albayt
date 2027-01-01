@@ -214,6 +214,18 @@ enum class SearchDoor { Index, Reader, Widget, Shortcut }
 @Serializable data class NoteKey(val surah: Int, val fromAyah: Int, val toAyah: Int) : AppNavKey
 
 /**
+ * A finding of the study [studyId] (Q9d): what the person concluded, under its own [id]. A new one is given its id as
+ * its page is opened, and is kept once something of it is written. The key says nothing of what it says.
+ */
+@Serializable data class FindingKey(val studyId: String, val id: String) : AppNavKey
+
+/** «أضف آية من الدراسة» (Q9d): the ayahs of the study [studyId], for the finding [findingId] to rest on. */
+@Serializable data class FindingAyahsKey(val studyId: String, val findingId: String) : AppNavKey
+
+/** The page a note on a root is written on (C4): the root by its letters, and nothing of what the note says. */
+@Serializable data class RootNoteKey(val root: String) : AppNavKey
+
+/**
  * One ayah studied (Q8): its words with their roots. Opened from «ادرس» in the reader's «المزيد», or by a press on an
  * ayah where the person chose «الدراسة مباشرة». Going on to the next ayah stays on the same page. Opened from a list
  * of ayahs alike, it begins at its own list of them ([alike], Q8b).
