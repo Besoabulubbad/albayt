@@ -1,6 +1,6 @@
 # 0065 — The widgets are plain Android views, their words drawn in the app's own font, kept true by events
 
-- **Status:** accepted (engineering's; the owner asked for the widgets on 31 December 2026)
+- **Status:** accepted, amended by [0066](0066-each-widget-is-as-its-person-wants-it.md) (engineering's; the owner asked for the widgets on 31 December 2026)
 - **Date:** 2026-12-31
 - **Deciders:** engineering (Claude); the owner reads it
 - **Tags:** android, widgets, design system, battery, privacy

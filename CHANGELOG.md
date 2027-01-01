@@ -4,6 +4,16 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.32.1** (1 January 2027, for early versions).
+
+The moon on its page is the one outside ([moon.md](docs/specs/screens/moon.md)).
+
+- **It leans and is lit as it is seen from the person's city,** and turns through the night as it rises, crosses and sets; so does the small moon at the head of the main page. Held to JPL Horizons over a month from three places: the surface within a tenth of a degree, the light within a fifth.
+- **The stars around it are the real ones,** with the five planets, where they stand from the moon at that moment. They keep clear of every word.
+- **The line around it is gone** on a dark ground, and its light thins out past the ends of the lit edge instead of stopping there.
+- **Not the sky's own:** the moon is drawn some thirty times larger than it is among these stars, and the page shows them by day too.
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.31.1** (1 January 2027, for early versions).
 
 An announcement that reaches the phones, a reason for what fails, and an app that is easier to hear.

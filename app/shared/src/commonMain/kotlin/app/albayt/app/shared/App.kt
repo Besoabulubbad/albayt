@@ -36,7 +36,18 @@ import org.koin.compose.koinInject
  *   shell draws behind the phone's bars in the reader are one colour, from one place.
  */
 @Composable
-fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
+fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) = InTheAppsLook(modifier, onReady) { appearance ->
+    val choice = koinInject<LanguageChoice>()
+    val asks by choice.asks.collectAsState()
+    if (asks) FirstQuestion(appearance, choice::choose, modifier) else AppScaffold(modifier, appearance)
+}
+
+/**
+ * [content] in the look the person chose, which it is given, once that is read; in its place, what the app says where
+ * their things cannot be opened. For the app, and for a window of its own beside it (a widget's settings).
+ */
+@Composable
+internal fun InTheAppsLook(modifier: Modifier, onReady: () -> Unit, content: @Composable (Appearance) -> Unit) {
     val settings = koinInject<AppSettings>()
     val reader = koinInject<ReaderSettings>()
     val opening = rememberOpening(settings, reader)
@@ -69,9 +80,7 @@ fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
         Appearance.Light -> ThemeMode.Light
         Appearance.Dark -> ThemeMode.Dark
     }
-    val choice = koinInject<LanguageChoice>()
-    val language by choice.language.collectAsState()
-    val asks by choice.asks.collectAsState()
+    val language by koinInject<LanguageChoice>().language.collectAsState()
     AppTheme(
         mode = mode,
         language = language,
@@ -81,11 +90,7 @@ fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
         reducedMotion = koinInject<MotionSettings>().reduceMotion,
     ) {
         val kept by koinInject<KeptFile>().news.collectAsState()
-        when {
-            kept == KeptNews.Newer -> NewerFilePage(chosen.appearance, modifier)
-            asks -> FirstQuestion(chosen.appearance, choice::choose, modifier)
-            else -> AppScaffold(modifier, chosen.appearance)
-        }
+        if (kept == KeptNews.Newer) NewerFilePage(chosen.appearance, modifier) else content(chosen.appearance)
     }
 }
 

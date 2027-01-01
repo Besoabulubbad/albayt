@@ -9,63 +9,86 @@ import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.text.TextUtils
-import android.view.View
-import android.widget.RemoteViews
-import androidx.annotation.IdRes
-import androidx.compose.ui.unit.Dp
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-/** How a word of a widget is written: the board's size, in dp at the ordinary text size, and its weight. */
+/** How a word of a widget is written: its size in dp in the room its widget was laid out for, and its weight. */
 internal enum class WidgetWord(val size: Float, val medium: Boolean) {
+    /** «إذاعة القرآن» over the radio. */
     Head(size = 13f, medium = true),
-    Field(size = 13f, medium = false),
-    Door(size = 12f, medium = true),
-    Row(size = 12.5f, medium = false),
-    Small(size = 12f, medium = false),
-    Night(size = 14f, medium = true),
-    Title(size = 17f, medium = true),
+    Field(size = 16.5f, medium = false),
+    Door(size = 15f, medium = true),
+    Row(size = 15f, medium = false),
+    Small(size = 13.5f, medium = false),
+
+    /** The quiet words of قُرآن's widget: where the person is in the reading, and a search's day. */
+    Line(size = 14.5f, medium = false),
+
+    /** «تلاوة اليوم». */
+    Day(size = 16.5f, medium = true),
+
+    /** Who recites, under the small dial. */
+    Title(size = 15.5f, medium = true),
+
+    /** What a widget is there to say: who recites, and which night it is. */
+    Main(size = 20f, medium = true),
 }
 
 /**
  * The app's words on the home screen (ADR 0065). The home screen draws a widget by itself and does not read the app's
  * fonts, so a word is drawn here, in the app's own font, as a picture of its shape alone: the layout gives it its
- * colour, light or dark, and a screen reader is told the word.
+ * colour, and a screen reader is told the word.
  *
- * A word follows the phone's text size up to [LARGEST]: a widget's room is fixed, and beyond that its words would
- * not fit it. A word that grew past its room is drawn as large as the room lets it, never under the board's size; one
- * that is too long even so is cut with an ellipsis, as a line is in the app.
+ * A word grows with its widget's room, and with the phone's text size or the person's choice for the widget, the
+ * larger of the two, up to [LARGEST] (ADR 0066). One that is wider than its place is drawn smaller, as far as [READ];
+ * one that is too long even so is cut with an ellipsis, as a line is in the app.
  */
-internal class WidgetWords(private val context: Context) {
+internal class WidgetWords(private val context: Context, private val rtl: Boolean) {
     private val metrics = context.resources.displayMetrics
-    private val scale = context.resources.configuration.fontScale.coerceIn(1f, LARGEST)
     private val regular by lazy { font("ibm_plex_sans_arabic_regular") }
     private val medium by lazy { font("ibm_plex_sans_arabic_medium") }
 
     private fun font(name: String) = Typeface.createFromAsset(context.assets, "$FONTS/$name.ttf")
 
-    private fun pen(word: WidgetWord) = TextPaint(TextPaint.ANTI_ALIAS_FLAG or TextPaint.SUBPIXEL_TEXT_FLAG).apply {
-        typeface = if (word.medium) medium else regular
-        textSize = word.size * metrics.density
+    private fun pen(word: WidgetWord, size: Float) =
+        TextPaint(TextPaint.ANTI_ALIAS_FLAG or TextPaint.SUBPIXEL_TEXT_FLAG).apply {
+            typeface = if (word.medium) medium else regular
+            textSize = size * metrics.density
+        }
+
+    /** The size, in dp, at which [text] is no wider than [room]: [growth] times the word's own, or less. */
+    private fun fitting(text: String, word: WidgetWord, room: Float, growth: Float): Float {
+        var size = word.size * growth
+        // What a person wrote may be of any length: it is cut, and stays nearly the size of the rows beside it.
+        val least = if (word == WidgetWord.Row) maxOf(size * ROW_LEAST, READ) else READ
+        // A letter's width does not follow its size to the hair, so each smaller size is measured again.
+        while (size > least) {
+            val wide = Layout.getDesiredWidth(text, pen(word, size)) / metrics.density
+            if (wide <= room) break
+            size = (size * minOf(room / wide, WITHIN)).coerceAtLeast(least)
+        }
+        return size
     }
 
-    /** The one growth at which [texts] fit [room] beside each other: under 1 on a phone too narrow for the board's. */
-    fun together(texts: List<String>, word: WidgetWord, room: Dp): Float {
-        val pen = pen(word)
-        val wide = texts.sumOf { ceil(Layout.getDesiredWidth(it, pen)).toDouble() + 1 }
-        return minOf(scale, (room.value * metrics.density / wide).toFloat())
+    /** Whether [text] is whole in [room]. */
+    fun fits(text: String, word: WidgetWord, room: Float, growth: Float): Boolean {
+        val pen = pen(word, fitting(text, word, room, growth))
+        return Layout.getDesiredWidth(text, pen) / metrics.density <= room + HAIR
     }
 
-    /** [text] no wider than [room], grown by [growth] where the caller knows it. */
-    fun picture(text: String, word: WidgetWord, room: Dp, growth: Float? = null): Bitmap {
-        val most = room.value * metrics.density
-        val paint = pen(word)
-        paint.textSize *= growth ?: minOf(scale, most / Layout.getDesiredWidth(text, paint)).coerceAtLeast(1f)
-        val shown = cut(text, paint, most)
+    /** The one growth at which each of [texts] is whole in [room], so that words side by side are of one size. */
+    fun together(texts: List<String>, word: WidgetWord, room: Float, growth: Float): Float =
+        texts.minOf { fitting(it, word, room, growth) } / word.size
+
+    /** [text] no wider than [room], grown by [growth] where it can be. */
+    fun picture(text: String, word: WidgetWord, room: Float, growth: Float): Bitmap {
+        val most = room * metrics.density
+        val paint = pen(word, fitting(text, word, room, growth))
+        val shown = cut(text, paint, most + HAIR)
         val width = (ceil(Layout.getDesiredWidth(shown, paint)) + 1).roundToInt()
         val line = StaticLayout.Builder
             .obtain(shown, 0, shown.length, paint, width)
-            .setTextDirection(TextDirectionHeuristics.RTL)
+            .setTextDirection(if (rtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.LTR)
             .setIncludePad(false)
             .setMaxLines(1)
             .build()
@@ -90,29 +113,22 @@ internal class WidgetWords(private val context: Context) {
         return shown
     }
 
-    private companion object {
-        /** A cut word is shortened again by a quarter of its size at a time. */
-        const val STEPS = 4
+    companion object {
+        /** What the person's text size asks of a widget's words: theirs for the phone or for the widget. */
+        fun asked(context: Context, text: WidgetText): Float =
+            maxOf(context.resources.configuration.fontScale, text.least).coerceIn(1f, LARGEST)
 
-        const val LARGEST = 1.3f
+        /** A cut word is shortened again by a quarter of its size at a time. */
+        private const val STEPS = 4
+        private const val LARGEST = 1.3f
+
+        /** No word is made smaller than this to be whole. */
+        private const val READ = 11.5f
+        private const val ROW_LEAST = 0.9f
+        private const val HAIR = 0.5f
+        private const val WITHIN = 0.985f
 
         /** Where the design system's bundled fonts are among the app's assets. */
-        const val FONTS = "composeResources/app.albayt.core.designsystem.resources/font"
+        private const val FONTS = "composeResources/app.albayt.core.designsystem.resources/font"
     }
-}
-
-/** Puts [text] in the place [id], no wider than [room]; with no text the place is gone. */
-@Suppress("LongParameterList") // the place, its text, and how it is written there
-internal fun RemoteViews.word(
-    words: WidgetWords,
-    @IdRes id: Int,
-    text: String?,
-    word: WidgetWord,
-    room: Dp,
-    growth: Float? = null,
-) {
-    setViewVisibility(id, if (text == null) View.GONE else View.VISIBLE)
-    if (text == null) return
-    setImageViewBitmap(id, words.picture(text, word, room, growth))
-    setContentDescription(id, text)
 }

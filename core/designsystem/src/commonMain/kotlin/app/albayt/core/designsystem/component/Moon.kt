@@ -11,7 +11,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -86,26 +88,31 @@ fun MoonPhase(
     }
     Spacer(
         modifier.size(size).then(outline).drawWithCache {
-            val place = IntSize(this.size.width.roundToInt(), this.size.height.roundToInt())
-            val beyond = (this.size.minDimension / 2 * HALO_REACH).roundToInt()
-            val around = IntSize(place.width + 2 * beyond, place.height + 2 * beyond)
             val tint = ColorFilter.tint(FixedColors.moonLit)
-            onDrawBehind {
-                rotate(turned) {
-                    if (halo != null) {
-                        drawImage(
-                            halo,
-                            dstOffset = IntOffset(-beyond, -beyond),
-                            dstSize = around,
-                            colorFilter = tint,
-                            filterQuality = FilterQuality.High,
-                        )
-                    }
-                    drawImage(picture.value, dstSize = place)
-                }
-            }
+            onDrawBehind { moon(picture.value, halo, turned, tint) }
         },
     )
+}
+
+/**
+ * Draws the moon's [picture] over the whole of what is drawn in, and its light ([halo], coloured by [tint]) around it,
+ * the two [turned] together.
+ */
+internal fun DrawScope.moon(picture: ImageBitmap, halo: ImageBitmap?, turned: Float, tint: ColorFilter) {
+    val place = IntSize(size.width.roundToInt(), size.height.roundToInt())
+    val beyond = (size.minDimension / 2 * HALO_REACH).roundToInt()
+    rotate(turned) {
+        if (halo != null) {
+            drawImage(
+                halo,
+                dstOffset = IntOffset(-beyond, -beyond),
+                dstSize = IntSize(place.width + 2 * beyond, place.height + 2 * beyond),
+                colorFilter = tint,
+                filterQuality = FilterQuality.High,
+            )
+        }
+        drawImage(picture, dstSize = place)
+    }
 }
 
 /**

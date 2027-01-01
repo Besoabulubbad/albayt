@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The button's disc; the ring of a sound on its way is drawn around it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="44dp"
+    android:viewportWidth="44"
+    android:viewportHeight="44">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M3 22a19 19 0 1 0 38 0a19 19 0 1 0 -38 0z" />
+</vector>

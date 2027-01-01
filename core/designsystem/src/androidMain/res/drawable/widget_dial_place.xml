@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dial of 76 (Dial, DialSize.Widget): the accent dot on its edge. Each of its colours is a drawing, so that a ground can change it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="76dp"
+    android:height="76dp"
+    android:viewportWidth="76"
+    android:viewportHeight="76">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M60.84 17.48a3 3 0 1 0 6.00 0a3 3 0 1 0 -6.00 0z" />
+</vector>

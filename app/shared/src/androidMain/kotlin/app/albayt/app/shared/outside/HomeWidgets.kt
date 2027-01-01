@@ -16,6 +16,9 @@ import app.albayt.core.analytics.RadioFrom
 import app.albayt.core.analytics.WidgetCode
 import app.albayt.core.analytics.WidgetLink
 import app.albayt.core.common.underNet
+import app.albayt.core.designsystem.widget.WidgetRoom
+import app.albayt.core.designsystem.widget.drawnFor
+import app.albayt.core.designsystem.widget.widgetRooms
 import app.albayt.core.domain.Radio
 import app.albayt.core.model.RadioState
 import kotlinx.coroutines.CoroutineScope
@@ -40,24 +43,30 @@ import kotlin.time.Instant
 val homeWidgetsModule: Module = module {
     factoryOf(::MoonOnTheHomeScreen)
     factoryOf(::HomeWidgetSays)
+    factoryOf(::WidgetChoices)
 }
 
-/** The three widgets of the home screen (design v10 G1, G2). */
-enum class HomeWidget { Quran, Radio, Moon }
+/** The three widgets of the home screen (design v10 G1, G2), and the room each has on the board. */
+enum class HomeWidget(internal val usual: WidgetRoom) {
+    Quran(WidgetRoom(width = 324f, height = 154f)),
+    Radio(WidgetRoom(width = 154f, height = 154f)),
+    Moon(WidgetRoom(width = 154f, height = 154f)),
+}
 
-/** What the app's Android shell declares for them: the provider of each, and the app's window. */
+/** What the app's Android shell declares for them: the provider of each, the app's window, and a widget's settings. */
 class HomeWidgetParts(
     val providers: Map<HomeWidget, Class<out AppWidgetProvider>>,
     val window: Class<*>,
+    val settings: Class<*>,
 )
 
 /**
- * Keeps the widgets on the home screen true (docs/specs/screens/outside.md, ADR 0065).
+ * Keeps the widgets on the home screen true (docs/specs/screens/outside.md, ADR 0065, ADR 0066).
  *
  * - **On events, never by a timer.** While the app's process lives, a widget is drawn again when what it says changes:
  *   the radio, the city, the last searches. For what changes with the clock (the surah on air, moonrise, moonset,
- *   sunset, the end of «اليوم») one alarm is set for the next such moment, which wakes no phone: a sleeping phone
- *   shows nobody its home screen.
+ *   sunset, the moon's turning while it is up, a recitation's time, the end of «اليوم») one alarm is set for the next
+ *   such moment, which wakes no phone: a sleeping phone shows nobody its home screen.
  * - **A widget that is not on the home screen costs nothing:** nothing is read, followed or set for it.
  */
 object HomeWidgets : KoinComponent {
@@ -105,6 +114,43 @@ object HomeWidgets : KoinComponent {
         refresh(context, HomeWidget.Radio)
     }
 
+    /** The widget Android knows by [id]; null where it is none of ours. */
+    fun of(context: Context, id: Int): HomeWidget? {
+        val provider = AppWidgetManager.getInstance(context)?.getAppWidgetInfo(id)?.provider?.className
+        return declared().providers.entries.firstOrNull { it.value.name == provider }?.key
+    }
+
+    /** Keeps how the person wants the widget [id], and draws it so. It is done whether or not its page waits for it. */
+    internal fun choose(context: Context, widget: HomeWidget, id: Int, choice: WidgetChoice) {
+        val app = context.applicationContext
+        scope.launch {
+            underNet(twiceIsSafe = true) {
+                get<WidgetChoices>().keep(id, choice)
+                refresh(app, widget)
+            }
+        }
+    }
+
+    internal suspend fun chosen(id: Int): WidgetChoice = get<WidgetChoices>().of(id)
+
+    /** [widget] as it is now, for its settings to show it under each choice. */
+    internal suspend fun shown(context: Context, widget: HomeWidget): DrawnWidget =
+        get<HomeWidgetSays>().draw(context.applicationContext, widget, HomeWidgetPresses(context, declared()))
+
+    /** The room the widget [id] has on the home screen, held as the phone is most. */
+    internal fun roomOf(context: Context, widget: HomeWidget, id: Int): WidgetRoom =
+        widgetRooms(AppWidgetManager.getInstance(context).getAppWidgetOptions(id), widget.usual).first()
+
+    /** The widgets of these numbers left the home screen: what was chosen for them is not kept. */
+    suspend fun forget(ids: IntArray) {
+        underNet(twiceIsSafe = true) { ids.forEach { get<WidgetChoices>().forget(it) } }
+    }
+
+    /** The home screen was brought to another phone, where its widgets have other numbers. */
+    suspend fun moved(from: IntArray, to: IntArray) {
+        underNet(twiceIsSafe = false) { get<WidgetChoices>().moved(from.toList(), to.toList()) }
+    }
+
     private fun follow(context: Context, widget: HomeWidget) {
         val app = context.applicationContext
         synchronized(followed) {
@@ -127,7 +173,11 @@ object HomeWidgets : KoinComponent {
             underNet(twiceIsSafe = true) {
                 val drawn = get<HomeWidgetSays>().draw(context, widget, HomeWidgetPresses(context, declared()))
                 val home = AppWidgetManager.getInstance(context)
-                placed.forEach { home.updateAppWidget(it, drawn.forms.views(home.getAppWidgetOptions(it))) }
+                placed.forEach { id ->
+                    val choice = chosen(id)
+                    val rooms = widgetRooms(home.getAppWidgetOptions(id), widget.usual)
+                    home.updateAppWidget(id, drawnFor(rooms) { room -> drawn.views(id, choice, room) })
+                }
                 drawn.until?.let { await(context, widget, it) }
             }
         }
@@ -199,6 +249,16 @@ internal class HomeWidgetPresses(private val context: Context, private val parts
             Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
     }
 
+    /** Opens the settings of the widget [id]. */
+    fun settings(id: Int): PendingIntent = PendingIntent.getActivity(
+        context,
+        id,
+        Intent(context, parts.settings)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
     /** Plays or stops the radio in place, by what the dial shows. */
     fun dial(playing: Boolean): PendingIntent = PendingIntent.getBroadcast(
         context,
@@ -217,6 +277,8 @@ object WidgetDoorIntent {
     private const val AGAIN = "again"
     private const val SURAH = "surah"
     private const val SURAHS = 114
+    private const val PAGE = "page"
+    private const val PAGES = 604
 
     internal fun write(intent: Intent, door: WidgetDoor): Intent = when (door) {
         is WidgetDoor.Search -> intent.setAction(DOOR + "SEARCH").putExtra(AGAIN, door.again)
@@ -224,6 +286,7 @@ object WidgetDoorIntent {
         WidgetDoor.Juz -> intent.setAction(DOOR + "JUZ")
         WidgetDoor.Shelf -> intent.setAction(DOOR + "SHELF")
         is WidgetDoor.Surah -> intent.setAction(DOOR + "SURAH").putExtra(SURAH, door.number)
+        is WidgetDoor.Daily -> intent.setAction(DOOR + "DAILY").putExtra(PAGE, door.page ?: 0)
         WidgetDoor.Radio -> intent.setAction(DOOR + "RADIO")
         WidgetDoor.Moon -> intent.setAction(DOOR + "MOON")
     }
@@ -235,6 +298,7 @@ object WidgetDoorIntent {
         "JUZ" -> WidgetDoor.Juz
         "SHELF" -> WidgetDoor.Shelf
         "SURAH" -> intent.getIntExtra(SURAH, 0).takeIf { it in 1..SURAHS }?.let(WidgetDoor::Surah)
+        "DAILY" -> WidgetDoor.Daily(intent.getIntExtra(PAGE, 0).takeIf { it in 1..PAGES })
         "RADIO" -> WidgetDoor.Radio
         "MOON" -> WidgetDoor.Moon
         else -> null
