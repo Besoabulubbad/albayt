@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -93,7 +94,10 @@ import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.SignInKey
 import app.albayt.core.navigation.SourcesKey
+import app.albayt.core.navigation.StudyAlikeKey
 import app.albayt.core.navigation.StudyAyahKey
+import app.albayt.core.navigation.StudyBesideKey
+import app.albayt.core.navigation.StudyCompareKey
 import app.albayt.core.navigation.StudyFoundKey
 import app.albayt.core.navigation.StudySearchKey
 import app.albayt.core.navigation.StudySearchStartKey
@@ -673,7 +677,8 @@ class DockJourneyTest {
      * that holds another button in its middle is pressed [asAScreenReaderDoes], by its own action: the radio's card,
      * whose middle is its dial. A word a card also says among its own is pressed where it stands [alone]: the
      * reciter's «ابدأ» on ذِكر, which the daily reading's card ends with before the reading is begun. An ayah of the
-     * page is pressed by [part] of what is said of it: its place, before its words.
+     * page is pressed by [part] of what is said of it: its place, before its words. Of several that say the same, as
+     * «الكل» of each list does, the [first] is pressed.
      */
     private data class Step(
         val label: String,
@@ -681,6 +686,7 @@ class DockJourneyTest {
         val asAScreenReaderDoes: Boolean = false,
         val alone: Boolean = false,
         val part: Boolean = false,
+        val first: Boolean = false,
     )
 
     /**
@@ -757,6 +763,20 @@ class DockJourneyTest {
         is StudyFoundKey -> quran("ترتيب المصحف", dock = true, QURAN, "المرجعيات", "بحث متقدم", KEPT_SEARCH)
         is StudyWordKey ->
             quran(EACH_FORM, dock = true, QURAN, "المرجعيات", COLLECTION, ROOT, "خيارات الموضع", "كل مواضعها")
+        // What stands beside a word: «الكل» of its first list, from the form's own page.
+        is StudyBesideKey -> quran(BESIDE_IT, dock = true, QURAN).copy(
+            way = listOf(QURAN, "المرجعيات", COLLECTION, FORM, "خيارات الموضع", "كل مواضعها", "الجوار").map(::Step) +
+                Step("الكل", first = true),
+        )
+        is StudyCompareKey ->
+            quran("اكتب كلمتين لتقارن بينهما.", dock = true, QURAN, "المرجعيات", "قارن كلمتين")
+        StudyAlikeKey -> quran(
+            "كلمات متتابعة تشترك فيها آيات ، الأطول أولًا",
+            dock = true,
+            QURAN,
+            "المرجعيات",
+            "الآيات المتشابهة",
+        )
         is StudyAyahKey -> quran("السياق", dock = true, QURAN).copy(
             way = listOf(Step(QURAN), Step(FIRST_SURAH), Step("$AYAH،", asAScreenReaderDoes = true, part = true)) +
                 listOf("المزيد", "ادرس").map(::Step),
@@ -1005,6 +1025,7 @@ class DockJourneyTest {
         koin.get<AyahActions>().newCollection(COLLECTION, listOf(AyahKey(1, 2)))
         val study = koin.get<AyahActions>().studies().first().single()
         koin.get<Studying>().setKept(study.id, StudyWord.Root("حمد"), kept = true)
+        koin.get<Studying>().setKept(study.id, StudyWord.Form(FORM, "حمد"), kept = true)
         val search = StudySearch(SoughtWord(KEPT_SEARCH))
         koin.get<Studying>().setKept(study.id, StudyWord.Search(search), kept = true)
     }
@@ -1027,7 +1048,7 @@ class DockJourneyTest {
         compose.waitUntil("«${step.label}» to press", WAIT) {
             compose.onAllNodes(one).fetchSemanticsNodes().isNotEmpty()
         }
-        val said = compose.onNode(one)
+        val said = if (step.first) compose.onAllNodes(one).onFirst() else compose.onNode(one)
         if (step.scrolledTo) said.performScrollTo()
         if (step.asAScreenReaderDoes) said.performSemanticsAction(SemanticsActions.OnClick) else said.performClick()
         compose.waitForIdle()
@@ -1260,6 +1281,10 @@ class DockJourneyTest {
         /** The letters stand apart by a space that does not let a line break. */
         const val WHAT_TO_GATHER = "ماذا تريد أن تجمع؟"
         const val KEPT_SEARCH = "الصلاة"
+        const val FORM = "حَمْد"
+
+        /** A word that stands once before «حَمْد»: the whole list names it, and the three rows of its page do not. */
+        const val BESIDE_IT = "رَعْد"
         const val ROOT = "الجذر ح\u00A0م\u00A0د"
 
         /** The note the walk of قُرآن opens: its place, as its row on the shelf says it. */
@@ -1343,6 +1368,8 @@ class DockJourneyTest {
                             type == StudyAyahKey::class.java -> StudyAyahKey(surah = 1, ayah = 2)
                             type == StudyWordKey::class.java -> StudyWordKey(word = "")
                             type == StudyWalkKey::class.java -> StudyWalkKey(word = "")
+                            type == StudyBesideKey::class.java -> StudyBesideKey(word = "", side = "")
+                            type == StudyCompareKey::class.java -> StudyCompareKey()
                             type == StudyFoundKey::class.java -> StudyFoundKey(search = "")
                             type == WallpaperKey::class.java -> WallpaperKey("Door-Dark", dark = true)
                             else -> type.getDeclaredConstructor().newInstance()

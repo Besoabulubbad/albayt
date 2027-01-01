@@ -77,6 +77,36 @@ data class KeptSearchRow(
     val places: Int,
 )
 
+/** The three lists of «قارن كلمتين» (design v10 Q7e): the ayahs that hold both words, and those that hold one alone. */
+enum class ComparedSide {
+    Together,
+    First,
+    Second,
+    ;
+
+    /** The search whose ayahs this list is. */
+    fun of(first: SoughtWord, second: SoughtWord): StudySearch = when (this) {
+        Together -> StudySearch(first, added = listOf(AddedWord(second)))
+        First -> StudySearch(first, without = second)
+        Second -> StudySearch(second, without = first)
+    }
+}
+
+/**
+ * One of two words compared, by its numbers in the whole Quran. [gathers] is the one form or the one root that it is
+ * taken as; null where it is taken as it was typed, and where what was typed gathers several.
+ */
+data class ComparedWord(
+    val sought: SoughtWord,
+    val gathers: StudyWord?,
+    val places: Int,
+    val ayahs: Int,
+    val surahs: Int,
+)
+
+/** Two words side by side (design v10 Q7e), and how many [ayahs] are in each of their three lists. */
+data class ComparedWords(val first: ComparedWord, val second: ComparedWord, val ayahs: Map<ComparedSide, Int>)
+
 /**
  * «بحث متقدم» for whoever studies (design v10 Q7 to Q7c; docs/specs/search-rules.md §11; docs/specs/screens/study.md):
  * what a search finds, what each way of taking a word would find, what is found when one condition is let go of, and
@@ -143,6 +173,30 @@ class StudySearching(
     /** The words behind [places], the most frequent first; none for places that are of several words in a row. */
     private suspend fun gathered(places: List<WordRange>): AppResult<List<StudyWord>> =
         searches.groups(places).map { groups -> groups.forms.mapNotNull { it.words.singleOrNull() } }
+
+    /** «قارن كلمتين»: [first] and [second], each counted alone, and the three lists they part the ayahs into. */
+    @Suppress("ReturnCount") // one early failure exit per question, via orReturn
+    suspend fun compare(first: SoughtWord, second: SoughtWord): AppResult<ComparedWords> {
+        val one = compared(first).orReturn { return it }
+        val other = compared(second).orReturn { return it }
+        val ayahs = ComparedSide.entries.associateWith { side ->
+            searches.find(side.of(first, second).tidy).orReturn { return it }.ayahs.size
+        }
+        return AppResult.Success(ComparedWords(one, other, ayahs))
+    }
+
+    @Suppress("ReturnCount") // one early failure exit per question, via orReturn
+    private suspend fun compared(word: SoughtWord): AppResult<ComparedWord> {
+        val found = searches.find(StudySearch(word).tidy).orReturn { return it }
+        val gathers = when (word.way) {
+            WordWay.AllForms -> gathered(found.places).orReturn { return it }.singleOrNull()
+            WordWay.Root -> gathered(found.places).orReturn { return it }.mapNotNull { it.rootLetters }.distinct()
+                .singleOrNull()?.let(StudyWord::Root)
+            else -> null
+        }
+        val surahs = found.ayahs.distinctBy { (match, _) -> match.key.surah }.size
+        return AppResult.Success(ComparedWord(word, gathers, found.places.size, found.ayahs.size, surahs))
+    }
 
     /** Every search that differs from [search] by one condition let go of, and finds something, in the page's order. */
     suspend fun looser(search: StudySearch): AppResult<List<LooserSearch>> {

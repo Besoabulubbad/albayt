@@ -8,10 +8,13 @@ import app.albayt.core.model.AyahWord
 import app.albayt.core.model.DoorMention
 import app.albayt.core.model.KeptSearch
 import app.albayt.core.model.KeptWord
+import app.albayt.core.model.Neighbours
 import app.albayt.core.model.RootForm
 import app.albayt.core.model.RootForms
 import app.albayt.core.model.RootUsage
 import app.albayt.core.model.SharedPhrase
+import app.albayt.core.model.SharedRun
+import app.albayt.core.model.SimilarAyahs
 import app.albayt.core.model.StudySearch
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.SurahOverview
@@ -115,6 +118,9 @@ internal class FewWords(
         places.filterValues { at -> at.any { it in ranges } }.keys.toList()
     }
 
+    override suspend fun neighboursOf(form: StudyWord.Form) = read { Neighbours(emptyList(), emptyList(), emptyList()) }
+    override suspend fun ayahsLike(key: AyahKey): AppResult<SimilarAyahs> = error("unused")
+    override suspend fun sharedRuns(): AppResult<List<SharedRun>> = error("unused")
     override suspend fun prepare() = Unit
     override suspend fun sharedPhrases(key: AyahKey): AppResult<List<SharedPhrase>> = error("unused")
     override suspend fun morphology(key: AyahKey): AppResult<List<WordMorphology>> = error("unused")

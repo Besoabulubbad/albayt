@@ -3,8 +3,10 @@ package app.albayt.feature.study
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,7 +28,9 @@ import app.albayt.core.designsystem.component.FootButton
 import app.albayt.core.designsystem.component.FootButtons
 import app.albayt.core.designsystem.component.PageColumn
 import app.albayt.core.designsystem.component.PageFontFamilies
+import app.albayt.core.designsystem.component.PlacesLine
 import app.albayt.core.designsystem.component.RowListPart
+import app.albayt.core.designsystem.component.SegmentedControl
 import app.albayt.core.designsystem.component.StudyCard
 import app.albayt.core.designsystem.component.StudyWordRow
 import app.albayt.core.designsystem.component.Tag
@@ -45,12 +49,20 @@ import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahWord
 import app.albayt.core.model.PageFont
+import app.albayt.core.ui.Plural
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.StudySheets
 import app.albayt.core.ui.dataOrNull
 import app.albayt.core.ui.placesCounted
+import app.albayt.core.ui.pluralString
 import app.albayt.core.ui.rootName
 import app.albayt.feature.study.resources.Res
+import app.albayt.feature.study.resources.study_alike_few
+import app.albayt.feature.study.resources.study_alike_many
+import app.albayt.feature.study.resources.study_alike_one
+import app.albayt.feature.study.resources.study_alike_other
+import app.albayt.feature.study.resources.study_alike_two
+import app.albayt.feature.study.resources.study_alike_zero
 import app.albayt.feature.study.resources.study_ayah_after
 import app.albayt.feature.study.resources.study_ayah_before
 import app.albayt.feature.study.resources.study_ayah_error
@@ -62,16 +74,18 @@ import app.albayt.feature.study.resources.study_hizb
 import app.albayt.feature.study.resources.study_no_root
 import app.albayt.feature.study.resources.study_note
 import app.albayt.feature.study.resources.study_page
+import app.albayt.feature.study.resources.study_part_alike
+import app.albayt.feature.study.resources.study_part_words
 import app.albayt.feature.study.resources.study_to_study
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * One ayah studied, stateless (design v10 Q8; docs/specs/screens/study.md): its place with the two arrows; the ayah
- * whole in its card, with the ayahs around it once «السياق» is pressed; «من اللغة» and a row for every word; and at
- * the foot a note, a bookmark and «إلى دراسة».
+ * whole in its card, with the ayahs around it once «السياق» is pressed; its two parts, «الكلمات», with «من اللغة» and a
+ * row for every word, and «المتشابهة», the ayahs like it (Q8b); and at the foot a note, a bookmark and «إلى دراسة».
  *
  * On a phone upright the card stays over the words while they scroll, as long as it leaves them half of the height.
- * On a screen wider than the page's column the card has the start half and the words the end half.
+ * On a screen wider than the page's column the card has the start half and the parts the end half.
  */
 @Composable
 fun AyahStudyScreen(
@@ -176,7 +190,14 @@ private fun Studied(
 ) {
     val card = @Composable { AyahCard(state, studied, format, fonts) { onIntent(AyahStudyIntent.Around) } }
     val words = @Composable { first: (@Composable () -> Unit)? ->
-        Words(state, studied, first, format, fonts, onIntent)
+        val over = @Composable {
+            first?.invoke()
+            Parts(state.part, onIntent)
+        }
+        when (state.part) {
+            AyahPart.Words -> Words(state, studied, over, format, fonts, onIntent)
+            AyahPart.Alike -> Alike(state, studied.verse.ayah.key, over, format, fonts, onIntent)
+        }
     }
     if (halves) {
         Row(Modifier.fillMaxSize()) {
@@ -199,7 +220,12 @@ private fun AyahCard(
 ) {
     val context = state.context.takeIf { state.around > 0 }
     StudyCard(
-        ayah = studyAyah(studied.verse, state.fonts, format),
+        // With its like under it, what they share is lit in it as in them.
+        ayah = studyAyah(
+            state.alike?.card?.takeIf { state.part == AyahPart.Alike } ?: studied.verse,
+            state.fonts,
+            format,
+        ),
         fonts = fonts,
         modifier = Modifier.padding(bottom = Space.s8),
         before = context?.before.orEmpty().takeLast(state.around).map { studyAyah(it, state.fonts, format) },
@@ -208,12 +234,76 @@ private fun AyahCard(
     )
 }
 
+/** «الكلمات ، المتشابهة»: the parts of the page that are built. */
+@Composable
+private fun Parts(part: AyahPart, onIntent: (AyahStudyIntent) -> Unit) = SegmentedControl(
+    options = listOf(stringResource(Res.string.study_part_words), stringResource(Res.string.study_part_alike)),
+    selected = part.ordinal,
+    onSelect = { onIntent(AyahStudyIntent.Part(AyahPart.entries[it])) },
+    modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter).padding(bottom = Space.s8),
+    stacks = true,
+)
+
+/**
+ * «المتشابهة» (Q8b): how many ayahs share four words in a row or more with this one, then each, whole, with what it
+ * shares lit. A row opens that ayah's own page, at the ayahs like it.
+ */
+@Composable
+private fun Alike(
+    state: AyahStudyUiState,
+    key: AyahKey,
+    over: @Composable () -> Unit,
+    format: AppFormatter,
+    fonts: PageFontFamilies,
+    onIntent: (AyahStudyIntent) -> Unit,
+) {
+    val alike = state.alike
+    val blocks = rememberLoadingBlocksShown(alike == null)
+    val list = rememberLazyListState()
+    var shown by rememberSaveable { mutableStateOf(key.toString()) }
+    LaunchedEffect(key) {
+        if (shown != key.toString()) list.scrollToItem(0)
+        shown = key.toString()
+    }
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = Space.s16)) {
+        item(key = "over") { Column { over() } }
+        if (alike == null) {
+            if (blocks) item(key = "blocks") { VerseRowBlocks() }
+            return@LazyColumn
+        }
+        item(key = "count") {
+            PlacesLine(pluralString(AlikeAyahs, alike.ayahs.size, format.digits(alike.ayahs.size)))
+        }
+        itemsIndexed(alike.ayahs, { _, one -> one.key.toString() }, { _, _ -> AYAH }) { index, one ->
+            LaunchedEffect(key, index) { onIntent(AyahStudyIntent.Near(index)) }
+            val found = state.shown[index]?.takeIf { it.ayah.key == one.key }
+            if (found == null) {
+                VerseRowBlocks(rows = 1)
+            } else {
+                VerseLine(found, state.form, state.fonts, fonts, placeLine(found, format)) {
+                    onIntent(AyahStudyIntent.OpenAlike(one.key))
+                }
+            }
+        }
+    }
+}
+
+/** «لا آية تشاركها أربع كلمات متتابعة.»، «٥ آيات تشاركها أربع كلمات متتابعة أو أكثر». */
+private val AlikeAyahs = Plural(
+    Res.string.study_alike_zero,
+    Res.string.study_alike_one,
+    Res.string.study_alike_two,
+    Res.string.study_alike_few,
+    Res.string.study_alike_many,
+    Res.string.study_alike_other,
+)
+
 /** «من اللغة», once, then every word of the ayah in its order. */
 @Composable
 private fun Words(
     state: AyahStudyUiState,
     studied: StudiedAyah,
-    first: (@Composable () -> Unit)?,
+    over: @Composable () -> Unit,
     format: AppFormatter,
     fonts: PageFontFamilies,
     onIntent: (AyahStudyIntent) -> Unit,
@@ -227,7 +317,7 @@ private fun Words(
         shown = ayah.key.toString()
     }
     LazyColumn(Modifier.fillMaxSize(), state = list) {
-        if (first != null) item(key = "card") { first() }
+        item(key = "over") { Column { over() } }
         item(key = "level") {
             Box(Modifier.padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s6)) {
                 Tag(stringResource(Res.string.study_from_language))
@@ -276,3 +366,4 @@ private fun Foot(saved: Boolean, onIntent: (AyahStudyIntent) -> Unit) = PageColu
 }
 
 private const val WORD = "word"
+private const val AYAH = "ayah"

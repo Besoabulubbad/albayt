@@ -11,7 +11,11 @@
     <!-- The tools (Q1c) -->
     <string name="shelf_tools">أدوات الدراسة</string>
     <string name="shelf_tool_search">بحث متقدم</string>
-    <string name="shelf_tool_search_line">كل مواضع كلمة ، بصيغها ورسمها</string>
+    <string name="shelf_tool_search_line">كل مواضع كلمة ، بصيغها ورسمها وما يجاورها</string>
+    <string name="shelf_tool_compare">قارن كلمتين</string>
+    <string name="shelf_tool_compare_line">أين تجتمعان ، وأين تنفرد كل منهما</string>
+    <string name="shelf_tool_alike">الآيات المتشابهة</string>
+    <string name="shelf_tool_alike_line">آيات تتقارب ألفاظها</string>
     <!-- The empty shelf (E1) -->
     <string name="shelf_empty_title">لا شيء هنا بعد</string>
     <string name="shelf_empty_body">علّم آية أو اكتب ملاحظة ، فتجدها هنا.</string>

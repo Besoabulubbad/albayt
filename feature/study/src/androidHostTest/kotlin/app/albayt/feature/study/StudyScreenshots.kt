@@ -9,6 +9,6 @@ class StudyScreenshots(case: SnapshotCase, variant: PreviewVariant) : Screenshot
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}[{1}]")
-        fun parameters() = screenshotParameters(studySnapshots + searchSnapshots)
+        fun parameters() = screenshotParameters(studySnapshots + searchSnapshots + togetherSnapshots)
     }
 }

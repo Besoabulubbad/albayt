@@ -91,7 +91,7 @@ placesOfPhrase:
 SELECT surah, ayah, first_word, last_word FROM phrase_place WHERE phrase = ? ORDER BY surah, ayah, first_word;
 
 allPhrasePlaces:
-SELECT phrase, surah, ayah, first_word, last_word FROM phrase_place ORDER BY phrase;
+SELECT phrase, surah, ayah, first_word, last_word FROM phrase_place ORDER BY phrase, surah, ayah, first_word;
 
 rootUsage:
 SELECT COUNT(*) AS occurrences, COUNT(DISTINCT w.surah * 1000 + w.ayah) AS ayahs FROM word w JOIN root r ON r.id = w.root WHERE r.letters = ?;

@@ -8,7 +8,7 @@ Rounds 1 to 6 are answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design/v10
 
 ### Round 6: answered on 1 January 2027
 
-The package is `design/v10/` since that day. It corrects what was built since round 5, and draws three new parts: the study of the Quran with a new search, wallpapers, and verses as a video. They are built in seven early versions, in the order of [ADR 0067](adr/0067-round-6-study-wallpapers-and-clips.md). **The first four, the corrections, the wallpapers, a word with its places and the new search, are built;** the three after them are what the app owes to this round.
+The package is `design/v10/` since that day. It corrects what was built since round 5, and draws three new parts: the study of the Quran with a new search, wallpapers, and verses as a video. They are built in seven early versions, in the order of [ADR 0067](adr/0067-round-6-study-wallpapers-and-clips.md). **The first five, the corrections, the wallpapers, a word with its places, the new search and words together, are built;** the two after them are what the app owes to this round.
 
 **Found right as it was built:** the moon's widget and the Moon page's sky, the language question, the moderators' tools, the location and the other leaves, a file of a newer version. The fault the designer saw in an English page, an English word in the printed band over a surah, was in a picture of 28 December: the band is held to Arabic by `EnglishWordsTest`. The picture with the fifteenth night over a last quarter was a sample.
 
@@ -56,7 +56,19 @@ The package is `design/v10/` since that day. It corrects what was built since ro
 - **Searches are counted apart from words** on a study's card.
 - **The ayahs of a search** come out of a study, pressed again in the same sheet, only if they went in from it.
 - **Ours in words:** «أزلها», «اكتب كلمة أولًا», «اكتب كلمة أو عبارة», the two fields of «من آية إلى آية», «الآية التالية لها», and the nearest searches by name.
-- **Not drawn yet:** «قارن كلمتين», and «الجوار» and «اللغة» beside «الرسم».
+- **Not drawn yet:** «اللغة» beside «الرسم».
+
+**What engineering chose with words together** ([ADR 0072](adr/0072-words-together-are-counted-when-asked-and-alike-means-four-words.md), [the pages](specs/screens/study.md), [the rules](specs/search-rules.md), section 12)
+
+- **The ayahs alike** stand one under another, each whole with what is shared lit, not in two columns.
+- **«الآيات المتشابهة» of the whole Quran** lists the runs, as the design says. A run is lit in the whole ayah it first stands in, never shown as a cut quote.
+- **The neighbours are counted when the page opens,** not made at build: the page of the longest still stands whole in less than half a second on the emulator.
+- **«أول الآية» and «آخر الآية» are rows** among the neighbours, and open their places.
+- **A list of neighbours with nothing in it is not drawn,** and «الكل» only where there is more than three.
+- **One way for both words** in «قارن كلمتين», and its sheet gives both counts for each way.
+- **Ours in words:** «لا تجتمعان في آية.», «لا تنفرد الأولى في آية.», «لا تنفرد الثانية في آية.», «كلمات متتابعة تشترك فيها آيات ، الأطول أولًا», «تعذّر فتح الآيات المتشابهة.»
+- **A run kept in a study** goes in as its ayahs.
+- **On the largest text** the parts of the ayah's page stand one over another.
 
 **What engineering chose inside these corrections**
 

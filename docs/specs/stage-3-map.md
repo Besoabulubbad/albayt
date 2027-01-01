@@ -109,9 +109,9 @@ Nothing here is decided.
 
 **Similar verses**
 
-6. **What "similar" means.** The board: "ayahs close in wording" (Q8), «آيات تتقارب ألفاظها» (Q1c). ADR 0012 (S4): "shared phrases computed from the text, and shared rarer roots". What is built is the first half only: runs of at least four words in a row, equal in the search's form, that stand in two or more ayahs (`SharedPhrases.MIN_WORDS` in `build-logic`; 2,181 phrases in 6,459 places, the longest 24 words, the commonest in 89 places, pinned by `QuranDatabaseBuilderTest`). Two ayahs alike but for a word in the middle, with fewer than four words in a row on each side, are not found; a four-word formula is. No rules page says what counts as close, and nothing checks the result against a second builder as the search is checked.
-7. **"Side by side."** Not drawn, for the part of Q8 or for the page of Q1c. The table of sizes (answers A.2) has no row for a similar verse. No document says what is lit: the shared words, or the words that differ. Each verse must be whole.
-8. **The page «الآيات المتشابهة».** Q1c's row and the tracking plan's screen `similar_verses` point at a page for the whole Quran. Its order and grouping are not said. `QuranStudy` gives the phrases of one ayah only; the query `allPhrasePlaces` is used by a test alone.
+6. ~~**What "similar" means.**~~ The board: "ayahs close in wording" (Q8), «آيات تتقارب ألفاظها» (Q1c). ADR 0012 (S4): "shared phrases computed from the text, and shared rarer roots". What is built is the first half only: runs of at least four words in a row, equal in the search's form, that stand in two or more ayahs (`SharedPhrases.MIN_WORDS` in `build-logic`; 2,181 phrases in 6,459 places, the longest 24 words, the commonest in 89 places, pinned by `QuranDatabaseBuilderTest`). Two ayahs alike but for a word in the middle, with fewer than four words in a row on each side, are not found; a four-word formula is. No rules page says what counts as close, and nothing checks the result against a second builder as the search is checked. **Settled, 1 January 2027** ([ADR 0072](../adr/0072-words-together-are-counted-when-asked-and-alike-means-four-words.md), [study.md](screens/study.md)): four words or more in a row, equal by letters, and the page says so. Proven by a second count ([search-rules §12](search-rules.md)).
+7. ~~**"Side by side."**~~ Not drawn, for the part of Q8 or for the page of Q1c. The table of sizes (answers A.2) has no row for a similar verse. No document says what is lit: the shared words, or the words that differ. Each verse must be whole. **Settled, 1 January 2027** ([ADR 0072](../adr/0072-words-together-are-counted-when-asked-and-alike-means-four-words.md), [study.md](screens/study.md)): one under another, each whole, with the shared words lit.
+8. ~~**The page «الآيات المتشابهة».**~~ Q1c's row and the tracking plan's screen `similar_verses` point at a page for the whole Quran. Its order and grouping are not said. `QuranStudy` gives the phrases of one ayah only; the query `allPhrasePlaces` is used by a test alone. **Settled, 1 January 2027** ([ADR 0072](../adr/0072-words-together-are-counted-when-asked-and-alike-means-four-words.md), [study.md](screens/study.md)): every run that ayahs share, the longest first, each in the ayah it first stands in.
 
 **How a verse is drawn in a list**
 
@@ -207,7 +207,7 @@ The kept data first, then the shelf, then notes, then «دراسة», then the l
 - Left for later: «ملاحظاتي» inside «دراسة» (version 9); the count of notes on a collection's card; a mark on a noted ayah of the Mushaf's page, which the board does not draw; the iPhone's pictures.
 - Search: no.
 
-**Since 1 January 2027 the order is [ADR 0067](../adr/0067-round-6-study-wallpapers-and-clips.md)'s,** four versions over the designer's sixth round. Its first is built: 6, 7 and 10 below, with the words of a study. 8 comes with its third, 9 and 11 with its fourth.
+**Since 1 January 2027 the order is [ADR 0067](../adr/0067-round-6-study-wallpapers-and-clips.md)'s,** four versions over the designer's sixth round. Three are built: 6, 7 and 10 below with the first, 8 with the third. 9 and 11 come with the fourth.
 
 **6. «دراسة»: the place and «الكلمات»** (Q8, Q8r, Q2's switch, K4, «ادرس» in Q3b). **Built, 1 January 2027,** without the switch, which the design no longer has.
 - Needs first: version 2; the switch on paper, the line with two arrows, the word's row, the row of three buttons, the printed verse and a single printed word, the `sprout` icon. Open points 1, 2, 3, 5, 10, 22, 23, 25.
@@ -220,7 +220,7 @@ The kept data first, then the shelf, then notes, then «دراسة», then the l
 - Could break: nothing built; a wrong count would be the fault. Guards: `WordStudyTest`, `MorphologyTest`, the proof of every root.
 - **Search: yes, run the proofs.** The new proof is a change to the search's tests.
 
-**8. «المتشابهة»** (the part of Q8; Q1c's row and its page)
+**8. «المتشابهة»** (the part of Q8; Q1c's row and its page). **Built, 1 January 2027.**
 - Needs first: version 6; two verses side by side. Open points 6, 7, 8, 9.
 - Could break: nothing built. Guards: `SharedPhrasesTest`, `QuranDatabaseBuilderTest`.
 - **Search: yes if point 6 changes what is found,** since that changes the build of the database. Built on today's phrases as they are: no.

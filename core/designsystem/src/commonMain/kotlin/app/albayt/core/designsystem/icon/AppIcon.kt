@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.resources.Res
 import app.albayt.core.designsystem.resources.ic_alarm_clock
+import app.albayt.core.designsystem.resources.ic_arrow_left_right
 import app.albayt.core.designsystem.resources.ic_arrow_right
 import app.albayt.core.designsystem.resources.ic_ban
 import app.albayt.core.designsystem.resources.ic_bell
@@ -35,6 +36,7 @@ import app.albayt.core.designsystem.resources.ic_download
 import app.albayt.core.designsystem.resources.ic_ear
 import app.albayt.core.designsystem.resources.ic_ellipsis
 import app.albayt.core.designsystem.resources.ic_ellipsis_vertical
+import app.albayt.core.designsystem.resources.ic_equal_approximately
 import app.albayt.core.designsystem.resources.ic_external_link
 import app.albayt.core.designsystem.resources.ic_eye
 import app.albayt.core.designsystem.resources.ic_flag
@@ -142,6 +144,8 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Word(Res.drawable.ic_type), // a word a study gathers from (Q9)
     WordsTogether(Res.drawable.ic_link_2), // «كلمتان معًا» (Q7a)
     Phrase(Res.drawable.ic_text_quote, drawnFor = LayoutDirection.Ltr), // «عبارة كما هي» (Q7a)
+    Compare(Res.drawable.ic_arrow_left_right), // «قارن كلمتين» (Q1c, Q7a). Its arrows point both ways: never mirrored
+    Alike(Res.drawable.ic_equal_approximately), // «الآيات المتشابهة» (Q1c)
     Study(Res.drawable.ic_sprout), // «ادرس» (Q3b)
     PlaceByPlace(Res.drawable.ic_list_ordered), // «موضعًا موضعًا» (C1). Never mirrored: it holds digits
     Note(Res.drawable.ic_pen_line), // a person's note on an ayah (Q3b, Q1c)

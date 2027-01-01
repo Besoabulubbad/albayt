@@ -17,6 +17,7 @@ Where SEARCH-ENGINE.md is silent or contradicts itself, this file decides. Each 
   2. **Read by hand:** eight lemma links are on the wrong word and nothing else shows it: 4:162:19, 5:5:10, 5:5:13, 6:56:19, 28:79:12, 59:9:28, 60:10:24, 64:16:13. They are dropped.
   3. **Against the root:** a lemma's **main root** is the root most of its words have (no root counts as one; on a tie there is none). A link is dropped when the word's root is not its lemma's main root, unless the word is written with the lemma's letters (at least two, ا aside).
   4. **Filled in:** a word left without a lemma takes the one that the same drawing (pause marks aside) with the same root has everywhere else, if they all agree.
+  5. **Under its own name (1 January 2027):** the source has no lemma «مَن» and puts its 835 words under «مِن». They are two words, and the Mushaf writes the vowel that tells them apart: a word of «مِن» whose first meem has a fatha («مَن», «أَفَمَن», «أَمَّن») is «مَن»; «مِمَّن» stays with «مِن». Seven «أَنَّمَآ» under «إِنّ» are «أَنّ» (8:28:2, 11:14:5, 13:19:3, 18:110:8, 21:108:5, 38:70:5, 41:6:8), and seven «لَمَّا» under «لَم» are «لَمَّا» (3:142:6, 9:16:5, 10:39:7, 38:8:13, 49:14:10, 62:3:3, 80:23:2). The proofs reach the same answer another way, from the source's stems.
 - **A word's form is its lemma and its root together,** so «عاد» (the people, عود) and «عادٍ» (the transgressor, عدو) are two forms.
 
 ## 2. Normalisation (text and query, the same way)
@@ -194,7 +195,7 @@ Written 1 January 2027 for «دراسة» (design v10, `STUDY.md`; [study.md](sc
 
 - **A place («موضع») is one printed word.** Two in one ayah are two. A call that the Mushaf prints joined to its word, «يَٰقَوْمِ», is one place, though ordinary spelling writes two words: every content word of it is lit. Until this day the search counted such a place twice; its ayahs were always right.
 - **A form, for the study, is a lemma with its marks, and its root.** The search reads letters, so a typed «علم» is «عَلِمَ» (382), «عِلْم» (105) and «عَلَّمَ» (41) at once. Whoever studies a form studies it by itself. 327 spellings of one root hold more than one form.
-- **A form's name** is the lemma as the data writes it, without a shadda on its first letter, which is the article's doing: «دَّهْر» is «دَهْر». Three names then meet another of the same root, and are one form with it: 4,793 forms in all.
+- **A form's name** is the lemma as the data writes it, without a shadda on its first letter, which is the article's doing: «دَّهْر» is «دَهْر». Three names then meet another of the same root, and are one form with it: 4,794 forms in all.
 - **A root's forms** are listed the most frequent first, then by their letters. They add up to the root. 494 words have a root and no form in the data; where a root has such words they are the last of its list, as «بلا صيغة».
 - **A word with neither** (3,308: «لَهُمْ», «هُوَ») is studied by the way it is written, the pause signs beside it aside.
 
@@ -247,3 +248,36 @@ An ayah is found when one and the same place of the first word stands where «م
 | the form «صَلَوٰة» | صلوة 67, صلات 9, صلوت 7 |
 
 Proven over the whole Quran by `StudySearchProof` against `StudyOracle`, written a second time from this page: every one of the 14,867 whole shapes, searched; every shape of every form, equal to the search of it and adding up to the form; every form and root, equal to the search; every word as typed and by its marks; and 8,000 searches at random of up to four words, by every way, tie, place and exclusion.
+
+## 12. Words together, and ayahs alike
+
+Written 1 January 2027 for «الجوار», «قارن كلمتين» and «المتشابهة» of «دراسة» (design v10, `STUDY.md` §5.3; ADR 0072). Everything is counted in printed words and places, as in §10.
+
+**What stands beside a form («الجوار»)**, over all its places:
+
+- **«قبلها مباشرة»:** the printed word right before it in the same ayah. A place that begins its ayah counts «أول الآية».
+- **«بعدها مباشرة»:** the printed word right after it. A place that ends its ayah counts «آخر الآية». So each of these two lists adds up to the form's places.
+- **«معها في الآية»:** every other form that has a root and stands in the same ayah, once for each ayah, however often either is in it. Forms without a root («مِن», «فِى») are in nearly every ayah and are left out here alone.
+- **A neighbour's name** is its form; where the data gives it none, its whole shape as the Mushaf draws it (§11).
+- **Order:** the most frequent first, then by letters.
+- **A row opens** the places of the form that stand so, with both words lit.
+
+**Two words compared («قارن كلمتين»).** Each word is taken by one way, the same for both. Three searches of §11 part the ayahs: both words in one ayah («معًا»), the first without the second, the second without the first. No ayah is in two of them, and together they are every ayah of either word.
+
+**Ayahs alike («المتشابهة»).** Two ayahs are alike when they share **four words or more in a row**, equal by letters (§2), counted as the text's words are. The runs are found when the database is built:
+
+- A **run** is as long as the two ayahs agree, on both sides. Each run is listed once, with every place it stands.
+- The ayahs like an ayah are those that share any run with it: the longest first, then in the Mushaf's order. What is shared is lit in both, whole runs joined where they meet.
+- **All the Quran's runs** are listed the longest first, then by where each first stands: 2,181 of them, the longest of 24 words.
+
+What this does not find is said on the page by its own name, «أربع كلمات متتابعة»: two ayahs that differ by a word in every three are not listed as alike.
+
+| Query | Expected |
+|---|---|
+| «صَلَوٰة», 83 places: before it | «أَقَامَ» 39, «عَلَىٰ» 6, «إِنّ» 4 |
+| after it | «ءَاتَى» 19, «إِنّ» 5, then those with 3, «مِن» among them |
+| with it in the ayah | «ٱللَّه» 41, «أَقَامَ» 40, «زَكَوٰة» 26 |
+| «الصلاة» and «الزكاة», كل صيغها | 26 ayahs together, 52 the first alone, 6 the second alone |
+| like البقرة ٤٣ | النور ٥٦, البقرة ١١٠, البقرة ٨٣, النساء ٧٧, المزمل ٢٠ |
+
+Proven over the whole Quran by `WordsTogetherProof`, from the source files: the three lists of every one of the 4,794 forms, 359,892 rows, and the places 290,279 of them open (of the forms with more than 200 places, the first twenty rows of «معها في الآية» are opened); the first rows of every form against the search that asks the same, 20,547 pairs; 3,000 pairs of words compared; the ayahs like every ayah; and every run with every place, found a second time another way.

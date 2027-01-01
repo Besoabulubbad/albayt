@@ -64,11 +64,11 @@ internal class QuranSources private constructor(val ayahs: List<OracleAyah>) {
                 "SELECT l.id || '|' || l.text_clean || '|' || l.text, w.word_location " +
                     "FROM lemma_words w JOIN lemmas l ON l.id = w.lemma_id",
             )
-            val (roots, lemmas, names) = OracleRepair(mushaf, rawRoots, rawLemmas).links()
             val stems = links(
                 File(dir, "word-stem.db"),
                 "SELECT s.text, w.word_location FROM stem_words w JOIN stems s ON s.id = w.stem_id",
             )
+            val (roots, lemmas, names) = OracleRepair(mushaf, rawRoots, rawLemmas, stems).links()
             val js = File(dir, "quran-data.js").readText()
             val quarterStarts = Regex("""\[(\d+),\s*(\d+)]""")
                 .findAll(js.substringAfter("QuranData.HizbQaurter = [").substringBefore("];"))

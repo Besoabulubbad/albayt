@@ -29,6 +29,8 @@ import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.name
 import app.albayt.core.ui.placesCounted
 import app.albayt.feature.study.resources.Res
+import app.albayt.feature.study.resources.compare_line
+import app.albayt.feature.study.resources.compare_title
 import app.albayt.feature.study.resources.search_in_study
 import app.albayt.feature.study.resources.search_kept
 import app.albayt.feature.study.resources.search_kept_error
@@ -47,8 +49,6 @@ import org.jetbrains.compose.resources.stringResource
  * Where «بحث متقدم» starts, stateless (design v10 Q7a): what the person wants to gather, each row opening the
  * conditions already set for it, and under them the searches their studies keep, the last used first. Two kept
  * searches of one name also say their conditions.
- *
- * «قارن كلمتين» is not drawn until its page is built (docs/specs/screens/study.md).
  */
 @Composable
 fun SearchStartScreen(
@@ -95,6 +95,12 @@ private fun Starts(onIntent: (SearchStartIntent) -> Unit) = RowList {
         stringResource(Res.string.search_start_phrase_line),
         AppIcon.Phrase,
     ) { onIntent(SearchStartIntent.Start(SearchStart.Phrase)) }
+    Divider()
+    Start(
+        stringResource(Res.string.compare_title),
+        stringResource(Res.string.compare_line),
+        AppIcon.Compare,
+    ) { onIntent(SearchStartIntent.Compare) }
 }
 
 @Composable

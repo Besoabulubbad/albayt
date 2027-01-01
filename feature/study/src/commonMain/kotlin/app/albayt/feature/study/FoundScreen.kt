@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -111,7 +112,7 @@ internal fun FoundContent(
             when {
                 counts != null -> {
                     Found(state, counts, format, list, onIntent, Modifier.weight(1f))
-                    Foot(counts, onIntent)
+                    FoundFoot(counts, onIntent)
                 }
                 state.counts is ScreenState.Loading -> if (blocks) VerseRowBlocks()
                 state.counts is ScreenState.Empty -> Nearest(state, format, onIntent)
@@ -161,14 +162,25 @@ private fun Found(
             ),
         )
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = Space.s16)) {
-            item(key = "looks") { Looks(state, counts, format, onIntent) }
-            itemsIndexed(
-                state.lines,
-                key = { _, line -> line.key(state.lines) },
-                contentType = { _, line -> line::class },
-            ) { index, line -> Line(index, line, state, format, fonts, onIntent) }
+            result(state, counts, format, fonts, onIntent)
         }
     }
+}
+
+/** The four ways to look at a result, and its lines. */
+internal fun LazyListScope.result(
+    state: FoundUiState,
+    counts: FoundCounts,
+    format: AppFormatter,
+    fonts: PageFontFamilies,
+    onIntent: (FoundIntent) -> Unit,
+) {
+    item(key = "looks") { Looks(state, counts, format, onIntent) }
+    itemsIndexed(
+        state.lines,
+        key = { _, line -> line.key(state.lines) },
+        contentType = { _, line -> line::class },
+    ) { index, line -> Line(index, line, state, format, fonts, onIntent) }
 }
 
 /** A line's own name in the list. An ayah may stand in it twice, as what was found and beside another. */
@@ -261,7 +273,7 @@ private fun PartName.title(names: Map<Int, String>, format: AppFormatter): Strin
 }
 
 @Composable
-private fun Foot(counts: FoundCounts, onIntent: (FoundIntent) -> Unit) = FootButtons(
+internal fun FoundFoot(counts: FoundCounts, onIntent: (FoundIntent) -> Unit) = FootButtons(
     listOfNotNull(
         FootButton(
             stringResource(Res.string.search_keep),
@@ -279,7 +291,7 @@ private fun Foot(counts: FoundCounts, onIntent: (FoundIntent) -> Unit) = FootBut
 
 /** «احفظ في دراسة»: the search, which is run again with one press, or the ayahs it finds today. */
 @Composable
-private fun WhatToKeep(visible: Boolean, onIntent: (FoundIntent) -> Unit, reducedMotion: Boolean) = ModalSheet(
+internal fun WhatToKeep(visible: Boolean, onIntent: (FoundIntent) -> Unit, reducedMotion: Boolean) = ModalSheet(
     visible = visible,
     onDismiss = { onIntent(FoundIntent.Keep(asking = false)) },
     reducedMotion = reducedMotion,

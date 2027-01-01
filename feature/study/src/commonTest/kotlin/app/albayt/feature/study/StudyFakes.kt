@@ -11,10 +11,13 @@ import app.albayt.core.model.AyahWord
 import app.albayt.core.model.DoorMention
 import app.albayt.core.model.KeptSearch
 import app.albayt.core.model.KeptWord
+import app.albayt.core.model.Neighbours
 import app.albayt.core.model.RootForm
 import app.albayt.core.model.RootForms
 import app.albayt.core.model.RootUsage
 import app.albayt.core.model.SharedPhrase
+import app.albayt.core.model.SharedRun
+import app.albayt.core.model.SimilarAyahs
 import app.albayt.core.model.StudySearch
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.Surah
@@ -92,6 +95,13 @@ internal class StudyWordsInMemory(var now: Instant = Instant.fromEpochMillisecon
     }
 }
 
+/** What stands together here: what is beside a form, the ayahs like an ayah, and the runs that ayahs share. */
+internal class FewTogether(
+    val neighbours: Map<StudyWord.Form, Neighbours> = emptyMap(),
+    val alike: Map<AyahKey, SimilarAyahs> = emptyMap(),
+    val runs: List<SharedRun> = emptyList(),
+)
+
 /**
  * The study of a few words: each of [places] has the places given. An ayah's words are the ones that have a place in
  * it, in order; a root's forms are the ones here of its letters.
@@ -99,6 +109,7 @@ internal class StudyWordsInMemory(var now: Instant = Instant.fromEpochMillisecon
 internal class FewWords(
     private val places: Map<StudyWord, List<WordRange>> = emptyMap(),
     private val shapes: Map<StudyWord, List<WrittenShape>> = emptyMap(),
+    private val together: FewTogether = FewTogether(),
 ) : QuranStudy {
     /** While set, nothing can be read. */
     var broken = false
@@ -137,6 +148,16 @@ internal class FewWords(
     override suspend fun studyWordsAt(ranges: List<WordRange>): AppResult<List<StudyWord>> = read {
         places.filterValues { at -> at.any { it in ranges } }.keys.toList()
     }
+
+    override suspend fun neighboursOf(form: StudyWord.Form): AppResult<Neighbours> = read {
+        together.neighbours[form] ?: Neighbours(emptyList(), emptyList(), emptyList())
+    }
+
+    override suspend fun ayahsLike(key: AyahKey): AppResult<SimilarAyahs> = read {
+        together.alike[key] ?: SimilarAyahs(emptyList(), emptyList())
+    }
+
+    override suspend fun sharedRuns(): AppResult<List<SharedRun>> = read { together.runs }
 
     override suspend fun prepare() = Unit
     override suspend fun sharedPhrases(key: AyahKey): AppResult<List<SharedPhrase>> = error("unused")

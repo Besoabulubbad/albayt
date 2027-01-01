@@ -6,9 +6,15 @@ private typealias Links = Map<AyahKey, Map<Int, String>>
 
 /**
  * The repair of slipped links (docs/specs/search-rules.md §1) written a second time from the raw files, so a fault in
- * the database build's own repair shows up as a disagreement. [lemmas] are «id|spelling|name».
+ * the database build's own repair shows up as a disagreement. [lemmas] are «id|spelling|name». Which word is under the
+ * name of another the build reads from the Mushaf's vowels and from a list; here the source's own [stems] say it.
  */
-internal class OracleRepair(private val mushaf: Links, private val roots: Links, private val lemmas: Links) {
+internal class OracleRepair(
+    private val mushaf: Links,
+    private val roots: Links,
+    private val lemmas: Links,
+    private val stems: Links,
+) {
 
     private class Word(val key: AyahKey, val at: Int, val drawn: String, val root: String?, var lemma: String?)
 
@@ -24,6 +30,7 @@ internal class OracleRepair(private val mushaf: Links, private val roots: Links,
         }
         dropSlipped(words)
         fillGaps(words)
+        words.forEach { it.lemma = renamed(it) }
         return Triple(
             collect(words) { it.root },
             collect(words) { word -> word.lemma?.let(::spelling) },
@@ -50,6 +57,17 @@ internal class OracleRepair(private val mushaf: Links, private val roots: Links,
         drawnAlike.values.forEach { same ->
             val answers = same.mapNotNull { it.lemma }.distinct()
             if (answers.size == 1) same.forEach { it.lemma = answers.single() }
+        }
+    }
+
+    private fun renamed(word: Word): String? {
+        val stem = stems[word.key]?.get(word.at).orEmpty().filter { it != 'ّ' }
+        return when (word.lemma?.substringAfterLast('|')) {
+            // «أَمَّن» has the stem of its first part.
+            "مِن" -> if (stem.startsWith("مَ") || stem.startsWith("أَ")) "0|من|مَن" else word.lemma
+            "إِنّ" -> if (stem.startsWith("أَن")) "0|ان|أَنّ" else word.lemma
+            "لَم" -> if (OracleText.normalise(stem) == "لما") "0|لما|لَمَّا" else word.lemma
+            else -> word.lemma
         }
     }
 

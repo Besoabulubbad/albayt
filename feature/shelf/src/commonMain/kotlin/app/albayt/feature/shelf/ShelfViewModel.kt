@@ -16,6 +16,8 @@ import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.navigation.StudyAlikeKey
+import app.albayt.core.navigation.StudyCompareKey
 import app.albayt.core.navigation.StudySearchStartKey
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
@@ -65,6 +67,8 @@ class ShelfViewModel(
             sendEffect(ShelfEffect.Navigate(CollectionKey(intent.id)))
         }
         ShelfIntent.OpenSearch -> sendEffect(ShelfEffect.Navigate(StudySearchStartKey))
+        ShelfIntent.OpenCompare -> sendEffect(ShelfEffect.Navigate(StudyCompareKey()))
+        ShelfIntent.OpenAlike -> sendEffect(ShelfEffect.Navigate(StudyAlikeKey))
         ShelfIntent.OpenMushaf -> sendEffect(ShelfEffect.Navigate(MushafKey()))
         is ShelfIntent.NewCollection -> setState { copy(naming = if (intent.asking) naming ?: TypedName() else null) }
         is ShelfIntent.NameTyped -> typed(intent.text)

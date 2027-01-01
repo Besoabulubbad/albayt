@@ -5,8 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -39,6 +42,7 @@ import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.TextScales
 
 /**
  * A chip (the board's `.chip`): 32 high (48 to touch), a `pill`. Off: a `line` outline and no fill. On: a `text` fill
@@ -147,6 +151,8 @@ private fun Disc(disc: ColourDisc) {
  *
  * Where a segment's words are cut short to fit («١٥ د»), [said] gives what a screen reader hears for each, in the
  * same order («١٥ دقيقة»); without it the words are heard as they are written.
+ *
+ * [stacks], for a control of long words («الأولى وحدها ٥٢»): from large text its segments stand one over another.
  */
 @Composable
 fun SegmentedControl(
@@ -155,13 +161,14 @@ fun SegmentedControl(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     said: List<String>? = null,
+    stacks: Boolean = false,
 ) {
     require(said == null || said.size == options.size) { "One spoken word for each segment" }
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Radius.pill)
-    Row(
-        modifier = modifier.background(colors.surface, shape).padding(Measure.segmentInset).selectableGroup(),
-    ) {
+    val stacked = stacks && LocalDensity.current.fontScale >= TextScales.large
+    val shape = RoundedCornerShape(if (stacked) Radius.card else Radius.pill)
+    val group = modifier.background(colors.surface, shape).padding(Measure.segmentInset).selectableGroup()
+    val segments = @Composable { share: Modifier ->
         options.forEachIndexed { index, option ->
             val isSelected = index == selected
             val thumb = if (isSelected) {
@@ -173,8 +180,7 @@ fun SegmentedControl(
                 Modifier
             }
             Box(
-                modifier = Modifier
-                    .weight(1f)
+                modifier = share
                     .heightIn(min = Size.tapTarget - Measure.segmentInset - Measure.segmentInset)
                     .then(thumb)
                     .semantics {
@@ -191,4 +197,5 @@ fun SegmentedControl(
             }
         }
     }
+    if (stacked) Column(group) { segments(Modifier.fillMaxWidth()) } else Row(group) { segments(Modifier.weight(1f)) }
 }

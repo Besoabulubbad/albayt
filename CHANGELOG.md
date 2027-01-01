@@ -4,6 +4,17 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.39.1** (1 January 2027, for early versions).
+
+The simple search looks for the phrase first ([ADR 0071](docs/adr/0071-the-simple-search-looks-for-the-phrase-first.md)), from what the general supervisor met on a phone that day.
+
+- **An ayah remembered with one mistake is found:** a word wrong, left out or too many, or a letter wrong. The page says that these are the nearest ayahs, and the words apart are one press away.
+- **A last word not yet finished counts as begun,** from its first letter, so the list does not fill with other ayahs while it is typed.
+- **Measured over the whole Quran:** words of every ayah, typed in nine ways people type them, and how often the ayah they came from is found ([testing/search.md](docs/testing/search.md), "Intention").
+- **A recent search that is pressed** has the cursor after its last letter.
+- **A verse that is copied or shared** stands between the brackets it has in print, with its place in square ones under it.
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.38.1** (1 January 2027, for early versions).
 
 The new advanced search, the second version of «دراسة» ([ADR 0070](docs/adr/0070-an-advanced-search-is-built-in-steps-and-kept-in-a-study.md), [the pages](docs/specs/screens/study.md)).

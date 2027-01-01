@@ -211,7 +211,7 @@ private fun Ways(
 }
 
 @Composable
-private fun Count(count: Int, format: AppFormatter) = if (count == 0) {
+internal fun Count(count: Int, format: AppFormatter) = if (count == 0) {
     BasicText(
         stringResource(Res.string.search_way_none),
         style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
@@ -220,20 +220,31 @@ private fun Count(count: Int, format: AppFormatter) = if (count == 0) {
     BasicText(format.digits(count), style = AppTheme.text.count.copy(color = AppTheme.colors.text))
 }
 
+/** What a way of taking a word is, whatever the word. */
+@Composable
+internal fun WordWay.line(): String = stringResource(
+    when (this) {
+        WordWay.AsTyped -> Res.string.search_typed_line
+        WordWay.Marked -> Res.string.search_marked_line
+        WordWay.AsDrawn -> Res.string.search_drawn_line
+        WordWay.AllForms -> Res.string.search_forms_line
+        WordWay.Root -> Res.string.search_root_line
+    },
+)
+
 /** What a way does, said of this word where its data says it: «صَلَوٰة ، مع كل ما يتصل بها»، «ص ل و ، بكل صيغه». */
 @Composable
 private fun WordWay.line(word: SoughtWord, ways: WaysOfAWord?): String = when (this) {
-    WordWay.AsTyped -> stringResource(Res.string.search_typed_line)
-    WordWay.Marked -> stringResource(Res.string.search_marked_line)
+    WordWay.AsTyped, WordWay.Marked -> line()
     WordWay.AsDrawn -> if (ways?.writings.isNullOrEmpty()) {
-        stringResource(Res.string.search_drawn_line)
+        line()
     } else {
         stringResource(Res.string.search_drawn_none, word.text.trim())
     }
     WordWay.AllForms -> {
         val names = ways?.forms.orEmpty().take(NAMES).map { it.title() }
         if (names.isEmpty()) {
-            stringResource(Res.string.search_forms_line)
+            line()
         } else {
             stringResource(Res.string.search_forms_of, names.joinToString(" ، "))
         }
@@ -241,7 +252,7 @@ private fun WordWay.line(word: SoughtWord, ways: WaysOfAWord?): String = when (t
     WordWay.Root -> {
         val roots = ways?.roots.orEmpty().take(NAMES).map { it.toList().joinToString(LETTERS_APART) }
         if (roots.isEmpty()) {
-            stringResource(Res.string.search_root_line)
+            line()
         } else {
             stringResource(Res.string.search_root_of, roots.joinToString(" ، "))
         }

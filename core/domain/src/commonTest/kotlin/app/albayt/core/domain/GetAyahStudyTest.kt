@@ -12,10 +12,13 @@ import app.albayt.core.model.CollectionPlace
 import app.albayt.core.model.DoorMention
 import app.albayt.core.model.KeptVerse
 import app.albayt.core.model.MushafPage
+import app.albayt.core.model.Neighbours
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.RootForms
 import app.albayt.core.model.RootUsage
 import app.albayt.core.model.SharedPhrase
+import app.albayt.core.model.SharedRun
+import app.albayt.core.model.SimilarAyahs
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.Surah
 import app.albayt.core.model.SurahOverview
@@ -66,6 +69,9 @@ class GetAyahStudyTest {
         override suspend fun formsOf(letters: String): AppResult<RootForms> = error("unused")
         override suspend fun shapesOf(form: StudyWord.Form): AppResult<List<WrittenShape>> = error("unused")
         override suspend fun studyWordsAt(ranges: List<WordRange>): AppResult<List<StudyWord>> = error("unused")
+        override suspend fun neighboursOf(form: StudyWord.Form): AppResult<Neighbours> = error("unused")
+        override suspend fun ayahsLike(key: AyahKey): AppResult<SimilarAyahs> = error("unused")
+        override suspend fun sharedRuns(): AppResult<List<SharedRun>> = error("unused")
         override suspend fun prepare() = Unit
         override suspend fun surahOverview(surah: Int, rootCount: Int): AppResult<SurahOverview> = error("unused")
         override suspend fun doorsQuoting(key: AyahKey) = AppResult.Success(listOf(DoorMention("dhikr", "الذكر", true)))

@@ -52,6 +52,7 @@ import app.albayt.core.ui.pluralString
 import app.albayt.core.ui.rootName
 import app.albayt.core.ui.title
 import app.albayt.feature.study.resources.Res
+import app.albayt.feature.study.resources.alike_first
 import app.albayt.feature.study.resources.study_back
 import app.albayt.feature.study.resources.study_formless
 import app.albayt.feature.study.resources.study_forms_few
@@ -101,7 +102,8 @@ import org.jetbrains.compose.resources.stringResource
  *   ayah whole, drawn as a result of the search is, with the word lit.
  * - **«الجذر كله»:** the root's forms, the most frequent first, each opening its own page. They are never one list.
  *
- * A form has a second part over those, «الرسم»: the ways the Mushaf writes it ([Shapes]).
+ * A form has more parts over those: «الرسم», the ways the Mushaf writes it ([Shapes]), and «الجوار», the words that
+ * stand beside it ([Beside]).
  *
  * A word with no root has no chips; a root opened by itself has only its forms. At the foot, «إلى دراسة» and
  * «موضعًا موضعًا», which a word of one place does not have.
@@ -132,10 +134,13 @@ internal fun WordStudyContent(
     val studied = state.word.dataOrNull
     Box(modifier.fillMaxSize()) {
         Column {
-            Head(studied?.word, format, onIntent)
+            Head(studied, format, onIntent)
             if (studied != null && studied.shapes.isNotEmpty()) PartsOfAWord(state.part, onIntent)
+            val neighbours = studied?.neighbours
             if (studied != null && state.part == WordPart.Shapes) {
                 Shapes(studied.shapes, format, onIntent, Modifier.weight(1f))
+            } else if (neighbours != null && state.part == WordPart.Beside) {
+                Beside(neighbours, format, onIntent, Modifier.weight(1f))
             } else if (studied != null) {
                 Parts(studied, state.wholeRoot, format, onIntent)
                 Box(Modifier.weight(1f)) {
@@ -179,9 +184,9 @@ private fun NotYet(state: WordStudyUiState, blocks: Boolean, onIntent: (WordStud
 
 /** «صَلَوٰة» over «الجذر ص ل و ، من اللغة»; a root over its level alone, since its own name says what it is. */
 @Composable
-private fun Head(word: StudyWord?, format: AppFormatter, onIntent: (WordStudyIntent) -> Unit) = TopBar(
-    title = word?.title().orEmpty(),
-    subtitle = word?.let {
+private fun Head(studied: StudiedWord?, format: AppFormatter, onIntent: (WordStudyIntent) -> Unit) = TopBar(
+    title = studied?.word?.title().orEmpty(),
+    subtitle = studied?.word?.let {
         val root = it.rootLetters
         format.parts(
             listOfNotNull(
@@ -189,6 +194,7 @@ private fun Head(word: StudyWord?, format: AppFormatter, onIntent: (WordStudyInt
                 (it as? StudyWord.Shape)?.form?.name,
                 when {
                     it is StudyWord.Root -> null
+                    it is StudyWord.Run -> stringResource(Res.string.alike_first, firstOf(it, studied, format))
                     it is StudyWord.Formless -> stringResource(Res.string.study_formless)
                     root != null -> rootName(root)
                     else -> stringResource(Res.string.study_no_root)
@@ -199,6 +205,9 @@ private fun Head(word: StudyWord?, format: AppFormatter, onIntent: (WordStudyInt
     },
     back = TopBarBack(stringResource(Res.string.study_back)) { onIntent(WordStudyIntent.Back) },
 )
+
+private fun firstOf(run: StudyWord.Run, studied: StudiedWord, format: AppFormatter): String =
+    format.reference(studied.surahNames[run.at.key.surah].orEmpty(), run.at.key.ayah)
 
 /** The chips «هذه الصيغة ٨٣» and «الجذر كله ٩٩», for a word that has both. */
 @Composable
@@ -379,7 +388,7 @@ internal val InSurahs = Plural(
 )
 
 /** The ayahs after «في»: «آيتين»، «٧٨ آية». */
-private val InAyahs = Plural(
+internal val InAyahs = Plural(
     Res.string.study_in_ayahs_zero,
     Res.string.study_in_ayahs_one,
     Res.string.study_in_ayahs_two,

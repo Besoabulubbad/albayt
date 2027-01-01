@@ -2,7 +2,7 @@
 
 Part of [the screens' page](../screens.md), which lists every part and where it is. Each screen's decisions are written here when it is built; the board draws it and `design/v10/STUDY.md` explains it, and these are the decisions on top of them.
 
-Built from 1 January 2027, in four versions ([ADR 0067](../../adr/0067-round-6-study-wallpapers-and-clips.md)). The first ([ADR 0069](../../adr/0069-the-study-of-a-word-and-a-collection-is-a-study.md)) brought an ayah and its words, a word and its places, and the walk; the second ([ADR 0070](../../adr/0070-an-advanced-search-is-built-in-steps-and-kept-in-a-study.md)) the advanced search and how the Mushaf writes a word. It is open in the early versions alone. What a place, a form and a root are is in [the search's rules](../search-rules.md), section 10; what a search finds, in section 11.
+Built from 1 January 2027, in four versions ([ADR 0067](../../adr/0067-round-6-study-wallpapers-and-clips.md)). The first ([ADR 0069](../../adr/0069-the-study-of-a-word-and-a-collection-is-a-study.md)) brought an ayah and its words, a word and its places, and the walk; the second ([ADR 0070](../../adr/0070-an-advanced-search-is-built-in-steps-and-kept-in-a-study.md)) the advanced search and how the Mushaf writes a word; the third ([ADR 0072](../../adr/0072-words-together-are-counted-when-asked-and-alike-means-four-words.md)) the words that stand together and the ayahs alike. It is open in the early versions alone. What a place, a form and a root are is in [the search's rules](../search-rules.md), section 10; what a search finds, in section 11; what stands together and what is alike, in section 12.
 
 ### The ways in
 
@@ -20,7 +20,15 @@ Built from 1 January 2027, in four versions ([ADR 0067](../../adr/0067-round-6-s
 - **The card stays in sight** over the words while it takes half the height or less. A taller one is the first thing of the list and scrolls with it.
 - **«من اللغة»: the words,** each in the page's own letters, under them the root and the root's places: «الجذر ع ب د ، ٢٧٥ موضعًا». A word with no root says «بلا جذر» and the places of its own form. A press opens the word's page.
 - **The foot:** «ملاحظة», which opens the ayah's note; «علامة», which sets and takes off the bookmark; «إلى دراسة».
+- **Two parts,** «الكلمات» and «المتشابهة», under the card. The board draws a third, «الخلاصات», which comes with the findings.
 - **On a screen wider than 560** the page stands in two halves, the ayah and its words.
+
+### The ayahs like it (Q8b)
+
+- **The line** says what alike means: «٥ آيات تشاركها أربع كلمات متتابعة أو أكثر». With none: «لا آية تشاركها أربع كلمات متتابعة.»
+- **What is shared is lit,** in the card's own ayah and in each ayah of the list. The card goes back to no light in «الكلمات».
+- **The list** is the longest run first, then the Mushaf's order, each ayah whole. A press opens that ayah's own page here, on «المتشابهة», so alike leads to alike; Back returns.
+- **The part stays** when the arrows turn to another ayah.
 
 ### A word and its places (C1, C1b)
 
@@ -30,7 +38,7 @@ Built from 1 January 2027, in four versions ([ADR 0067](../../adr/0067-round-6-s
 - **The places** are a list of verses, drawn as a result of the search is and in the form chosen in الإعدادات (ADR 0050), the word lit. An ayah that holds it twice is one row with both lit. A press opens the Mushaf there. The list reads twenty at a time.
 - **The whole root (C1b)** lists its forms with the count of each, the most frequent first, and adds up to the root. A form pressed opens its own page. Words the data gives a root and no form are the last row, «بلا صيغة».
 - **The foot:** «إلى دراسة», and «موضعًا موضعًا», which begins the walk. A word with one place has no walk.
-- **Two parts over the page,** «المواضع» and «الرسم», for a form. The board draws four; «الجوار» and «اللغة» join them as they are built.
+- **Three parts over the page,** «المواضع», «الرسم» and «الجوار», for a form. The board draws four; «اللغة» comes with the note on a root.
 
 ### How the Mushaf writes a word (C2)
 
@@ -39,11 +47,33 @@ Built from 1 January 2027, in four versions ([ADR 0067](../../adr/0067-round-6-s
 - **A chip opens the places written so,** a page like a word's, headed by the letters, with the form and its root under them. It can be walked and put in a study.
 - The page shows and counts. It never says why a word is written so. It has no foot.
 
+### What stands beside a word (C3)
+
+- **Three lists of three rows,** «قبلها مباشرة», «بعدها مباشرة» and «معها في الآية», the most frequent first, each row with its count. A list with nothing in it is not drawn.
+- **«الكل»** at a heading's end opens that whole list, a page of its own; where a list is three rows or fewer there is none. «أكثرها ورودًا. اضغط «الكل» لترى البقية.» stands under the lists while one has more.
+- **The ayah's edge is a row:** «أول الآية» before, «آخر الآية» after, with the places that have no word there.
+- **A row opens the places where the two stand so,** a page like a word's, with both lit. It is walked and put in a study as a word is.
+- The page counts. It never says what a word means by what stands beside it. It has no foot.
+
+### Two words compared (Q7e)
+
+- **Reached** from «أدوات الدراسة» on the shelf and from where the advanced search starts.
+- **Two fields and one way for both,** «بأي صورة». Its sheet says both counts beside each way, in the order of the fields: «٨٣ ، ٣٢».
+- **The table:** each word's places, ayahs and surahs. A word's name over its column opens its places.
+- **Three lists,** «معًا ٢٦», «الأولى وحدها ٥٢», «الثانية وحدها ٦», each a result as the search's is: by the Mushaf's order, by surah, form or writing, kept in a study and walked. A list with nothing says so: «لا تجتمعان في آية.», and has no foot.
+- **With a field empty:** «اكتب كلمتين لتقارن بينهما.»
+
+### «الآيات المتشابهة», of the whole Quran (Q1c)
+
+- **Reached** from «أدوات الدراسة» on the shelf.
+- **Every run of four words or more that ayahs share,** the longest first. A row is the first ayah it stands in, whole, with the run lit, and under it «٢٤ كلمة متتابعة ، في آيتين ، أولها …».
+- **A press opens all its places,** a page like a word's, walked as one. «إلى دراسة» there puts its ayahs in the study.
+
 ### The advanced search (Q7a, Q7, Q7b, Q7c)
 
 **Where it starts (Q7a)** is reached with nothing typed, from the shelf:
 
-- «كل مواضع كلمة», «كلمتان معًا» and «عبارة كما هي» each open the conditions already set. «قارن كلمتين» is not drawn until its page is built.
+- «كل مواضع كلمة», «كلمتان معًا» and «عبارة كما هي» each open the conditions already set. «قارن كلمتين» opens its own page.
 - **«بحوث محفوظة»:** the searches the person's studies keep, the last used first: «٢٦ آية ، في دراسة الصلاة», or its places where the search is of one word or a phrase. Two searches of one name also say their conditions. A search in two studies is one row. With none kept the heading is not drawn.
 
 **The conditions (Q7):**
@@ -92,11 +122,10 @@ Built from 1 January 2027, in four versions ([ADR 0067](../../adr/0067-round-6-s
 - **The dock** shows under all of them: they are قُرآن's pages (ADR 0051).
 - **Counted:** nothing yet. The tracking plan has no names for these pages.
 
-- **How soon a page stands:** on the emulator, in a developer's build, a word with 1,464 places stood whole 0.35 seconds after the press, the page's own change included (1 January 2027). It is to take no longer than half a second: the grey blocks are not to be seen.
+- **How soon a page stands:** on the emulator, in a developer's build, a word with 1,464 places stood whole 0.35 seconds after the press, the page's own change included (1 January 2027). With the neighbours counted too, «صَلَوٰة» and «مِن», then of 3,939 places, took 0.43 seconds, and «ٱللَّه» 0.40. It is to take no longer than half a second: the grey blocks are not to be seen.
 
 ### Not built yet
 
-- **Update 5:** words that stand together, and the ayahs close in wording.
 - **Update 6:** a study's question, its sections, findings, a note on a root, a study as text, and the lock (Q8L). Words are put in order then too.
-- **The parts of Q8 and C1** that hold these are not drawn, nor a control with one part.
+- **The parts of Q8 and C1** that hold these, «الخلاصات» and «اللغة», are not drawn.
 - **Not seen on a real phone;** and the iPhone's pictures wait for its weekly run.

@@ -78,6 +78,10 @@ sealed interface ShelfIntent : UiIntent {
     /** «بحث متقدم» of «أدوات الدراسة»: where it starts (Q7a). */
     data object OpenSearch : ShelfIntent
 
+    /** «قارن كلمتين» (Q7e) and «الآيات المتشابهة», the two tools under it. */
+    data object OpenCompare : ShelfIntent
+    data object OpenAlike : ShelfIntent
+
     /** «افتح المصحف» of the empty shelf: where the reading was left, or its first page. */
     data object OpenMushaf : ShelfIntent
 

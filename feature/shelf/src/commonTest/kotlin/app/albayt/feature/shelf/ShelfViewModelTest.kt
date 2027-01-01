@@ -10,6 +10,8 @@ import app.albayt.core.model.NotePlace
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.navigation.StudyAlikeKey
+import app.albayt.core.navigation.StudyCompareKey
 import app.albayt.core.navigation.StudySearchStartKey
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
@@ -66,13 +68,17 @@ class ShelfViewModelTest {
     }
 
     @Test
-    fun where_the_study_is_open_the_tools_are_there_with_nothing_kept_and_open_the_advanced_search() = runAppTest {
+    fun where_the_study_is_open_the_tools_are_there_with_nothing_kept_and_each_opens_its_page() = runAppTest {
         assertFalse(viewModel().state.value.tools)
         val model = viewModel(StudyDoor(open = true))
         assertEquals(ScreenState.Empty, model.state.value.shelf)
         assertTrue(model.state.value.tools)
         model.onIntent(ShelfIntent.OpenSearch)
         assertEquals(ShelfEffect.Navigate(StudySearchStartKey), model.effects.first())
+        model.onIntent(ShelfIntent.OpenCompare)
+        assertEquals(ShelfEffect.Navigate(StudyCompareKey()), model.effects.first())
+        model.onIntent(ShelfIntent.OpenAlike)
+        assertEquals(ShelfEffect.Navigate(StudyAlikeKey), model.effects.first())
     }
 
     @Test
