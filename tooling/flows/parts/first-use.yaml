@@ -5,6 +5,6 @@ appId: app.albayt
 ---
 - runFlow:
     when:
-      visible: ".*Which language for the pages.*"
+      visible: ".*Which language should the pages be in.*"
     commands:
       - tapOn: "العربية"

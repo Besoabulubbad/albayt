@@ -479,7 +479,7 @@ internal class FakeService : SignIns, Functions {
     private fun tellLine(role: Role, read: String): Asked {
         tellingRefusal(role, announcement, read, toldLine, tellsAt)?.let { return Asked.Refused(it.name) }
         toldLine = ToldLine(announcement.text, tellsAt)
-        announcement = announcement.copy(told = true)
+        announcement = announcement.copy(told = true, lastSent = tellsAt)
         return done { put("announcement", announcementSaid(announcement)) }
     }
 
@@ -540,7 +540,7 @@ internal class FakeService : SignIns, Functions {
         val shown = asked.text("shown").toBooleanStrict()
         announcementRefusal(role, text, shown)?.let { return Asked.Refused(it.name) }
         val words = announcementAsKept(text)
-        announcement = Announcement(words, shown, told = toldLine?.text == words)
+        announcement = Announcement(words, shown, told = toldLine?.text == words, lastSent = toldLine?.at)
         return done { put("announcement", announcementSaid(announcement)) }
     }
 

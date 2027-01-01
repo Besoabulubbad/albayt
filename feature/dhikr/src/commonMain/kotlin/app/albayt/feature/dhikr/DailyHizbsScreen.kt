@@ -15,10 +15,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.component.HizbRow
 import app.albayt.core.designsystem.component.JuzBand
 import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.component.ModalSheet
-import app.albayt.core.designsystem.component.QuarterRow
 import app.albayt.core.designsystem.component.SheetAnswers
 import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.component.TopBar
@@ -30,6 +30,7 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.feature.dhikr.resources.Res
 import app.albayt.feature.dhikr.resources.daily_begins_at
+import app.albayt.feature.dhikr.resources.daily_here
 import app.albayt.feature.dhikr.resources.daily_juz
 import app.albayt.feature.dhikr.resources.daily_page
 import app.albayt.feature.dhikr.resources.daily_start_ask
@@ -41,11 +42,11 @@ import app.albayt.feature.dhikr.resources.live_leave_later
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * «ابدأ من حزب آخر» (the board's T4, by the rows of Q1b): the Mushaf's sixty hizbs under the bands of their juz.
+ * «ابدأ من حزب آخر» (the board's T8): the Mushaf's sixty hizbs under the bands of their juz.
  *
  * - **It is drawn as the index is,** with a hizb's own row alone: the reading goes by whole hizbs, so the index's
  *   quarters would each lead to a place the reading cannot begin from.
- * - **It opens at the juz of the hizb in hand.**
+ * - **It opens at the juz of the hizb in hand,** whose circle alone is filled, with «أنت هنا».
  * - **A press asks once,** in a sheet that says where the hizb begins and where the person is now. «ابدأ من هنا»
  *   moves the place and closes the page; «ليس الآن» leaves everything as it was. The hizb whose first page is the
  *   place already asks nothing, and only closes the page.
@@ -74,7 +75,7 @@ fun DailyHizbsScreen(
                 day != null && hizbs != null -> {
                     val list = rememberLazyListState(bandOf(day.hizb.number))
                     LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = Space.s16)) {
-                        hizbs(hizbs, format, onIntent)
+                        hizbs(hizbs, day.hizb.number, format, onIntent)
                     }
                 }
             }
@@ -83,7 +84,12 @@ fun DailyHizbsScreen(
     }
 }
 
-private fun LazyListScope.hizbs(hizbs: List<HizbSpan>, format: AppFormatter, onIntent: (DailyIntent) -> Unit) {
+private fun LazyListScope.hizbs(
+    hizbs: List<HizbSpan>,
+    inHand: Int,
+    format: AppFormatter,
+    onIntent: (DailyIntent) -> Unit,
+) {
     hizbs.forEach { hizb ->
         if (hizb.number % HIZBS_IN_A_JUZ == 1) {
             val juz = (hizb.number + 1) / HIZBS_IN_A_JUZ
@@ -97,10 +103,9 @@ private fun LazyListScope.hizbs(hizbs: List<HizbSpan>, format: AppFormatter, onI
             }
         }
         item(key = "h${hizb.number}", contentType = "row") {
-            QuarterRow(
-                part = 0,
-                hizb = format.digits(hizb.number),
-                partSpoken = hizb.name(format),
+            HizbRow(
+                number = format.digits(hizb.number),
+                numberSpoken = hizb.name(format),
                 title = stringResource(
                     Res.string.daily_begins_at,
                     format.surah(hizb.surahName),
@@ -109,6 +114,7 @@ private fun LazyListScope.hizbs(hizbs: List<HizbSpan>, format: AppFormatter, onI
                 page = format.digits(hizb.firstPage),
                 pageSpoken = stringResource(Res.string.daily_page, format.digits(hizb.firstPage)),
                 onClick = { onIntent(DailyIntent.Hizb.Ask(hizb.number)) },
+                here = if (hizb.number == inHand) stringResource(Res.string.daily_here) else null,
             )
         }
     }

@@ -85,7 +85,13 @@ internal fun PersonActsSheet(
             Act(Res.string.recite_take_down, Res.string.recite_take_down_note, AppIcon.Listeners) {
                 acts.takeDown(shown.id)
             },
-            Act(Res.string.recite_remove, Res.string.recite_remove_note, AppIcon.SignOut, acts.askRemove),
+            Act(
+                Res.string.recite_remove,
+                Res.string.recite_remove_note,
+                AppIcon.SignOut,
+                danger = true,
+                acts.askRemove,
+            ),
         )
         RowList(inSheet = true) {
             offered.forEachIndexed { index, act ->
@@ -94,6 +100,7 @@ internal fun PersonActsSheet(
                     title = stringResource(act.title),
                     subtitle = stringResource(act.note),
                     icon = act.icon,
+                    danger = act.danger,
                     onClick = act.does.takeIf { !busy },
                 )
             }
@@ -105,5 +112,6 @@ private class Act(
     val title: StringResource,
     val note: StringResource,
     val icon: AppIcon,
+    val danger: Boolean = false,
     val does: () -> Unit,
 )

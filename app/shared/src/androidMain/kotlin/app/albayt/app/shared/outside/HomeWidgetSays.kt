@@ -27,7 +27,6 @@ import app.albayt.app.shared.resources.outside_today
 import app.albayt.app.shared.resources.outside_tuesday
 import app.albayt.app.shared.resources.outside_wednesday
 import app.albayt.app.shared.resources.outside_yesterday
-import app.albayt.app.shared.resources.shell_dock_radio_on_air
 import app.albayt.app.shared.resources.shell_dock_radio_station
 import app.albayt.app.shared.resources.shell_dock_radio_stop
 import app.albayt.core.common.AppClock
@@ -64,6 +63,7 @@ import app.albayt.core.domain.Radio
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LanguageChoice
 import app.albayt.core.model.RadioState
+import app.albayt.core.platform.MotionSettings
 import app.albayt.core.ui.turn
 import app.albayt.feature.dhikr.dailyOutside
 import app.albayt.feature.moon.moonOutside
@@ -92,6 +92,7 @@ internal class HomeWidgetSays(
     private val daily: DailyReading,
     private val moon: MoonOnTheHomeScreen,
     private val spoken: LanguageChoice,
+    private val motion: MotionSettings,
 ) {
     private val format get() = AppFormatter(spoken.language.value)
     private val rtl get() = spoken.language.value.direction == LayoutDirection.Rtl
@@ -147,7 +148,8 @@ internal class HomeWidgetSays(
         // «اليوم» ends at midnight, and the recitation that comes next is another once its time has come.
         val until = day?.sittings.orEmpty().map { it.at }.filter { it > now }.plus(searches.changesAt()).min()
         return DrawnWidget(until) { _, choice, room ->
-            quranWidget(WidgetDrawing(context, room, choice.look, rtl), says, opens, withDay = choice.extra)
+            val drawing = WidgetDrawing(context, room, choice.look, rtl, context.brightWallpaper())
+            quranWidget(drawing, says, opens, withDay = choice.extra)
         }
     }
 
@@ -161,11 +163,12 @@ internal class HomeWidgetSays(
             next = now?.let { getString(Res.string.outside_radio_next, format.surah(it.next)) },
             settings = getString(Res.string.outside_radio_settings),
             play = getString(if (state.active) Res.string.shell_dock_radio_stop else Res.string.outside_radio_play),
-            onAir = getString(Res.string.shell_dock_radio_on_air),
+            still = motion.reduceMotion,
             state = when (state) {
                 is RadioState.Loading -> DialState.Loading
                 is RadioState.Playing -> DialState.Playing
-                RadioState.Off, is RadioState.Failed, is RadioState.NoConnection -> DialState.Stopped
+                RadioState.Off, is RadioState.Failed -> DialState.Stopped
+                is RadioState.NoConnection -> DialState.Off
             },
             problem = when (state) {
                 is RadioState.NoConnection -> getString(Res.string.outside_radio_needs_connection)
@@ -175,7 +178,7 @@ internal class HomeWidgetSays(
         )
         return DrawnWidget(now?.changesAt) { id, choice, room ->
             radioWidget(
-                WidgetDrawing(context, room, choice.look, rtl),
+                WidgetDrawing(context, room, choice.look, rtl, context.brightWallpaper()),
                 says,
                 RadioWidgetPresses(presses.dial(state.active), presses.settings(id), presses.open(WidgetDoor.Radio)),
             )
@@ -258,7 +261,7 @@ internal class MoonOnTheHomeScreen(
         val changes = change(city)
         val until = if (moon.sky?.up == true) minOf(changes, clock.now() + TURNS_IN) else changes
         return DrawnWidget(until) { _, choice, room ->
-            val drawing = WidgetDrawing(context, room, choice.look, rtl)
+            val drawing = WidgetDrawing(context, room, choice.look, rtl, context.brightWallpaper())
             moonWidget(drawing, drawn(withStars = choice.extra), says, opens)
         }
     }

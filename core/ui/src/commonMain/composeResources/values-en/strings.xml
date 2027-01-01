@@ -14,6 +14,7 @@
     <string name="problem_kept_newer">What is on your phone was kept by a newer version of Albayt.</string>
     <string name="problem_kept_newer_more">We changed nothing in it. Update Albayt to find it as you left it.</string>
     <string name="problem_offline_waiting">It goes on by itself when the connection is back</string>
+    <string name="problem_lost_waiting">The connection was lost. It goes on by itself when it returns</string>
     <string name="problem_lost_recitation">The connection was lost, so the recitation stopped.</string>
     <string name="problem_file_recitation">The recitation’s file on your phone is damaged, delete it and download it again.</string>
     <string name="problem_permission_location">The location permission is off in your phone’s settings.</string>

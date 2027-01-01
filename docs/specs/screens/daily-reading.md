@@ -85,9 +85,9 @@ One press from the day (the sliders), and the row «تلاوة اليوم» in �
 - **«الموضع»:** «الحزب ٣ من ٦٠» over the surah and the page, and «ابدأ من حزب آخر», which opens the page of the sixty hizbs.
 - **«المدينة»:** the city's name over «أوقات التلاوة من شمسها», or «اختر مدينتك». It is the moon page's city: changing it here changes it there.
 
-### «ابدأ من حزب آخر» (T4, Q1b; `DailyHizbsKey`)
+### «ابدأ من حزب آخر» (T8; `DailyHizbsKey`)
 
-The Mushaf's sixty hizbs by the rows of its index: the band of each juz over its two hizbs, each with its number on the accent, the surah and the ayah it begins at, and its page. It opens at the juz of the hizb in hand.
+The Mushaf's sixty hizbs by the rows of its index: the band of each juz over its two hizbs, each with its number in an outlined circle, the surah and the ayah it begins at, and its page. The hizb in hand is among them: its circle alone is filled, and «أنت هنا» stands after its title. The page opens at its juz.
 
 - **A press asks once** before the place moves: «تبدأ من الحزب ٧؟» over «من آل عمران ، الصفحة ٦٢. موضعك الآن الحزب ٣ ، الصفحة ٢٥.», with «ابدأ من هنا», which moves the place and closes the page, and «ليس الآن», which leaves everything as it was. The hizb whose first page is the place already asks nothing: the page closes.
 - **States:** the bar alone while the hizbs are read; the same failure as the day's page, with «أعد المحاولة»; content. It needs no connection and no account.

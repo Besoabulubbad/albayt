@@ -621,11 +621,14 @@
     <string name="air_refused_empty">There are no words to show. Write the line first.</string>
     <string name="air_tell">Send it as a notification</string>
     <string name="air_tell_title">The line goes to the phones as a notification</string>
-    <string name="air_tell_text">It reaches those who are signed in and have not turned notifications off. One a day at the most, and it cannot be taken back.</string>
+    <string name="air_tell_text">It reaches those who are signed in and have not turned off “Albayt’s announcements”. One a day at the most, and it cannot be taken back.</string>
     <string name="air_tell_yes">Send it</string>
     <string name="air_telling">Sending</string>
     <string name="air_tell_failed">The notification was not sent</string>
     <string name="air_told">This line was sent as a notification.</string>
+    <string name="air_told_at">This line was sent as a notification, %1$s.</string>
+    <string name="air_tell_next">A notification was sent today. The next may be sent after %1$s tomorrow.</string>
+    <string name="air_tell_next_today">A notification was sent yesterday. The next may be sent after %1$s today.</string>
     <string name="air_tell_soon">A notification was sent within the last day. One is sent a day.</string>
     <string name="air_tell_hidden">The line is off now, so it was not sent.</string>
     <string name="air_tell_changed">The line was changed from another account, and this is what it is now. Nothing was sent.</string>

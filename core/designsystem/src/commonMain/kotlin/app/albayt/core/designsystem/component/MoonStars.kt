@@ -26,9 +26,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.toSize
 import app.albayt.core.designsystem.tokens.BoardMeasure
 import app.albayt.core.designsystem.tokens.FixedColors
+import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Space
 import kotlin.math.exp
 import kotlin.math.hypot
@@ -54,7 +56,9 @@ data class PageStar(val across: Float, val up: Float, val magnitude: Float, val 
  * - Towards the words under the moon the stars fade, and where the cards begin there are none.
  *
  * No star stands behind a word: an Arabic letter is told from another by its dots, and a star beside one would be read
- * as a dot. The stars beside a word fade out ([clearOfStars]); nothing is painted behind it.
+ * as a dot. The stars beside a word fade out ([clearOfStars]); nothing is painted behind it. A bright star's own light
+ * is kept farther still from a word and from the moon (the design's answers, round 6, part B): nearer than that it is
+ * a point like the others, since a star is never moved from its place.
  *
  * Decorative: a screen reader hears nothing of it.
  */
@@ -69,8 +73,15 @@ internal fun MoonStars(stars: List<PageStar>, lit: Float, under: Dp, modifier: M
             val points = starPoints(stars, lit, size, middle, radius) { at -> (size.height - at.y) / fade }
             val near = NearAWord.toPx()
             val beyond = FadeByAWord.toPx()
+            val clear = Measure.starClear.toPx()
             onDrawBehind {
-                points.forEach { star(it, kept = words?.shown(it.at, near, beyond) ?: 1f) }
+                points.forEach { point ->
+                    star(
+                        point,
+                        kept = words?.shown(point.at, near, beyond) ?: 1f,
+                        glowing = words?.shown(point.at, clear, beyond) ?: 1f,
+                    )
+                }
             }
         },
     )
@@ -142,20 +153,22 @@ internal fun Density.starPoints(
     val fromEdge = (at - middle).let { hypot(it.x, it.y) } - radius
     val shown = strength(at).coerceIn(0f, 1f) * (1 - sqrt(lit) * exp(-fromEdge / (radius * DROWNED)))
     val inside = at.x in 0f..size.width && at.y in 0f..size.height && fromEdge > 1.dp.toPx()
-    if (!inside || shown <= 0f) null else pointOf(star, at, sizeOf(star).toPx(), shown)
+    val glowing = ((fromEdge - Measure.starClear.toPx()) / FadeByAWord.toPx()).coerceIn(0f, 1f)
+    if (!inside || shown <= 0f) null else pointOf(star, at, sizeOf(star).toPx(), shown, glowing)
 }
 
-/** Draws [point], as much of it as is [kept]. */
-internal fun DrawScope.star(point: StarPoint, kept: Float = 1f) {
+/** Draws [point], as much of it as is [kept], and as much of its light as is [glowing]. */
+internal fun DrawScope.star(point: StarPoint, kept: Float = 1f, glowing: Float = 1f) {
     if (kept <= 0f) return
-    if (point.glow != null) drawCircle(point.glow, point.radius * GLOW_REACH, point.at, alpha = kept)
+    val light = point.glow.takeIf { glowing > 0f }
+    if (light != null) drawCircle(light, point.radius * GLOW_REACH, point.at, alpha = kept * glowing)
     drawCircle(point.colour, point.radius, point.at, alpha = kept)
 }
 
-private fun pointOf(star: PageStar, at: Offset, radius: Float, shown: Float): StarPoint {
+private fun pointOf(star: PageStar, at: Offset, radius: Float, shown: Float, glowing: Float): StarPoint {
     val colour = colourOf(star, shown)
-    val glow = if (star.magnitude < BRIGHT) {
-        val beside = colour.copy(alpha = colour.alpha * GLOW)
+    val glow = if (star.magnitude < BRIGHT && glowing > 0f) {
+        val beside = colour.copy(alpha = colour.alpha * GLOW * glowing)
         Brush.radialGradient(listOf(beside, colour.copy(alpha = 0f)), at, radius * GLOW_REACH)
     } else {
         null
@@ -163,11 +176,12 @@ private fun pointOf(star: PageStar, at: Offset, radius: Float, shown: Float): St
     return StarPoint(at, radius, colour, glow)
 }
 
-/** From 0.6 for the faintest the eye sees to 1.8 for the brightest. */
-private fun sizeOf(star: PageStar): Dp = 0.6.dp + 1.2.dp * (brightness(star) * brightness(star))
+/** From the faintest the eye sees to the brightest. */
+private fun sizeOf(star: PageStar): Dp =
+    lerp(Measure.starSmall, Measure.starLarge, brightness(star) * brightness(star))
 
 private fun colourOf(star: PageStar, shown: Float): Color =
-    lerp(FixedColors.white, FixedColors.moonSun, star.warmth * WARMEST)
+    lerp(FixedColors.starCool, FixedColors.starWarm, star.warmth * WARMEST)
         .copy(alpha = (FAINTEST + (1 - FAINTEST) * brightness(star)) * shown)
 
 /** 1 for a star of magnitude 0 or brighter, 0 for the faintest shown. */

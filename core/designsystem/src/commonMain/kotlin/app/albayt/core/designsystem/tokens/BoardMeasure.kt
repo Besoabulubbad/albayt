@@ -43,6 +43,9 @@ internal object BoardMeasure {
     val alarmHorizonInset: Dp = 24.dp
     val alarmSunAway: Dp = 34.dp
 
+    /** G8: a place the slider stops at. */
+    val sliderStop: Dp = 4.dp
+
     /** `.hmoon`: the moon in the main page's head. */
     val headMoon: Dp = 36.dp
 

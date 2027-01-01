@@ -21,6 +21,8 @@ import app.albayt.core.ui.UiState
  * - [saving], the line is on its way; [failed] is why it could not be asked, and [refused] the rules' reason.
  * - [asking]: the one question before the line is sent to the phones is up. [telling], it is on its way;
  *   [tellFailed] and [tellRefused] are why it was not sent.
+ * - [lastSent] is when a line was last sent, and [nextFrom] from when another may be, while that is still to come.
+ *   Both are null where the service does not say.
  */
 data class AirUiState(
     val closed: HouseRefusal? = null,
@@ -34,6 +36,8 @@ data class AirUiState(
     val telling: Boolean = false,
     val tellFailed: Problem? = null,
     val tellRefused: TellingRefusal? = null,
+    val lastSent: ChangeTime? = null,
+    val nextFrom: ChangeTime? = null,
 ) : UiState {
     val shown: Boolean get() = kept?.shown == true
 
@@ -51,8 +55,11 @@ data class AirUiState(
     /** The line everyone sees is what the field says. */
     private val asSeen: Boolean get() = kept?.line != null && !changed
 
-    /** «أرسله تنبيهًا» is there: the line is shown as it stands in the field, and was not sent. */
-    val mayTell: Boolean get() = asSeen && kept?.told == false
+    /** «أرسله إشعارًا» is there: the line is shown as it stands in the field, and was not sent. */
+    val tellable: Boolean get() = asSeen && kept?.told == false
+
+    /** And it can be pressed: nothing is on its way, and no line was sent within the day. */
+    val mayTell: Boolean get() = tellable && !busy && nextFrom == null
 
     /** The line that is shown was sent to the phones. */
     val told: Boolean get() = asSeen && kept?.told == true
@@ -75,7 +82,7 @@ sealed interface AirIntent : UiIntent {
     /** «أعد المحاولة»: what could not be asked, again. */
     data object RetryChange : AirIntent
 
-    /** «أرسله تنبيهًا»: the one question comes first. */
+    /** «أرسله إشعارًا»: the one question comes first. */
     data object Tell : AirIntent
 
     /** «أرسله», the question's yes; and «أعد المحاولة» after a sending that failed. */

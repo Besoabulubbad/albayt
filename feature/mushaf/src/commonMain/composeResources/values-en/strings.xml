@@ -34,7 +34,7 @@
     <string name="reader_margins_narrow">Narrow</string>
     <string name="reader_margins_normal">Normal</string>
     <string name="reader_keep_screen_on">Keep the screen on</string>
-    <string name="reader_hide_bars">Hide the bars by themselves</string>
+    <string name="reader_hide_bars">Hide the bars automatically</string>
     <string name="reader_bars_after">After 4 seconds</string>
     <string name="reader_switch_on">On</string>
     <string name="reader_switch_off">Off</string>

@@ -26,7 +26,7 @@ Changed 25 December 2026 (ADR [0051](../../adr/0051-the-player-closes-from-its-c
     | Anything the phone cannot tell apart | «حدث خلل لم نتوقعه.» |
 
   - **A connection that is lost is waited for** (31 December 2026; [errors.md](../errors.md), "Solve it first").
-    - **It is held, not ended.** With no connection, the dock or the bar stays with the pause and its ring, and its line is «انقطع الاتصال ، نعيد المحاولة.»; for a recitation that was asked for with no connection it is «يُكمل وحده حين يعود الاتصال». Both are the design's own words for work that goes on by itself. The ayah stays lit. When the connection is back the recitation goes on with no press, from the start of the ayah where the sound stopped.
+    - **It is held, not ended.** With no connection, the dock or the bar stays with the pause and its ring, and its line is «انقطع الاتصال ، تُكمل وحدها حين يعود» (Q4d); for a recitation that was asked for with no connection it is «يُكمل وحده حين يعود الاتصال». Both are the design's own words. The ayah stays lit. When the connection is back the recitation goes on with no press, from the start of the ayah where the sound stopped.
     - **For five minutes at most,** by the clock and not by the wait, so that a phone that slept through them does not begin to recite in a quiet room later. Then the recitation is over and the line is the table's. The number is engineering's ([design requests](../../design-requests.md)).
     - **A pause, the close, or the sleep timer** ends the waiting. After a pause or the timer, play asks again.
     - **When the phone says that it has a connection** and the sound's place was not reached, it is tried twice more, after two seconds and after four, with only the ring to show it. Then it is said.

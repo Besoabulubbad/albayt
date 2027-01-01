@@ -9,7 +9,7 @@ JS = r'''
   const out = [];
   const lab = el => { let t = (el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className) || el.tagName; return String(t).trim().split(/\s+/).slice(0, 3).join('.') || el.tagName.toLowerCase() };
   const SYS = ['L7', 'U6', 'T6'];
-  const SKIP = '.kb,.sb,.stbar,.notch,svg,.rimg,.g,.dk,.wg,.np,.lsr,.nt,.nmedia,.qs,.scm';      // the keyboard, the status bar, drawings, pictures, desktop and system surfaces
+  const SKIP = '.kb,.sb,.stbar,.notch,svg,.rimg,.g,.dk,.wg,.np,.lsr,.nt,.nmedia,.qs,.scm,.w6,.clp';      // the keyboard, the status bar, drawings, pictures, desktop and system surfaces; a widget's drawing (.w6) and a clip's picture (.clp), whose sizes are parts of their own width
   document.querySelectorAll('figure.fr.duo .duow > .ph').forEach(ph => {
     const fig = ph.closest('figure'); if (fig.closest('#assets') || fig.closest('#real')) return;
     const code = fig.dataset.code, theme = ph.classList.contains('D') ? 'D' : 'L';

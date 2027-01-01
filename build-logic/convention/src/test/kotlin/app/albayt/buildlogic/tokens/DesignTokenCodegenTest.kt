@@ -59,7 +59,7 @@ class DesignTokenCodegenTest {
     @Test
     fun `the colours that do not follow the theme are generated`() {
         val palette = files.getValue("Palette.kt")
-        assertTrue("val mushafPage: Color = Color(0xFFFBF8F1)" in palette, palette)
+        assertTrue("val mushafPage: Color = Color(0xFFF8F3E7)" in palette, palette)
         assertTrue("class MushafPaper(\n    val paper: Color,\n    val ink: Color,\n    val muted: Color," in palette)
         val dark = palette.substringAfter("val dark: MushafPaper = MushafPaper(").substringBefore("    )")
         assertTrue("paper = Color(0xFF121214)," in dark && "ink = Color(0xFFE8E4D8)," in dark, dark)

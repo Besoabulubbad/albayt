@@ -15,6 +15,7 @@ import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.Card
 import app.albayt.core.designsystem.component.Chip
+import app.albayt.core.designsystem.component.ColourDisc
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.ListRow
@@ -36,6 +37,8 @@ import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.component.TurningRing
 import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.DarkPalette
+import app.albayt.core.designsystem.tokens.LightPalette
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
@@ -146,6 +149,8 @@ private fun SettingsPiecesSheet() = Column(verticalArrangement = Arrangement.spa
     listOf(0, 2, 5).forEach { step ->
         StepSlider(6, step, {}, "حجم الخط", "١٣٠٪", Modifier.padding(horizontal = Space.screenGutter))
     }
+    // The same with its places marked (G8).
+    StepSlider(6, 2, {}, "الشفافية", "٤٠٪", Modifier.padding(horizontal = Space.screenGutter), stops = true)
     Box(Modifier.padding(horizontal = Space.screenGutter)) { TurningRing(still = true) }
     MarkHead("البيت", "الإصدار ١٫٠")
 }
@@ -168,11 +173,19 @@ private fun ButtonsSheet() = Column(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChipsSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
     Column(Modifier.padding(horizontal = Space.screenGutter), verticalArrangement = Arrangement.spacedBy(Space.s12)) {
         Chip("كل الصيغ ٤٢", selected = false, onClick = noop, icon = AppIcon.Search)
         Chip("كما كتبتها ٦", selected = true, onClick = noop)
+        // A colour that is chosen by its disc (G8): one, and of two halves.
+        val (light, dark) = LightPalette.bg to DarkPalette.bg
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
+            Chip("مثل الهاتف", selected = true, onClick = noop, disc = ColourDisc(light, dark))
+            Chip("فاتح", selected = false, onClick = noop, disc = ColourDisc(light))
+            Chip("داكن", selected = false, onClick = noop, disc = ColourDisc(dark))
+        }
         Chip("كل القرآن", selected = false, onClick = noop, trailing = AppIcon.Expand, action = true)
         SegmentedControl(listOf("السور", "الأجزاء", "الأحزاب"), selected = 1, onSelect = {})
         Switch(checked = true, onCheckedChange = {}, label = "تذكير", onLabel = "مفعّل", offLabel = "متوقف")

@@ -32,6 +32,8 @@
 
     <!-- While the app waits for the connection and goes on by itself. The design's, built for the downloads' notification -->
     <string name="problem_offline_waiting">يُكمل وحده حين يعود الاتصال</string>
+    <!-- Q4d: a recitation whose connection was cut, while it waits for it -->
+    <string name="problem_lost_waiting">انقطع الاتصال ، تُكمل وحدها حين يعود</string>
 
     <!-- The lines that name what they are about. All proposed, accepted -->
     <!-- lost, once the app no longer goes on by itself -->

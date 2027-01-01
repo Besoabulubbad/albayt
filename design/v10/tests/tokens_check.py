@@ -65,7 +65,7 @@ for g, whole in (('verseSize', False), ('textScale', False), ('share', False), (
 # what the generator's own tests expect to find in the file (DesignTokenCodegenTest.kt)
 KEPT = [(('space', '16'), 16), (('space', 'roles', 'screenGutter'), 16), (('radius', 'mainSquare'), 32), (('size', 'tapTarget'), 48), (('size', 'iconStroke'), 1.75),
         (('color', 'accent', 'light'), '#F2B705'), (('color', 'accent', 'dark'), '#FFD43B'), (('color', 'scrim', 'light'), '#0B0B0C55'), (('color', 'searchHighlight', 'dark'), 'transparent'),
-        (('colorFixed', 'mushafPage'), '#FBF8F1'), (('mushafPage', 'dark', 'paper'), '#121214'), (('mushafPage', 'dark', 'ink'), '#E8E4D8'), (('brand', 'markOnBlack', 'door'), '#FFD43B'),
+        (('colorFixed', 'mushafPage'), '#F8F3E7'), (('mushafPage', 'dark', 'paper'), '#121214'), (('mushafPage', 'dark', 'ink'), '#E8E4D8'), (('brand', 'markOnBlack', 'door'), '#FFD43B'),
         (('type', 'body'), {'size': 15, 'weight': 400, 'lineHeight': 1.6}), (('type', 'title'), {'size': 20, 'weight': 500, 'lineHeight': 1.35}), (('type', 'count'), {'size': 17, 'weight': 500}),
         (('motion', 'durationMs', 'base'), 200), (('motion', 'durationMs', 'onAirPulse'), 1600), (('motion', 'easing', 'leaving'), [0.4, 0, 1, 1]),
         (('elevation', '1'), '0 1px 3px #00000033'), (('elevation', '3'), '0 6px 24px #00000055'),

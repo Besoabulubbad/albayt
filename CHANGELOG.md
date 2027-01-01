@@ -4,6 +4,13 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.34.1** (1 January 2027, for early versions).
+
+A repair of the moon's sky, found on the owner's phone ([moon.md](docs/specs/screens/moon.md)).
+
+- **The stars are there while the moon is down.** From its setting to its next rise the Moon page and the moon's widget showed none. They are now those it will rise among. Held by a test over every hour of a month, from five places.
+- **The widgets' «ورقي» is the Mushaf page's paper** as it is since 30 December 2026.
+
 **Version 0.33.1** (1 January 2027, for early versions).
 
 The widgets, larger and made one's own ([outside.md](docs/specs/screens/outside.md), [ADR 0066](docs/adr/0066-each-widget-is-as-its-person-wants-it.md)).

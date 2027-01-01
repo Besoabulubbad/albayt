@@ -278,7 +278,7 @@
     <string name="live_report_hidden">Hidden</string>
     <string name="live_report_person">About the person</string>
     <string name="live_report_keep">Keep it</string>
-    <string name="live_report_nothing">Nothing</string>
+    <string name="live_report_nothing">Close the report</string>
     <string name="live_report_delete">Delete</string>
     <string name="live_report_stop">Stop writing</string>
     <string name="live_report_remove">Remove</string>

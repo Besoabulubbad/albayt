@@ -8,6 +8,8 @@ Written 22 December 2026. Updated 23 December, final (rounds 1 to 3, the moon pa
 
 Updated 30 December (rounds 4 and 5): the chat's reply, names and likes; «في البث», the voice, cuts and returns; **«تلاوة اليوم» is designed and is to build** (T0 to T7); the main page of two places; the required update's other states; the play button while it loads; the launcher icon inside its safe circle. The changes are listed in section 12.
 
+Updated 1 January 2027 (round 6 and three new things from the general supervisor): **the study of the Quran is redrawn** around one word, its places, its written shapes, what stands beside it, and studies with findings, and has its own file, `STUDY.md`; the widgets as built, at two sizes, with their settings; **wallpapers inside the app**; **verses as a short video**; the paper is `#F8F3E7`. The changes are listed in section 12.
+
 ## 0. Status: what to build, what to keep for later
 
 The board shows the same thing with a tag on every screen: a black «Build now», or a dashed «Later, not final» on a faded screen.
@@ -17,21 +19,25 @@ The board shows the same thing with a tag on every screen: a black «Build now»
 | Part | Codes | Notes |
 |---|---|---|
 | Main page | H1, H1b, H1c | Two places since 25 December: قُرآن and ذِكر. The head names the month: «الليلة ١٥ من رجب» |
-| قُرآن | Q1, Q1b, Q1c, Q6, Q6b, Q6c, Q7, Q2, Q3, Q3b, Q3c, Q3d, Q4, Q4b, Q4c, Q8, Q8L, Q5, Q10, Q10b, Q9, E1, E2 | Section 5. Listening stays. Q8L: «دراسة» closed |
+| قُرآن: the index, the search, the reader | Q1, Q1b, Q1c, Q6, Q6b, Q6c, Q2, Q3, Q3b, Q3c, Q3d, Q4, Q4b, Q4c, Q4d, Q5, Q10, Q10b, E1, E2 | Section 5. Listening stays. The reader has no switch |
+| قُرآن: study | Q8, Q8b, Q8c, Q8L, C1, C1b, C2, C3, C4, C5, Q7, Q7a, Q7b, Q7c, Q7e, Q9, Q9b, Q9c, Q9d, Q9e | Redrawn on 1 January. **`STUDY.md` is its brief.** One ayah, one word, place by place, the advanced search, studies and findings |
 | ذِكر: the page and the radio | W2, W2b, W2c, W2d, W2e, X1, E3, R1, R2, R3 | The تلاوة اليوم card is built; W2c shows its states (section 6.1) |
-| تلاوة اليوم | T0, T1, T2, T3, T4, T4b, T5, T6, T7 | Designed on 30 December. Three recitations a day, a hizb at each, an alarm like the clock's. Section 6.1 |
+| تلاوة اليوم | T0, T1, T2, T3, T4, T4b, T5, T6, T7, T8 | Designed on 30 December. Three recitations a day, a hizb at each, an alarm like the clock's. Section 6.1 |
 | The live, listener | L3a, L3c to L3k, L4a to L4i, L5, L6, L6a to L6e, X2, L7 | Round 5: an answer inside a message, names, «أعجبني», the menu by a long press, «في البث» in two parts, the line of a cut |
 | The live, moderator | M1, M2, M2b, M3, M3b, M4, M5, M6, M7, M8 | |
 | The live, reciter on the phone | S0, S1, S2, S2b, S2c, S3, S3b, S3c, S3d, S3e, S3f, S4, S5, S6, S6b, S7 | |
-| حسابي | A1, A1b, A1c, A1d, A2, A3, U7, U8, A4, A4b, A5, A6, A6b, A7, A8, A9, E4 | Feedback and its panel are new. A4b: the name people see. A1c, A1d: profile pictures. U7, U8: the update row in الإعدادات |
-| The owner's page | O1, O2, O3, O3b, O4, O4b, O4c, O5, O6, O7, O8 | Roles, what is open, subjects, stations, the announcement. Round 2 |
+| حسابي | A1, A1b, A1c, A1d, A2, A3, A3b, U7, U8, A4, A4b, A5, A6, A6b, A7, A8, A9, E4 | Feedback and its panel are new. A4b: the name people see. A1c, A1d: profile pictures. U7, U8: the update row in الإعدادات |
+| The owner's page | O1, O2, O3, O3b, O4, O4b, O4c, O5, O6, O7, O8, O8b | Roles, what is open, subjects, stations, the announcement. Round 2 |
 | Lines on the main page | H1e, H1f, U1 to U6, U4b, U4c | A part opened, a role given, the line that says counting is on, the update and its notification |
-| The moon | H4, H4b, H4c, H5, H6, H7, H8, H9, H10 | The full page, designed on 23 Dec. Dark only. Section 8c |
+| The moon | H4, H4s, H4b, H4c, H5, H6, H7, H8, H9, H10 | The full page, designed on 23 Dec. Dark only. Section 8c. H4s: the sky as built on 1 January, which is the reference |
+| The language | F1, F2 | The question on a new phone; the app in English as built, with one fault to mend |
 | Sizes | Z1 to Z10 | Not new screens: how the screens behave on a phone on its side, a tablet, at large text and at 320 dp. Section 8d |
 | The printed shape | Q6r, Q8r, Q9r, L3ar, L4ar | Pictures of five screens made with the real page fonts. Nothing to build; they show the look to reach |
 | Measures and states | K1 to K7 | Not screens: the pressed, focused and disabled states, the shadows, the lines, the corners, the Mushaf page's colours and the surah band, the text styles. Section 10 |
 | Logo, icons, splash, store | I1 to I4 | The lit door. Files in `brand/` |
-| Widgets, lock screen, shortcuts, notifications | G1 to G4, N1 | Only قُرآن, the radio, the moon and the live. The daily reading's widget and shortcut are later; its notifications are T6 |
+| Widgets, lock screen, shortcuts, notifications | G5 to G8, G3, G4, N1 | G5 to G7: the three widgets as built, corrected, at two sizes. G8: a widget's settings. G1 and G2 are the older drawings. Section 9 |
+| Wallpapers | P1, P2, P3, P4 | New on 1 January. Twenty, inside the app, in the widgets' colours. Section 9b |
+| Verses as a short video | V1, V2, V3, V4, V5, V6 | New on 1 January. **Two things wait for the owner before it is built** (section 9c) |
 
 ### Later: designed but not final, do not build yet
 
@@ -39,12 +45,13 @@ The board shows the same thing with a tag on every screen: a black «Build now»
 |---|---|---|
 | The reciter on desktop | D1, D2 | Built after mobile, for Mac and Windows. Its design is not final |
 | A part opened for one person | H1d | Kept for the first part that is drawn closed again. Nothing on the main page is closed now |
+| The books of the language | C4b | It waits for the owner's word and for a text with clear terms. `STUDY.md`, section 9 |
 
 ### Later: not designed yet
 
 - ضِياء and فُرقان. They are not on the main page (the owner, 25 December).
 - Hidden until decided: TikTok, and «الموضوعات» (until a source is named).
-- First launch. The app opens on the main page.
+- First launch, past its one page: the language question (F1) comes first, then the main page.
 
 ### Removed on 23 Dec, do not build
 
@@ -57,10 +64,11 @@ The board shows the same thing with a tag on every screen: a black «Build now»
 
 1. Tokens, the two themes, the shared pieces (top bar, rows, sheets, buttons), the main page.
 2. قُرآن: the index, the reader, then the search.
-3. «دراسة» and المرجعيات.
+3. Study, in the order of `STUDY.md`, section 10.
 4. ذِكر and the radio.
 5. The live: the shared state on the local server first, then the listener, the reciter on the phone, the moderator. The desktop comes after mobile.
-6. Widgets and notifications.
+6. Widgets and notifications, then the wallpapers.
+7. Verses as a short video, once its two questions are settled.
 
 ## 1. The product
 
@@ -120,18 +128,19 @@ Back always walks out the way you came in. Notifications, widgets and shortcuts 
 
 ## 5. قُرآن
 
-**Think of this place as a research tool for the Quran.** People come to find an ayah, read it on its page, and study it: its words, the verses like it, its topics, their own notes and collections. Listening to the recitation while reading stays, as built. It is not a memorizing app, and it does not track reading.
+**Think of this place as a research tool for the Quran.** People come to find an ayah, read it on its page, and study it: every place of a word, how the Mushaf writes it, what stands beside it, the verses like an ayah, and their own notes, studies and findings. **The study is in `STUDY.md`;** this section keeps the index, the simple search, the reader and the downloads. Listening to the recitation while reading stays, as built. It is not a memorizing app, and it does not track reading.
 
 **The index (Q1).** قُرآن opens here.
 - Top bar: back, «قُرآن», and ⋮. The ⋮ menu has «إعدادات القراءة» and «التنزيلات».
 - A search field, then three tabs:
   - **سورة:** surahs in order, with a band where each juz starts. A row: number, name in the Mushaf font, number of ayahs, start page.
   - **الجزء:** each juz with its two hizbs in quarters (a full circle with the hizb number, then a pie for the quarter, half, three quarters), opening words, surah and ayah, page.
-  - **المرجعيات:** the study shelf: collections with notes, advanced search (Q7), similar verses, all notes, bookmarks. Stored on the device; no account needed. «الموضوعات» is hidden until a source is named.
+  - **المرجعيات (Q1c):** the shelf. «دراساتي», the person's studies, which take the place of the collections; «أدوات الدراسة», three rows: «بحث متقدم» (Q7a), «قارن كلمتين» (Q7e), «الآيات المتشابهة»; then the bookmarks and the notes, as built. Stored on the device; no account needed. «الموضوعات» is hidden until a source is named.
 
 **Search (Q6, Q6b, Q6c).** Basic, fast, and compact. It searches what is typed, as written, with results while typing.
 - **The results are a flat list, not cards.** Each result is the whole ayah in its printed shape at 0.75 of the page's letter size, right aligned, with every word that holds the match lit as a whole word. Under it one small line: surah, ayah and page. A thin line between results. No surah headers, no boxes, no buttons on a row. A tap opens the page with the ayah selected.
 - One line above the list: the count («٥٧ موضعًا في ٥٦ آية») and a «بحث متقدّم» button.
+- **«ادرس هذه الكلمة» (1 January):** when one word was typed and found, a slim row over the results names its form and root and opens the word's page (C1).
 - The ayah keeps its Mushaf drawing and is always whole. A long ayah simply takes more lines.
 - **Quick open** stays, as one slim row above the results:
   - A surah name offers «افتح سورة …».
@@ -139,16 +148,9 @@ Back always walks out the way you came in. Notifications, widgets and shortcuts 
 - Before typing (Q6c): a few surahs to open quickly, the recent searches (each removable), and «بحث متقدّم».
 - If nothing matches as written, the search widens by itself and says so in one line (SEARCH-ENGINE.md from v8 still stands for matching).
 
-**Advanced search (Q7).** Opened by «بحث متقدّم» and from المرجعيات. As built, in v10's look:
-- صيغ الكلمة: كما كتبتها، كل الصيغ، الجذر.
-- الكلمات: العبارة، كلها، أي منها.
-- أين: كل القرآن، سورة، جزء، حزب.
-- استبعد: words to leave out.
-- «طابق التشكيل», a switch, as the last row. There is no «بحث ذكي».
-- The conditions in force are written under the card. «اعرض ٤٢ آية» counts as you choose. «البحث البسيط» leaves it.
-- Its results use the same compact list as Q6.
+**Advanced search (Q7, Q7a, Q7b, Q7c, Q7e).** Redrawn on 1 January, on its own page: a search built row by row as it would be said. Each word has its own «بأي صورة» (as typed, with its marks, as the Mushaf writes it, every form, the whole root); a second word has «صلتها بالأولى»; then «أين», «موضعها في الآية» and «دون كلمة». Four ways to look at the results, and two words compared. All of it is in `STUDY.md`, section 4.5.
 
-**The reader (Q2).** One switch on top: «قراءة» and «دراسة». Search is one tap away.
+**The reader (Q2).** Back, search and ⋮ on top. **There is no switch «قراءة ، دراسة»** (1 January): study is reached from an ayah.
 - A tap on an ayah selects it, and brings the bars back if they were hidden. A tap on the selected ayah, or Back, clears it.
 - A tap outside the words hides or shows the bars. They hide by themselves after 4 seconds and on a page turn; never while an ayah is selected, a sheet is open, or a screen reader is on.
 - **The page follows the app:** cream paper in light, dark paper (`#121214`) with light ink (`#E8E4D8`) in dark. «لون الصفحة» in reading settings changes it: كالتطبيق، فاتح، داكن. Only paper and ink change.
@@ -156,16 +158,18 @@ Back always walks out the way you came in. Notifications, widgets and shortcuts 
 
 **The ayah bar (Q3 to Q3d).** It floats beside the selection, above it or below it, and never covers the selected ayah.
 - Five buttons: استمع (the filled one), انسخ، شارك، علامة، المزيد.
-- «المزيد» holds ملاحظة and ادرس (ملاحظة only for several ayahs).
-- «علامة» saves at once and turns into «محفوظة». Its confirmation line offers «أضف إلى مجموعة».
+- «المزيد» holds ملاحظة and ادرس (ملاحظة only for several ayahs). «ادرس» opens the ayah's study page (Q8).
+- «شارك» opens a sheet of two rows: «نصًّا», as today, and «مقطع فيديو» (V1, section 9c).
+- «علامة» saves at once and turns into «محفوظة». Its confirmation line offers «أضف إلى دراسة» (Q3d).
 - One ayah plays from it onwards; several play exactly those.
 
 **Listening (Q4, Q4b).**
 - The player is one bar above the page's footer: what is playing, repeat (off, the ayah, the surah), previous, play or pause, next, speed, and × to stop and close.
 - The ayah being recited is lit in the accent tint behind its whole words; a selected ayah keeps the neutral band.
 - **One dock, one sound.** Only one of the radio, the recitation and a live plays at a time. One slot at the bottom of every screen shows whichever is playing. On the Mushaf page that slot is the player bar.
+- **A recitation that loses its connection (Q4d)** waits up to five minutes and goes on by itself: the pause button keeps its place with the turning ring, and the line says «انقطع الاتصال ، تُكمل وحدها حين يعود».
 
-**دراسة (Q8).** The same place, one ayah at a time, with arrows to the ayah before and after. Three parts: الكلمات (each word with its root, labelled «من اللغة»), المتشابهة, ملاحظاتي. Bottom: ملاحظة، علامة، انسخ.
+**Study (Q8 to Q8c, C1 to C5, Q9 to Q9e).** In `STUDY.md`. In short: «ادرس» on an ayah opens its page, with its words, the verses like it, and what the person kept about it. A word opens its own page: every place, its written shapes, what stands beside it, the language. Places are walked one at a time with the ayahs around them. What a person gathers and concludes is kept in a study, with findings that keep every earlier wording.
 
 **Reading settings (Q5).** In this order:
 1. «الضغط على آية يفتح»: أدوات الآية (default)، الدراسة مباشرة.
@@ -179,7 +183,7 @@ Back always walks out the way you came in. Notifications, widgets and shortcuts 
 - Under it, the recitation to hear offline, with «نزّل كل القرآن» above the surahs.
 - The first download starts by itself on Wi-Fi. On mobile data one sheet asks once. While a page waits for its font, a quiet line in the reader gives the progress. Nobody is stopped from reading.
 
-**Collections (Q9).** The person's own groups of ayahs with a note on each. On the device, no sign-in.
+**Studies (Q9).** They take the place of the collections: every collection becomes a study with its ayahs. `STUDY.md`, sections 4.6 and 6.
 
 ## 6. ذِكر
 
@@ -434,7 +438,7 @@ The rules are in `DESIGN-ANSWERS-v10.md`, "Sizes". In short:
 | Widget قُرآن (medium, large) | A search field (opens the search with the keyboard up) and doors into the index: الفهرس, الأجزاء, المرجعيات. Large adds the recent searches. No «تابع» | Build now |
 | Widget إذاعة القرآن (small, medium) | The station and the dial; the dial plays or stops in place | Build now |
 | Widget القمر (small, medium) | Tonight's phase, the night of the month with its name, and when the moon rises and sets; always dark; opens H4 | Build now |
-| Widget تلاوة اليوم (small) | The ring of dots; a tap opens T1 | Later |
+| Widget تلاوة اليوم | Not drawn any more: since 1 January the reading stands inside قُرآن's widget, as its card (G5) | Gone |
 | Lock screen (iOS) | The radio, and قُرآن with «ابحث في القرآن»; drawn in white, tinted by the system. The daily reading's ring is later | Build now, without the ring |
 | Notifications | A live started («انضم»); the reminder asked for before a live; the reciter showing an ayah the person asked about; a new version of the app (U6); the moon's three reminders (H4c). Quiet by default. The channels by name: «بدء البث», «آية سألتَ عنها», «القمر», «تحديثات البيت», «إعلانات البيت», «التشغيل». Round 5: the reading's two, the quiet one and the alarm's own, with the channels «تلاوة اليوم» and «منبّه التلاوة» (T6) | Build now |
 | The live in the background (L7) | One notification and lock-screen control: the live's title, its state and the ayah, with «اكتم الصوت» and «غادر» | Build now |
@@ -449,6 +453,37 @@ Widgets refresh on events (a station change, sunset, moonrise), not on a timer.
 - On black the arch is white and the door is yellow (#FFD43B), like a lit doorway: `brand/svg/mark-lit.svg`. This is the iOS dark icon, the dark splash and the dark lockup.
 - App icon: the black mark on yellow (#F2B705). Themed and tinted icons and the notification icon use the one-colour mark.
 - 108 grid, stroke 7, round caps. Android resources are in `brand/android/res` (adaptive icon with monochrome layer, splash for Android 12 and up with a `splash_door` colour for night, notification icon, colours). PNGs for the stores are in `brand/png`.
+
+### 9a. The widgets as built, and a widget's settings (G5 to G8)
+
+Added on 1 January. Where this differs from the lines above, this wins.
+
+- **Three widgets:** قُرآن, the radio, the moon. Each is drawn at the board's room, 324 wide, and at the room a real phone gives, about 400. A part grows with the room, by the widget's width over `measure.widgetRoom`, up to `share.widgetGrowMost` more.
+- **قُرآن (G5):** the search; the card of «تلاوة اليوم» (the hizb in hand, the page to go on from, the next recitation and its time; before the person has begun, «ثلاث تلاوات في اليوم ، حزب في كل تلاوة»); the three doors; the recent searches. As the room shrinks the recent searches go first, then the doors, then the card; in the least room the doors stand in for the card, without icons. The field is never taller than 56.
+- **The radio (G6):** the dial stays. The button is 0.34 of the dial and it alone plays; everything else opens the radio's page; the gear opens the settings. A medium one adds what is on now and what is next.
+- **The moon (G7):** the Moon page's sky, always dark, as built.
+- **A widget's settings (G8):** one page for the three. The widget on top over the person's own wallpaper; under it «القارئ», «اللون» (six, each with a disc of its colour), «شفافية الخلفية» in steps of 20% with its value, «حجم الخط», the switches «تلاوة اليوم» and «النجوم حول القمر», and «خلفية تناسب هذا اللون». Nothing changes until «تم».
+- **A clear ground:** the pieces inside keep at least 0.6 of their own ground; words that stand on the ground itself take the phone's label colour from 60% clear, and a soft shade when they are light.
+
+### 9b. Wallpapers (P1 to P4)
+
+Added on 1 January, by the general supervisor's word.
+
+- **What they are:** twenty wallpapers inside the app, drawn by it at the phone's own size. Four designs in each of the four widget grounds, «نجوم», and the three skies of «تلاوة اليوم». Files: `brand/wallpapers`.
+- **The rule:** the upper 0.62 of each is its ground alone, the exact colour of the widget ground of the same name, so a widget of that colour has no edge. Everything drawn is in the lower part.
+- **The pages:** a shelf with the grounds as chips (P1); one wallpaper whole, with the house's three widgets on it in the matching colour (P2); where it goes, the home screen, the lock screen or both, with «لوّن ودجات البيت مثلها» (P3).
+- **Ways in:** «الخلفيات» in الإعدادات (A3b); «خلفية تناسب هذا اللون» in a widget's settings.
+- **A phone that lets no app set its wallpaper** saves it to the pictures and says how to set it.
+
+### 9c. Verses as a short video (V1 to V6)
+
+Added on 1 January, by the general supervisor's word. **Before it is built, the owner settles two things:** the house's rule that a verse is shared as plain text alone, and the terms of the recitation for a clip that a person posts (`DESIGN-ANSWERS-v10.md`, round 6).
+
+- **The way in:** «شارك» on the ayah bar opens «نصًّا» or «مقطع فيديو» (V1). One ayah or a run in one surah.
+- **Setting it up (V2):** the clip is seen and heard before it is made. Six designs (V3); the ayahs; the reciter; the shape, «طولي ٩:١٦» first; «تتبّع الصوت», word by word, ayah by ayah, or none; the house's name at the end.
+- **The verse:** from the verse data, in the printed page's letters, whole; a long one passes in turns of up to five lines that follow the recitation. Nothing is drawn over it. No music and no effect.
+- **Making it (V4, V5):** on the phone, 1080 × 1920, 30 pictures a second, H.264 with AAC, MP4, up to three minutes. Then «شارك» through the phone's own sheet, or «احفظ في هاتفك». The app uploads nothing and keeps no copy.
+- **Its states:** the recitation not on the phone yet (V6), no connection for that, the making paused when the app leaves the front, no room, a damaged file, too long.
 
 ## 10. Design tokens
 
@@ -468,7 +503,7 @@ Widgets refresh on events (a station change, sunset, moonrise), not on a timer.
 | searchHighlight | #FCE29A behind black text | none; the text turns #FFD43B |
 | searchResultAyah (size / line height) | 0.75 P / 1.9 | same |
 | danger | #B3261E | #F2B8B5 |
-| mushafPage: paper / ink | #FBF8F1 / #0B0B0C | #121214 / #E8E4D8 |
+| mushafPage: paper / ink | #F8F3E7 / #0B0B0C | #121214 / #E8E4D8 |
 | mushafPage: muted / line | #5F5F5C / #D9D5CA | #A0A09C / #3A3A3D |
 | mushafPage: neutral (a selected ayah, the surah band) | #E8E4D8 | #2C2C30 |
 | mushafPage: recited / shown, with its ring | #FCEFC2 / #FCE29A, #0B0B0C | #3A3110 / #3A3110, #FFD43B |
@@ -483,6 +518,7 @@ Widgets refresh on events (a station change, sunset, moonrise), not on a timer.
 - Verses outside the page: sizes as parts of P (the page's letter size), the gap between words 0.14, line height 1.9, a verse from page 1 at 4/3. In `tokens.json` under `verseSize`.
 - Profile pictures have their own six tones for each theme, in `tokens.json` as the six `avatar` colours.
 - Round 5 added, in groups that were already there: the text style `clock` (56, for the alarm's page); the measures `avatarMini` 20, `alarmButton` 56, `sunDisc` 48, `voiceRing` 4, `voiceBar` 16, `voiceBarRest` 3; five numbers of the chat and one of the live.
+- 1 January added, in groups that were already there: in `colorFixed`, the two widget grounds with their pieces (`widgetPaper`, `widgetPaperPiece`, `widgetLamp`, `widgetLampPiece`, `widgetLampMuted`), `wallLampTone`, `starCool` and `starWarm`; in `measure`, `widgetRoom` 324, `widgetDoor` 40, `widgetFieldMost` 56, `colourDisc` 16, `hizbCircle` 36, `starSmall` 0.6, `starLarge` 1.8, `starClear` 24; in `share`, `widgetDialButton` 0.34, `widgetGrowMost` 0.3, `widgetPieceLeast` 0.6, `widgetShadeFrom` 0.6, `wallPlain` 0.62, and six parts of a clip (`clipSafeWidth`, `clipSafeTop`, `clipSafeBottom`, `clipVerse`, `clipHead`, `clipMeta`). The wallpapers and the clips use colours that were already named.
 - Motion only to explain where something went. Respect reduced motion.
 
 `tokens.json` in this package holds these values for both themes, with spacing, line widths, the components' measures, motion, elevation, the Mushaf page's light and dark colours, and verse sizes. `tests/tokens_check.py` measures the board and fails when a value on it has no name in that file, so the two cannot drift. `ICONS.md` lists every icon. `COPY.md` lists the words on each screen, taken from the board. For a component's size, read `measure` in `tokens.json` first, then the CSS inside `board/index.html` for anything it does not name. `DESIGN-SYSTEM.md` from v9 is older than this brief and is not in the package. If two files disagree, the board and this file win.
@@ -494,20 +530,24 @@ Codes match the board. Every screen exists in light and dark.
 | Area | Codes |
 |---|---|
 | Main page | H1, H1b (a live is on), H1c (signed out), H1d (a part opened), H1e (given a role), H1f (counting is on), U1 to U5 (the update), U4b, U4c (the required update's other states), U6 (its notification) |
-| The moon | H4 (tonight), H4b (the city), H4c (reminders), H5 (the month), H6 (the next crescent), H7 (where it is now), H8 (with the sun), H9 (why it changes), H10 (notable moments) |
-| قُرآن | Q1, Q1b, Q1c (index tabs); Q6, Q6b, Q6c (search); Q2 (قراءة), Q3, Q3b, Q3c, Q3d (the ayah bar), Q4, Q4b, Q4c (listening, and the button while it loads), Q8 (دراسة), Q5 (settings), Q10, Q10b (downloads), Q7 (advanced search), Q9 (collections), E1, E2 (states) |
+| The moon | H4 (tonight), H4s (the sky as built), H4b (the city), H4c (reminders), H5 (the month), H6 (the next crescent), H7 (where it is now), H8 (with the sun), H9 (why it changes), H10 (notable moments) |
+| قُرآن | Q1, Q1b, Q1c (index tabs, the shelf); Q6, Q6b, Q6c (search); Q2 (the reader), Q3, Q3b, Q3c, Q3d (the ayah bar, add to a study), Q4, Q4b, Q4c, Q4d (listening, the button while it loads, the dock while it waits), Q5 (settings), Q10, Q10b (downloads), E1, E2 |
+| قُرآن, study (`STUDY.md`) | Q8, Q8b, Q8c (one ayah: its words, the verses like it, in my studies), Q8L (closed); C1, C1b (a word's places, a root's forms), C2 (written shapes), C3 (what stands beside it), C4 (the language), C4b (the books of the language, later), C5 (place by place); Q7, Q7a, Q7b, Q7c, Q7e (the advanced search, compare); Q9, Q9b, Q9c, Q9d, Q9e (a study, its ayahs, its findings, a finding, a new study) |
 | ذِكر | W2, W2b, W2c (the reading's card in its states), W2d, W2e (listening to the live without entering), X1 (notification permission), E3 (offline); R1 to R3 (radio) |
-| تلاوة اليوم | T0 (the first opening), T1 (the page), T2 (in the Mushaf), T3 (done), T4, T4b (the settings, one recitation), T5 (the alarm's page), T6 (notifications), T7 (the leaves) |
+| تلاوة اليوم | T0 (the first opening), T1 (the page), T2 (in the Mushaf), T3 (done), T4, T4b (the settings, one recitation), T5 (the alarm's page), T6 (notifications), T7 (the leaves), T8 (start from another hizb) |
 | Live, listener | L3a (reading), L3c, L3k («في البث»), L3d (scrolled), L3e (ask), L3f (sent), L3g (join request), L3h (unsure), L3i, L3j (chat while reciting), L4a (break), L4b (keyboard), L4c (on the stage), L4d (chat off), L4e, L4f (a message's menu), L4g (writing an answer), L4h (naming), L4i (brought to the answered message), L5 (ended), L6, L6a, L6e (joining, lost, back), L6b (reciter away), L6c, L6d (stopped, removed), X2 (microphone permission), L7 (background) |
 | Live, moderator | M1 (reading), M2, M2b (nudge), M3, M3b, M4 (tracking), M5 (stage), M6 (chat), M7 (reports), M8 (reciter away) |
 | Live, reciter, phone | S0 (ذِكر for a reciter), S1 (new live), S2, S2b, S2c (check), S3, S3b, S3c, S3d (reciting), S3e, S3f (cut off, heard again), S4 (break, page), S5 (room), S6, S6b (questions), S7 (end) |
 | Live, reciter, desktop (later) | D1 (reciting), D2 (break) |
-| حسابي | A1, A1b, A1c (your picture), A1d (pictures in a live), A2, A3, U7 and U8 (the update row), A4, A4b, A5, A6, A6b, A7, A8, A9, E4 |
-| The owner's page | O1, O2, O3, O3b, O4, O4b, O4c, O5, O6, O7, O8 |
+| حسابي | A1, A1b, A1c (your picture), A1d (pictures in a live), A2, A3, A3b (the language and the wallpapers), U7 and U8 (the update row), A4, A4b, A5, A6, A6b, A7, A8, A9, E4 |
+| The owner's page | O1, O2, O3, O3b, O4, O4b, O4c, O5, O6, O7, O8, O8b (the announcement as a notification) |
 | Sizes | Z1 to Z5 (the phone on its side), Z6 (a tablet), Z7 to Z9 (text at 200%), Z10 (320 dp) |
 | The printed shape | Q6r, Q8r, Q9r, L3ar, L4ar (pictures) |
 | Measures and states | K1, K2 (states), K3 (shadows, lines, corners), K4 (the Mushaf page's colours, the surah band), K5 (text styles, icon sizes), K6 (the chat's pieces), K7 (the voice is seen) |
-| Outside the app | I1 to I4, G1 to G4, N1 |
+| Outside the app | I1 to I4, G3, G4, N1; G5, G6, G7 (the three widgets as built), G8 (a widget's settings); G1, G2 (the older widget drawings) |
+| Wallpapers | P1 (the shelf), P2 (one, with the widgets on it), P3 (where it goes), P4 (all twenty) |
+| Verses as a short video | V1 (share), V2 (set up), V3 (the six designs), V4 (being made), V5 (ready), V6 (the recitation is not on the phone) |
+| The language | F1 (the question), F2 (English as built) |
 
 Each screen also needs its loading, empty, error and offline states in the same language; the pattern is drawn in E1 to E4. Offline: قُرآن and المرجعيات work; the radio and the live say they need a connection.
 
@@ -577,14 +617,24 @@ Each screen also needs its loading, empty, error and offline states in the same 
 - The two-hour space after a live is now a switch the reciter sets when ending.
 - حلقات (many communities), giving and meals are not part of this release.
 
+### 1 January 2027, round 6 and the new work
+
+- **Study is redrawn** and has its own file, `STUDY.md`: one ayah (Q8 to Q8c), one word (C1 to C5), the advanced search (Q7 to Q7e), studies and findings (Q9 to Q9e). The reader's switch is gone. Collections become studies.
+- **The widgets** are drawn from what was built, at two sizes, with their settings page (G5 to G8, section 9a).
+- **Wallpapers** inside the app (P1 to P4, section 9b). **Verses as a short video** (V1 to V6, section 9c), which waits for two answers of the owner.
+- **Round 6's frames:** the sky as built (H4s), the language question (F1), English as built (F2), the language and the wallpapers in الإعدادات (A3b), the announcement as a notification (O8b), the dock while it waits (Q4d), the sixty hizbs (T8).
+- **The paper is `#F8F3E7`.** New names in `colorFixed`, `measure` and `share`; no new group.
+- **Fourteen icons** from Lucide's own files.
+
 ## 13. Open questions
 
-1. For the owner, eight choices of round 5, each drawn with a pick so nothing waits: DESIGN-ANSWERS, "Still open".
+1. For the owner, fourteen choices, six of 1 January and eight of round 5, each drawn with a pick so nothing waits; and four things that only the owner can settle, two of them before the video is built: DESIGN-ANSWERS, "Still open".
 2. Page 2's scale in the real fonts: not in the kit; measure it.
 3. Does Tilawa run on iOS, and later on the reciter's desktop? If not, which device listens.
 4. The voice server: confirm the choice (7.12), and where it moves after testing on the MacBook.
 5. The radio from Firebase: the shape of the value and who updates it. Engineering's to design.
-6. First launch has one step only, the name people see (A4b). Anything more is not designed.
+6. First launch: the language question (F1) is its first page, and the name people see (A4b) comes at sign-in. Anything more is not designed.
 7. ضِياء and فُرقان: content and design.
 8. The desktop console (D1, D2).
-9. The «تلاوة اليوم» widget and shortcut follow the card in the next round.
+9. The «تلاوة اليوم» shortcut is not drawn. Its widget is gone: the reading stands inside قُرآن's widget.
+10. The English pages were not set on the board: the rules are in DESIGN-ANSWERS, round 6, part C.

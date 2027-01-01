@@ -249,9 +249,15 @@ fun LiveState.offering(subjects: Set<SubjectId>): LiveState = if (beganAt == nul
 /**
  * The announcement line as it is kept (O8): its words, and whether it is shown. A line that is not shown keeps its
  * words, so that the switch brings back what was written. [told]: these very words were sent to the phones as a
- * notification, by their own press ([tellingRefusal]).
+ * notification, by their own press ([tellingRefusal]). [lastSent] is when a line was last sent, of these words or of
+ * others; null where none was, or the service does not say.
  */
-data class Announcement(val text: String, val shown: Boolean, val told: Boolean = false) {
+data class Announcement(
+    val text: String,
+    val shown: Boolean,
+    val told: Boolean = false,
+    val lastSent: Moment? = null,
+) {
     /** What everyone is shown: the words while the switch is on, and nothing otherwise. */
     val line: String? get() = text.takeIf { shown && it.isNotEmpty() }
 }

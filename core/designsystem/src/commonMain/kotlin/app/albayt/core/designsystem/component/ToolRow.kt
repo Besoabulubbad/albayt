@@ -137,7 +137,7 @@ internal fun ToolChip(
     icon: AppIcon? = null,
     trailing: AppIcon? = null,
     tight: Boolean = true,
-    danger: Boolean = false,
+    danger: Boolean = act.danger,
 ) = MaybeOff(act) { press ->
     Chip(
         act.label,

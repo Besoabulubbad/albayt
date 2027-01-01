@@ -17,6 +17,8 @@ import app.albayt.core.realtime.standin.StandInPhone
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
 import kotlinx.coroutines.test.TestScope
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,7 +35,8 @@ class AirViewModelTest {
 
     private val house = StandInHouse()
 
-    private fun page(phone: StandInPhone, service: House = phone.house) = AirViewModel(phone.session, service)
+    private fun page(phone: StandInPhone, service: House = phone.house) =
+        AirViewModel(phone.session, service, HouseClock(house))
 
     private fun TestScope.settle() = testScheduler.advanceUntilIdle()
 
@@ -43,7 +46,7 @@ class AirViewModelTest {
             val page = page(house.phoneOf(member))
             assertEquals(HouseRefusal.NotForYourRole.takeIf { !member.role.isOwner }, page.state.value.closed)
         }
-        val none = AirViewModel(NoService.session, NoService.house)
+        val none = AirViewModel(NoService.session, NoService.house, HouseClock(house))
         none.effects.test {
             none.onIntent(AirIntent.Show(shown = true))
             none.onIntent(AirIntent.Save)
@@ -153,10 +156,33 @@ class AirViewModelTest {
         assertTrue(page.state.value.told && page.state.value.shown, "nothing else is asked meanwhile")
         assertFalse(page.state.value.mayTell || page.state.value.telling)
 
-        // Another line the same day: the rules' reason, which goes with the next key.
+        val sent = assertNotNull(page.state.value.lastSent, "when it was sent is said")
+        assertEquals(sent.today, sent.day)
+
+        // Another line the same day cannot be sent, and the page says from when it can.
         page.onIntent(AirIntent.Typed("بث جديد الليلة"))
         page.onIntent(AirIntent.Save)
         settle()
+        assertTrue(page.state.value.tellable)
+        assertFalse(page.state.value.mayTell)
+        val next = assertNotNull(page.state.value.nextFrom)
+        assertEquals(sent.day.plus(1, DateTimeUnit.DAY) to sent.time, next.day to next.time)
+        page.onIntent(AirIntent.Tell)
+        page.onIntent(AirIntent.TellNow)
+        settle()
+        assertFalse(page.state.value.asking || page.state.value.told, "a press that is off sends nothing")
+    }
+
+    @Test
+    fun a_service_that_does_not_say_when_answers_a_line_sent_too_soon_by_its_reason() = runAppTest {
+        val owner = house.phoneOf(Cast.owner)
+        owner.house.setAnnouncement("سطر", shown = true)
+        val early = object : House by owner.house {
+            override suspend fun tellLine(read: String) = Answer.Refused(TellingRefusal.TooSoon)
+        }
+        val page = page(owner, early)
+        settle()
+        assertTrue(page.state.value.mayTell)
         page.onIntent(AirIntent.Tell)
         page.onIntent(AirIntent.TellNow)
         settle()
@@ -192,11 +218,12 @@ class AirViewModelTest {
             TellingRefusal.NeedsAccount to HouseRefusal.NeedsAccount,
             TellingRefusal.ChangedElsewhere to null,
         )) {
-            owner.house.setAnnouncement("سطر $why", shown = true)
-            val refusing = object : House by owner.house {
+            val fresh = StandInHouse().phoneOf(Cast.owner)
+            fresh.house.setAnnouncement("سطر", shown = true)
+            val refusing = object : House by fresh.house {
                 override suspend fun tellLine(read: String) = Answer.Refused(why)
             }
-            val other = page(owner, refusing)
+            val other = page(fresh, refusing)
             settle()
             other.onIntent(AirIntent.Tell)
             other.onIntent(AirIntent.TellNow)

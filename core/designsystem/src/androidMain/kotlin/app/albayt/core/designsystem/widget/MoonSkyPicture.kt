@@ -22,6 +22,7 @@ import app.albayt.core.designsystem.component.moon
 import app.albayt.core.designsystem.component.star
 import app.albayt.core.designsystem.component.starPoints
 import app.albayt.core.designsystem.tokens.FixedColors
+import app.albayt.core.designsystem.tokens.Measure
 import kotlinx.coroutines.Dispatchers
 import kotlin.math.hypot
 import kotlin.math.max
@@ -59,7 +60,10 @@ internal suspend fun moonSky(
         starPoints(moon.stars, moon.lit, sky, at, reach) { place ->
             val beside = (text.distanceTo(place) - NearAWord.toPx()) / FadeByAWord.toPx()
             if (place.inside(sky, corner)) beside else 0f
-        }.forEach { star(it) }
+        }.forEach { point ->
+            val clear = (text.distanceTo(point.at) - Measure.starClear.toPx()) / FadeByAWord.toPx()
+            star(point, glowing = clear.coerceIn(0f, 1f))
+        }
         inset(at.x - reach, at.y - reach, sky.width - at.x - reach, sky.height - at.y - reach) {
             moon(disc, halo, moon.turn.frame(moon.waxing), ColorFilter.tint(FixedColors.moonLit))
         }

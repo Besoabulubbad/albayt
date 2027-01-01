@@ -216,12 +216,16 @@ export async function parts(
   });
 }
 
-/** The announcement line as it is kept (O8): none written, and not shown, until an owner writes one. */
-/** The announcement line as an owner is given it. [told]: these very words were sent to the phones. */
+/**
+ * The announcement line as an owner is given it: none written, and not shown, until an owner writes one (O8). [told]:
+ * these very words were sent to the phones. [last] is when a line of the house was last sent, of these words or of
+ * others: another is sent a day after it.
+ */
 export interface KeptAnnouncement {
   text: string;
   shown: boolean;
   told: boolean;
+  last: number | null;
 }
 
 /** The line as the house keeps it, with what was last sent to the phones of it (`last`), which outlives a change. */
@@ -237,7 +241,12 @@ const lineOf = (kept: DocumentSnapshot): Line => ({
   last: (kept.get("last") as rules.ToldLine | undefined) ?? null,
 });
 
-const asGiven = ({ text, shown, last }: Line): KeptAnnouncement => ({ text, shown, told: last !== null && last.text === text });
+const asGiven = ({ text, shown, last }: Line): KeptAnnouncement => ({
+  text,
+  shown,
+  told: last !== null && last.text === text,
+  last: last?.at ?? null,
+});
 
 const lineKept = async (house: House): Promise<Line> => lineOf(await house.db.doc("house/announcement").get());
 
@@ -466,5 +475,5 @@ export async function tellLine(
     });
     throw new Failed("unavailable", "Telling");
   }
-  return done({ announcement: { text: words, shown, told: true } });
+  return done({ announcement: { text: words, shown, told: true, last: at } });
 }

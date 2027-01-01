@@ -26,6 +26,7 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.live.AnnouncementRefusal
 import app.albayt.core.live.AnnouncementRules
 import app.albayt.core.live.TellingRefusal
+import app.albayt.core.localization.AppFormatter
 import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.account_save_failed
 import app.albayt.feature.account.resources.air_line
@@ -44,6 +45,8 @@ import app.albayt.feature.account.resources.air_tell
 import app.albayt.feature.account.resources.air_tell_changed
 import app.albayt.feature.account.resources.air_tell_failed
 import app.albayt.feature.account.resources.air_tell_hidden
+import app.albayt.feature.account.resources.air_tell_next
+import app.albayt.feature.account.resources.air_tell_next_today
 import app.albayt.feature.account.resources.air_tell_soon
 import app.albayt.feature.account.resources.air_tell_text
 import app.albayt.feature.account.resources.air_tell_title
@@ -51,6 +54,7 @@ import app.albayt.feature.account.resources.air_tell_yes
 import app.albayt.feature.account.resources.air_telling
 import app.albayt.feature.account.resources.air_title
 import app.albayt.feature.account.resources.air_told
+import app.albayt.feature.account.resources.air_told_at
 import app.albayt.feature.account.resources.name_save
 import app.albayt.feature.account.resources.name_saving
 import app.albayt.feature.account.resources.settings_off
@@ -67,7 +71,7 @@ import org.jetbrains.compose.resources.stringResource
  * - **«سطر الإعلان»:** the switch «أظهر السطر», the field, what the line may be with its count, and «احفظ» once the
  *   words differ from those kept. The switch takes the words in the field with it. A line under them says whom it
  *   reaches.
- * - **«أرسله تنبيهًا»** is there while the line is shown and was not sent: one question, then it is on the phones of
+ * - **«أرسله إشعارًا»** is there while the line is shown and was not sent: one question, then it is on the phones of
  *   everyone signed in. A line that was sent says so in its place.
  * - **While it is on its way** a line says so. A refusal is said under the field in the rules' own reason; a failure
  *   in its cause's line with «أعد المحاولة», and the words stay in the field.
@@ -151,24 +155,42 @@ private fun Telling(state: AirUiState, onIntent: (AirIntent) -> Unit, reducedMot
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter)) {
         Working(Res.string.air_telling, state.telling, reducedMotion)
         Failure(Res.string.air_tell_failed, state.tellFailed) { onIntent(AirIntent.TellNow) }
-        if (state.mayTell) {
+        if (state.tellable) {
             Button(
                 text = stringResource(Res.string.air_tell),
                 onClick = { onIntent(AirIntent.Tell) },
                 modifier = Modifier.fillMaxWidth().padding(top = Space.s8),
                 kind = ButtonKind.Secondary,
-                enabled = !state.busy,
+                icon = AppIcon.Reminders,
+                enabled = state.mayTell,
             )
         }
     }
-    val said = state.tellRefused?.words() ?: Res.string.air_told.takeIf { state.told }
+    val format = formatter()
+    val said = when {
+        state.tellRefused != null -> stringResource(state.tellRefused.words())
+        state.told && state.lastSent != null ->
+            stringResource(Res.string.air_told_at, state.lastSent.inOneBreath(format))
+        state.told -> stringResource(Res.string.air_told)
+        state.tellable -> state.nextFrom?.let { next ->
+            val today = next.day == next.today
+            val words = if (today) Res.string.air_tell_next_today else Res.string.air_tell_next
+            stringResource(words, format.clock(next.time.hour, next.time.minute))
+        }
+        else -> null
+    }
     if (said != null) {
         Caption(
-            stringResource(said),
+            said,
             Modifier.padding(top = Space.s4).semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
 }
+
+/** «اليوم ٩:٤١ ص», «أمس ٧:٠٥ م», and of an older day the day alone. */
+@Composable
+private fun ChangeTime.inOneBreath(format: AppFormatter): String =
+    if (recent) "${dayWords(format)} ${format.clock(time.hour, time.minute)}" else dayWords(format)
 
 /** The one question before the line is sent: whom it reaches, and that it is not taken back. */
 @Composable

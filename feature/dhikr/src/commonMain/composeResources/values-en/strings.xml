@@ -263,6 +263,7 @@
     <string name="daily_place">Place</string>
     <string name="daily_place_at">%1$s, page %2$s</string>
     <string name="daily_start_from">Begin from another hizb</string>
+    <string name="daily_here">You are here</string>
     <string name="daily_start_here">Begin from here</string>
     <string name="daily_juz">Juz %1$s</string>
     <string name="daily_begins_at">%1$s, ayah %2$s</string>

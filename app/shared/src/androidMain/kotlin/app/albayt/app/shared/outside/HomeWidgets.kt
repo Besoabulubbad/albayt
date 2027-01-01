@@ -25,6 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -64,9 +65,9 @@ class HomeWidgetParts(
  * Keeps the widgets on the home screen true (docs/specs/screens/outside.md, ADR 0065, ADR 0066).
  *
  * - **On events, never by a timer.** While the app's process lives, a widget is drawn again when what it says changes:
- *   the radio, the city, the last searches. For what changes with the clock (the surah on air, moonrise, moonset,
- *   sunset, the moon's turning while it is up, a recitation's time, the end of «اليوم») one alarm is set for the next
- *   such moment, which wakes no phone: a sleeping phone shows nobody its home screen.
+ *   the radio, the city, the last searches, the wallpaper. For what changes with the clock (the surah on air,
+ *   moonrise, moonset, sunset, the moon's turning while it is up, a recitation's time, the end of «اليوم») one alarm
+ *   is set for the next such moment, which wakes no phone: a sleeping phone shows nobody its home screen.
  * - **A widget that is not on the home screen costs nothing:** nothing is read, followed or set for it.
  */
 object HomeWidgets : KoinComponent {
@@ -156,7 +157,10 @@ object HomeWidgets : KoinComponent {
         synchronized(followed) {
             if (followed[widget]?.isActive == true) return
             followed[widget] = scope.launch {
-                underNet(twiceIsSafe = true) { get<HomeWidgetSays>().changes(widget).collect { draw(app, widget) } }
+                underNet(twiceIsSafe = true) {
+                    combine(get<HomeWidgetSays>().changes(widget), app.brightWallpapers(), ::Pair)
+                        .collect { draw(app, widget) }
+                }
             }
         }
     }

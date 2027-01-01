@@ -436,7 +436,8 @@ M3 is the sheet of the tracking. Until something listens there is no mode to cho
   - **«احذف»** takes it away from everyone;
   - **«أوقف الكتابة»** stops its writer until the live ends, and «أخرِج» puts them out of it, asked once more. The message goes with either: it was judged by the same press. The person comes first and the message after, so that what did not come through leaves the row there; and what was done is said in the page's line, as from the message itself (M6).
 - **Each act only where it can be done:** nobody stops or removes the reciter, and somebody who was stopped already has no «أوقف الكتابة».
-- **A person who was reported without a message** has a row too, after the messages: «بلاغ واحد ، عن الشخص», with «لا شيء», which clears it, and the last two acts.
+- **A person who was reported without a message** has a row too, after the messages: «بلاغ واحد ، عن الشخص», with «أغلق البلاغ», which clears it, and the last two acts.
+- **«أخرِج» is in the danger's ink,** here and among the acts on a person who is heard (round 6).
 - **Who reported is never said,** not here either: the rules send how many. **And nobody judges what was reported of themselves:** it is not in their own list, nor in the number on their flag. Another who runs the live has it, and the third report hides a message by itself.
 - What another moderator answered first is gone from the list, and nothing is said of it. With the last one answered the sheet says «لا بلاغات الآن.»
 - **A double tap is one press,** here, on the stage's requests and on the reciter's own (S5): the row goes with its answer, and by the second tap the next person's button is under the finger. A second press within a third of a second is not taken.

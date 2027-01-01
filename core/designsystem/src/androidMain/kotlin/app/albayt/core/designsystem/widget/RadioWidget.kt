@@ -4,6 +4,9 @@ import android.app.PendingIntent
 import android.widget.RemoteViews
 import app.albayt.core.designsystem.R
 import app.albayt.core.designsystem.component.DialState
+import app.albayt.core.designsystem.tokens.Measure
+import app.albayt.core.designsystem.tokens.Shares
+import app.albayt.core.designsystem.tokens.Size
 import kotlin.math.min
 
 /**
@@ -14,6 +17,7 @@ import kotlin.math.min
  * @property next what follows it.
  * @property play what a press on the button does, as a screen reader says it.
  * @property settings what the gear opens, as a screen reader says it.
+ * @property still the person asked for less movement: the ring of a sound on its way does not turn.
  * @property problem says why nothing is heard: in the place of [station] on the small one, of [now] on the medium.
  */
 @Suppress("LongParameterList") // one for each thing it says
@@ -23,9 +27,9 @@ class RadioWidgetSays(
     val now: String?,
     val next: String?,
     val play: String,
-    val onAir: String,
     val settings: String,
     val state: DialState,
+    val still: Boolean = false,
     val problem: String? = null,
 )
 
@@ -33,9 +37,11 @@ class RadioWidgetSays(
 class RadioWidgetPresses(val play: PendingIntent, val settings: PendingIntent, val opens: PendingIntent)
 
 /**
- * The widget of the radio (design v10 G1). The button in the dial's middle plays or stops in place; it is small, so
- * that the dial around it opens the radio as everything else does (owner, 1 January 2027). The gear opens the widget's
- * own choices (ADR 0066).
+ * The widget of the radio (design v10 G6). The button in the dial's middle plays or stops in place; it is small, so
+ * that the dial around it opens the radio as everything else does (owner, 1 January 2027). The gear ends the title's
+ * line and opens the widget's own choices (ADR 0066).
+ *
+ * With no connection ([DialState.Off]) the whole dial is faded, and its button tries again.
  */
 fun radioWidget(drawing: WidgetDrawing, says: RadioWidgetSays, presses: RadioWidgetPresses): RemoteViews =
     if (drawing.room.width >= WIDE) medium(drawing, says, presses) else small(drawing, says, presses)
@@ -82,20 +88,17 @@ private fun medium(drawing: WidgetDrawing, says: RadioWidgetSays, presses: Radio
 }
 
 private fun WidgetSheet.shared(says: RadioWidgetSays, presses: RadioWidgetPresses, inside: Float) {
+    bare = true
     views.setOnClickPendingIntent(R.id.widget_root, presses.opens)
     icon(R.id.widget_mark, MARK)
     word(R.id.widget_title, says.title, WidgetWord.Head, inside - sized(MARK) - BESIDE_TITLE)
-    show(R.id.widget_on_air, says.state == DialState.Playing)
-    views.setContentDescription(R.id.widget_on_air, says.onAir)
-    tint(R.id.widget_on_air, WidgetInk.Accent)
     press(R.id.widget_gear, says.settings, presses.settings)
     icon(R.id.widget_gear_icon, GEAR, WidgetInk.Muted)
     tint(R.id.widget_dial_ring, WidgetInk.LineSoft)
     tint(R.id.widget_dial_ticks, WidgetInk.Line)
     tint(R.id.widget_dial_place, WidgetInk.Accent)
     press(R.id.widget_play, says.play, presses.play)
-    show(R.id.widget_play_ring, says.state == DialState.Loading)
-    tint(R.id.widget_play_ring, WidgetInk.Text)
+    onItsWay(says)
     tint(R.id.widget_play_disc, WidgetInk.Text)
     val still = says.state == DialState.Stopped || says.state == DialState.Off
     views.setImageViewResource(
@@ -103,16 +106,42 @@ private fun WidgetSheet.shared(says: RadioWidgetSays, presses: RadioWidgetPresse
         if (still) R.drawable.widget_play_start else R.drawable.widget_play_stop,
     )
     tint(R.id.widget_play_sign, WidgetInk.Ground)
+    val seen = if (says.state == DialState.Off) (Shares.faded * WHOLE).toInt() else WHOLE
+    Dial.forEach { views.setInt(it, "setImageAlpha", seen) }
 }
 
-/** The button in a dial of [dial] dp: a third of it, and no smaller than a finger finds. */
-private fun WidgetSheet.button(dial: Float) {
-    val side = maxOf(dial * BUTTON, LEAST_BUTTON) / sized(1f)
-    size(R.id.widget_play, side, side)
+/** The ring of a sound on its way turns; where the home screen cannot give it the widget's colour it stands still. */
+private fun WidgetSheet.onItsWay(says: RadioWidgetSays) {
+    val loading = says.state == DialState.Loading
+    val turns = loading && !says.still && turning(R.id.widget_play_turning, WidgetInk.Text)
+    show(R.id.widget_play_turning, turns)
+    show(R.id.widget_play_ring, loading && !turns)
+    tint(R.id.widget_play_ring, WidgetInk.Text)
 }
+
+/** The button in a dial of [dial] dp: a third of it, inside what a finger finds. */
+private fun WidgetSheet.button(dial: Float) {
+    val disc = maxOf(dial * Shares.widgetDialButton, LEAST_DISC)
+    val ring = disc + 2 * sized(AROUND_DISC)
+    exactly(R.id.widget_play, maxOf(Size.tapTarget.value, ring))
+    exactly(R.id.widget_play_ring, ring)
+    exactly(R.id.widget_play_turning, ring)
+    exactly(R.id.widget_play_disc, disc * DISC_IN_ITS_PICTURE)
+    exactly(R.id.widget_play_sign, disc * DISC_IN_ITS_PICTURE)
+}
+
+/** The pictures the dial and its button are made of. */
+private val Dial = listOf(
+    R.id.widget_dial_ring,
+    R.id.widget_dial_ticks,
+    R.id.widget_dial_place,
+    R.id.widget_play_disc,
+    R.id.widget_play_sign,
+)
+private const val WHOLE = 255
 
 private const val BOARD = 154f
-private const val WIDE_BOARD = 324f
+private val WIDE_BOARD = Measure.widgetRoom.value
 private const val WIDE = 270f
 
 /** Under this the title would leave the dial no room, or have none itself beside the gear. */
@@ -124,9 +153,14 @@ private const val GAPS = 10f
 private const val DIAL = 104f
 private const val AFTER_DIAL = 16f
 
-/** The room of the button, whose disc is a little smaller, as a share of the dial: the board's is 0.42. */
-private const val BUTTON = 0.36f
-private const val LEAST_BUTTON = 32f
+/** In the least room the sign on the disc is still told. */
+private const val LEAST_DISC = 24f
+
+/** The disc is 38 across in a picture of 44, which the play and the pause are drawn in too. */
+private const val DISC_IN_ITS_PICTURE = 44f / 38
+
+/** A gap and the ring's own line, on each side of the disc. */
+private const val AROUND_DISC = 5f
 
 /** The heights of the words at the board's size: the title, who recites, and the four lines of the wide one. */
 private const val HEAD = 20f
@@ -135,5 +169,5 @@ private const val WIDE_WORDS = 96f
 private const val MARK = 18f
 private const val GEAR = 18f
 
-/** What is beside the title on its line: the mark's gap, the dot, and the gear. */
-private const val BESIDE_TITLE = 46f
+/** What is beside the title on its line: the mark's gap, and the gear with a gap before it. */
+private const val BESIDE_TITLE = 34f

@@ -137,13 +137,15 @@ internal fun announcementOf(said: JsonObject): Announcement? {
     val shown = (said["shown"] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toBooleanStrictOrNull()
     // A service from before the line could be sent does not speak of it: it was not.
     val told = (said["told"] as? JsonPrimitive)?.content == "true"
-    return Announcement(said.word("text") ?: return null, shown ?: return null, told)
+    val last = (said["last"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull
+    return Announcement(said.word("text") ?: return null, shown ?: return null, told, last?.let(::Moment))
 }
 
 internal fun announcementSaid(announcement: Announcement): JsonObject = buildJsonObject {
     put("text", announcement.text)
     put("shown", announcement.shown)
     put("told", announcement.told)
+    put("last", announcement.lastSent?.ms)
 }
 
 /** The ids of the parts in `{"open":[...]}`. */

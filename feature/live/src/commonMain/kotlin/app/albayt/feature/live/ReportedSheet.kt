@@ -118,6 +118,7 @@ private fun Reported(report: ReportIs, format: AppFormatter, enabled: Boolean, d
                 label,
                 stringResource(Res.string.live_report_act_said, label, format.isolate(name)),
                 { does(act) }.takeIf { enabled && !report.busy },
+                danger = act == ReportAct.Remove,
             )
         },
         words = report.words,
@@ -126,7 +127,7 @@ private fun Reported(report: ReportIs, format: AppFormatter, enabled: Boolean, d
     )
 }
 
-/** What each button of a row says. Of a person nothing is hidden and nothing is kept: the first is «لا شيء». */
+/** What each button of a row says. Of a person nothing is hidden and nothing is kept: the first is «أغلق البلاغ». */
 @Composable
 private fun ReportAct.words(ofAPerson: Boolean): String = stringResource(
     when (this) {

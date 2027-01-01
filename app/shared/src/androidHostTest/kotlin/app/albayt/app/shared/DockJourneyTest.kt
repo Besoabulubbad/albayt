@@ -1218,7 +1218,7 @@ class DockJourneyTest {
         const val LOST = "انقطع الاتصال ، فتوقفت التلاوة."
 
         /** The same two places, while the recitation waits for its connection. */
-        const val HELD = "انقطع الاتصال ، نعيد المحاولة."
+        const val HELD = "انقطع الاتصال ، تُكمل وحدها حين يعود"
         const val GOES_ON = "يُكمل وحده حين يعود الاتصال"
         const val SEARCH = "ابحث ، أو اكتب سورة وآية"
 

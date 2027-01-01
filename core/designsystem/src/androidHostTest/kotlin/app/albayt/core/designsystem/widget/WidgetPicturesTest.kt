@@ -19,7 +19,6 @@ import android.widget.RemoteViews
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import app.albayt.core.designsystem.LightMushafPage
 import app.albayt.core.designsystem.R
 import app.albayt.core.designsystem.component.DialState
 import app.albayt.core.designsystem.component.MoonTurn
@@ -28,6 +27,7 @@ import app.albayt.core.designsystem.tokens.AppPalette
 import app.albayt.core.designsystem.tokens.BrandColors
 import app.albayt.core.designsystem.tokens.DarkPalette
 import app.albayt.core.designsystem.tokens.LightPalette
+import app.albayt.core.designsystem.tokens.MushafPapers
 import app.albayt.core.testing.ScreenshotSuite
 import app.albayt.core.testing.comparePicture
 import kotlinx.coroutines.runBlocking
@@ -39,6 +39,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -65,8 +66,10 @@ class WidgetPicturesTest {
     private fun press(name: String) =
         PendingIntent.getActivity(context, name.hashCode(), Intent(name), PendingIntent.FLAG_IMMUTABLE)
 
+    private var bright = false
+
     private fun drawing(room: WidgetRoom, look: WidgetLook = WidgetLook(), rtl: Boolean = true) =
-        WidgetDrawing(context, room, look, rtl)
+        WidgetDrawing(context, room, look, rtl, brightWallpaper = bright)
 
     private fun quran(
         room: WidgetRoom,
@@ -115,7 +118,6 @@ class WidgetPicturesTest {
             now = "الآن: سورة المؤمنون",
             next = "بعدها: سورة النور",
             play = "شغّل",
-            onAir = "على الهواء",
             settings = "خيارات الإذاعة",
             state = state,
             problem = problem,
@@ -190,9 +192,13 @@ class WidgetPicturesTest {
         comparePicture(picture, name)
     }
 
-    /** A made-up wallpaper, bright at one end and dark at the other, for a ground that lets it through. */
+    /**
+     * A made-up wallpaper, bright at one end and dark at the other, for a ground that lets it through; or a [bright]
+     * one, on which a phone writes in black.
+     */
     private fun wallpaper(width: Int, height: Int) = Paint().apply {
-        val (one, other) = Color(0xFF12233F).toArgb() to Color(0xFFD98A4B).toArgb()
+        val colours = if (bright) 0xFFDDE8F6 to 0xFFF6E6C8 else 0xFF12233F to 0xFFD98A4B
+        val (one, other) = Color(colours.first).toArgb() to Color(colours.second).toArgb()
         shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), one, other, Shader.TileMode.CLAMP)
     }
 
@@ -202,14 +208,14 @@ class WidgetPicturesTest {
         quran(PhoneWide, day = false).on(PhoneWide).keep("widget_quran_tall_no_day_$look")
         quran(Large).on(Large).keep("widget_quran_large_$look")
         quran(Large, searched = false).on(Large).keep("widget_quran_large_first_$look")
-        DialState.entries.minus(DialState.Off).forEach { state ->
+        DialState.entries.forEach { state ->
             radio(Small, state).on(Small).keep("widget_radio_small_${state.name.lowercase()}_$look")
         }
         radio(PhoneSmall, DialState.Playing).on(PhoneSmall).keep("widget_radio_phone_$look")
         radio(Wide, DialState.Playing).on(Wide).keep("widget_radio_medium_$look")
         radio(PhoneWide, DialState.Stopped).on(PhoneWide).keep("widget_radio_phone_medium_$look")
-        radio(Small, DialState.Stopped, problem = NO_NET).on(Small).keep("widget_radio_small_no_connection_$look")
-        radio(Wide, DialState.Stopped, problem = NO_NET).on(Wide).keep("widget_radio_medium_no_connection_$look")
+        radio(Small, DialState.Off, problem = NO_NET).on(Small).keep("widget_radio_small_no_connection_$look")
+        radio(Wide, DialState.Off, problem = NO_NET).on(Wide).keep("widget_radio_medium_no_connection_$look")
         // The least room each is given.
         quran(LeastWide).on(LeastWide).keep("widget_quran_least_$look")
         radio(Least, DialState.Playing).on(Least).keep("widget_radio_least_$look")
@@ -238,6 +244,51 @@ class WidgetPicturesTest {
         radio(PhoneSmall, DialState.Stopped, WidgetLook(WidgetColour.Light, clear)).on(PhoneSmall)
             .keep("widget_radio_clear_$clear", wallpaper = true)
         moon(PhoneSmall, dark).on(PhoneSmall).keep("widget_moon_clear_$clear", wallpaper = true)
+    }
+
+    /** From 60 in the hundred a word on the ground is read on the wallpaper, and is as the phone's own labels are. */
+    @Test
+    fun over_a_bright_wallpaper() {
+        bright = true
+        val clear = WidgetLook(WidgetColour.Dark, clear = 80)
+        quran(Large, clear).on(Large).keep("widget_quran_clear_bright", wallpaper = true)
+        radio(Wide, DialState.Playing, clear).on(Wide).keep("widget_radio_clear_bright", wallpaper = true)
+        bright = false
+        quran(Large, clear).on(Large).keep("widget_quran_clear_large", wallpaper = true)
+        radio(Wide, DialState.Loading, clear).on(Wide).keep("widget_radio_clear_medium", wallpaper = true)
+    }
+
+    /** The design's answers, round 6, A1 and A2: what holds in every room a home screen may give. */
+    @Test
+    fun the_field_is_never_tall_and_the_button_is_always_found() {
+        val density = context.resources.displayMetrics.density
+        for (wide in 250..420 step 34) {
+            for (high in 110..420 step 31) {
+                val room = WidgetRoom(wide.toFloat(), high.toFloat())
+                for (day in listOf(true, false)) {
+                    val field = quran(room, WidgetLook(text = WidgetText.Largest), day = day).on(room)
+                        .findViewById<View>(R.id.widget_search)
+                    assertTrue(field.height / density <= 56.5f, "$room, day $day: ${field.height / density}")
+                }
+            }
+        }
+        for (room in listOf(Least, Small, PhoneSmall, Wide, PhoneWide, LeastWide)) {
+            val play = radio(room, DialState.Stopped).on(room).findViewById<View>(R.id.widget_play)
+            assertTrue(minOf(play.width, play.height) / density >= 47.9f, "$room: the button's target")
+        }
+    }
+
+    /** The gear ends the title's line (A2): their middles are on one height. */
+    @Test
+    fun the_gear_stands_on_the_title_s_line() = listOf(Small, PhoneSmall, Wide, PhoneWide).forEach { room ->
+        val widget = radio(room, DialState.Playing).on(room)
+        fun middle(id: Int): Float {
+            val part = widget.findViewById<View>(id)
+            val at = IntArray(2).also(part::getLocationInWindow)
+            return at[1] + part.height / 2f
+        }
+        val apart = abs(middle(R.id.widget_title) - middle(R.id.widget_gear_icon))
+        assertTrue(apart <= 5 * context.resources.displayMetrics.density, "$room: $apart px apart")
     }
 
     @Test
@@ -294,7 +345,7 @@ class WidgetPicturesTest {
         // The moon's page is always dark, and so is its widget.
         grounds(WidgetColour.Dark, DarkPalette)
         // The page as the app draws it, which is not the designer's file's.
-        val paper = LightMushafPage
+        val paper = MushafPapers.light
         mapOf(
             WidgetInk.Ground to paper.paper,
             WidgetInk.Surface to paper.neutral,

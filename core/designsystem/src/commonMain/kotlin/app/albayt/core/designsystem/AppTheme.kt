@@ -16,7 +16,6 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.albayt.core.designsystem.component.FrameColors
 import app.albayt.core.designsystem.component.LocalColumnSides
 import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.resources.Res
@@ -62,25 +61,7 @@ val LocalAppDark = staticCompositionLocalOf { false }
  * الصفحة»; letters, lines and layout stay as printed (design answers §8). Provided by [AppTheme]; read through
  * [AppTheme.page].
  */
-val LocalPageColors = staticCompositionLocalOf { LightMushafPage }
-
-/**
- * The Mushaf's light page. Its paper is the cream inside the frame of الفاتحة's page, so every light page is of one
- * paper with the first two (the owner, 30 December 2026: "in quran light mode, I need to change the background color
- * similar to الفاتحة yellowish"); the token's paper was a paler one. Everything else on the page is the token's.
- */
-internal val LightMushafPage: MushafPaper = MushafPapers.light.let { token ->
-    MushafPaper(
-        paper = FrameColors.Light.paper,
-        ink = token.ink,
-        muted = token.muted,
-        line = token.line,
-        neutral = token.neutral,
-        recited = token.recited,
-        shown = token.shown,
-        shownRing = token.shownRing,
-    )
-}
+val LocalPageColors = staticCompositionLocalOf { MushafPapers.light }
 
 /**
  * The form Quran text has outside the Mushaf's page, as the person chose in الإعدادات (ADR 0050). Provided by
@@ -146,7 +127,7 @@ fun AppTheme(
         LocalAppPalette provides if (dark) DarkPalette else LightPalette,
         LocalAppDark provides dark,
         LocalAppTextStyles provides styles,
-        LocalPageColors provides if (darkPage) MushafPapers.dark else LightMushafPage,
+        LocalPageColors provides if (darkPage) MushafPapers.dark else MushafPapers.light,
         LocalPageDark provides darkPage,
         LocalQuranFamily provides quran,
         LocalTextForm provides textForm,

@@ -92,7 +92,7 @@ data class ReportIs(
 
 /** What one press does about a report. */
 enum class ReportAct {
-    /** «أبقِها»: its reports are cleared, and a message that was hidden shows again. Of a person, «لا شيء». */
+    /** «أبقِها»: its reports are cleared, and a message that was hidden shows again. Of a person, «أغلق البلاغ». */
     Keep,
 
     /** «احذف»: the message goes from everyone. */
