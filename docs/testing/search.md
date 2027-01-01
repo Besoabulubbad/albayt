@@ -28,7 +28,7 @@ It applies to the search engine in `core:quran`, its rules, the Quran's sources,
 |---|---|---|---|---|
 | 1 | Unit tests | Each rule on small, named cases: normalisation, attached letters, the open taa, one-letter words, references | `commonTest` and host tests of `core:quran` | Every PR |
 | 2 | Golden numbers | The numbers people quote, such as how many ayahs hold a phrase at each step | `SmartSearchGoldenTest`, `ManualSearchGoldenTest`, against section 9 of the rules | Every PR |
-| 3 | **The proofs** | The engine equals the oracle over the whole Quran, and brings the ayah that was meant | Thirteen proof classes, run with `-PsearchProof=true` | Every change named below |
+| 3 | **The proofs** | The engine equals the oracle over the whole Quran, and brings the ayah that was meant | Fourteen proof classes, run with `-PsearchProof=true` | Every change named below |
 | 4 | ViewModel | What the screen does with a result: counts, the step that answered, the ways on when nothing is found | `SearchViewModelTest` | Every PR touching the screens |
 | 5 | Journeys | The real screen over the real Quran, used as a person uses it | `SearchJourneyTest`, 16 journeys; `SearchBeforeTypingJourneyTest`, 2 | Every PR |
 | 6 | Drawing | Results in each of their three forms (ADR 0050): the whole verse, the right words lit, nothing cut | `SearchDrawingTest`, `PlainVerseTest`; screenshot tests | Every change to the result list |
@@ -57,6 +57,10 @@ Each line is one question asked of both builders for every case, and each must e
 | Every place: each surah, juz and hizb | all |
 | The search of whoever studies (§11): every writing the Mushaf has of a word, every writing of every form, every form and root, every word as typed and by its marks | 14,867 writings, and all |
 | The same search at random: up to four words, every way, tie, place, standing and a word left out | 8,000 |
+| Words together (§12): the three lists of every form, and the places their rows open | 4,794 forms, 359,892 rows, 290,279 opened |
+| The first rows of every form, against the search that asks the same of the two words | 20,547 pairs |
+| Two words compared: three lists that share no ayah and are together every ayah of either | 3,000 pairs |
+| The ayahs like every ayah, and every run that ayahs share with all its places | 6,236 ayahs, 2,181 runs |
 | References and quick open: every ayah in every form the rules allow, every page, juz and hizb, ranges in both directions, and the places just outside them | all |
 | Every word as written with its marks, every root and lemma, every whole ayah as a phrase, with the highlighted words compared one by one | all |
 

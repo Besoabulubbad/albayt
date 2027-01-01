@@ -156,6 +156,22 @@ class QuranDatabaseBuilderTest {
     }
 
     @Test
+    fun `a word is under its own name and not under one that is read otherwise`() {
+        fun words(lemma: String) =
+            scalar("SELECT COUNT(*) FROM word w JOIN lemma l ON l.id = w.lemma WHERE l.text = '$lemma'")
+        fun lemma(surah: Int, ayah: Int, position: Int) = scalar(
+            "SELECT l.text FROM word w JOIN lemma l ON l.id = w.lemma " +
+                "WHERE surah = $surah AND ayah = $ayah AND position = $position",
+        )
+        // The source has all of them under «مِن».
+        assertEquals("3104" to "835", words("مِن") to words("مَن"))
+        assertEquals(listOf("مِن", "مَن"), listOf(lemma(2, 8, 1), lemma(2, 8, 3)))
+        assertEquals("مَن", lemma(27, 60, 1), "«أَمَّنْ»")
+        assertEquals(lemma(8, 28, 2), lemma(2, 6, 1).replace('إ', 'أ').replace('ِ', 'َ'), "«أَنَّمَآ» is no «إِنّ»")
+        assertEquals(lemma(12, 22, 1), lemma(3, 142, 6), "«وَلَمَّا» is no «لَم»")
+    }
+
+    @Test
     fun `chosen roots match published concordance counts`() {
         val counts = mapOf("صبر" to 103, "رحم" to 339, "علم" to 854, "كتب" to 319, "قول" to 1722, "ذكر" to 292, "امر" to 248, "نهي" to 56)
         counts.forEach { (letters, expected) ->

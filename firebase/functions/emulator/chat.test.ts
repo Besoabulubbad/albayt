@@ -109,7 +109,12 @@ test("many write at one moment while the reciter goes on: nobody is lost, and th
   const given = await listener.hears(word());
   assert.equal(given.view, undefined, "the live is not sent again");
   assert.deepEqual(listener.chat(), [...order, "later"]);
-  assert.ok((given.chat?.messages.length ?? 99) <= 2);
+  // Messages may bear one moment to the last digit, and a phone that knows the chat up to that moment is given all of
+  // them again, so that none of them can be missed: those and the new one are the most it is sent.
+  const moments = await Promise.all(order.map(async (id) => Date.parse(String((await look(`liveStates/${live}/chat/${id}`))?.changed))));
+  const atTheLast = moments.filter((moment) => moment === Math.max(...moments)).length;
+  const sent = given.chat?.messages.length ?? Infinity;
+  assert.ok(sent <= atTheLast + 1, `${sent} messages are sent, of which ${atTheLast} could be again`);
   assert.equal(given.number, word());
   await reciter.ask({ ask: "End", keepChat: false });
 });

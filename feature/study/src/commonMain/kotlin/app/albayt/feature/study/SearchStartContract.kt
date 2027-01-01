@@ -29,6 +29,9 @@ sealed interface SearchStartIntent : UiIntent {
     data object Retry : SearchStartIntent
     data class Start(val start: SearchStart) : SearchStartIntent
 
+    /** «قارن كلمتين», which has a page of its own (Q7e). */
+    data object Compare : SearchStartIntent
+
     /** A kept search is run again. */
     data class Run(val row: KeptSearchRow) : SearchStartIntent
 }

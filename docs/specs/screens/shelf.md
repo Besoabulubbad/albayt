@@ -14,7 +14,7 @@ Part of [the screens' page](../screens.md), which lists every part and where it 
   - **«الآيات»** is the list it was.
 - **Where the study is closed** (a version for everyone) a study has no parts: it is its ayahs alone. A word kept on an early version stays kept, and is not shown.
 - **A search kept in a study** is a row among its words, with the sliders. A card and a study's head count searches apart: «كلمة واحدة ، بحث واحد ، ١٢ آية».
-- **«أدوات الدراسة»** (Q1c) stands after the studies, and under the words of an empty shelf too, where the study is open. It has one row, «بحث متقدم» ([study.md](study.md)); «قارن كلمتين» and «الآيات المتشابهة» come with their pages.
+- **«أدوات الدراسة»** (Q1c) stands after the studies, and under the words of an empty shelf too, where the study is open. It has three rows: «بحث متقدم», «قارن كلمتين» and «الآيات المتشابهة» ([study.md](study.md)).
 
 ### «المرجعيات»: the shelf's tab, and one collection opened (Q1c, Q9, E1)
 

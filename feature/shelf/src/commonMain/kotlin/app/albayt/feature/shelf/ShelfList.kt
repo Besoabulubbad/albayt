@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.CollectionCardLine
 import app.albayt.core.designsystem.component.CollectionCardWords
+import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.RowList
@@ -67,9 +68,14 @@ import app.albayt.feature.shelf.resources.shelf_notes_zero
 import app.albayt.feature.shelf.resources.shelf_open_mushaf
 import app.albayt.feature.shelf.resources.shelf_page
 import app.albayt.feature.shelf.resources.shelf_retry
+import app.albayt.feature.shelf.resources.shelf_tool_alike
+import app.albayt.feature.shelf.resources.shelf_tool_alike_line
+import app.albayt.feature.shelf.resources.shelf_tool_compare
+import app.albayt.feature.shelf.resources.shelf_tool_compare_line
 import app.albayt.feature.shelf.resources.shelf_tool_search
 import app.albayt.feature.shelf.resources.shelf_tool_search_line
 import app.albayt.feature.shelf.resources.shelf_tools
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -156,21 +162,34 @@ private fun LazyListScope.shelfRows(
     }
 }
 
-/** «أدوات الدراسة» (Q1c): the ways to gather ayahs that begin with no ayah. Their rows come as they are built. */
+/** «أدوات الدراسة» (Q1c): the three ways to gather ayahs that begin with no ayah. */
 private fun LazyListScope.tools(onIntent: (ShelfIntent) -> Unit) {
     item(key = "shelf:tools") { SectionHeader(stringResource(Res.string.shelf_tools), Modifier.sectionSpace()) }
     item(key = "shelf:tools-rows") {
         RowList(Modifier.padding(bottom = Space.s8)) {
-            ListRow(
-                title = stringResource(Res.string.shelf_tool_search),
-                subtitle = stringResource(Res.string.shelf_tool_search_line),
-                icon = AppIcon.SearchOptions,
-                trailing = RowTrailing.Chevron,
-                onClick = { onIntent(ShelfIntent.OpenSearch) },
-            )
+            Tool(Res.string.shelf_tool_search, Res.string.shelf_tool_search_line, AppIcon.SearchOptions) {
+                onIntent(ShelfIntent.OpenSearch)
+            }
+            Divider()
+            Tool(Res.string.shelf_tool_compare, Res.string.shelf_tool_compare_line, AppIcon.Compare) {
+                onIntent(ShelfIntent.OpenCompare)
+            }
+            Divider()
+            Tool(Res.string.shelf_tool_alike, Res.string.shelf_tool_alike_line, AppIcon.Alike) {
+                onIntent(ShelfIntent.OpenAlike)
+            }
         }
     }
 }
+
+@Composable
+private fun Tool(title: StringResource, line: StringResource, icon: AppIcon, onClick: () -> Unit) = ListRow(
+    title = stringResource(title),
+    subtitle = stringResource(line),
+    icon = icon,
+    trailing = RowTrailing.Chevron,
+    onClick = onClick,
+)
 
 private fun LazyListScope.kept(
     shown: ShelfShown,

@@ -51,7 +51,10 @@ import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.SignInKey
 import app.albayt.core.navigation.SourcesKey
+import app.albayt.core.navigation.StudyAlikeKey
 import app.albayt.core.navigation.StudyAyahKey
+import app.albayt.core.navigation.StudyBesideKey
+import app.albayt.core.navigation.StudyCompareKey
 import app.albayt.core.navigation.StudyFoundKey
 import app.albayt.core.navigation.StudySearchKey
 import app.albayt.core.navigation.StudySearchStartKey
@@ -107,6 +110,7 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     is NoteKey -> true
     is StudyAyahKey, is StudyWordKey, is StudyWalkKey -> true
     StudySearchStartKey, is StudySearchKey, is StudyFoundKey -> true
+    is StudyBesideKey, is StudyCompareKey, StudyAlikeKey -> true
     // The reader has its own player bar in that slot, so the two never stack (Q4b).
     is MushafKey -> false
     // ذِكر's pages are the radio's place, not the recitation's.
@@ -190,6 +194,7 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     is NoteKey -> false
     is StudyAyahKey, is StudyWordKey, is StudyWalkKey -> false
     StudySearchStartKey, is StudySearchKey, is StudyFoundKey -> false
+    is StudyBesideKey, is StudyCompareKey, StudyAlikeKey -> false
     // The reader holds the radio's own control while the radio plays: its dock, in the slot of the reader's
     // player bar, drawn by the reader itself, on the page's side (design answers, "the radio's dock sits in that
     // same slot"; docs/specs/screens/reader.md, "The radio on the Mushaf page"). So the shell draws none under it.
@@ -261,6 +266,7 @@ private fun livesDockShowsOn(key: AppNavKey): Boolean = when (key) {
     is NoteKey -> false
     is StudyAyahKey, is StudyWordKey, is StudyWalkKey -> false
     StudySearchStartKey, is StudySearchKey, is StudyFoundKey -> false
+    is StudyBesideKey, is StudyCompareKey, StudyAlikeKey -> false
     // The reader holds the live's dock itself, in the slot of its player bar: whoever follows the recitation in
     // their own Mushaf is who listening beside the live is for.
     is MushafKey -> false

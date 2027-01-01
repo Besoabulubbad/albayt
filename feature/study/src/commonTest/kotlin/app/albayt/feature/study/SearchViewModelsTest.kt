@@ -21,6 +21,7 @@ import app.albayt.core.model.StudyWord
 import app.albayt.core.model.WordRange
 import app.albayt.core.model.WordTie
 import app.albayt.core.model.WordWay
+import app.albayt.core.navigation.StudyCompareKey
 import app.albayt.core.navigation.StudyFoundKey
 import app.albayt.core.navigation.StudySearchKey
 import app.albayt.core.navigation.StudyWalkKey
@@ -114,6 +115,8 @@ class SearchViewModelsTest {
             model.onIntent(SearchStartIntent.Start(begin))
             assertEquals(SearchStartEffect.Navigate(StudySearchKey(begin.search.code)), model.effects.first())
         }
+        model.onIntent(SearchStartIntent.Compare)
+        assertEquals(SearchStartEffect.Navigate(StudyCompareKey()), model.effects.first())
         val together = conditions(SearchStart.Together.search.code).state.value.search
         assertEquals(1, together.added.size, "the second word's card is there to be typed in")
         assertEquals(WordWay.AsTyped, conditions(SearchStart.Phrase.search.code).state.value.search.first.way)
@@ -263,7 +266,7 @@ class SearchViewModelsTest {
         val model = found()
         assertEquals(FoundCounts(ayahs = 52, places = 53, surahs = 2), model.counts)
         assertEquals(52, model.state.value.lines.size)
-        assertEquals(FoundViewModel.SCREENFUL, model.state.value.shown.size)
+        assertEquals(FoundPart.SCREENFUL, model.state.value.shown.size)
         assertEquals(2, model.verses.first().hit.ranges.size, "both places of one ayah are lit in it")
         model.onIntent(FoundIntent.Near(30))
         idle()

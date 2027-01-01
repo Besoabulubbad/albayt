@@ -28,4 +28,15 @@
     <string name="study_searches_few">%1$s searches</string>
     <string name="study_searches_many">%1$s searches</string>
     <string name="study_searches_other">%1$s searches</string>
+    <string name="study_beside_before">%1$s, after %2$s</string>
+    <string name="study_beside_after">%1$s, before %2$s</string>
+    <string name="study_beside_with">%1$s, with %2$s</string>
+    <string name="study_beside_first">%1$s, first in the ayah</string>
+    <string name="study_beside_last">%1$s, last in the ayah</string>
+    <string name="study_run_zero">no words in a row</string>
+    <string name="study_run_one">1 word</string>
+    <string name="study_run_two">2 words in a row</string>
+    <string name="study_run_few">%1$s words in a row</string>
+    <string name="study_run_many">%1$s words in a row</string>
+    <string name="study_run_other">%1$s words in a row</string>
 </resources>

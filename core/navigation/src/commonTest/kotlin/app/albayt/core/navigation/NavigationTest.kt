@@ -30,6 +30,8 @@ class NavigationTest {
         DhikrKey, RadioKey, RadioSettingsKey, LiveScheduleKey, LivePlanKey(), LivePlanKey("live-1"),
         LiveKey("live-1"), ReciteKey("live-1"),
         StudyAyahKey(surah = 2, ayah = 153), StudyWordKey("r:صبر"), StudyWalkKey("r:صبر", studyId = "c1"),
+        StudyAyahKey(surah = 2, ayah = 43, alike = true), StudyBesideKey("form/صبر/", "after"), StudyAlikeKey,
+        StudyCompareKey(), StudyCompareKey("صبر"),
         StudySearchStartKey, StudySearchKey(), StudySearchKey("صبر"), StudyFoundKey("صبر"),
     )
 

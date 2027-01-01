@@ -33,4 +33,17 @@
     <string name="study_searches_few">%1$s بحوث</string>
     <string name="study_searches_many">%1$s بحثًا</string>
     <string name="study_searches_other">%1$s بحث</string>
+    <!-- «الجوار» (C3): a word beside another, as a page's title and a study's row. Ours -->
+    <string name="study_beside_before">%1$s ، وقبلها %2$s</string>
+    <string name="study_beside_after">%1$s ، وبعدها %2$s</string>
+    <string name="study_beside_with">%1$s ، ومعها %2$s</string>
+    <string name="study_beside_first">%1$s في أول الآية</string>
+    <string name="study_beside_last">%1$s في آخر الآية</string>
+    <!-- «الآيات المتشابهة» (Q8b): a run of words that ayahs share. Ours -->
+    <string name="study_run_zero">لا كلمات متتابعة</string>
+    <string name="study_run_one">كلمة واحدة</string>
+    <string name="study_run_two">كلمتان متتابعتان</string>
+    <string name="study_run_few">%1$s كلمات متتابعة</string>
+    <string name="study_run_many">%1$s كلمة متتابعة</string>
+    <string name="study_run_other">%1$s كلمة متتابعة</string>
 </resources>

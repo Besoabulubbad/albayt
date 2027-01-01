@@ -1,12 +1,21 @@
 package app.albayt.core.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.Neighbour
 import app.albayt.core.model.StudySearch
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.VerseCollection
+import app.albayt.core.model.WordSide
 import app.albayt.core.model.WordTie
 import app.albayt.core.ui.resources.Res
+import app.albayt.core.ui.resources.study_beside_after
+import app.albayt.core.ui.resources.study_beside_before
+import app.albayt.core.ui.resources.study_beside_first
+import app.albayt.core.ui.resources.study_beside_last
+import app.albayt.core.ui.resources.study_beside_with
 import app.albayt.core.ui.resources.study_places_few
 import app.albayt.core.ui.resources.study_places_many
 import app.albayt.core.ui.resources.study_places_one
@@ -14,6 +23,12 @@ import app.albayt.core.ui.resources.study_places_other
 import app.albayt.core.ui.resources.study_places_two
 import app.albayt.core.ui.resources.study_places_zero
 import app.albayt.core.ui.resources.study_root
+import app.albayt.core.ui.resources.study_run_few
+import app.albayt.core.ui.resources.study_run_many
+import app.albayt.core.ui.resources.study_run_one
+import app.albayt.core.ui.resources.study_run_other
+import app.albayt.core.ui.resources.study_run_two
+import app.albayt.core.ui.resources.study_run_zero
 import app.albayt.core.ui.resources.study_search_or
 import app.albayt.core.ui.resources.study_search_with
 import app.albayt.core.ui.resources.study_searches_few
@@ -42,6 +57,40 @@ fun StudyWord.title(): String = when (this) {
     is StudyWord.Written -> text
     is StudyWord.Shape -> letters
     is StudyWord.Search -> search.name()
+    is StudyWord.Run -> wordsInARow(words)
+    is StudyWord.Beside -> title()
+}
+
+/** «صَلَوٰة ، وقبلها أَقَامَ»، «صَلَوٰة في أول الآية». */
+@Composable
+private fun StudyWord.Beside.title(): String {
+    val other = by.name() ?: return stringResource(
+        if (side == WordSide.Before) Res.string.study_beside_first else Res.string.study_beside_last,
+        form.name,
+    )
+    return stringResource(
+        when (side) {
+            WordSide.Before -> Res.string.study_beside_before
+            WordSide.After -> Res.string.study_beside_after
+            WordSide.With -> Res.string.study_beside_with
+        },
+        form.name,
+        other,
+    )
+}
+
+/** «٤ كلمات متتابعة»: how long a run of words is. */
+@Composable
+fun wordsInARow(count: Int): String {
+    val language = LocalAppLanguage.current
+    return pluralString(WordsInARow, count, remember(language) { AppFormatter(language) }.digits(count))
+}
+
+/** What stands beside a word, as its row names it; null for the ayah's edge, which has no name of its own. */
+fun Neighbour.name(): String? = when (this) {
+    is Neighbour.Word -> form.name
+    is Neighbour.Letters -> letters
+    Neighbour.Edge -> null
 }
 
 /**
@@ -93,6 +142,15 @@ private val Places = Plural(
     Res.string.study_places_few,
     Res.string.study_places_many,
     Res.string.study_places_other,
+)
+
+private val WordsInARow = Plural(
+    Res.string.study_run_zero,
+    Res.string.study_run_one,
+    Res.string.study_run_two,
+    Res.string.study_run_few,
+    Res.string.study_run_many,
+    Res.string.study_run_other,
 )
 
 private val Words = Plural(

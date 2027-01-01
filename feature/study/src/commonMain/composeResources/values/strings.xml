@@ -200,4 +200,45 @@
     <string name="search_looser_word">من غير كلمة %1$s</string>
     <string name="search_looser_standing">في أي موضع من الآية</string>
     <string name="search_looser_without">مع الآيات التي فيها %1$s</string>
+    <!-- C3 -->
+    <string name="study_part_beside">الجوار</string>
+    <string name="beside_before">قبلها مباشرة</string>
+    <string name="beside_after">بعدها مباشرة</string>
+    <string name="beside_with">معها في الآية</string>
+    <string name="beside_all">الكل</string>
+    <string name="beside_said">أكثرها ورودًا. اضغط «الكل» لترى البقية.</string>
+    <!-- Ours: where nothing stands on that side -->
+    <string name="beside_first">أول الآية</string>
+    <string name="beside_last">آخر الآية</string>
+    <!-- Q8b -->
+    <string name="study_part_words">الكلمات</string>
+    <string name="study_part_alike">المتشابهة</string>
+    <string name="study_alike_zero">لا آية تشاركها أربع كلمات متتابعة.</string>
+    <string name="study_alike_one">آية واحدة تشاركها أربع كلمات متتابعة أو أكثر</string>
+    <string name="study_alike_two">آيتان تشاركانها أربع كلمات متتابعة أو أكثر</string>
+    <string name="study_alike_few">%1$s آيات تشاركها أربع كلمات متتابعة أو أكثر</string>
+    <string name="study_alike_many">%1$s آية تشاركها أربع كلمات متتابعة أو أكثر</string>
+    <string name="study_alike_other">%1$s آية تشاركها أربع كلمات متتابعة أو أكثر</string>
+    <!-- «الآيات المتشابهة» of the shelf: ours but for its title -->
+    <string name="alike_title">الآيات المتشابهة</string>
+    <string name="alike_said">كلمات متتابعة تشترك فيها آيات ، الأطول أولًا</string>
+    <string name="alike_in">في %1$s</string>
+    <string name="alike_first">أولها %1$s</string>
+    <string name="alike_error">تعذّر فتح الآيات المتشابهة.</string>
+    <!-- Q7e -->
+    <string name="compare_title">قارن كلمتين</string>
+    <string name="compare_line">أين تجتمعان ، وأين تنفرد كل منهما</string>
+    <string name="compare_places">المواضع</string>
+    <string name="compare_ayahs">الآيات</string>
+    <string name="compare_surahs">السور</string>
+    <string name="compare_together">معًا %1$s</string>
+    <string name="compare_first_alone">الأولى وحدها %1$s</string>
+    <string name="compare_second_alone">الثانية وحدها %1$s</string>
+    <string name="compare_ask">اكتب كلمتين لتقارن بينهما.</string>
+    <!-- Ours: what a screen reader calls the two fields, and a list with no ayah -->
+    <string name="compare_first">الكلمة الأولى</string>
+    <string name="compare_second">الكلمة الثانية</string>
+    <string name="compare_together_none">لا تجتمعان في آية.</string>
+    <string name="compare_first_none">لا تنفرد الأولى في آية.</string>
+    <string name="compare_second_none">لا تنفرد الثانية في آية.</string>
 </resources>

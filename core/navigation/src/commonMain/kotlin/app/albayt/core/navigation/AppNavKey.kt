@@ -215,9 +215,10 @@ enum class SearchDoor { Index, Reader, Widget, Shortcut }
 
 /**
  * One ayah studied (Q8): its words with their roots. Opened from «ادرس» in the reader's «المزيد», or by a press on an
- * ayah where the person chose «الدراسة مباشرة». Going on to the next ayah stays on the same page.
+ * ayah where the person chose «الدراسة مباشرة». Going on to the next ayah stays on the same page. Opened from a list
+ * of ayahs alike, it begins at its own list of them ([alike], Q8b).
  */
-@Serializable data class StudyAyahKey(val surah: Int, val ayah: Int) : AppNavKey
+@Serializable data class StudyAyahKey(val surah: Int, val ayah: Int, val alike: Boolean = false) : AppNavKey
 
 /** One word studied (C1, C1b): every place of the form or the root that [word] names (`StudyWord.code`). */
 @Serializable data class StudyWordKey(val word: String) : AppNavKey
@@ -230,6 +231,15 @@ enum class SearchDoor { Index, Reader, Widget, Shortcut }
 
 /** Where «بحث متقدم» starts with nothing typed (Q7a): what to gather, and the searches kept in studies. */
 @Serializable data object StudySearchStartKey : AppNavKey
+
+/** «الكل» of «الجوار» (C3): all that stands on one [side] (`WordSide.code`) of the form [word] (`StudyWord.code`). */
+@Serializable data class StudyBesideKey(val word: String, val side: String) : AppNavKey
+
+/** «قارن كلمتين» (Q7e): the two words of [search] (`StudySearch.code`), or none yet. */
+@Serializable data class StudyCompareKey(val search: String? = null) : AppNavKey
+
+/** «الآيات المتشابهة» of the shelf's tools (Q1c): the runs of words that ayahs share. */
+@Serializable data object StudyAlikeKey : AppNavKey
 
 /** «بحث متقدم» (Q7): the conditions of [search] (`StudySearch.code`), or of an empty one. */
 @Serializable data class StudySearchKey(val search: String? = null) : AppNavKey

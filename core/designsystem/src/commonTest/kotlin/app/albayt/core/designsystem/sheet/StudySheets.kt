@@ -2,10 +2,14 @@ package app.albayt.core.designsystem.sheet
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.component.AroundChoice
 import app.albayt.core.designsystem.component.AroundLine
 import app.albayt.core.designsystem.component.ChipChoice
+import app.albayt.core.designsystem.component.CompareRow
+import app.albayt.core.designsystem.component.CompareTable
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.FadedAyah
 import app.albayt.core.designsystem.component.FootButton
@@ -18,6 +22,7 @@ import app.albayt.core.designsystem.component.ResultVerse
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SearchField
 import app.albayt.core.designsystem.component.SearchFieldLabels
+import app.albayt.core.designsystem.component.SegmentedControl
 import app.albayt.core.designsystem.component.ShapeCard
 import app.albayt.core.designsystem.component.StudyAyah
 import app.albayt.core.designsystem.component.StudyCard
@@ -45,6 +50,7 @@ internal val studySnapshots = listOf(
     SnapshotCase("studyRows", fullMatrix = true) { StudyRows() },
     SnapshotCase("studyFoot", fullMatrix = true) { StudyFoot() },
     SnapshotCase("studySearch", fullMatrix = true) { StudySearchParts() },
+    SnapshotCase("studyCompare", fullMatrix = true) { TwoWordsCompared() },
 )
 
 private val noop: () -> Unit = {}
@@ -118,5 +124,35 @@ private fun StudySearchParts() = Column(verticalArrangement = Arrangement.spaced
         letters = "صلوة",
         count = "٦٧ موضعًا",
         wholes = listOf("ٱلصلوة ٥٨", "وٱلصلوة ٣", "بٱلصلوة ٣", "صلوة ٢", "للصلوة ١").map { TextLink(it, noop) },
+    )
+}
+
+/** Q7e: two words in one card, side by side by their numbers, and the three lists they part the ayahs into. */
+@Composable
+private fun TwoWordsCompared() = Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+    val labels = SearchFieldLabels(clear = "امسح")
+    WordCard(
+        label = null,
+        field = {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+                SearchField("الصلاة", {}, "اكتب كلمة", labels)
+                SearchField("الزكاة", {}, "اكتب كلمة", labels)
+            }
+        },
+    ) { ListRow("بأي صورة", trailing = RowTrailing.Choice("كل صيغها"), onClick = noop) }
+    CompareTable(
+        names = listOf("صَلَوٰة", "زَكَوٰة").map { TextLink(it, noop) },
+        rows = listOf(
+            Triple("المواضع", "٨٣", "٣٢"),
+            Triple("الآيات", "٧٨", "٣٢"),
+            Triple("السور", "٣١", "١٩"),
+        ).map { (label, one, other) -> CompareRow(label, listOf(one, other), "$label ، $one ، $other") },
+    )
+    SegmentedControl(
+        listOf("معًا ٢٦", "الأولى وحدها ٥٢", "الثانية وحدها ٦"),
+        selected = 2,
+        onSelect = {},
+        modifier = Modifier.padding(horizontal = Space.screenGutter),
+        stacks = true,
     )
 }

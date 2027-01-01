@@ -6,7 +6,10 @@ import app.albayt.core.common.map
 import app.albayt.core.data.StudyWordsRepository
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahWord
+import app.albayt.core.model.Neighbours
 import app.albayt.core.model.RootForms
+import app.albayt.core.model.SharedRun
+import app.albayt.core.model.SimilarAyahs
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.model.WordPlaces
@@ -35,13 +38,15 @@ data class AyahContext(val before: List<FoundAyah>, val after: List<FoundAyah>)
 
 /**
  * A word as its page shows it (design v10 C1, C1b): its [places], and its root form by form, null where it has no
- * root or the page is not of a form. [shapes] are the ways the Mushaf writes a form (C2), and none for what is not one.
+ * root or the page is not of a form. [shapes] are the ways the Mushaf writes a form (C2), and [neighbours] what stands
+ * beside it (C3); none for what is not a form.
  */
 data class StudiedWord(
     val places: WordPlaces,
     val root: RootForms?,
     val surahNames: Map<Int, String>,
     val shapes: List<WrittenShape> = emptyList(),
+    val neighbours: Neighbours? = null,
 ) {
     val word: StudyWord get() = places.word
 }
@@ -104,13 +109,23 @@ class Studying(
     @Suppress("ReturnCount") // one early failure exit per data source, via orReturn
     suspend fun word(word: StudyWord): AppResult<StudiedWord> {
         val places = study.placesOf(word).orReturn { return it }
-        // One way of writing is looked at by itself: its form's page has the root.
-        val root = word.takeIf { it !is StudyWord.Shape }?.rootLetters
+        // One way of writing, and one word beside another, are looked at by themselves: their form's page has the root.
+        val root = word.takeIf { it !is StudyWord.Shape && it !is StudyWord.Beside }?.rootLetters
             ?.let { letters -> study.formsOf(letters).orReturn { return it } }
         val shapes = (word as? StudyWord.Form)?.let { form -> study.shapesOf(form).orReturn { return it } }.orEmpty()
+        val neighbours = (word as? StudyWord.Form)?.let { form -> study.neighboursOf(form).orReturn { return it } }
         val names = quran.surahs().orReturn { return it }.associate { it.number to it.name }
-        return AppResult.Success(StudiedWord(places, root, names, shapes))
+        return AppResult.Success(StudiedWord(places, root, names, shapes, neighbours))
     }
+
+    /** «الجوار» of [form], whole (design v10 C3, «الكل»). */
+    suspend fun neighbours(form: StudyWord.Form): AppResult<Neighbours> = study.neighboursOf(form)
+
+    /** «المتشابهة» of an ayah (design v10 Q8b): the ayahs that share a run of four words or more with it. */
+    suspend fun ayahsLike(key: AyahKey): AppResult<SimilarAyahs> = study.ayahsLike(key)
+
+    /** «الآيات المتشابهة» of the shelf: every run that ayahs share, the longest first. */
+    suspend fun sharedRuns(): AppResult<List<SharedRun>> = study.sharedRuns()
 
     /** [hits] as verses to draw, with their places lit, as a result of the search is ([SearchQuranText.show]). */
     suspend fun drawn(hits: List<AyahHit>): AppResult<List<FoundAyah>> = verses.show(hits)

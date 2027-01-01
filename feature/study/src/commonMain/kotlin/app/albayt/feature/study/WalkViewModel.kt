@@ -127,7 +127,7 @@ class WalkViewModel(
     private suspend fun show(all: WordPlaces) {
         val number = at
         val place = all.places[number - 1]
-        val verse = when (val read = studying.drawn(listOf(AyahHit(place.key, listOf(place))))) {
+        val verse = when (val read = studying.drawn(listOf(AyahHit(place.key, all.lit(place))))) {
             is AppResult.Success -> read.value.single()
             is AppResult.Failure -> return fail(read.error)
         }

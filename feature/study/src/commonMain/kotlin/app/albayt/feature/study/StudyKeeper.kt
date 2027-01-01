@@ -25,8 +25,15 @@ internal sealed interface ToKeep {
     data class Verses(val keys: List<AyahKey>) : ToKeep
 }
 
-/** How a page's ViewModel starts work: what it reads, and what the person asked to be kept (`ScreenViewModel`). */
-internal class PageWork(val read: (suspend () -> Unit) -> Job, val write: ((Cause) -> Unit, suspend () -> Unit) -> Job)
+/**
+ * How a page's ViewModel starts work: what it reads, and what the person asked to be kept (`ScreenViewModel`).
+ * [readAgain] is for a read that is tried once more by itself when it fails.
+ */
+internal class PageWork(
+    val read: (suspend () -> Unit) -> Job,
+    val write: ((Cause) -> Unit, suspend () -> Unit) -> Job,
+    val readAgain: (suspend () -> Unit) -> Job = read,
+)
 
 /**
  * «إلى دراسة» of the three pages (design v10 Q3d): the sheet's state while it is open, and what is done in it. What

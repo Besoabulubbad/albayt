@@ -7,6 +7,7 @@ import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problems
 import app.albayt.core.domain.StudySearching
+import app.albayt.core.navigation.StudyCompareKey
 import app.albayt.core.navigation.StudyFoundKey
 import app.albayt.core.navigation.StudySearchKey
 import app.albayt.core.ui.ScreenState
@@ -35,6 +36,7 @@ class SearchStartViewModel(
             SearchStartIntent.Retry -> read()
             is SearchStartIntent.Start ->
                 sendEffect(SearchStartEffect.Navigate(StudySearchKey(intent.start.search.code)))
+            SearchStartIntent.Compare -> sendEffect(SearchStartEffect.Navigate(StudyCompareKey()))
             is SearchStartIntent.Run -> {
                 write(onFailed = { Problems.unanswered(it) }) { searching.used(intent.row) }
                 sendEffect(SearchStartEffect.Navigate(StudyFoundKey(intent.row.search.code)))

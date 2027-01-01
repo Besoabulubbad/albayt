@@ -11,10 +11,13 @@ import app.albayt.core.model.Door
 import app.albayt.core.model.DoorInSurah
 import app.albayt.core.model.DoorLayout
 import app.albayt.core.model.DoorMention
+import app.albayt.core.model.Neighbours
 import app.albayt.core.model.RootCount
 import app.albayt.core.model.RootForms
 import app.albayt.core.model.RootUsage
 import app.albayt.core.model.SharedPhrase
+import app.albayt.core.model.SharedRun
+import app.albayt.core.model.SimilarAyahs
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.SurahOverview
 import app.albayt.core.model.WordMorphology
@@ -54,6 +57,15 @@ interface QuranStudy {
 
     /** «الرسم»: the ways the Mushaf writes [form], the most frequent first. NotFound when the text has no such form. */
     suspend fun shapesOf(form: StudyWord.Form): AppResult<List<WrittenShape>>
+
+    /** «الجوار»: what stands beside [form] in the Quran. NotFound when the text has no such form. */
+    suspend fun neighboursOf(form: StudyWord.Form): AppResult<Neighbours>
+
+    /** «المتشابهة»: the ayahs that share a run of four words or more with [key]; none when there is none. */
+    suspend fun ayahsLike(key: AyahKey): AppResult<SimilarAyahs>
+
+    /** Every run of four words or more that two ayahs or more share, the longest first. */
+    suspend fun sharedRuns(): AppResult<List<SharedRun>>
 
     /** What the words lit at [ranges] are studied as, the one with the most of them first, then by their letters. */
     suspend fun studyWordsAt(ranges: List<WordRange>): AppResult<List<StudyWord>>
@@ -124,7 +136,34 @@ internal class SqlQuranStudy(
 
     override suspend fun wordsOf(key: AyahKey) = found("$key") { wordsOf(key) }
 
-    override suspend fun placesOf(word: StudyWord) = found(word.code) { placesOf(word) }
+    private val runsLock = Mutex()
+    private var runsMade: SharedRuns? = null
+
+    /** Read on first use, and kept for the app's life. */
+    private suspend fun runs(): SharedRuns = runsLock.withLock {
+        runsMade ?: withContext(dispatchers.io) {
+            val rows = provider.get().quranQueries.allPhrasePlaces { phrase, surah, ayah, first, last ->
+                phrase to WordRange(AyahKey(surah.toInt(), ayah.toInt()), first.toInt(), last.toInt())
+            }.executeAsList()
+            SharedRuns(rows.groupBy({ it.first }, { it.second }).values.toList())
+        }.also { runsMade = it }
+    }
+
+    override suspend fun ayahsLike(key: AyahKey): AppResult<SimilarAyahs> =
+        withContext(dispatchers.default) { runCatchingApp { runs().like(key) } }
+
+    override suspend fun sharedRuns(): AppResult<List<SharedRun>> =
+        withContext(dispatchers.default) { runCatchingApp { runs().all } }
+
+    override suspend fun placesOf(word: StudyWord): AppResult<WordPlaces> = if (word is StudyWord.Run) {
+        withContext(dispatchers.default) {
+            runCatchingApp { runs().placesOf(word) ?: throw AppFailure(AppError.NotFound(word.code)) }
+        }
+    } else {
+        found(word.code) { placesOf(word) }
+    }
+
+    override suspend fun neighboursOf(form: StudyWord.Form) = found(form.code) { neighboursOf(form) }
 
     override suspend fun shapesOf(form: StudyWord.Form) = found(form.code) { shapesOf(form) }
 

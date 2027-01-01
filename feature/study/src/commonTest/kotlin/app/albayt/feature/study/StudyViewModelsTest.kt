@@ -16,6 +16,7 @@ import app.albayt.core.model.TextForm
 import app.albayt.core.model.WordRange
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.navigation.StudyAyahKey
 import app.albayt.core.navigation.StudyWalkKey
 import app.albayt.core.navigation.StudyWordKey
 import app.albayt.core.testing.RecordingSink
@@ -72,8 +73,14 @@ class StudyViewModelsTest {
 
     private fun TestScope.idle() = testScheduler.advanceUntilIdle()
 
-    private fun TestScope.ayahPage(key: AyahKey) =
-        AyahStudyViewModel(key, studying, actions, look, Analytics(sent)).also { idle() }
+    private fun TestScope.ayahPage(key: AyahKey, alike: Boolean = false) =
+        AyahStudyViewModel(
+            StudyAyahKey(key.surah, key.ayah, alike),
+            studying,
+            actions,
+            look,
+            Analytics(sent),
+        ).also { idle() }
 
     private fun TestScope.wordPage(word: StudyWord) = wordPage(word.code)
     private fun TestScope.wordPage(code: String) =

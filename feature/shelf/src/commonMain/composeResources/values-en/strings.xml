@@ -8,7 +8,11 @@
     <string name="shelf_page">Page %1$s</string>
     <string name="shelf_tools">Study tools</string>
     <string name="shelf_tool_search">Advanced search</string>
-    <string name="shelf_tool_search_line">Every place of a word, by its forms and its writing</string>
+    <string name="shelf_tool_search_line">Every place of a word, by its forms, its writing and its neighbours</string>
+    <string name="shelf_tool_compare">Compare two words</string>
+    <string name="shelf_tool_compare_line">Where they meet, and where each stands alone</string>
+    <string name="shelf_tool_alike">Similar ayahs</string>
+    <string name="shelf_tool_alike_line">Ayahs whose words are close</string>
     <string name="shelf_empty_title">Nothing here yet</string>
     <string name="shelf_empty_body">Bookmark an ayah or write a note, and you will find it here.</string>
     <string name="shelf_open_mushaf">Open the Mushaf</string>

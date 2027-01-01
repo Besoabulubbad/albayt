@@ -2,12 +2,16 @@ package app.albayt.core.quran
 
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahWord
+import app.albayt.core.model.Neighbour
+import app.albayt.core.model.NeighbourCount
+import app.albayt.core.model.Neighbours
 import app.albayt.core.model.RootForm
 import app.albayt.core.model.RootForms
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.WholeShape
 import app.albayt.core.model.WordPlaces
 import app.albayt.core.model.WordRange
+import app.albayt.core.model.WordSide
 import app.albayt.core.model.WrittenShape
 
 /**
@@ -65,8 +69,48 @@ internal class WordStudies(private val ayahs: List<IndexedAyah>, private val sha
         is StudyWord.Shape -> places[word.form]
             ?.filter { whole(it) == WrittenShapes.read(word.letters) }
             ?.takeIf { it.isNotEmpty() }
+        is StudyWord.Beside -> return besideOf(word)
         else -> places[word]
     }?.let { WordPlaces(word, it) }
+
+    /** «الجوار» (search-rules §12): what stands beside [form], the most frequent first. Null for no such form. */
+    fun neighboursOf(form: StudyWord.Form): Neighbours? = places[form]?.let { all ->
+        val at = all.map(::printed)
+        fun count(side: WordSide, by: Iterable<Neighbour>) = by.groupingBy { it }.eachCount()
+            .map { (one, count) -> NeighbourCount(StudyWord.Beside(form, side, one), count) }
+            .sortedWith(NEAREST)
+        Neighbours(
+            before = count(WordSide.Before, at.map { (a, m) -> neighbour(a, m - 1) }),
+            after = count(WordSide.After, at.map { (a, m) -> neighbour(a, m + 1) }),
+            with = count(WordSide.With, at.map { it.first }.distinct().flatMap { rooted(it) - Neighbour.Word(form) }),
+        )
+    }
+
+    /** What the [m]th printed word of an ayah is, to the word beside it; past the ayah's ends, its edge. */
+    private fun neighbour(a: Int, m: Int): Neighbour {
+        if (m !in ayahs[a].groups.indices) return Neighbour.Edge
+        val form = ayahs[a].studyWord(m) as? StudyWord.Form
+        return if (form != null) Neighbour.Word(form) else Neighbour.Letters(WrittenShapes.drawn(shapes.whole(a, m)))
+    }
+
+    /** The forms of an ayah that have a root, each once: the rest are in nearly every ayah. */
+    private fun rooted(a: Int): Set<Neighbour> = ayahs[a].groups.indices
+        .mapNotNullTo(LinkedHashSet()) { m -> neighbour(a, m).takeIf { it is Neighbour.Word && it.form.root != null } }
+
+    /** The places of a form that stand so to another word, each with that word lit beside it. */
+    private fun besideOf(word: StudyWord.Beside): WordPlaces? {
+        val beside = LinkedHashMap<WordRange, List<WordRange>>()
+        places[word.form].orEmpty().forEach { place ->
+            val (a, m) = printed(place)
+            val around = when (word.side) {
+                WordSide.Before -> listOf(m - 1)
+                WordSide.After -> listOf(m + 1)
+                WordSide.With -> ayahs[a].groups.indices - m
+            }.filter { neighbour(a, it) == word.by }
+            if (around.isNotEmpty()) beside[place] = around.mapNotNull { ayahs[a].range(it) }
+        }
+        return if (beside.isEmpty()) null else WordPlaces(word, beside.keys.toList(), beside)
+    }
 
     fun formsOf(root: String): RootForms? {
         val all = places[StudyWord.Root(root)] ?: return null
@@ -98,9 +142,26 @@ internal class WordStudies(private val ayahs: List<IndexedAyah>, private val sha
             .thenBy { QuranText.searchForm(it.name) }
             .thenBy { it.name }
 
+        /** The most frequent first, then by letters, then by marks. An ayah's edge has no letters. */
+        val NEAREST = compareByDescending<NeighbourCount> { it.count }
+            .thenBy { QuranText.searchForm(it.name) }
+            .thenBy { it.name }
+            .thenBy { it.word.code }
+
+        val NeighbourCount.name: String
+            get() = when (val by = word.by) {
+                is Neighbour.Word -> by.form.name
+                is Neighbour.Letters -> by.letters
+                Neighbour.Edge -> ""
+            }
+
         val RootForm.name: String get() = (word as? StudyWord.Form)?.name.orEmpty()
     }
 }
+
+/** The [m]th printed word of an ayah, as the content words it is written as; null past the ayah's ends. */
+private fun IndexedAyah.range(m: Int): WordRange? =
+    groups.getOrNull(m)?.let { WordRange(key, it.first + 1, it.last + 1) }
 
 /** What the [m]th printed word of an ayah is studied as. */
 internal fun IndexedAyah.studyWord(m: Int): StudyWord {
