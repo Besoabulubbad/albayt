@@ -4,6 +4,17 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.42.1** (2 January 2027, for early versions).
+
+Verses as a video, the last of the designer's sixth round ([ADR 0074](docs/adr/0074-a-clip-is-made-on-the-phone-from-mp3qurans-recitation.md), [the page](docs/specs/screens/clip.md)).
+
+- **«شارك» asks which:** the text, as before, or «مقطع فيديو». It is in an ayah's ⋮ in a study too.
+- **The clip** is the whole ayah in its printed letters, in the voice of علي جابر, each word lit as it is said. Six designs, three shapes, up to three minutes.
+- **It is made on the phone,** and leaves it only where its maker sends it. The name at its end can be turned off.
+- **Proven over the whole Quran:** each of the 77,432 words has its time, and every ayah was set in every shape with no word missing, cut or on another ([testing/clips.md](docs/testing/clips.md)).
+- **On Android.** The iPhone still shares text.
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.41.1** (2 January 2027, for early versions).
 
 Findings, and the lock: the last version of «دراسة» ([ADR 0073](docs/adr/0073-a-persons-findings-keep-every-wording-and-the-study-has-a-lock.md), [a study](docs/specs/screens/shelf.md), [the pages](docs/specs/screens/study.md)).

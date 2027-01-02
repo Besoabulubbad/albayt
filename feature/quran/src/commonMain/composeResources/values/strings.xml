@@ -54,7 +54,7 @@
     <string name="search_dropped">بحثنا بأول ١٠ كلمات.</string>
     <!-- Chips: the step and its count -->
     <string name="search_chip_as_written">كما كتبتها %1$s</string>
-    <!-- One word with what is attached to it: «والصبر»، «بالصبر»، «صبرهم» -->
+    <!-- The words with what is attached to them: «والصبر»، «بالصبر»، «صبرهم» -->
     <string name="search_chip_attached">وما اتصل بها %1$s</string>
     <string name="search_chip_nearest">أقرب عبارة %1$s</string>
     <string name="search_chip_all_words">الكلمات معًا %1$s</string>

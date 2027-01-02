@@ -6,13 +6,17 @@ import app.albayt.core.quran.SearchStep
 import app.albayt.core.quran.WordForms
 import app.albayt.core.quran.WordsMatch
 
-/** What the oracle expects from a smart search: the step, the count at each step, the found ayahs and places. */
+/**
+ * What the oracle expects from a smart search: the step, the count at each step, the found ayahs and places, and the
+ * ayahs of each step that a chip can show.
+ */
 internal data class SmartExpected(
     val step: SearchStep?,
     val counts: Map<SearchStep, Int>,
     val found: Found,
     val places: Int?,
     val corrections: Map<String, List<String>> = emptyMap(),
+    val chips: Map<SearchStep, Found> = emptyMap(),
 )
 
 /**
@@ -89,17 +93,40 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
         validPrefix(front) && (rest.startsWith(q) || lam)
     }
 
-    fun w2(q: String, t: String): Boolean {
-        if (q.length == 1) return t == q
-        val b = if ((q.startsWith("ال") || q.startsWith("لل")) && q.length >= 4) q.substring(2) else q
-        if (b.length < 2) return false
-        return SUFFIXES.any { s ->
-            if (!t.endsWith(b + s)) return@any false
-            val front = t.dropLast(b.length + s.length)
-            validPrefix(front) ||
-                (front.endsWith("ال") && validPrefix(front.dropLast(2))) ||
-                (front.endsWith("لل") && validPrefix(front.dropLast(2)))
+    private fun bare(q: String): String = if (q.length >= 4 && q.take(2) in setOf("ال", "لل")) q.substring(2) else q
+
+    /** [t] is [q] with an article in front of it, and attached letters before that or none. */
+    private fun withArticle(q: String, t: String): Boolean =
+        q.length > 1 && t.endsWith(q) && validFront(t.dropLast(q.length)) && !validPrefix(t.dropLast(q.length))
+
+    /** Whether the source's own name of the word begins with ال, so that it is no article: «الذي», «إلى». */
+    private fun namedWithAl(place: Pair<Int, Int>) = lemmaOf[place]?.startsWith("ال") == true
+
+    /** [t] is [b] with an ending: what stands after it, or null when it is no ending of it. */
+    private fun ending(b: String, t: String): String? =
+        SUFFIXES.firstOrNull { s -> t.endsWith(b + s) && validFront(t.dropLast(b.length + s.length)) }
+
+    private fun validFront(front: String) = validPrefix(front) ||
+        (front.takeLast(2) in setOf("ال", "لل") && validPrefix(front.dropLast(2)))
+
+    /** §4 W2. Every place is judged by itself: how its word is spelled, and then whether it is the word typed. */
+    private fun attachedTo(q: String): Set<Pair<Int, Int>> {
+        if (q.length == 1) return matching { it == q }
+        val own = byW1(q) + matching { withArticle(q, it) }.filter { q.startsWith("ال") || !namedWithAl(it) }
+        val named = own.mapNotNull { lemmaOf[it] }.toSet()
+        val roots = own.mapNotNull { rootOf[it] }.toSet()
+        // By its name; by its root where it, or every place of the typed word, has no name.
+        val same = { place: Pair<Int, Int> ->
+            val byRoot = lemmaOf[place] == null || named.isEmpty()
+            if (byRoot) rootOf[place] in roots else lemmaOf[place] in named
         }
+        val other = bySpelling.filterKeys { it.contains(bare(q)) }.flatMap { (t, words) ->
+            val ends = setOf(q, bare(q)).mapNotNull { ending(it, t) }
+            if (ends.isEmpty()) return@flatMap emptyList()
+            val alifOnly = ends.all { it == "ا" } && listOf("ه", "هم", "كم", "تم").any(q::endsWith)
+            words.filter { !alifOnly || "\u064B" in it.drawings.first() }.map { it.ayah to it.index }
+        }
+        return own + if (own.isEmpty()) other else other.filter(same)
     }
 
     // Which words of the Quran a typed word matches, by each rule.
@@ -118,17 +145,14 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
     }
 
     fun byW1(q: String) = w1Seen.getOrPut(q) { matching { it.endsWith(q.takeLast(1)) && w1(q, it) } }
-    fun byW2(q: String) = w2Seen.getOrPut(q) {
-        val bare = if ((q.startsWith("ال") || q.startsWith("لل")) && q.length >= 4) q.substring(2) else q
-        matching { it.contains(bare) && w2(q, it) }
-    }
+    fun byW2(q: String) = w2Seen.getOrPut(q) { attachedTo(q) }
 
     private val placesOfLemma = lemmaOf.entries.groupBy({ it.value }, { it.key })
     private val placesOfRoot = rootOf.entries.groupBy({ it.value }, { it.key })
 
     /** W3 from W2's matches: add every word sharing a lemma with one of them. */
     internal fun w3From(q: String, w2: Set<Pair<Int, Int>>): Set<Pair<Int, Int>> {
-        val spelled = setOf(q, if ((q.startsWith("ال") || q.startsWith("لل")) && q.length >= 4) q.substring(2) else q)
+        val spelled = setOf(q, bare(q))
         val wanted = w2.mapNotNull { lemmaOf[it] }.toSet() +
             placesOfLemma.keys.filter { form -> form.substringBefore('/') in spelled }
         return w2 + wanted.flatMap { placesOfLemma.getValue(it) }
@@ -175,7 +199,7 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
 
     /** Wp: t = p + a + x where x starts with the bare typed word (§4). */
     fun wp(q: String, t: String): Boolean {
-        val b = if ((q.startsWith("ال") || q.startsWith("لل")) && q.length >= 4) q.substring(2) else q
+        val b = bare(q)
         if (b.length < 2) return false
         return (0..minOf(2, t.length)).any { cut ->
             val rest = t.drop(cut)
@@ -218,7 +242,8 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
         val found = LinkedHashMap<SearchStep, Map<Int, Set<Int>>>()
         found[SearchStep.AsWritten] = stepOne(q, scope, mayBeBegun = q.size > 1 && !quoted)
         val corrections = if (quoted) emptyMap() else ladder(q, scope, partial = typing, found)
-        val step = found.keys.firstOrNull { found.getValue(it).isNotEmpty() }
+        val asked = if (quoted) found.keys else found.keys - SearchStep.AsWritten
+        val step = asked.firstOrNull { found.getValue(it).isNotEmpty() }
         val chosen = step?.let(found::getValue).orEmpty()
         return SmartExpected(
             step = step,
@@ -226,10 +251,25 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
             found = collect(chosen),
             places = if (q.size == 1 && step != null) printed(chosen) else null,
             corrections = corrections,
+            chips = found.filterKeys { it in CHIPS }.mapValues { collect(it.value) },
         )
     }
 
-    /** §5 step 1: the words in a row; or, when no ayah has them so, with the last one only begun. */
+    /**
+     * §5 step 1: a run of words that each match by W2. One word alone counts as begun only when it is being typed and
+     * is nowhere; the last of several, whenever the words as they were typed are nowhere in a row.
+     */
+    private fun attached(q: List<String>, scope: SearchScope, partial: Boolean): Map<Int, Set<Int>> {
+        val typed = q.map(::byW2)
+        val begun = typed.last() + byStart(q.last()) + matching { wp(q.last(), it) }
+        val asFinished = adjacent(typed).filterKeys { inScope(it, scope) }
+        val asBegun = { adjacent(typed.dropLast(1) + listOf(begun)).filterKeys { inScope(it, scope) } }
+        if (q.size == 1) return if (partial && asFinished.isEmpty() && q.single().length > 1) asBegun() else asFinished
+        val written = adjacent(q.map(::byW1)).keys.any { inScope(it, scope) }
+        return if (written) asFinished else asBegun()
+    }
+
+    /** §5 «كما كتبتها»: the words in a row; or, when no ayah has them so, with the last one only begun. */
     private fun stepOne(q: List<String>, scope: SearchScope, mayBeBegun: Boolean): Map<Int, Set<Int>> {
         val whole = adjacent(q.map(::byW1)).filterKeys { inScope(it, scope) }
         if (whole.isNotEmpty() || !mayBeBegun) return whole
@@ -252,10 +292,12 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
         val name = { i: Int -> if (partial && i == last) "partial:${q.size > 1}:${q[i]}" else q[i] }
         val w3 = w2.mapIndexed { i, set -> widened.getOrPut("3${name(i)}") { w3From(q[i], set) } }
         val w4 = w3.mapIndexed { i, set -> widened.getOrPut("4${name(i)}") { w4From(set) } }
-        val near = if (found.getValue(SearchStep.AsWritten).isEmpty()) nearest(q, w2, w3, w4, scope, partial) else null
+        val attached = attached(q, scope, partial)
+        found[SearchStep.Attached] = attached
+        val near = if (attached.isEmpty()) nearest(q, w2, w3, w4, scope, partial) else null
         val together = together(w2, all = true).filterKeys { inScope(it, scope) }
         near?.takeIf { it.first <= 1 }?.let { found[SearchStep.Nearest] = it.second }
-        found[SearchStep.AllWords] = together
+        if (q.size > 1) found[SearchStep.AllWords] = together
         near?.takeIf { it.first > 1 && (it.second.keys - together.keys).isNotEmpty() }
             ?.let { found[SearchStep.Nearest] = it.second }
         found[SearchStep.AllForms] = together(w3, all = true).filterKeys { inScope(it, scope) }
@@ -478,6 +520,7 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
     }
 
     companion object {
+        private val CHIPS = setOf(SearchStep.AsWritten, SearchStep.Nearest, SearchStep.AllWords)
         private const val MAX_WORDS = 10
         private const val WIDENED = 4000
         private const val LOAD = 0.75f
@@ -508,6 +551,6 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
 
         /** §2: the small alif dropped, or read as ا in its place. */
         fun variants(token: String): List<String> =
-            listOf(OracleText.normalise(token), OracleText.normalise(token.replace('ٰ', 'ا'))).distinct()
+            listOf(OracleText.normalise(token), OracleText.normalise(token.replace(Regex("(?<!ى)ٰ"), "ا"))).distinct()
     }
 }

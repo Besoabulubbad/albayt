@@ -92,6 +92,7 @@ enum class SearchKind(val code: String) {
 /** The ladder step that answered (docs/specs/search-rules.md §5); [None]: nothing found. */
 enum class SearchStepCode(val code: String) {
     AsWritten("as_written"),
+    Attached("attached"),
     Nearest("nearest"),
     AllWords("all_words"),
     AllForms("all_forms"),

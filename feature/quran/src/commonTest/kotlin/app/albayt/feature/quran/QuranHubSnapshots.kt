@@ -64,6 +64,8 @@ internal val quranHubSnapshots = listOf(
         val words = listOf(StudyWord.Form("حَمْد", "حمد"), StudyWord.Written("لَهُمْ"))
         SearchScreen(several.copy(studies = words), {})
     },
+    // Words in a row: as typed, with what is attached, and the words apart. Three readings, the widest row there is.
+    SnapshotCase("search_phrase", fullMatrix = true) { SearchScreen(phrase, {}) },
     SnapshotCase("search_widened", fullMatrix = true) { SearchScreen(widened, {}) },
     // A phrase with a word wrong: the nearest ayahs, and the words apart beside them (search-rules §5).
     SnapshotCase("search_nearest", fullMatrix = true) { SearchScreen(nearest, {}) },
@@ -132,17 +134,30 @@ private fun answer(
 
 private val oneWord = SearchUiState(
     query = "الحمد",
-    answer = answer(SearchLevel.AsWritten, mapOf(SearchLevel.AsWritten to 1, SearchLevel.AllWords to 23), places = 1),
-    level = SearchLevel.AsWritten,
+    answer = answer(SearchLevel.Attached, mapOf(SearchLevel.AsWritten to 1, SearchLevel.Attached to 23), places = 24),
+    level = SearchLevel.Attached,
+    places = 24,
     hits = listOf(hit),
     shown = listOf(SearchSamples.one),
 )
 
 /** A word found in three ayahs: the list as a person reads it, with a phrase matched and two matches in one ayah. */
 private val several = oneWord.copy(
-    answer = answer(SearchLevel.AsWritten, mapOf(SearchLevel.AsWritten to 3), places = 4),
+    answer = answer(SearchLevel.Attached, mapOf(SearchLevel.AsWritten to 3, SearchLevel.Attached to 3), places = 4),
+    places = 4,
     hits = List(3) { hit },
     shown = SearchSamples.several,
+)
+
+private val phrase = several.copy(
+    query = "رب العالمين",
+    answer = answer(
+        SearchLevel.Attached,
+        mapOf(SearchLevel.AsWritten to 34, SearchLevel.Attached to 40, SearchLevel.AllWords to 42),
+        places = 40,
+    ),
+    places = null,
+    hits = List(40) { hit },
 )
 
 private val widened = oneWord.copy(
@@ -152,6 +167,7 @@ private val widened = oneWord.copy(
         mapOf(SearchLevel.AsWritten to 0, SearchLevel.AllWords to 6, SearchLevel.AllForms to 42),
     ),
     level = SearchLevel.AllForms,
+    places = null,
     shown = SearchSamples.several.take(1),
     hits = List(42) { hit },
 )
@@ -163,6 +179,7 @@ private val nearest = oneWord.copy(
         mapOf(SearchLevel.AsWritten to 0, SearchLevel.Nearest to 1, SearchLevel.AllWords to 6),
     ),
     level = SearchLevel.Nearest,
+    places = null,
 )
 
 private val placeOnly = SearchUiState(

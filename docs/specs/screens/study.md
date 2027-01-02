@@ -8,7 +8,7 @@ Built from 1 January 2027, in four versions ([ADR 0067](../../adr/0067-round-6-s
 
 - **From the reader:** «ادرس» in «المزيد» (Q3b), under «ملاحظة», while one ayah is selected. Over several ayahs it is not drawn: the page is one ayah's. Back returns to the reader with the ayah still selected.
 - **By a tap on an ayah,** once «دراسة الآية» is chosen under «الضغط على آية يفتح» in «إعدادات القراءة» (Q5). The ayah is selected and its page opens over the reader, so «استمع» and the rest are there on the way back. A long press selects, as always.
-- **From the search** (Q6): under the count, a row «ادرس هذه الكلمة» for the one word typed. Typed letters may be several forms: each has its row, the most frequent first, three at most.
+- **From the search** (Q6): under the count, a row «ادرس هذه الكلمة» for the one word typed. Typed letters may be several forms: each has its row, the most frequent first, three at most. They are read from the word as it was typed, whatever is attached to it in the results; only where it is nowhere by itself, from those (2 January 2027).
 - **From a study** on the shelf ([shelf.md](shelf.md)).
 - **«بحث متقدم»:** the chip of the simple search opens it with what is typed there; «أدوات الدراسة» on the shelf opens where it starts.
 - **In a version without «دراسة»** none of these is drawn. Where it is there and closed for the person, see "The lock", below.

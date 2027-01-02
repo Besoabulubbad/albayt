@@ -51,13 +51,18 @@ abstract class SmartSearchSuite : PlatformTest() {
     internal fun everyWordAndDrawing() = runBlocking {
         val problems = mutableListOf<String>()
         val cache = HashMap<String, SmartResult>()
+        val asWritten = HashMap<String, SmartResult>()
         vocabulary.forEach { word -> problems += compareSmart(word, cache) }
         drawings.forEach { (key, w, drawing) ->
-            val result = cache.getOrPut(drawing) { smart(drawing) }
-            val hit = result.ayahs.firstOrNull { it.key == key }
-            if (result.step != SearchStep.AsWritten || hit == null || hit.matches.none { w + 1 in it.first..it.last }) {
-                problems += "drawing «$drawing» does not find ${key.surah}:${key.ayah} word ${w + 1} as written"
+            val shown = cache.getOrPut(drawing) { smart(drawing) }
+            val narrow = asWritten.getOrPut(drawing) { at(SearchStep.AsWritten, drawing) }
+            listOf(shown, narrow).forEach { result ->
+                val hit = result.ayahs.firstOrNull { it.key == key }
+                if (hit == null || hit.matches.none { w + 1 in it.first..it.last }) {
+                    problems += "drawing «$drawing» does not find ${key.surah}:${key.ayah} word ${w + 1} ${result.step}"
+                }
             }
+            if (shown.step != SearchStep.Attached) problems += "drawing «$drawing» is answered at ${shown.step}"
         }
         report("every word (${vocabulary.size}) and every drawing of every word (${drawings.size})", problems)
     }
@@ -177,8 +182,24 @@ abstract class SmartSearchSuite : PlatformTest() {
         }
         out += Comparison.problems(text, result.ayahs.toFound(), expected.found, sources)
         out += quickProblems(text, result, scope, typing)
+        // What a chip opens is held to the same: its ayahs, its words lit, and nothing of it lost in what is shown.
+        expected.chips.forEach { (step, ayahs) ->
+            val opened = at(step, text, scope, typing).ayahs
+            out += Comparison.problems("$text [$step]", opened.toFound(), ayahs, sources)
+            if (step == SearchStep.AsWritten && !result.ayahs.map { it.key }.containsAll(opened.map { it.key })) {
+                out += "«$text»: an ayah as written is not among those shown"
+            }
+        }
         return out
     }
+
+    /** What the chip of [step] opens. */
+    private suspend fun at(
+        step: SearchStep,
+        text: String,
+        scope: SearchScope = SearchScope.Quran,
+        typing: Boolean = false,
+    ) = (engine.smart(text, scope, typing, everyCount = false, at = step) as AppResult.Success).value
 
     /** The app's quicker search, which counts only the steps it needs, gives the same answer as the whole one. */
     private suspend fun quickProblems(
@@ -230,7 +251,7 @@ abstract class SmartSearchSuite : PlatformTest() {
         words.forEach { word ->
             val cut = word.substring(0, 2 + random.nextInt(word.length - 2))
             problems += compareSmart(cut, typing = true)
-            // Typing a whole word never loses an ayah the finished word finds (step 1 is the same; Wp only adds).
+            // Typing a whole word never loses an ayah the finished word finds (Wp only adds).
             val typed = smart(word, typing = true).ayahs.map { it.key }.toSet()
             val finished = smart(word).ayahs.map { it.key }
             if (!typed.containsAll(finished)) {
@@ -279,7 +300,7 @@ private const val MAX_RANDOM_WORDS = 3
 private const val JUZ = 30
 private const val HIZB = 60
 private const val MIN_CORRECTED = 4
-private val LADDER = listOf(SearchStep.AsWritten, SearchStep.AllWords, SearchStep.AllForms, SearchStep.Root)
+private val LADDER = listOf(SearchStep.AsWritten, SearchStep.Attached, SearchStep.AllForms, SearchStep.Root)
 private const val PARTS = 2
 
 // The suites as separate classes, so Gradle can run them side by side, one per core (-PsearchProof=true).

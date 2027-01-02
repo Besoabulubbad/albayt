@@ -21,17 +21,20 @@ class SmartSearchGoldenTest : PlatformTest() {
     }
 
     private suspend fun smart(text: String) = (search.smart(text) as AppResult.Success).value
+    private suspend fun asWritten(text: String) =
+        (search.smart(text, at = SearchStep.AsWritten) as AppResult.Success).value
+
     private fun keys(vararg pairs: Pair<Int, Int>) = pairs.map { (s, a) -> AyahKey(s, a) }
     private val SmartResult.keys get() = ayahs.map { it.key }
     private val ladder = listOf(SearchStep.AsWritten, SearchStep.AllWords, SearchStep.AllForms, SearchStep.Root)
+    private val ofOneWord = listOf(SearchStep.AsWritten, SearchStep.Attached, SearchStep.AllForms, SearchStep.Root)
 
     @Test
     fun the_calls_are_found_as_written() = runAppTest {
-        val believers = smart("يا ايها الذين امنوا")
-        assertEquals(SearchStep.AsWritten, believers.step)
+        val believers = asWritten("يا ايها الذين امنوا")
         assertEquals(89, believers.ayahs.size)
         assertEquals(20, believers.keys.map { it.surah }.distinct().size)
-        val people = smart("يا أيها الناس")
+        val people = asWritten("يا أيها الناس")
         assertEquals(20, people.ayahs.size)
         assertEquals(9, people.keys.map { it.surah }.distinct().size)
     }
@@ -43,16 +46,16 @@ class SmartSearchGoldenTest : PlatformTest() {
                 2 to 153, 2 to 155, 2 to 177, 2 to 249, 3 to 17, 3 to 142, 3 to 146, 8 to 46, 8 to 66, 16 to 126,
                 21 to 85, 22 to 35, 33 to 35, 37 to 102, 47 to 31,
             ),
-            smart("الصابرين").keys,
+            asWritten("الصابرين").keys,
         )
         assertEquals(
             keys(
                 7 to 194, 21 to 26, 25 to 63, 37 to 40, 37 to 74, 37 to 128, 37 to 160, 37 to 169, 39 to 10, 39 to 16,
                 39 to 17, 43 to 19, 43 to 68, 44 to 18, 76 to 6,
             ),
-            smart("عباد").keys,
+            asWritten("عباد").keys,
         )
-        assertEquals(keys(2 to 45, 2 to 153), smart("الصبر والصلاة").keys)
+        assertEquals(keys(2 to 45, 2 to 153), asWritten("الصبر والصلاة").keys)
     }
 
     @Test
@@ -63,6 +66,42 @@ class SmartSearchGoldenTest : PlatformTest() {
         assertEquals(keys(2 to 266, 7 to 43, 13 to 35, 17 to 91, 29 to 58, 47 to 15), rivers.keys)
         assertEquals(listOf(0, 6, 42, 42), ladder.map { rivers.counts.getValue(it) })
         assertEquals(listOf(2, 2, 4, 7), ladder.map { smart("الصبر والصلاة").counts.getValue(it) })
+    }
+
+    /** What a search opens on since 2 January 2027 (search-rules §5, "What is attached"). */
+    @Test
+    fun a_word_is_found_with_what_is_attached_to_it() = runAppTest {
+        val prayer = smart("صلاه")
+        assertEquals(SearchStep.Attached, prayer.step)
+        assertEquals(67, prayer.places)
+        assertEquals(listOf(1, 63, 78, 90), ofOneWord.map { prayer.counts.getValue(it) })
+        assertEquals(listOf(4, 19, 69, 93), ofOneWord.map { smart("صبر").counts.getValue(it) })
+        assertEquals(listOf(15, 95, 235, 251), ofOneWord.map { smart("عباد").counts.getValue(it) })
+        assertEquals(listOf(73, 79, 140, 313), ofOneWord.map { smart("رحمة").counts.getValue(it) })
+        // Several words stay in a row: «صلاة الفجر», and never the two words apart.
+        assertEquals(keys(24 to 58), smart("صلاة فجر").keys)
+        val pain = smart("عذاب اليم")
+        val readings = listOf(SearchStep.AsWritten, SearchStep.Attached, SearchStep.AllWords)
+        assertEquals(listOf(46, 66, 70), readings.map { pain.counts.getValue(it) })
+        // A word being typed is not read as longer ones while it is a word itself: «قل» is not «قلوب».
+        val say = (search.smart("قل", typing = true) as AppResult.Success).value
+        assertEquals(smart("قل").keys, say.keys)
+    }
+
+    @Test
+    fun what_is_attached_leaves_the_word_the_same_word() = runAppTest {
+        assertEquals(5, smart("اللهم").ayahs.size)
+        listOf("إليه", "عليه", "إذ", "الذل").forEach { word ->
+            assertEquals(asWritten(word).ayahs.size, smart(word).ayahs.size, word)
+        }
+        // «عالمين» is three ayahs of «عالِم» by itself, and with the article the word most people mean.
+        assertTrue(AyahKey(1, 2) in smart("عالمين").keys)
+        // «عبادة» is written like «عباد» with «ه» after it, and is another word.
+        assertTrue(AyahKey(18, 110) !in smart("عباد").keys)
+        // «لله» is «الله» with a letter in front.
+        assertTrue(AyahKey(1, 2) in smart("الله").keys)
+        // Of two, the first is the article: «أليم» is found by «الأليم».
+        assertTrue(AyahKey(2, 10) in smart("الأليم").keys)
     }
 
     @Test
@@ -85,7 +124,7 @@ class SmartSearchGoldenTest : PlatformTest() {
     @Test
     fun a_word_the_quran_does_not_have_is_read_as_its_nearest_spelling() = runAppTest {
         // «الانهر» is not a typo: it is the Mushaf's drawing «ٱلْأَنْهَٰرُ» without the small alif, found as written.
-        assertEquals(SearchStep.AsWritten, smart("الانهر").step)
+        assertTrue(asWritten("الانهر").ayahs.isNotEmpty())
         val typo = smart("الصابرن") // ي missing
         assertEquals(SearchStep.NearSpelling, typo.step)
         assertTrue("الصابرين" in typo.corrections.getValue("الصابرن"))

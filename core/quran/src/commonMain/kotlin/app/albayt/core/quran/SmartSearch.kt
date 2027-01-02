@@ -4,13 +4,19 @@ import app.albayt.core.model.AyahKey
 
 /** The ladder's steps (docs/specs/search-rules.md §5), narrowest first; [Nearest] may come after [AllWords]. */
 enum class SearchStep {
-    /** العبارة كما كتبتها: the typed words, adjacent, each with only attached letters in front (W1). */
+    /**
+     * العبارة كما كتبتها: the typed words, adjacent, each with only attached letters in front (W1). Counted beside
+     * [Attached], which holds every ayah of it; the answer itself only for quoted words.
+     */
     AsWritten,
+
+    /** وما اتصل بها: the typed words, adjacent, each with prefixes, article and endings (W2). What a search shows. */
+    Attached,
 
     /** أقرب عبارة: the ayahs nearest to several words read in order, a word wrong, missing or in another form. */
     Nearest,
 
-    /** الكلمات معًا: every word anywhere in the ayah, with prefixes, article and endings (W2). */
+    /** الكلمات معًا: several words, each anywhere in the ayah, with prefixes, article and endings (W2). */
     AllWords,
 
     /** بكل صيغها: every word in any form of its lemma (W3). */
@@ -101,6 +107,12 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
     private val byForm = HashMap<String, Places>()
     private val byRoot = HashMap<String, Places>()
 
+    /** The places of a form that begins with ال, which is no article there: «الذي», «إلى», «الله», «ألقى». */
+    private val ownArticle = HashSet<Long>()
+
+    /** The places of a word written with two vowels at its end, «صبرًا»: an alif after it is not of another word. */
+    private val accusative = HashSet<Long>()
+
     /** The forms (lemma and root, search-rules §1) whose lemma is spelled so. */
     private val formsOf = HashMap<String, MutableSet<String>>()
 
@@ -117,6 +129,7 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
                 val own = drawing(token)
                 own.variants.forEach { at.add(it, place(a, w)) }
                 marked.add(own.marked, place(a, w))
+                if (TWO_FATHAS in token) accusative += place(a, w)
             }
             ayah.groups.forEachIndexed { m, group ->
                 val lemma = ayah.lemmas.getOrNull(m)
@@ -137,6 +150,7 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
                 for (w in group) {
                     if (form != null) {
                         forms[a][w] = form
+                        if (lemma.startsWith(ARTICLE)) ownArticle += place(a, w)
                         byForm.add(form, place(a, w))
                     }
                     if (root != null) {
@@ -186,13 +200,39 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
         }
     }
 
-    /** W2: prefixes, the article and an attached pronoun or accusative alif around the bare word. */
+    /**
+     * W2: prefixes and the article in front of the typed word; and an attached pronoun or accusative alif after it, or
+     * its own typed article taken off, where it is still the same word. «الذل» is not «ذلك», nor «إذ» «إذا».
+     */
     fun withAffixes(q: String): Set<Long> {
         if (q.length == 1) return asWritten(q)
-        val bare = bare(q)
-        val candidates = PREFIXES.flatMap { p -> ARTICLES.flatMap { a -> SUFFIXES.map { s -> p + a + bare + s } } }
-        return lookUp(candidates)
+        val itself = asWritten(q) + lookUp(PREFIXES.flatMap { p -> ARTICLES.drop(1).map { a -> p + a + q } })
+            .filter { q.startsWith(ARTICLE) || it !in ownArticle }
+        val changed = PREFIXES.flatMap { p ->
+            ARTICLES.flatMap { a -> setOf(q, bare(q)).flatMap { b -> SUFFIXES.map { s -> p + a + b + s } } }
+        }
+        val alif = PREFIXES.flatMap { p -> ARTICLES.flatMap { a -> setOf(q, bare(q)).map { b -> p + a + b + ALIF } } }
+        val endings = lookUp(changed) + lookUp(alif).filter { !endsInPronoun(q) || it in accusative }
+        return if (itself.isEmpty()) endings else itself + endings.filter(SameWord(itself)::holds)
     }
+
+    /** «عليه» with an alif is «عليها», another pronoun, unless the alif is the accusative's: «إلهًا». */
+    private fun endsInPronoun(q: String): Boolean = PRONOUNS_OF_AN_ALIF.any(q::endsWith)
+
+    /** The word that stands at [places]: its forms; or its root, where the data gives it or the other no form. */
+    private inner class SameWord(places: Set<Long>) {
+        private val itsForms = places.mapNotNullTo(HashSet(), ::formAt)
+        private val itsRoots = places.mapNotNullTo(HashSet(), ::rootAt)
+
+        fun holds(place: Long): Boolean {
+            val form = formAt(place)
+            return if (form == null || itsForms.isEmpty()) rootAt(place) in itsRoots else form in itsForms
+        }
+    }
+
+    private fun formAt(place: Long): String? = forms[ayahOf(place)][wordOf(place)]
+
+    private fun rootAt(place: Long): String? = roots[ayahOf(place)][wordOf(place)]
 
     /** The typed word without its article, if enough of it remains. */
     private fun bare(q: String): String {
@@ -203,14 +243,14 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
     /** W3: [base] (W2), and every word of their forms, or of a form whose lemma is spelled [q]. */
     fun allForms(q: String, base: Set<Long> = withAffixes(q)): Set<Long> {
         val named = listOf(q, bare(q)).flatMap { formsOf[it].orEmpty() }
-        return widen(base, base.mapNotNullTo(LinkedHashSet(named)) { forms[ayahOf(it)][wordOf(it)] }, byForm)
+        return widen(base, base.mapNotNullTo(LinkedHashSet(named), ::formAt), byForm)
     }
 
     /** W4: W3, plus every word sharing a root with a W3 match. */
     fun widenRoot(base: Set<Long>): Set<Long> = widen(base, rootsOf(base), byRoot)
 
     /** The roots of [places], in the order they come. */
-    fun rootsOf(places: Set<Long>): Set<String> = places.mapNotNullTo(LinkedHashSet()) { roots[ayahOf(it)][wordOf(it)] }
+    fun rootsOf(places: Set<Long>): Set<String> = places.mapNotNullTo(LinkedHashSet(), ::rootAt)
 
     /** WR: the typed [letters] as roots themselves (search-rules §6), or with [partial], every root they begin. */
     fun typedRoots(letters: Set<String>, partial: Boolean = false): Set<String> = when {
@@ -307,7 +347,12 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
             "رحمت", "نعمت", "امرات", "سنت", "لعنت", "معصيت", "كلمت", "بقيت",
             "قرت", "فطرت", "شجرت", "جنت", "ابنت", "مرضات", "غيابت", "بينت",
         )
-        val SUFFIXES = listOf("", "ه", "ها", "هم", "هما", "هن", "ك", "كم", "كن", "ي", "نا", "ا")
+        val SUFFIXES = listOf("", "ه", "ها", "هم", "هما", "هن", "ك", "كم", "كن", "ي", "نا")
+        private const val ALIF = "ا"
+        private const val TWO_FATHAS = '\u064B'
+
+        /** The ends of a word that an alif after them makes another pronoun: ها، هما، كما، تما. */
+        private val PRONOUNS_OF_AN_ALIF = listOf("ه", "هم", "كم", "تم")
 
         fun place(ayah: Int, word: Int): Long = (ayah.toLong() shl WORD_BITS) or word.toLong()
         fun ayahOf(place: Long): Int = (place shr WORD_BITS).toInt()
