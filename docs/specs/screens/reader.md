@@ -190,6 +190,7 @@ Built 28 December 2026, in a build that has a sound for a live ([live-heard-besi
 Built 24 December 2026, as the board draws them. Selecting is as before: a tap selects an ayah, a long press on another extends the selection, a tap on it again or Back clears it.
 
 - **The bar** has, from its start: «استمع», «انسخ», «شارك», «علامة», «المزيد». It replaces the order استمع، احفظ، شارك، انسخ، المزيد and the word «احفظ».
+  - **«شارك» asks which,** as text or as a clip (V1), since 2 January 2027: [clip.md](clip.md), "Where it is offered".
   - There is no «مجموعة» button on the bar (Q3c says so). The way to the collections is the line that follows «علامة».
   - «المزيد» opens the board's sheet (Q3b) with «ملاحظة» since notes were built ("Notes", above). Under it is «ادرس» while one ayah is selected and the study is open ([study.md](study.md)). «المزيد» is on the bar while the selected ayahs are of one surah: a note is written on ayahs of one surah.
   - **The bar follows «حجم النص»** like every other word. It is a window of its own, and on Android it used to take the phone's text size only. At large text it wraps to two rows, as Q3 says, and it is never wider than the page less 8 at each side.

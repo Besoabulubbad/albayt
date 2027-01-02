@@ -47,6 +47,7 @@
     <string name="shelf_noted_other">%1$s آية</string>
 
     <!-- The page a note is written on. The board draws no such page: «ملاحظة» and «اكتب ملاحظة على هذه الآية» are Q3b's, the count's form is A5's, the limit's words are the name field's, and the rest is ours (docs/design-requests.md, "Decided, not asked") -->
+    <string name="shelf_clip">مقطع فيديو</string>
     <string name="shelf_note">ملاحظة</string>
     <string name="shelf_note_write">اكتب ملاحظة على هذه الآية</string>
     <string name="shelf_note_write_run">اكتب ملاحظة على هذه الآيات</string>

@@ -204,7 +204,8 @@ for path, page in pages.items():
     if "·" in words:
         problem(path, "«·»; parts are separated by «،»")
     if page.lang == "ar":
-        digits = sorted(set(re.findall(r"[0-9]+", words)))
+        # A digit inside a Latin name (mp3quran.net) is part of the name.
+        digits = sorted(set(re.findall(r"(?<![A-Za-z0-9])[0-9]+(?![A-Za-z0-9])", words)))
         if digits:
             problem(path, f"digits that are not Arabic-Indic: {' '.join(digits)}")
 

@@ -37,6 +37,7 @@
     <string name="shelf_noted_few">%1$s ayahs</string>
     <string name="shelf_noted_many">%1$s ayahs</string>
     <string name="shelf_noted_other">%1$s ayahs</string>
+    <string name="shelf_clip">Video clip</string>
     <string name="shelf_note">Note</string>
     <string name="shelf_note_write">Write a note on this ayah</string>
     <string name="shelf_note_write_run">Write a note on these ayahs</string>

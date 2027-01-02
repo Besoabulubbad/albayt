@@ -27,21 +27,18 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.41.1, on 2 January 2027 |
-| Being prepared | One more early version from the designer's sixth round ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)): verses as a video. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
+| Published to early versions | 0.42.1, on 2 January 2027 |
+| Being prepared | What the general supervisor finds in the seven early versions of the designer's sixth round ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)), which are all out. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.41.1 brings** (for early versions)
+**What 0.42.1 brings** (for early versions)
 
-Findings, and the lock: the last version of «دراسة» ([ADR 0073](docs/adr/0073-a-persons-findings-keep-every-wording-and-the-study-has-a-lock.md), [a study](docs/specs/screens/shelf.md), [the pages](docs/specs/screens/study.md)).
+Verses as a video, the last of the designer's sixth round ([ADR 0074](docs/adr/0074-a-clip-is-made-on-the-phone-from-mp3qurans-recitation.md), [the page](docs/specs/screens/clip.md)).
 
-- **A study asks a question,** and its ayahs are put in sections, from the study itself, from the Mushaf and while a word is walked place by place.
-- **«الخلاصات»:** what a person concludes, in their own words, resting on ayahs of the Quran, each with the word that is meant. Every earlier wording is kept and can be brought back.
-- **«دراسات متصلة»:** studies tied to each other. **«صدّر نصًّا»** gives a whole study as text, every ayah whole with its place.
-- **«في دراساتي»:** everything a person wrote or kept about one ayah, in one place.
-- **«اللغة»:** a word's root, its form and the root's forms, and the person's own note on the root, which every word of the root shows.
-- **The lock:** an owner closes «دراسة», opens it for some or for everyone, and each phone follows. What a person made is never closed.
-- **All of it stays on the phone,** and what was kept before the update is read back after it, from every published version.
-- **For early versions alone,** like the rest of «دراسة».
+- **«شارك» asks which:** the text, as before, or «مقطع فيديو». It is in an ayah's ⋮ in a study too.
+- **The clip** is the whole ayah in its printed letters, in the voice of علي جابر, each word lit as it is said. Six designs, three shapes, up to three minutes.
+- **It is made on the phone,** and leaves it only where its maker sends it. The name at its end can be turned off.
+- **Proven over the whole Quran:** each of the 77,432 words has its time, and every ayah was set in every shape with no word missing, cut or on another ([testing/clips.md](docs/testing/clips.md)).
+- **On Android.** The iPhone still shares text.
 - **Not yet seen on a real phone:** any of the above.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.

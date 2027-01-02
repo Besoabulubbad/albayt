@@ -4,11 +4,13 @@ import android.content.Context
 import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.analytics.ScreenName
 import app.albayt.core.designsystem.wallpaper.Wallpaper
+import app.albayt.core.domain.ClipsOffered
 import app.albayt.core.domain.FirstAyahOfAPlace
 import app.albayt.core.domain.PlaceWords
 import app.albayt.core.domain.StudyDoor
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
+import app.albayt.core.model.ClipRun
 import app.albayt.core.model.NotePlace
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.SearchDoor
@@ -26,6 +28,7 @@ import app.albayt.feature.account.AccountViewModel
 import app.albayt.feature.account.WallpaperViewModel
 import app.albayt.feature.account.WallpapersViewModel
 import app.albayt.feature.account.WidgetsOutside
+import app.albayt.feature.clip.ClipViewModel
 import app.albayt.feature.dhikr.LivePlanViewModel
 import app.albayt.feature.dhikr.ScheduleViewModel
 import app.albayt.feature.live.LiveViewModel
@@ -91,6 +94,7 @@ class AppModulesTest {
                 definition<WallpaperViewModel>(Wallpaper::class, WidgetsOutside::class),
                 // Whether «دراسة» is open is the build's own word, not a definition.
                 definition<StudyDoor>(Boolean::class),
+                definition<ClipsOffered>(Boolean::class),
                 // A finding's page takes its study and itself, as the page that gives it ayahs does; a root's note, the
                 // root.
                 definition<FindingViewModel>(String::class),
@@ -98,6 +102,7 @@ class AppModulesTest {
                 definition<RootNoteViewModel>(String::class),
                 // The pages of «دراسة» take what is studied; the three ways to them may be in a build without them.
                 definition<AyahStudyViewModel>(StudyAyahKey::class),
+                definition<ClipViewModel>(ClipRun::class),
                 definition<WordStudyViewModel>(String::class),
                 definition<BesideViewModel>(StudyBesideKey::class),
                 definition<WalkViewModel>(StudyWalkKey::class),

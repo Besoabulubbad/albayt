@@ -9,6 +9,7 @@ Beside the Arabic, in each module's `composeResources/values-en`, under the same
 ## What stays in Arabic
 
 - **The Quran's text, and all that is printed on its page:** the lines over and under a page, a surah's band, the ayahs' numbers.
+- **What is written on a clip of ayahs:** the place, the reciter, the app's name. It is a page too, and may be seen by anyone.
 - **What the search is typed in.**
 - **What a person wrote,** and what is recited. It is shown in its own direction (`written`).
 - **No translation of the meanings,** of an ayah or of a surah's name.

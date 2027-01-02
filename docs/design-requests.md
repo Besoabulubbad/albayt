@@ -89,6 +89,24 @@ The package is `design/v10/` since that day. It corrects what was built since ro
 - **Someone who is not signed in has what their version has.** The app asks the service nothing for them.
 - **The owner's page no longer says that «دراسة» has not come.** It says «قسم «دراسة» في النسخ المبكرة وحدها الآن. ما تختاره هنا يعمل فيها ، ويبقى يوم يصل إلى الجميع.»
 
+**What engineering chose with clips** ([ADR 0074](adr/0074-a-clip-is-made-on-the-phone-from-mp3qurans-recitation.md), [the page](specs/screens/clip.md))
+
+- **Each ayah begins a turn of its own,** and an ayah's lines are shared evenly among its turns: five at most in the tall shape, four in the others, one less inside the arch. Five lines stand a little closer. «الصفحة» has eight, six or five printed lines.
+- **Stars that would stand near a word are left out,** and the arch of «الباب» is wider than drawn, so that the verse stands inside it.
+- **A letter that reaches into the lit band from beside it** is drawn in the band's own ink there. Gold on gold and dark on dark lost it.
+- **«الصفحة» leaves out the words of other ayahs,** and its marks of an ayah are quiet in every design.
+- **No basmala is added:** it is said where it is the ayah that was chosen.
+- **«بلا تتبّع» is not offered.** It is for a reciter whose times are not known, and there is none such here. For the same reason «القارئ» has no arrow.
+- **Without «اسم البيت»** the mark and the name leave the clip's foot too, not its end alone.
+- **The end** stands on the design's own ground, and comes over the last words in a fade.
+- **The play button on «مصباح»** is dark with a gold sign: the design's gold on gold could not be seen. The strip always shows the tall shape.
+- **«الآيات»** is a sheet with two rows, each moved by one. **A phone on its side** has a lower picture, so that how far the making is stays in sight.
+- **Whoever downloads on Wi-Fi only** is asked for this part alone, and their setting stays.
+- **The reciter does not always stop** where an ayah ends: in some 500 places. The page says so before the clip is made.
+- **«مقطع فيديو» in an ayah's ⋮** stands after «ملاحظة», in every study and collection. «احفظ في هاتفك» is not there before Android 10.
+- **Ours in words:** the two lines about a reciter who does not stop, the sheets' and the share rows' words for several ayahs, «تعذّر حفظ المقطع.», and «من الآية» and «إلى الآية».
+- **On the iPhone** «شارك» still gives the text alone.
+
 **What engineering chose inside these corrections**
 
 - **The radio's button is 0.34 of the dial, as drawn, and its target 48.** Before Android 12 a widget cannot give the turning ring our colours, so there it stands still, as it does for whoever asked for less movement.

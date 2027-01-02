@@ -179,6 +179,15 @@ class CollectionScreenTest {
     }
 
     @Test
+    fun a_clip_is_made_from_the_menu_where_the_phone_makes_one() {
+        show(open.copy(verseMenu = AyahInStudy(fifth)))
+        compose.onAllNodesWithText("مقطع فيديو").assertCountEquals(0)
+        show(open.copy(verseMenu = AyahInStudy(fifth), clips = true))
+        compose.onNodeWithText("مقطع فيديو").performClick()
+        assertEquals(listOf<CollectionIntent>(CollectionIntent.MakeClip(fifth)), sent)
+    }
+
+    @Test
     fun deleting_asks_by_the_collection_s_name_says_the_bookmarks_stay_and_takes_either_answer() {
         show(open.copy(deleting = true))
         compose.onNodeWithText("حذف «آيات الصبر»").assertExists()

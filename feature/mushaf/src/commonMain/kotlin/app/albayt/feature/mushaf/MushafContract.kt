@@ -52,6 +52,9 @@ data class MushafUiState(
     val saved: Boolean = false,
     val note: SelectionNote? = null,
     val moreOpen: Boolean = false,
+    /** Whether this phone makes clips (ADR 0074), and «شارك» while it asks which of the two is meant (V1). */
+    val clips: Boolean = false,
+    val sharing: Boolean = false,
     /** Whether this build has «دراسة»: «ادرس» in «المزيد», and «الدراسة مباشرة» in the settings. */
     val studyOpen: Boolean = false,
     /**
@@ -126,8 +129,12 @@ data class MushafUiState(
     val heard: AyahKey?
         get() = playback.current ?: onAirAyah.takeIf { radio != null }
 
+    /** Whether the selection can be a clip: its ayahs are of one surah, on a phone that makes clips. */
+    val canBeClip: Boolean
+        get() = clips && selection?.let { it.from.surah == it.to.surah } == true
+
     val sheetOpen: Boolean
-        get() = settingsOpen || askMobileData || moreOpen && note != null || collecting != null
+        get() = settingsOpen || askMobileData || moreOpen && note != null || collecting != null || sharing
 
     /**
      * What keeps the top bar on screen, whatever hid it: a selection, an open sheet, a notice, a page that is not
@@ -339,7 +346,17 @@ sealed interface MushafIntent : UiIntent {
 
     /** «علامة»: every selected ayah gets its bookmark; when they all have it («محفوظة»), it is taken off them. */
     data object ToggleSave : SheetAction
-    data class Share(val text: String) : SheetAction
+
+    /** The ayahs leave the app, by one of two ways. */
+    sealed interface Sharing : SheetAction
+
+    /**
+     * «شارك» on the ayah bar. Of ayahs that can be a clip it opens the sheet of two rows (V1): [Share] is the first,
+     * and [MakeClip] the second.
+     */
+    data class AskShare(val open: Boolean) : Sharing
+    data object MakeClip : Sharing
+    data class Share(val text: String) : Sharing
     data class Copy(val text: String) : SheetAction
 
     data object NoticeShown : SheetAction

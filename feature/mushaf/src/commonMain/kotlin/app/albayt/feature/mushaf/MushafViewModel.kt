@@ -10,6 +10,7 @@ import app.albayt.core.analytics.Setting
 import app.albayt.core.analytics.SettingValue
 import app.albayt.core.common.AppResult
 import app.albayt.core.domain.AyahActions
+import app.albayt.core.domain.ClipsOffered
 import app.albayt.core.domain.CollectionNames
 import app.albayt.core.domain.DailyDay
 import app.albayt.core.domain.DailyReading
@@ -39,6 +40,7 @@ import app.albayt.core.model.RadioState
 import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.VerseCollection
+import app.albayt.core.navigation.ClipKey
 import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
@@ -98,7 +100,10 @@ class MushafViewModel(
     private val daily: DailyReading? = null,
     private val door: StudyDoor? = null,
     private val parts: StudyParts? = null,
-) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState(studyOpen = door?.open == true)) {
+    clips: ClipsOffered? = null,
+) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(
+    MushafUiState(studyOpen = door?.open == true, clips = clips?.offered == true),
+) {
 
     private val mushafFonts = downloads.fonts
     private var savedJob: Job? = null
@@ -320,10 +325,7 @@ class MushafViewModel(
         MushafIntent.OpenNote -> openNote()
         MushafIntent.Study -> currentState.selection?.from?.let(::study) ?: Unit
         MushafIntent.ToggleSave -> toggleSave()
-        is MushafIntent.Share -> {
-            used(AyahAction.Share)
-            sendEffect(MushafEffect.Share(intent.text))
-        }
+        is MushafIntent.Sharing -> sharing(intent)
         is MushafIntent.Copy -> {
             used(AyahAction.Copy)
             sendEffect(MushafEffect.Copy(intent.text))
@@ -332,6 +334,23 @@ class MushafViewModel(
             setState { copy(notice = if (many) Notice.CopiedMany else Notice.Copied, moreOpen = false) }
         }
         MushafIntent.NoticeShown -> setState { copy(notice = null) }
+    }
+
+    private fun sharing(intent: MushafIntent.Sharing) = when (intent) {
+        is MushafIntent.AskShare -> setState { copy(sharing = intent.open) }
+        MushafIntent.MakeClip -> makeClip()
+        is MushafIntent.Share -> {
+            used(AyahAction.Share)
+            setState { copy(sharing = false) }
+            sendEffect(MushafEffect.Share(intent.text))
+        }
+    }
+
+    /** «مقطع فيديو»: the clip's own page, over the selection, which is there when it is left. */
+    private fun makeClip() {
+        val ayahs = currentState.selection ?: return
+        setState { copy(sharing = false) }
+        sendEffect(MushafEffect.Open(ClipKey(ayahs.from.surah, ayahs.from.ayah, ayahs.to.ayah)))
     }
 
     /** One of the ayah bar's actions was used (tracking plan, Q4). */
@@ -571,6 +590,7 @@ class MushafViewModel(
                 saved = false,
                 note = null,
                 moreOpen = false,
+                sharing = false,
                 collecting = null,
                 notice = notice.ofThisSelection(),
             )

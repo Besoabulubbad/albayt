@@ -4,6 +4,20 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.41.1** (2 January 2027, for early versions).
+
+Findings, and the lock: the last version of «دراسة» ([ADR 0073](docs/adr/0073-a-persons-findings-keep-every-wording-and-the-study-has-a-lock.md), [a study](docs/specs/screens/shelf.md), [the pages](docs/specs/screens/study.md)).
+
+- **A study asks a question,** and its ayahs are put in sections, from the study itself, from the Mushaf and while a word is walked place by place.
+- **«الخلاصات»:** what a person concludes, in their own words, resting on ayahs of the Quran, each with the word that is meant. Every earlier wording is kept and can be brought back.
+- **«دراسات متصلة»:** studies tied to each other. **«صدّر نصًّا»** gives a whole study as text, every ayah whole with its place.
+- **«في دراساتي»:** everything a person wrote or kept about one ayah, in one place.
+- **«اللغة»:** a word's root, its form and the root's forms, and the person's own note on the root, which every word of the root shows.
+- **The lock:** an owner closes «دراسة», opens it for some or for everyone, and each phone follows. What a person made is never closed.
+- **All of it stays on the phone,** and what was kept before the update is read back after it, from every published version.
+- **For early versions alone,** like the rest of «دراسة».
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.40.1** (2 January 2027, for early versions).
 
 Words together, the third version of «دراسة» ([ADR 0072](docs/adr/0072-words-together-are-counted-when-asked-and-alike-means-four-words.md), [the pages](docs/specs/screens/study.md)).

@@ -19,6 +19,7 @@ import app.albayt.core.model.PageFont
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.TextForm
 import app.albayt.core.model.WordRange
+import app.albayt.core.navigation.ClipKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
@@ -164,6 +165,15 @@ class CollectionViewModelTest {
         assertNull(model.state.value.verseMenu)
         assertEquals(CollectionEffect.Navigate(NoteKey(surah = 2, fromAyah = 153, toAyah = 153)), model.effects.first())
         assertEquals(emptyList(), sent.events, "which ayah's note is opened is never counted")
+    }
+
+    @Test
+    fun a_clip_of_an_ayah_opens_from_its_menu_and_the_menu_closes() = runAppTest {
+        val model = viewModel(collection(sabr, kursi))
+        model.onIntent(CollectionIntent.VerseMenu(AyahInStudy(kursi)))
+        model.onIntent(CollectionIntent.MakeClip(kursi))
+        assertNull(model.state.value.verseMenu)
+        assertEquals(CollectionEffect.Navigate(ClipKey(surah = 2, from = 255, to = 255)), model.effects.first())
     }
 
     @Test

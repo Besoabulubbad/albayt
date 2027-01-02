@@ -10,6 +10,7 @@ kotlin {
             api(project(":core:analytics")) // UsageCounting is the switch over Analytics
             api(project(":core:quran")) // the Quran engine's readers (QuranReader, QuranStudy)
             api(project(":core:audio")) // Listening wraps the recitation player (ADR 0024)
+            implementation(project(":core:clip")) // Clips hides what makes a film (ADR 0074)
             api(project(":core:realtime")) // the seam to the service: RoleHeld follows its session
             api(project(":core:live")) // whether a role is one that is never counted; the live a page leaves
             api(project(":core:model"))

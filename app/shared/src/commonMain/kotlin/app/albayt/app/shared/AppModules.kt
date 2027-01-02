@@ -6,6 +6,7 @@ import app.albayt.core.analytics.KeptWaitingProblems
 import app.albayt.core.analytics.ReportedProblems
 import app.albayt.core.astronomy.astronomyModule
 import app.albayt.core.audio.audioModule
+import app.albayt.core.clip.clipModule
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.DefaultDispatcherProvider
 import app.albayt.core.common.DispatcherProvider
@@ -24,6 +25,7 @@ import app.albayt.core.platform.platformModule
 import app.albayt.core.quran.quranModule
 import app.albayt.core.realtime.realtimeModule
 import app.albayt.feature.account.accountModule
+import app.albayt.feature.clip.clipPageModule
 import app.albayt.feature.dhikr.dhikrModule
 import app.albayt.feature.home.homeModule
 import app.albayt.feature.live.liveModule
@@ -86,6 +88,8 @@ val appModules: List<Module> = listOf(
     firebaseModule,
     quranModule,
     audioModule,
+    clipModule,
+    clipPageModule,
     astronomyModule,
     databaseModule,
     // The seam to the service, bound to nothing: a build has no session, no schedule and no live unless it brings a

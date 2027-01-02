@@ -13,9 +13,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.resources.Res
+import app.albayt.core.designsystem.resources.brand_mark
 import app.albayt.core.designsystem.resources.ic_alarm_clock
 import app.albayt.core.designsystem.resources.ic_arrow_left_right
 import app.albayt.core.designsystem.resources.ic_arrow_right
+import app.albayt.core.designsystem.resources.ic_audio_lines
 import app.albayt.core.designsystem.resources.ic_ban
 import app.albayt.core.designsystem.resources.ic_bell
 import app.albayt.core.designsystem.resources.ic_book_open
@@ -39,7 +41,9 @@ import app.albayt.core.designsystem.resources.ic_ellipsis_vertical
 import app.albayt.core.designsystem.resources.ic_equal_approximately
 import app.albayt.core.designsystem.resources.ic_external_link
 import app.albayt.core.designsystem.resources.ic_eye
+import app.albayt.core.designsystem.resources.ic_film
 import app.albayt.core.designsystem.resources.ic_flag
+import app.albayt.core.designsystem.resources.ic_frame
 import app.albayt.core.designsystem.resources.ic_hand
 import app.albayt.core.designsystem.resources.ic_headphones
 import app.albayt.core.designsystem.resources.ic_history
@@ -208,6 +212,13 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     ThemeLight(Res.drawable.ic_sun),
     Wallpaper(Res.drawable.ic_wallpaper), // «الخلفيات» (A3b), and the way to them from a widget's settings (G8)
     SignOut(Res.drawable.ic_log_out, drawnFor = LayoutDirection.Ltr),
+
+    // Verses as a video (V1, V2)
+    Clip(Res.drawable.ic_film),
+    ClipShape(Res.drawable.ic_frame), // «المقاس»
+    ClipFollow(Res.drawable.ic_audio_lines), // «تتبّع الصوت»
+    Mark(Res.drawable.brand_mark), // the house's own mark, beside a switch about its name (V2)
+
     Delete(Res.drawable.ic_trash_2),
     Add(Res.drawable.ic_plus),
     Remove(Res.drawable.ic_minus),

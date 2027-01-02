@@ -5,6 +5,7 @@ import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.BlockedKey
+import app.albayt.core.navigation.ClipKey
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DailyHizbsKey
 import app.albayt.core.navigation.DailyReadingKey
@@ -98,6 +99,8 @@ internal fun dockShowsOn(sound: Sound, key: AppNavKey): Boolean = when (sound) {
     Sound.Recitation -> recitationsDockShowsOn(key)
     Sound.Radio -> radiosDockShowsOn(key)
     Sound.Live -> livesDockShowsOn(key)
+    // A clip is heard on the page it is set up on, and nowhere else.
+    Sound.Clip -> false
 }
 
 @Suppress("CyclomaticComplexMethod") // one line for each page: the list is the point
@@ -159,6 +162,8 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     SettingsAppearanceKey -> false
     SettingsTextFormKey -> false
     is WallpapersKey, is WallpaperKey -> false
+    // A clip is heard on its own page, by its own button.
+    is ClipKey -> false
     SettingsMoonKey -> false
     SettingsAccountNewsKey -> false
     AboutKey -> false
@@ -235,6 +240,8 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     SettingsAppearanceKey -> false
     SettingsTextFormKey -> false
     is WallpapersKey, is WallpaperKey -> false
+    // A clip is heard on its own page, by its own button.
+    is ClipKey -> false
     SettingsMoonKey -> false
     SettingsAccountNewsKey -> false
     AboutKey -> false
@@ -307,6 +314,8 @@ private fun livesDockShowsOn(key: AppNavKey): Boolean = when (key) {
     SettingsAppearanceKey -> false
     SettingsTextFormKey -> false
     is WallpapersKey, is WallpaperKey -> false
+    // A clip is heard on its own page, by its own button.
+    is ClipKey -> false
     SettingsMoonKey -> false
     SettingsAccountNewsKey -> false
     AboutKey -> false

@@ -79,6 +79,8 @@ ICONS = [
     "arrow-left-right", "equal-approximately",
     # A study (Q9, Q9d): its question changed, and the wordings a finding had.
     "pencil", "history",
+    # Verses as a video (V1, V2): the clip, its shape, how it follows the sound.
+    "film", "frame", "audio-lines",
 ]
 
 # Icons drawn for the app by the designer, not Lucide's (design/v10/ICONS.md, "the sun's three marks"): converted

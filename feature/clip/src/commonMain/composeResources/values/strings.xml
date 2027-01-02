@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Verses as a short video (V1 to V6), design/v10/COPY.md. Where a word is ours, the line over it says so (docs/design-requests.md, "Decided, not asked"). -->
+<resources>
+    <string name="clip_title">مقطع فيديو</string>
+    <string name="clip_back">رجوع</string>
+    <string name="clip_second">ثانية واحدة</string>
+    <string name="clip_seconds_two">ثانيتان</string>
+    <string name="clip_seconds_few">%1$s ثوانٍ</string>
+    <string name="clip_seconds_many">%1$s ثانية</string>
+    <string name="clip_minute">دقيقة</string>
+    <string name="clip_minutes_two">دقيقتان</string>
+    <string name="clip_minutes_few">%1$s دقائق</string>
+    <string name="clip_minutes_many">%1$s دقيقة</string>
+    <string name="clip_minutes_and_seconds">%1$s و%2$s</string>
+    <!-- What is on the picture itself. It is in Arabic in every language of the app, as what is printed on a page is. -->
+    <string name="clip_on_it_voice">بصوت علي جابر</string>
+    <string name="clip_on_it_house">البيت</string>
+    <string name="clip_on_it_surah">سورة %1$s</string>
+    <string name="clip_on_it_part">الجزء %1$s ، الحزب %2$s</string>
+    <!-- V2. The picture, as a screen reader says it, is ours. -->
+    <string name="clip_picture">المقطع ، %1$s</string>
+    <string name="clip_play">شغّل المقطع</string>
+    <string name="clip_pause">أوقف المقطع</string>
+    <string name="clip_night">ليل</string>
+    <string name="clip_paper">ورق</string>
+    <string name="clip_light">نور</string>
+    <string name="clip_lamp">مصباح</string>
+    <string name="clip_door">الباب</string>
+    <string name="clip_page">الصفحة</string>
+    <string name="clip_ayahs">الآيات</string>
+    <string name="clip_reciter">القارئ</string>
+    <string name="clip_reciter_name">علي جابر</string>
+    <string name="clip_shape">المقاس</string>
+    <string name="clip_tall">طولي ٩:١٦</string>
+    <string name="clip_square">مربع ١:١</string>
+    <string name="clip_wide">عرضي ١٦:٩</string>
+    <string name="clip_follow">تتبّع الصوت</string>
+    <string name="clip_follow_words">كلمة كلمة</string>
+    <string name="clip_follow_ayahs">آية آية</string>
+    <string name="clip_name">اسم البيت في آخر المقطع</string>
+    <string name="clip_name_line">ثانيتان ، بعد آخر آية</string>
+    <string name="clip_on">مفعّل</string>
+    <string name="clip_off">متوقف</string>
+    <string name="clip_make">اصنع المقطع</string>
+    <string name="clip_too_long">حتى ثلاث دقائق في المقطع. اختر آيات أقل.</string>
+    <!-- Ours: the reciter does not stop where the clip begins or ends. -->
+    <string name="clip_joined_after">يصل القارئ آخر آية بما بعدها ، فيُقطع الصوت عندها.</string>
+    <string name="clip_joined_before">يصل القارئ أول آية بما قبلها ، فيبدأ الصوت من وسط النفَس.</string>
+    <!-- The sheet of «الآيات»: ours, in the words of a reminder's «من» and «إلى». -->
+    <string name="clip_from">من الآية</string>
+    <string name="clip_to">إلى الآية</string>
+    <string name="clip_ayah_before">الآية السابقة</string>
+    <string name="clip_ayah_after">الآية التالية</string>
+    <string name="clip_done">تم</string>
+    <!-- V4 -->
+    <string name="clip_making">يُصنع المقطع</string>
+    <string name="clip_making_line">%1$s ، أبقِ البيت مفتوحًا حتى ينتهي.</string>
+    <string name="clip_making_waits">توقف مؤقتًا ، يُكمل حين تعود.</string>
+    <string name="clip_stop">أوقف</string>
+    <string name="clip_failed">تعذّر صنع المقطع.</string>
+    <string name="clip_retry">أعد المحاولة</string>
+    <!-- V5. That a save failed is ours. -->
+    <string name="clip_ready">المقطع جاهز</string>
+    <string name="clip_size">%1$s م.ب</string>
+    <string name="clip_share">شارك</string>
+    <string name="clip_save">احفظ في هاتفك</string>
+    <string name="clip_saved">حُفظ في مقاطع هاتفك.</string>
+    <string name="clip_save_failed">تعذّر حفظ المقطع.</string>
+    <string name="clip_stays">لا يخرج المقطع من هاتفك إلا حيث ترسله أنت.</string>
+    <!-- V6. For more than one ayah the words are ours. -->
+    <string name="clip_fetch_title">تُنزَّل تلاوة الآية أولًا</string>
+    <string name="clip_fetch_title_many">تُنزَّل تلاوة الآيات أولًا</string>
+    <string name="clip_fetch_body">المقطع يُصنع من ملف التلاوة على هاتفك. هذه الآية نحو %1$s.</string>
+    <string name="clip_fetch_body_many">المقطع يُصنع من ملف التلاوة على هاتفك. هذه الآيات نحو %1$s.</string>
+    <string name="clip_fetch">نزّل</string>
+    <string name="clip_fetch_later">ليس الآن</string>
+    <string name="clip_fetching">تُنزَّل التلاوة ، %1$s</string>
+    <string name="clip_fetch_offline">تحتاج تلاوة هذه الآية اتصالًا مرة واحدة.</string>
+    <string name="clip_fetch_offline_many">تحتاج تلاوة هذه الآيات اتصالًا مرة واحدة.</string>
+    <!-- The app's own question on mobile data (Q10b), for this one part: its title and its answers are the board's. -->
+    <string name="clip_network_title">أنت على بيانات الهاتف</string>
+    <string name="clip_network_body">الحجم نحو %1$s ، لهذا المقطع وحده.</string>
+    <string name="clip_network_now">نزّل الآن</string>
+    <string name="clip_network_wifi">على Wi-Fi فقط</string>
+</resources>

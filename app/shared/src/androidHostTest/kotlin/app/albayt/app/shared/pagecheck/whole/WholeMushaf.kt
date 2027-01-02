@@ -63,6 +63,6 @@ internal class WholeMushafUnderALiveOnANarrowScreen : WholeMushafUnderALive(Scre
 
 private const val ASKED = "albayt.pageCheck"
 
-private fun askedFor() = check(System.getProperty(ASKED) == "true") {
+internal fun askedFor() = check(System.getProperty(ASKED) == "true") {
     "The whole-Mushaf page check ran without -PpageCheck=true: the filter in app/shared/build.gradle.kts let it by."
 }

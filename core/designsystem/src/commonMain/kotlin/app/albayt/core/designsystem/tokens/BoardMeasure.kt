@@ -145,4 +145,17 @@ internal object BoardMeasure {
     /** `.anum`: the small box a numbered row's number stands in (A7), at least this wide and this tall. */
     val numberBoxWidth: Dp = 36.dp
     val numberBoxHeight: Dp = 28.dp
+
+    /** `.clp` of V2: a clip's picture is this tall on its page, and a design of the strip this wide. */
+    val clipHeight: Dp = 356.dp
+    val clipDesign: Dp = 46.dp
+
+    /** Ours, for a phone on its side: the picture leaves room for what is said under it. */
+    val clipHeightOnShort: Dp = 140.dp
+
+    /** `.cpl`: the round button in the middle of it. */
+    val clipPlay: Dp = 56.dp
+
+    /** `.cwrap.dim`: a clip's picture while the clip is being made. */
+    const val clipWaits: Float = 0.55f
 }
