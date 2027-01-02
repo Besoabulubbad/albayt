@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
+import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.LiveBlocks
 import app.albayt.core.designsystem.component.ModalSheet
@@ -27,6 +28,8 @@ import app.albayt.core.live.AnnouncementRefusal
 import app.albayt.core.live.AnnouncementRules
 import app.albayt.core.live.TellingRefusal
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.model.Reciter
+import app.albayt.core.ui.said
 import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.account_save_failed
 import app.albayt.feature.account.resources.air_line
@@ -37,7 +40,6 @@ import app.albayt.feature.account.resources.air_refused_empty
 import app.albayt.feature.account.resources.air_refused_link
 import app.albayt.feature.account.resources.air_refused_long
 import app.albayt.feature.account.resources.air_show
-import app.albayt.feature.account.resources.air_station
 import app.albayt.feature.account.resources.air_station_now
 import app.albayt.feature.account.resources.air_stations
 import app.albayt.feature.account.resources.air_stations_note
@@ -87,11 +89,14 @@ fun AirScreen(
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
             SectionHeader(stringResource(Res.string.air_stations), Modifier.sectionSpace())
             RowList {
-                ListRow(
-                    title = stringResource(Res.string.air_station),
-                    subtitle = stringResource(Res.string.air_station_now),
-                    icon = AppIcon.OnAir,
-                )
+                Reciter.entries.forEachIndexed { index, reciter ->
+                    if (index > 0) Divider()
+                    ListRow(
+                        title = reciter.said(),
+                        subtitle = stringResource(Res.string.air_station_now),
+                        icon = AppIcon.OnAir,
+                    )
+                }
             }
             Caption(stringResource(Res.string.air_stations_note), Modifier.padding(top = Space.s4))
             SectionHeader(stringResource(Res.string.air_line), Modifier.sectionSpace())

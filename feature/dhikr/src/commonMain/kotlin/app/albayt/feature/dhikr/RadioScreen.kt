@@ -35,14 +35,16 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.ui.Plural
+import app.albayt.core.ui.StationChoices
 import app.albayt.core.ui.pluralString
+import app.albayt.core.ui.said
 import app.albayt.feature.dhikr.resources.Res
 import app.albayt.feature.dhikr.resources.dhikr_back
 import app.albayt.feature.dhikr.resources.dhikr_radio_failed
 import app.albayt.feature.dhikr.resources.dhikr_radio_loading
+import app.albayt.feature.dhikr.resources.dhikr_radio_now
 import app.albayt.feature.dhikr.resources.dhikr_radio_on_air
 import app.albayt.feature.dhikr.resources.dhikr_radio_press
-import app.albayt.feature.dhikr.resources.dhikr_station
 import app.albayt.feature.dhikr.resources.radio_about
 import app.albayt.feature.dhikr.resources.radio_autoplay
 import app.albayt.feature.dhikr.resources.radio_autoplay_about
@@ -65,7 +67,8 @@ import app.albayt.feature.dhikr.resources.radio_sleep_minutes
 import app.albayt.feature.dhikr.resources.radio_sleep_minutes_said
 import app.albayt.feature.dhikr.resources.radio_sleep_off
 import app.albayt.feature.dhikr.resources.radio_station
-import app.albayt.feature.dhikr.resources.radio_station_about
+import app.albayt.feature.dhikr.resources.radio_stations
+import app.albayt.feature.dhikr.resources.radio_stations_about
 import app.albayt.feature.dhikr.resources.radio_switch_off
 import app.albayt.feature.dhikr.resources.radio_switch_on
 import app.albayt.feature.dhikr.resources.radio_title
@@ -88,9 +91,8 @@ import org.jetbrains.compose.resources.stringResource
  * A radio has no pause: the two bars stop it, and a screen reader hears «أوقف الإذاعة».
  *
  * **The rows** are the same in every state:
- * - «المحطة» says the one station there is by its reciter's name, «علي جابر», and nothing else: the app names no
- *   riwayah (the owner, 26 December 2026). It opens nothing, so it has no arrow and is not a button: the list of
- *   stations (R2) comes when there is a second one.
+ * - «المحطة» says the station by its reciter's name and nothing else: the app names no riwayah (the owner, 26 December
+ *   2026). A press opens the stations (R2, [Stations]).
  * - «مؤقت النوم» says what is chosen, in the radio's own words («مطفأ», «١٥ د», «٣٠ د», «ساعة»), or the time left
  *   while a timer counts («بقيت ١٢ دقيقة»). A press opens the radio's settings, where it is chosen. It is not drawn
  *   until the choice is read.
@@ -124,7 +126,7 @@ fun RadioScreen(
                 ),
             )
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
-                Head(state.air, format, onIntent, still)
+                Head(state.air, state.station.said(), format, onIntent, still)
                 Rows(state, format, onIntent)
                 BasicText(
                     stringResource(Res.string.radio_about),
@@ -143,14 +145,27 @@ fun RadioScreen(
         ) {
             RadioSettings(timer ?: SleepTimer.Off, state.sleepMinutesLeft, autoplay == true, format, onIntent)
         }
+        ModalSheet(
+            visible = state.stationsOpen,
+            onDismiss = { onIntent(RadioIntent.Stations(open = false)) },
+            reducedMotion = still || LocalReducedMotion.current,
+        ) {
+            Stations(state, format, onIntent)
+        }
     }
 }
 
 @Composable
-private fun Head(air: RadioAir, format: AppFormatter, onIntent: (RadioIntent) -> Unit, still: Boolean) {
+private fun Head(
+    air: RadioAir,
+    station: String,
+    format: AppFormatter,
+    onIntent: (RadioIntent) -> Unit,
+    still: Boolean,
+) {
     val failed = air == RadioAir.NoConnection || air == RadioAir.Failed
     RadioHead(
-        station = stringResource(Res.string.dhikr_station),
+        station = station,
         state = air.pageDial(),
         labels = dialLabels(),
         onDial = { onIntent(RadioIntent.Dial) },
@@ -183,18 +198,19 @@ private fun RadioAir.pageDial(): DialState = when (this) {
 
 @Composable
 private fun Rows(state: RadioUiState, format: AppFormatter, onIntent: (RadioIntent) -> Unit) {
+    val change = stringResource(Res.string.radio_choice_change)
     RowList {
-        // One station: the row says which, and opens nothing. A screen reader hears its two lines as one.
         ListRow(
             stringResource(Res.string.radio_station),
-            modifier = Modifier.semantics(mergeDescendants = true) {},
-            subtitle = stringResource(Res.string.radio_station_about),
+            modifier = Modifier.semantics { onClick(label = change, action = null) },
+            subtitle = state.station.said(),
             icon = AppIcon.OnAir,
+            trailing = RowTrailing.Chevron,
+            onClick = { onIntent(RadioIntent.Stations(open = true)) },
         )
         Divider()
         val timer = state.sleepTimer
         if (timer != null) {
-            val change = stringResource(Res.string.radio_choice_change)
             val left = state.sleepMinutesLeft
             ListRow(
                 stringResource(Res.string.radio_sleep),
@@ -212,6 +228,34 @@ private fun Rows(state: RadioUiState, format: AppFormatter, onIntent: (RadioInte
             icon = AppIcon.Quran,
             trailing = RowTrailing.Chevron,
             onClick = { onIntent(RadioIntent.OpenSurah) },
+        )
+    }
+}
+
+/**
+ * «المحطات» (design v10 R2), the sheet the row «المحطة» opens: a station for each reciter, each with the surah it is on
+ * now, and under them what changing the station does. The four bars stand at the end of the one that is heard.
+ */
+@Composable
+private fun Stations(state: RadioUiState, format: AppFormatter, onIntent: (RadioIntent) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        BasicText(
+            stringResource(Res.string.radio_stations),
+            style = AppTheme.text.title.copy(color = AppTheme.colors.text),
+            modifier = Modifier.padding(bottom = Space.s10).semantics { heading() },
+        )
+        StationChoices(
+            chosen = state.station,
+            onChoose = { onIntent(RadioIntent.ChooseStation(it)) },
+            heard = state.station.takeIf { state.air is RadioAir.Playing },
+        ) { reciter ->
+            val surah = state.stations.firstOrNull { it.reciter == reciter }?.surah
+            surah?.let { stringResource(Res.string.dhikr_radio_now, format.surah(it)) }
+        }
+        BasicText(
+            stringResource(Res.string.radio_stations_about),
+            style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
+            modifier = Modifier.padding(top = Space.s12),
         )
     }
 }

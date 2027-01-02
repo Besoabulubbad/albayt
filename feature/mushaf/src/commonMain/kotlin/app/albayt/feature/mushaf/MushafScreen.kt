@@ -91,6 +91,7 @@ import app.albayt.core.ui.said
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_back
 import app.albayt.feature.mushaf.resources.reader_bookmark
+import app.albayt.feature.mushaf.resources.reader_change_reciter
 import app.albayt.feature.mushaf.resources.reader_close_player
 import app.albayt.feature.mushaf.resources.reader_copy
 import app.albayt.feature.mushaf.resources.reader_error
@@ -162,7 +163,16 @@ fun MushafScreen(
             onDismiss = { onIntent(MushafIntent.More(open = false)) },
             reducedMotion = reducedMotion,
         ) {
-            if (note != null) MoreSheet(note, state.studyOpen, state.studyLocked, format, onIntent)
+            if (note != null) {
+                MoreSheet(
+                    note,
+                    state.studyOpen,
+                    state.studyLocked,
+                    state.listening?.reciter,
+                    format,
+                    onIntent,
+                )
+            }
         }
         ModalSheet(
             visible = state.sharing,
@@ -186,8 +196,9 @@ fun MushafScreen(
 
 /**
  * «إعدادات القراءة», and the choices of one of its two listening rows, which take its place while they are open:
- * closing them comes back to it. What is taller than a sheet's nine tenths of the screen scrolls inside it (large
- * text, a short screen).
+ * closing them comes back to it. The reciter's are opened from the page too, by the player bar and by «المزيد», and
+ * then closing them comes back to the page. What is taller than a sheet's nine tenths of the screen scrolls inside it
+ * (large text, a short screen).
  */
 @Composable
 private fun SettingsSheets(
@@ -198,7 +209,7 @@ private fun SettingsSheets(
     reducedMotion: Boolean,
 ) {
     val listening = state.listening
-    val choosing = state.choosing.takeIf { state.settingsOpen && listening != null }
+    val choosing = state.choosing.takeIf { listening != null }
     ModalSheet(
         visible = state.settingsOpen && choosing == null,
         onDismiss = { onIntent(MushafIntent.Settings(open = false)) },
@@ -623,6 +634,7 @@ private fun Player(
             onRepeat = { control(PlayerControl.Repeat) },
             onSpeed = { control(PlayerControl.Speed) },
             onClose = { control(PlayerControl.Stop) },
+            onReciter = { onIntent(MushafIntent.AskReciter) },
         ),
         labels = PlayerBarLabels(
             play = stringResource(Res.string.reader_play),
@@ -635,6 +647,7 @@ private fun Player(
             repeatSurah = stringResource(Res.string.reader_repeat_surah),
             speed = stringResource(Res.string.reader_speed),
             close = stringResource(Res.string.reader_close_player),
+            reciter = stringResource(Res.string.reader_change_reciter),
             loading = stringResource(Res.string.reader_loading),
         ),
         reducedMotion = reducedMotion,

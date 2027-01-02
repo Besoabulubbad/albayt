@@ -2,6 +2,8 @@ package app.albayt.feature.dhikr
 
 import androidx.compose.runtime.Composable
 import app.albayt.core.domain.DailyDay
+import app.albayt.core.domain.StationNow
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
@@ -36,6 +38,9 @@ internal val dhikrSnapshots = listOf(
     SnapshotCase("radio_loading") { Radio(RadioAir.Loading) },
     SnapshotCase("radio_noConnection", fullMatrix = true) { Radio(RadioAir.NoConnection) },
     SnapshotCase("radio_failed") { Radio(RadioAir.Failed) },
+    // «المحطات» (R2): while one is heard, and with another chosen while nothing plays.
+    SnapshotCase("radio_stations", fullMatrix = true) { Stations(onAir) },
+    SnapshotCase("radio_stationsChosen") { Stations(RadioAir.Stopped, Reciter.MuhammadAyyub) },
     // The surah's name cannot be read: the line says only that the radio is on air.
     SnapshotCase("radio_onAirUnnamed") { Radio(RadioAir.Playing(surah = null, next = null)) },
     // A timer that counts, and one that is chosen while the radio is off.
@@ -64,6 +69,18 @@ private fun Dhikr(radio: RadioAir) = Dhikr(DhikrUiState(radio), day(read = 3))
 @Composable
 private fun Dhikr(state: DhikrUiState, daily: DailyDay, at: Instant = dailyAt(12)) =
     DhikrScreen(state, {}, still = true, daily = daily, nextDaily = daily.upcoming(at))
+
+@Composable
+private fun Stations(air: RadioAir, station: Reciter = Reciter.AliJaber) = RadioScreen(
+    RadioUiState(
+        air,
+        station = station,
+        stations = Reciter.entries.zip(listOf("البقرة", "آل عمران")) { who, surah -> StationNow(who, surah) },
+        stationsOpen = true,
+    ),
+    {},
+    still = true,
+)
 
 @Composable
 private fun Radio(

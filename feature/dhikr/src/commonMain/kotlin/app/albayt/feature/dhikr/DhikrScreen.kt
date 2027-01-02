@@ -29,6 +29,7 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.localization.written
 import app.albayt.core.ui.NetworkLeaveSheet
+import app.albayt.core.ui.said
 import app.albayt.feature.dhikr.resources.Res
 import app.albayt.feature.dhikr.resources.daily_begin
 import app.albayt.feature.dhikr.resources.daily_card_first
@@ -47,7 +48,6 @@ import app.albayt.feature.dhikr.resources.dhikr_radio_needs_connection
 import app.albayt.feature.dhikr.resources.dhikr_radio_now
 import app.albayt.feature.dhikr.resources.dhikr_radio_on_air
 import app.albayt.feature.dhikr.resources.dhikr_radio_press
-import app.albayt.feature.dhikr.resources.dhikr_station
 import app.albayt.feature.dhikr.resources.dhikr_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -140,7 +140,7 @@ private fun DhikrPage(
                 second = {
                     StationCard(
                         title = stringResource(Res.string.dhikr_radio),
-                        station = stringResource(Res.string.dhikr_station),
+                        station = state.station.said(),
                         line = cardLine(state.radio, AppFormatter(LocalAppLanguage.current)),
                         state = state.radio.cardDial(),
                         labels = dialLabels(),

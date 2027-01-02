@@ -17,7 +17,7 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | القمر | 8 of 8 | Nothing |
 | The Mushaf, search and listening ([map](docs/specs/stage-2-map.md)) | 12 of 15 | The advanced search's own page for everyone (it is in early versions); what the search offers when nothing is found; choosing the ayah for «استمع حتى» |
 | المرجعيات and «دراسة» ([map](docs/specs/stage-3-map.md)) | 9 of 11, 1 under way | The list of the collections |
-| ذِكر and the radio ([map](docs/specs/stage-4-map.md)) | 11 of 14 | More stations, the iPhone's player, and the proof of two phones side by side |
+| ذِكر and the radio ([map](docs/specs/stage-4-map.md)) | 12 of 14 | The iPhone's player, and the proof of two phones side by side |
 | The live, accounts and roles ([map](docs/specs/stage-5-map.md)) | 12 of 18, 2 under way | The rest of an account, the iPhone's side, what the tracking still owes, the proof |
 | Outside the app: widgets, shortcuts, notifications | 1 of 3, 1 under way | The widgets and the shortcuts are on Android ([the page](docs/specs/screens/outside.md)). Left: the last notifications, and all of it on the iPhone |
 | The stores and real hosting | begun | Google Play's closed test, then the list under "Waiting on"; the server; the iPhone's store |
@@ -27,18 +27,17 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.44.1, on 2 January 2027 |
+| Published to early versions | 0.45.1, on 2 January 2027 |
 | Being prepared | What the general supervisor finds in the seven early versions of the designer's sixth round ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)), which are all out. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.44.1 brings** (for early versions)
+**What 0.45.1 brings** (for early versions)
 
-A second reciter, محمد أيوب, and the place to choose ([ADR 0076](docs/adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md), [listening](docs/specs/screens/listening.md)). One more comes with each version after it.
+The reciter at hand, and a radio for each ([listening](docs/specs/screens/listening.md), [ADR 0077](docs/adr/0077-a-station-for-each-reciter.md)).
 
-- **«القارئ»** is the first listening row of «إعدادات القراءة», and is in «التنزيلات». It is one choice for the whole app.
-- **Chosen while a recitation plays, it goes on with the other reciter** from the start of the ayah being recited.
-- **The whole Quran in the voice of محمد أيوب,** each ayah lit as it is recited. Where each of the 6,236 begins and ends was measured in the sound ([testing/recitation.md](docs/testing/recitation.md)).
-- **Two places hold the sound:** mp3quran.net, and our own copy on GitHub, from which a surah is downloaded. When one does not answer, the other is asked.
-- **What was downloaded of علي جابر stays** and is there when that reciter is chosen again. The radio and the clips keep the same voice, as before.
+- **In the Mushaf, a press on the reciter's name in the player bar chooses another,** and the recitation goes on from the same ayah. The same choice is in an ayah's «المزيد», before anything plays.
+- **Every reciter has a station.** «المحطة» on the radio's page opens them, each with the surah it is on now. A station is joined where it is, and the last one chosen is kept.
+- **The station and the reciter of the Mushaf are two choices.** Neither changes the other. The widget names the station that is heard, and its settings offer them all.
+- **A radio whose sound does not come from one place asks the other,** as the recitation does.
 - **Not yet seen on a real phone:** any of the above.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.

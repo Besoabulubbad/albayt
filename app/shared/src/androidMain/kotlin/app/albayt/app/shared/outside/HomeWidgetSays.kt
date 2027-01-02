@@ -27,7 +27,6 @@ import app.albayt.app.shared.resources.outside_today
 import app.albayt.app.shared.resources.outside_tuesday
 import app.albayt.app.shared.resources.outside_wednesday
 import app.albayt.app.shared.resources.outside_yesterday
-import app.albayt.app.shared.resources.shell_dock_radio_station
 import app.albayt.app.shared.resources.shell_dock_radio_stop
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppResult
@@ -64,6 +63,7 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LanguageChoice
 import app.albayt.core.model.RadioState
 import app.albayt.core.platform.MotionSettings
+import app.albayt.core.ui.label
 import app.albayt.core.ui.turn
 import app.albayt.feature.dhikr.dailyOutside
 import app.albayt.feature.moon.moonOutside
@@ -101,7 +101,7 @@ internal class HomeWidgetSays(
     fun changes(widget: HomeWidget): Flow<Any?> = combine(
         when (widget) {
             HomeWidget.Quran -> combine(searches(ROWS), daily.day, ::Pair)
-            HomeWidget.Radio -> radio.state
+            HomeWidget.Radio -> combine(radio.state, radio.station, ::Pair)
             HomeWidget.Moon -> moon.changes
         },
         spoken.language,
@@ -161,10 +161,11 @@ internal class HomeWidgetSays(
 
     private suspend fun radio(context: Context, presses: HomeWidgetPresses, bright: () -> Boolean): DrawnWidget {
         val state = radio.state.value
-        val now = onAir()
+        val station = radio.station.first()
+        val now = onAir(station)
         val says = RadioWidgetSays(
             title = getString(Res.string.outside_radio),
-            station = getString(Res.string.shell_dock_radio_station),
+            station = getString(station.label),
             now = now?.let { getString(Res.string.outside_radio_now, format.surah(it.surah)) },
             next = now?.let { getString(Res.string.outside_radio_next, format.surah(it.next)) },
             settings = getString(Res.string.outside_radio_settings),

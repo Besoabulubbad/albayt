@@ -1,5 +1,7 @@
 package app.albayt.feature.dhikr
 
+import app.albayt.core.domain.StationNow
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
@@ -14,6 +16,8 @@ import app.albayt.core.ui.UiState
  *   null until they are read, together: the timer's row is not drawn till then, and the sheet does not open.
  * - [sleepMinutesLeft] is the time left on a timer that counts, in whole minutes with the one under way counted;
  *   zero while the ayah on air is heard out; null while none counts.
+ * - [station] is the station that is heard, by its reciter. [stations] is what each is on now, in the order they are
+ *   offered, while the sheet of the stations (R2) is open ([stationsOpen]); it is empty until they are read.
  * - [settingsOpen] while «إعدادات الإذاعة» is open over the page.
  */
 data class RadioUiState(
@@ -22,6 +26,9 @@ data class RadioUiState(
     val sleepMinutesLeft: Int? = null,
     val autoplay: Boolean? = null,
     val settingsOpen: Boolean = false,
+    val station: Reciter = Reciter.Default,
+    val stations: List<StationNow> = emptyList(),
+    val stationsOpen: Boolean = false,
 ) : UiState
 
 sealed interface RadioIntent : UiIntent {
@@ -35,6 +42,12 @@ sealed interface RadioIntent : UiIntent {
 
     /** The gear, or the row «مؤقت النوم», opens «إعدادات الإذاعة» ([open]); or the sheet is closed. */
     data class Settings(val open: Boolean) : RadioIntent
+
+    /** The row «المحطة» opens the stations ([open]); or their sheet is closed. */
+    data class Stations(val open: Boolean) : RadioIntent
+
+    /** A station was pressed in the sheet: it is heard from now on, and the sheet closes. */
+    data class ChooseStation(val station: Reciter) : RadioIntent
 
     /** One of the timer's four segments was pressed, in the sheet. */
     data class ChooseTimer(val timer: SleepTimer) : RadioIntent

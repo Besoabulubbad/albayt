@@ -23,12 +23,15 @@ fun interface RadioUsage {
 }
 
 /**
- * What the person chose for the radio (design v10 R1, R3: «مؤقت النوم»), as the player asks for it when a listening
- * starts. The domain answers from what is kept on the phone. It is the radio's own timer: the recitation's is
- * another choice, kept apart.
+ * What the person chose for the radio (design v10 R1, R2, R3), as the player asks for it when a listening starts.
+ * The domain answers from what is kept on the phone. They are the radio's own: the recitation's timer and its reciter
+ * are other choices, kept apart.
  */
 fun interface RadioChoices {
     suspend fun sleepTimer(): SleepTimer
+
+    /** The station that is heard until another is chosen, by its code: the last one chosen (R3, «تكمل آخر محطة»). */
+    suspend fun station(): String = FIRST_STATION
 
     companion object {
         /** Nothing chosen: no timer runs. */

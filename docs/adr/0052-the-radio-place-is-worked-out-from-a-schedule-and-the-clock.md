@@ -26,7 +26,7 @@ So he asks for two things and leaves the rest: a "now" that keeps moving by itse
 - **What a surah's time on air is:** from the beginning of its file's recitation (what is recited before the first ayah is on air too) to the end of its last ayah. What a file holds after its last ayah is never on air. A start the timings give below zero is taken as zero.
 - **The sound** is the phone's own file when it has the surah (ADR 0034), and otherwise Quran Foundation's stream, fetched as the reader's recitation fetches it, credited as it is, never rehosted (ADR 0007). The owner allows a station to stream from it.
 - **"The same moment" is a number:** two phones that both have a corrected clock are within 2 seconds of each other (the answer's time has a resolution of one second, and a phone is left alone while it is within 2 seconds of the air: stage 4's player). It is measured in the stage's proof.
-- **A station is a release, for now.** A second reciter needs his timings studied as the first one's were; when there is one, his table joins the app. Stations added without a release wait for the owner's page (O8) and a service.
+- **A station is a release, for now.** A second reciter needs his timings studied as the first one's were; when there is one, his table joins the app. (Since 2 January 2027 every reciter has a station: [ADR 0077](0077-a-station-for-each-reciter.md).) Stations added without a release wait for the owner's page (O8) and a service.
 
 ## Consequences
 

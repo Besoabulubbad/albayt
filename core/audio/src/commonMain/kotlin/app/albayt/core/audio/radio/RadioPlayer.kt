@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.min
@@ -96,6 +98,13 @@ import kotlin.time.TimeSource
  * to its end, by the timings the surah's file came with, and the radio stops there; with no sound at that moment it
  * stops at once.
  *
+ * **More than one station** (ADR 0077). A station's surahs come from its own source, in [others] by its code, or from
+ * [source]. Another station chosen while one is heard is joined where it is now, and the sound of the first ends at
+ * once; it is the same listening. Where a source has another place for a surah that does not open
+ * ([RecitationSource.elsewhere]), that place is asked before the radio fails. [connected] is the phone's own word of
+ * whether it has a connection. It is asked when a file did not open, to say why, and before a start that nobody
+ * pressed; a press always tries.
+ *
  * **One sound.** The player takes [sound] when a station is asked for, which stops a recitation if one plays; and
  * when a recitation is asked for, the radio is stopped: [state] is off. Given no [OneSound], it plays alone.
  */
@@ -117,6 +126,8 @@ class RadioPlayer(
     private val usage: RadioUsage = RadioUsage.None,
     private val choices: RadioChoices = RadioChoices.Default,
     private val steady: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    private val others: Map<String, RecitationSource> = emptyMap(),
+    private val connected: Flow<Boolean>? = null,
 ) {
     private val radio = MutableStateFlow<RadioState>(RadioState.Off)
 
@@ -166,6 +177,12 @@ class RadioPlayer(
     /** The next surah's answer from the source, asked for before it is needed. */
     private var ahead: Ahead? = null
 
+    /** The station the held file is of: the same surah of another one is another file. */
+    private var heldOf: String? = null
+
+    /** The station last asked for: what is said of one that was not named, until the choice is read. */
+    private var last = FIRST_STATION
+
     /** Another sound gave way to this one: the engine still holds its file, and is emptied before anything else. */
     private var silence = false
 
@@ -188,6 +205,9 @@ class RadioPlayer(
      */
     fun start(station: String): Boolean = begin(station, asked = true)
 
+    /** The same, for the station the person chose ([RadioChoices.station]). */
+    fun startChosen(): Boolean = begin(station = null, asked = true)
+
     /**
      * Joins [station] with no press asking for it (design v10 R3, «شغّلها عند فتح ذِكر»), when it can be had: the
      * radio is not under way, no other sound has the engine (one sound: a start nobody pressed stops nothing), and
@@ -199,7 +219,8 @@ class RadioPlayer(
     suspend fun startUnasked(station: String): Boolean {
         if (!silent()) return false
         val known = (stations.station(station) as? AppResult.Success)?.value
-        val within = known != null && source.surah(known.now().surah) is AppResult.Success
+        val sound = known?.let { soundOf(it.id).surah(it.now().surah) as? AppResult.Success }?.value
+        val within = sound != null && reachable(sound)
         // Asked again: a press, or another sound, may have come while the source answered.
         return within && silent() && begin(station, asked = false)
     }
@@ -207,7 +228,7 @@ class RadioPlayer(
     /** Nothing is under way that a start nobody pressed would end or join: not the radio, and no other sound. */
     private fun silent(): Boolean = !radio.value.active && sound.free(Sound.Radio)
 
-    private fun begin(station: String, asked: Boolean): Boolean {
+    private fun begin(station: String?, asked: Boolean): Boolean {
         cancel()
         // One sound: whatever else plays is stopped, and says so, before this says it is loading.
         if (sound.take(Sound.Radio)) silence = true
@@ -219,8 +240,8 @@ class RadioPlayer(
         } else if (asked) {
             run?.asked = true
         }
-        radio.value = RadioState.Loading(station)
-        job = scope.launch { play(station) }
+        radio.value = RadioState.Loading(station ?: last)
+        job = scope.launch { play(station ?: choices.station()) }
         return began
     }
 
@@ -276,9 +297,27 @@ class RadioPlayer(
         val known = (stations.station(station) as? AppResult.Success)?.value ?: return null
         val place = known.now()
         val inFile = known.table[place.surah - 1].startMs + place.intoMs
-        val timings = (source.surah(place.surah) as? AppResult.Success)?.value
+        val timings = (soundOf(station).surah(place.surah) as? AppResult.Success)?.value
         return timings?.ayahAt(inFile)?.key ?: AyahKey(place.surah, 1)
     }
+
+    /**
+     * What [station] is on, now and at each change, whether or not anyone listens; null when it is no station of this
+     * version. It goes on for as long as it is collected.
+     */
+    fun onAir(station: String): Flow<RadioOnAir?> = flow {
+        val known = (stations.station(station) as? AppResult.Success)?.value ?: return@flow emit(null)
+        while (true) {
+            val place = known.now()
+            emit(place.onAir())
+            delay(place.untilChangeMs)
+        }
+    }
+
+    private fun soundOf(station: String): RecitationSource = others[station] ?: source
+
+    /** Whether [surah]'s file is on the phone, or the phone has a connection as far as it knows. */
+    private suspend fun reachable(surah: SurahRecitation): Boolean = surah.onPhone || connected?.first() != false
 
     private fun cancel() {
         job?.cancel()
@@ -288,6 +327,14 @@ class RadioPlayer(
     }
 
     private suspend fun play(id: String) {
+        last = id
+        // Which station was chosen is known only now, when it was not named.
+        if (radio.value is RadioState.Loading) radio.value = RadioState.Loading(id)
+        if (held != null && heldOf != id) {
+            // Another station: the first is not heard while this one is fetched.
+            held = null
+            engine.stop()
+        }
         if (silence) {
             // Before anything is fetched: the other sound is not heard a moment longer.
             silence = false
@@ -358,8 +405,8 @@ class RadioPlayer(
     }
 
     /**
-     * Has the engine hold [surah]'s file. False when it cannot be fetched, or the engine could not open it: the
-     * radio is then over, and [state] says why.
+     * Has the engine hold [surah]'s file. False when it cannot be fetched, or the engine could not open it, from
+     * either of its places when it has two: the radio is then over, and [state] says why.
      */
     private suspend fun open(station: RadioStation, surah: Int): Boolean {
         if (held == surah) return true
@@ -367,23 +414,31 @@ class RadioPlayer(
             ahead = null
             it.answer.await()
         }
-        val error = when (val got = early?.let { AppResult.Success(it) } ?: source.surah(surah)) {
-            is AppResult.Success -> load(surah, got.value)
-            is AppResult.Failure -> got.error
-        }
+        val sound = soundOf(station.id)
+        var error = opened(station, surah, early?.let { AppResult.Success(it) } ?: sound.surah(surah))
+        if (error != null && sound.elsewhere(surah)) error = opened(station, surah, sound.surah(surah))
         if (error != null) fail(station.id, error)
         return error == null
     }
+
+    /** What went wrong with the source's answer for [surah], or with its file; null once the engine holds it. */
+    private suspend fun opened(station: RadioStation, surah: Int, got: AppResult<SurahRecitation>): AppError? =
+        when (got) {
+            is AppResult.Failure -> got.error
+            is AppResult.Success ->
+                load(station, surah, got.value)?.let { if (reachable(got.value)) it else AppError.Offline }
+        }
 
     /**
      * Opens [recitation]'s file in the engine. Answers what went wrong when the engine gave up on the file at its
      * opening: such a file is not joined, and is never said to play.
      */
-    private suspend fun load(surah: Int, recitation: SurahRecitation): AppError? {
+    private suspend fun load(station: RadioStation, surah: Int, recitation: SurahRecitation): AppError? {
         held = null
         engine.load(recitation.audioUrl, title = names.title(surah), recitation.reciter)
         if (engine.position().failed) return GaveUp
         held = surah
+        heldOf = station.id
         heldFile = recitation
         return null
     }
@@ -473,7 +528,8 @@ class RadioPlayer(
     private fun solves(why: RadioStop): Boolean = why == RadioStop.Error && !triedAgain
 
     /**
-     * The engine gave up on the file in its middle: the file is opened anew and the present joined, once. If the
+     * The engine gave up on the file in its middle: the file is opened anew, from its other place when it has one,
+     * and the present joined, once. If the
      * engine cannot open it again, or the source no longer has it, the radio fails there ([open]); if it gives up
      * again before any sound is heard, it fails at that look.
      */
@@ -481,7 +537,9 @@ class RadioPlayer(
         triedAgain = true
         count(sounding = false)
         held = null
-        return tune(station, station.now().surah)
+        val surah = station.now().surah
+        soundOf(station.id).elsewhere(surah)
+        return tune(station, surah)
     }
 
     /** Whether the sound leaves [file] at this look: the surah's time is over, on the air and in the file. */
@@ -523,7 +581,7 @@ class RadioPlayer(
      * and brings a phone that is off the air back to it. Answers whether it may be brought back again.
      */
     private suspend fun look(station: RadioStation, file: Sounding, seen: Seen, mayRejoin: Boolean): Boolean {
-        askAhead(seen.place)
+        askAhead(station, seen.place)
         if (!seen.heard) {
             loading(station, seen.place)
             return mayRejoin
@@ -549,11 +607,11 @@ class RadioPlayer(
     private fun ayahHeard(at: EnginePosition): AyahKey? = heldFile?.takeIf { it.surah == held }?.ayahAt(at.ms)?.key
 
     /** Asks the source for the next surah a little before its time, so the change waits for the file alone. */
-    private fun askAhead(place: RadioPlace) {
+    private fun askAhead(station: RadioStation, place: RadioPlace) {
         val next = place.nextSurah
         if (place.untilChangeMs > AHEAD_MS || next == place.surah || ahead?.surah == next) return
         ahead?.answer?.cancel()
-        ahead = Ahead(next, scope.async { (source.surah(next) as? AppResult.Success)?.value })
+        ahead = Ahead(next, scope.async { (soundOf(station.id).surah(next) as? AppResult.Success)?.value })
     }
 
     private class Ahead(val surah: Int, val answer: Deferred<SurahRecitation?>)
@@ -580,7 +638,7 @@ class RadioPlayer(
 
     /**
      * The radio ends by itself, for [why]. When its sound failed in the middle of a file it says that it failed, as
-     * one whose surah could not be had: the engine does not say why it gave up, so that is never said to be the
+     * one whose surah could not be had: nobody can tell there why the engine gave up, so that is not said to be the
      * connection. Otherwise it is off, as when the person stops it: paused from outside the app, or its timer ran
      * out and the ayah that was on air has been heard to its end. Either way the engine is emptied, so nothing
      * sounds by itself later, and nothing is tried again from here.

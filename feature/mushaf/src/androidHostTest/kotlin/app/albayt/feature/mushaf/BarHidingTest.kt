@@ -134,11 +134,15 @@ class BarHidingTest {
         )
         show()
         intents.clear()
-        // The player's caption: its words, and the paper of the bar beside them.
-        val caption = bounds(hasText("آل عمران ١"))
-        tap(caption)
-        touch { click(Offset(centerX, (caption.top + caption.bottom).toPx() / 2)) }
+        // The bar between two of its controls, and its caption, which asks for the reciter and for nothing of the page.
+        val (one, other) = listOf("الآية السابقة", "الآية التالية").map { bounds(hasContentDescription(it)) }
+            .sortedBy { it.left }
+        touch { click(Offset(one.right.toPx() + 1, (one.top + one.bottom).toPx() / 2)) }
+        touch { click(Offset(other.left.toPx() - 1, (one.top + one.bottom).toPx() / 2)) }
         assertEquals(emptyList<MushafIntent>(), intents, "the player bar is not paper")
+        tap(bounds(hasText("آل عمران ١")))
+        assertEquals(listOf<MushafIntent>(MushafIntent.AskReciter), intents)
+        intents.clear()
         assertBar(shown = true)
 
         touch { click(Offset(centerX, IN_THE_BAR.toPx())) }

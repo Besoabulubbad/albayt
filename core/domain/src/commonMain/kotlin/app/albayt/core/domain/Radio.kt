@@ -6,7 +6,6 @@ import app.albayt.core.analytics.MinutesBucket
 import app.albayt.core.analytics.RadioFrom
 import app.albayt.core.analytics.StopReason
 import app.albayt.core.audio.SurahNames
-import app.albayt.core.audio.radio.FIRST_STATION
 import app.albayt.core.audio.radio.RadioChoices
 import app.albayt.core.audio.radio.RadioPlayer
 import app.albayt.core.audio.radio.RadioStop
@@ -14,16 +13,19 @@ import app.albayt.core.audio.radio.RadioUsage
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.RadioState
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.time.Duration
 
 /**
- * The radio for the screens (design v10 R1, W2c, the dock), as [Listening] is for the recitation: the app's one
- * station, joined where it is on air, or stopped. There is no pause, no seeking and no speed (brief §6.2).
+ * The radio for the screens (design v10 R1, R2, W2c, the dock), as [Listening] is for the recitation: the station the
+ * person chose, joined where it is on air, or stopped. There is one station for each reciter (ADR 0077). There is no
+ * pause, no seeking and no speed (brief §6.2).
  *
  * Starting it stops a recitation that plays, and a recitation that starts stops it (ADR 0038, "One sound"); what
  * was stopped does not come back by itself.
@@ -46,8 +48,29 @@ class Radio(
      * counted when a listening begins with this ask, and not when the radio was already under way.
      */
     fun play(from: RadioFrom) {
-        if (player.start(FIRST_STATION)) counts.started(from)
+        if (player.startChosen()) counts.started(from)
     }
+
+    /** The station by its reciter: علي جابر's until the person chooses. It is not the reciter of the Mushaf's page. */
+    val station: Flow<Reciter> = choices.station
+
+    /**
+     * Chooses the [station] (R2). It is kept, and while the radio is heard, or has said that it could not be, the
+     * new one is joined where it is now; a radio that is off stays off, and the one that holds, chosen again, changes
+     * nothing. A listening goes on through the change; one that begins with it is counted as begun [from] there.
+     */
+    suspend fun setStation(station: Reciter, from: RadioFrom) {
+        if (station == this.station.first()) return
+        choices.setStation(station)
+        if (state.value != RadioState.Off && player.start(station.code)) counts.started(from)
+    }
+
+    /** What each station is on at this moment and at each change, in the order they are offered (R2). */
+    val stations: Flow<List<StationNow>> = combine(
+        Reciter.entries.map { reciter ->
+            player.onAir(reciter.code).map { now -> StationNow(reciter, now?.let { names.of(it.surah) }) }
+        },
+    ) { it.toList() }
 
     fun stop() = player.stop()
 
@@ -59,7 +82,7 @@ class Radio(
      * ayah when the surah's timings are not on the phone and cannot be fetched. Never shown as a number on the
      * radio's screens, and never sent.
      */
-    suspend fun verseOnAir(): AyahKey? = player.verseOnAir(FIRST_STATION)
+    suspend fun verseOnAir(): AyahKey? = player.verseOnAir(station.first().code)
 
     /**
      * The ayah on air while the radio is heard, for the Mushaf page, which lights it and turns with it
@@ -105,9 +128,12 @@ class Radio(
      */
     suspend fun openedDhikr() {
         if (!choices.autoplay.first()) return
-        if (player.startUnasked(FIRST_STATION)) counts.started(RadioFrom.Dhikr)
+        if (player.startUnasked(station.first().code)) counts.started(RadioFrom.Dhikr)
     }
 }
+
+/** A station by its [reciter], and the name of the surah it is on; null when that cannot be read. */
+data class StationNow(val reciter: Reciter, val surah: String?)
 
 /**
  * The radio as it is counted (tracking plan, Q8): `radio_play` when a listening begins, with the control that
@@ -137,6 +163,8 @@ class RadioCounts(private val analytics: Analytics) : RadioUsage {
  *   recitation's timer is another choice («إعدادات القراءة»), and neither changes the other (the map of stage 4,
  *   point 34: each sound has its own).
  * - **«شغّلها عند فتح ذِكر»,** off until it is turned on.
+ * - **«المحطة»** (R2), by its reciter's code: علي جابر's until another is chosen. The reciter of the Mushaf's page is
+ *   another choice ([ListeningSettings]), and neither changes the other.
  */
 class DeviceRadioChoices(private val preferences: PreferencesRepository) : RadioChoices {
 
@@ -159,7 +187,17 @@ class DeviceRadioChoices(private val preferences: PreferencesRepository) : Radio
     /** Only a choice is kept: off is what holds without one. */
     suspend fun setAutoplay(on: Boolean) = if (on) preferences.put(AUTOPLAY, ON) else preferences.remove(AUTOPLAY)
 
+    /** What is kept and is no reciter of this version counts as never chosen. */
+    val station: Flow<Reciter> = preferences.observe(STATION).map { Reciter.of(it) }
+
+    /** Only a choice is kept: the first station is what holds without one. */
+    suspend fun setStation(station: Reciter) =
+        if (station == Reciter.Default) preferences.remove(STATION) else preferences.put(STATION, station.code)
+
+    override suspend fun station(): String = station.first().code
+
     private companion object {
+        const val STATION = "radio.station"
         const val SLEEP_TIMER = "radio.sleepTimer"
         const val AUTOPLAY = "radio.autoplay"
         const val ON = "on"

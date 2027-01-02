@@ -1,5 +1,6 @@
 package app.albayt.feature.dhikr
 
+import app.albayt.core.model.Reciter
 import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
 import app.albayt.core.ui.UiState
@@ -10,7 +11,12 @@ import app.albayt.core.ui.UiState
  * with no service, and on a phone nobody is signed in on, which asks the service nothing (ADR 0057). The card of the
  * daily reading shows the reading's own state ([DailyUiState]), which this page does not hold.
  */
-data class DhikrUiState(val radio: RadioAir = RadioAir.Stopped, val announcement: String? = null) : UiState
+data class DhikrUiState(
+    val radio: RadioAir = RadioAir.Stopped,
+    val announcement: String? = null,
+    /** The station the card plays, by its reciter. */
+    val station: Reciter = Reciter.Default,
+) : UiState
 
 sealed interface DhikrIntent : UiIntent {
     data object Back : DhikrIntent

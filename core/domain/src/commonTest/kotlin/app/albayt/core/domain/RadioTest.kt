@@ -14,6 +14,7 @@ import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.model.RadioOnAir
 import app.albayt.core.model.RadioState
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.Sound
 import app.albayt.core.testing.RecordingSink
@@ -49,10 +50,11 @@ class RadioTest {
         val one = OneSound()
         val clock = SchedulerClock(testScheduler)
         val analytics = Analytics(sent, AnalyticsConsent.Unknown)
-        val station = RadioStation(
-            FIRST_STATION,
+        val began = clock.now().toEpochMilliseconds() - 5 * SECOND_MS
+        fun stationOf(id: String) = RadioStation(
+            id,
             (if (long) listOf(HOUR_S, HOUR_S, HOUR_S) else listOf(30, 20, 40)).map { StationSurah(it * SECOND_MS) },
-            loopBeganMs = clock.now().toEpochMilliseconds() - 5 * SECOND_MS,
+            loopBeganMs = began,
         )
         val recitation = RecitationPlayer(
             TenSecondAyahs(),
@@ -67,7 +69,9 @@ class RadioTest {
         val counts = RadioCounts(analytics)
         val choices = DeviceRadioChoices(kept)
         val radio = RadioPlayer(
-            stations = { if (stationKnown) AppResult.Success(station) else AppResult.Failure(AppError.Offline) },
+            stations = { id ->
+                if (stationKnown) AppResult.Success(stationOf(id)) else AppResult.Failure(AppError.Offline)
+            },
             source = TenSecondAyahs(),
             engine = engine,
             scope = backgroundScope,
@@ -330,6 +334,44 @@ class RadioTest {
         pass(20 * MINUTE_MS)
         assertEquals(RadioState.Playing(FIRST_STATION, first), sounds.radio.state.value)
         assertNull(sounds.radio.sleepLeft.value)
+    }
+
+    // «المحطات» (R2, ADR 0077)
+
+    @Test
+    fun the_station_is_ali_jabers_until_another_is_chosen_which_is_kept_and_is_not_the_mushafs_reciter() = runAppTest {
+        val sounds = sounds()
+        assertEquals(Reciter.AliJaber, sounds.radio.station.first())
+        sounds.radio.setStation(Reciter.MuhammadAyyub, RadioFrom.Radio)
+        runCurrent()
+        assertEquals(RadioState.Off, sounds.radio.state.value, "a choice starts nothing")
+        assertEquals(emptyList(), sent.events)
+        assertEquals(Reciter.MuhammadAyyub, sounds().radio.station.first(), "kept on the phone")
+        assertEquals(Reciter.AliJaber, DeviceListeningChoices(kept, mushaf, mushaf).reciter())
+        sounds.radio.play(RadioFrom.Dhikr)
+        pass(SECOND_MS)
+        assertEquals(RadioState.Playing("muhammad-ayyub", first), sounds.radio.state.value)
+        sounds.radio.setStation(Reciter.AliJaber, RadioFrom.Radio)
+        assertNull(kept.observe("radio.station").first(), "the first is what holds unsaid")
+    }
+
+    @Test
+    fun a_station_chosen_while_the_radio_plays_is_joined_at_once_and_it_is_one_listening() = runAppTest {
+        val sounds = sounds()
+        sounds.radio.play(RadioFrom.Dhikr)
+        pass(SECOND_MS)
+        sounds.radio.setStation(Reciter.MuhammadAyyub, RadioFrom.Radio)
+        pass(SECOND_MS)
+        assertEquals(RadioState.Playing("muhammad-ayyub", first), sounds.radio.state.value)
+        assertEquals(listOf("radio_play{from=dhikr}"), sent.events)
+    }
+
+    @Test
+    fun the_stations_say_what_each_is_on() = runAppTest {
+        val now = sounds().radio.stations.first()
+        assertEquals(Reciter.entries, now.map { it.reciter })
+        val name = sounds().radio.surahName(first.surah)
+        assertEquals(List(Reciter.entries.size) { name }, now.map { it.surah })
     }
 
     // «شغّلها عند فتح ذِكر» (R3)

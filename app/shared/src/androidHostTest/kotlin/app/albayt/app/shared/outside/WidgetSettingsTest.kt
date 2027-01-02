@@ -21,12 +21,17 @@ import app.albayt.core.designsystem.wallpaper.WallpaperGround
 import app.albayt.core.designsystem.widget.WidgetColour
 import app.albayt.core.designsystem.widget.WidgetLook
 import app.albayt.core.designsystem.widget.WidgetText
+import app.albayt.core.domain.Radio
+import app.albayt.core.model.Reciter
 import app.albayt.core.testing.HeardRules
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -96,6 +101,11 @@ class WidgetSettingsTest {
     fun the_radio_s_reciter_colour_ground_and_text() {
         open(HomeWidget.Radio)
         compose.onNodeWithText("علي جابر").assertIsDisplayed()
+        press("محمد أيوب")
+        val radio = GlobalContext.get().get<Radio>()
+        compose.waitUntil { runBlocking { radio.station.first() } == Reciter.MuhammadAyyub }
+        press("علي جابر")
+        compose.waitUntil { runBlocking { radio.station.first() } == Reciter.AliJaber }
         press("ورقي")
         press("أكبر")
         clear(step = 2)

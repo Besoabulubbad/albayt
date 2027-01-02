@@ -895,7 +895,7 @@ For the owner, with the early version that carries this. Each line is one thing 
 
 **What an owner sets,** once `house` is deployed with it, with the two accounts of the steps above on two phones: yours, an owner's, on the first; a second account on the second. *Nothing here was seen on a phone over the real service yet.*
 
-56. **On your phone, open «إدارة البيت».** It has six rows and «طلبات التلاوة»: «ما هو مفتوح» says «دراسة للجميع», «مواضيع الأسئلة» «٣ مواضيع», «محطات الإذاعة» «محطة واحدة», «سطر الإعلان» «متوقف».
+56. **On your phone, open «إدارة البيت».** It has six rows and «طلبات التلاوة»: «ما هو مفتوح» says «دراسة للجميع», «مواضيع الأسئلة» «٣ مواضيع», «محطات الإذاعة» «محطتان», «سطر الإعلان» «متوقف».
 57. **«ما هو مفتوح»:** press «مغلق», read the question, press «تراجع»: nothing changed. Press it again and «أغلق القسم»; then «لأشخاص», which asks nothing. «لا أحد بعد ، اخترهم» opens an empty list; «اختر من الحسابات», find the second account, and turn on «دراسة» under «مفتوح لهذا الحساب». Back on «ما هو مفتوح» it says «شخص واحد ، غيّره». *Nothing shows on the second phone: «دراسة» itself is not built, and the page says so.*
 58. **«مواضيع الأسئلة»:** add one with the plus, move it to the first place with the mark at its start, rename it with the pen, and remove it from there after its question.
 59. **«سطر الإعلان»:** write a line, turn on «أظهر السطر». On the second phone, leave the app and come back, then open ذِكر: the line stands under the top bar. Turn it off: it goes from the second phone the same way.

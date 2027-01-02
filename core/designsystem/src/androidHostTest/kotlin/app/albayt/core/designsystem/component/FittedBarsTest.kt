@@ -181,7 +181,7 @@ class FittedBarsTest {
 
     private companion object {
         val PLAYING = PlayerBarState("البقرة ١٥٢", "علي جابر", playing = true, repeat = RepeatMode.Off, speed = "١×")
-        val ACTIONS = PlayerBarActions({}, {}, {}, {}, {}, {})
+        val ACTIONS = PlayerBarActions({}, {}, {}, {}, {}, {}, {})
         val LABELS = PlayerBarLabels(
             play = "شغّل",
             pause = "أوقف مؤقتًا",
@@ -194,6 +194,7 @@ class FittedBarsTest {
             repeatSurah = "السورة",
             speed = "السرعة",
             close = "أغلق المشغّل",
+            reciter = "غيّر القارئ",
         )
     }
 }

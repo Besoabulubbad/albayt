@@ -7,9 +7,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import app.albayt.core.designsystem.component.OnAirDock
 import app.albayt.core.designsystem.component.OnAirDockLabels
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.ui.said
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_loading
-import app.albayt.feature.mushaf.resources.reader_player_reciter
 import app.albayt.feature.mushaf.resources.reader_radio_now
 import app.albayt.feature.mushaf.resources.reader_radio_on_air
 import app.albayt.feature.mushaf.resources.reader_radio_stop
@@ -42,7 +42,7 @@ internal fun RadioDock(
         else -> stringResource(Res.string.reader_radio_on_air)
     }
     OnAirDock(
-        title = stringResource(Res.string.reader_player_reciter),
+        title = radio.station.said(),
         line = line,
         labels = OnAirDockLabels(
             stop = stringResource(Res.string.reader_radio_stop),

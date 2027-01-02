@@ -9,6 +9,7 @@ import app.albayt.core.domain.UntilAnswer
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.ListenUntil
 import app.albayt.core.model.RecitationEnd
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.testing.FakeScreenReader
@@ -81,6 +82,28 @@ class ListeningRowsModelTest {
         assertEquals(false, model.state.value.sheetOpen)
         model.onIntent(MushafIntent.Settings(open = true))
         assertNull(model.state.value.choosing, "opened again, the settings show, not the choices left open")
+    }
+
+    @Test
+    fun the_reciter_is_chosen_straight_over_the_page_and_the_page_is_what_shows_after() = runAppTest {
+        val kit = ListeningKit(this)
+        val model = model(kit)
+        model.onIntent(MushafIntent.AskReciter)
+        assertNull(model.state.value.choosing, "not before it is known who is heard")
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.AskReciter)
+        assertEquals(ListeningRow.Reciter, model.state.value.choosing)
+        assertEquals(true, model.state.value.sheetOpen)
+        assertEquals(false, model.state.value.settingsOpen)
+        model.onIntent(MushafIntent.Choose(ReadingChoice.Who(Reciter.MuhammadAyyub)))
+        runCurrent()
+        assertEquals(Reciter.MuhammadAyyub, kit.settings.reciter.first())
+        assertEquals(Reciter.MuhammadAyyub, model.state.value.listening?.reciter)
+        assertEquals(false, model.state.value.sheetOpen, "the page shows again, and no settings")
+
+        model.onIntent(MushafIntent.AskReciter)
+        model.onIntent(MushafIntent.ListeningChoices(row = null))
+        assertEquals(false, model.state.value.sheetOpen, "closed without a choice")
     }
 
     @Test

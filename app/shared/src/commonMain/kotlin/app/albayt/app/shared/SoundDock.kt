@@ -12,7 +12,6 @@ import app.albayt.app.shared.resources.shell_dock_live_stop
 import app.albayt.app.shared.resources.shell_dock_loading
 import app.albayt.app.shared.resources.shell_dock_radio_now
 import app.albayt.app.shared.resources.shell_dock_radio_on_air
-import app.albayt.app.shared.resources.shell_dock_radio_station
 import app.albayt.app.shared.resources.shell_dock_radio_stop
 import app.albayt.core.analytics.Entry
 import app.albayt.core.common.underNet
@@ -27,6 +26,7 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.HeardNow
 import app.albayt.core.model.RadioState
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.Sound
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.LiveKey
@@ -35,6 +35,7 @@ import app.albayt.core.navigation.RadioKey
 import app.albayt.core.platform.MotionSettings
 import app.albayt.core.ui.SoundLine
 import app.albayt.core.ui.inDock
+import app.albayt.core.ui.said
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -110,6 +111,7 @@ private fun RadioDock(
     views: ScreenViews,
 ) {
     val onAir = (state as? RadioState.Playing)?.onAir?.surah
+    val station by radio.station.collectAsState(Reciter.Default)
     val surah by produceState<String?>(null, onAir) {
         underNet(twiceIsSafe = true) { value = onAir?.let { radio.surahName(it) } }
     }
@@ -123,7 +125,7 @@ private fun RadioDock(
         else -> stringResource(Res.string.shell_dock_radio_on_air)
     }
     OnAirDock(
-        title = stringResource(Res.string.shell_dock_radio_station),
+        title = station.said(),
         line = line,
         labels = OnAirDockLabels(
             stop = stringResource(Res.string.shell_dock_radio_stop),

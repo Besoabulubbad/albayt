@@ -52,9 +52,10 @@ private val playerLabels = PlayerBarLabels(
     repeatSurah = "تكرار السورة",
     speed = "السرعة",
     close = "أغلق المشغّل",
+    reciter = "غيّر القارئ",
 )
 
-private val playerActions = PlayerBarActions(noop, noop, noop, noop, noop, noop)
+private val playerActions = PlayerBarActions(noop, noop, noop, noop, noop, noop, noop)
 
 private fun player(title: String, playing: Boolean, repeat: RepeatMode, speed: String, loading: Boolean = false) =
     PlayerBarState(title, reciter = "علي جابر", playing, repeat, speed, loading)

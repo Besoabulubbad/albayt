@@ -42,7 +42,7 @@ class PlayerLoadingTest {
             PlayerBarState(TITLE, RECITER, playing = true, RepeatMode.Off, SPEED, loading = true),
         )
         var pressed = 0
-        val actions = PlayerBarActions({ pressed++ }, noop, noop, noop, noop, noop)
+        val actions = PlayerBarActions({ pressed++ }, noop, noop, noop, noop, noop, noop)
         compose.setContent { AppTheme { PlayerBar(state, actions, playerLabels, reducedMotion = true) } }
 
         compose.onNode(hasContentDescription(PAUSE) and hasStateDescription(LOADING)).assertExists().performClick()
@@ -118,6 +118,7 @@ class PlayerLoadingTest {
         repeatSurah = "تكرار السورة",
         speed = "السرعة",
         close = "أغلق المشغّل",
+        reciter = "غيّر القارئ",
     )
 
     private val dockLabels = DockLabels(play = PLAY, pause = PAUSE, close = "أغلق المشغّل", loading = LOADING)

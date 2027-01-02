@@ -46,8 +46,12 @@ internal class OtherReciters(
     clock: AppClock,
     dispatchers: DispatcherProvider,
 ) {
-    private val parts = Reciter.entries.mapNotNull { reciter ->
-        val remote = TabledRecitationSource(reciter, ReciterPlaces.of(reciter) ?: return@mapNotNull null)
+    /** When each of their ayahs is heard: what their recitation is followed by, and their station's table. */
+    val times: Map<Reciter, ReciterTimes> =
+        Reciter.entries.filter { ReciterPlaces.of(it) != null }.associateWith { ReciterTimes(it) }
+
+    private val parts = times.mapNotNull { (reciter, times) ->
+        val remote = TabledRecitationSource(reciter, ReciterPlaces.of(reciter) ?: return@mapNotNull null, times)
         val store = RecitationStore(storage, reciter)
         val downloader = RecitationDownloader(store, remote, client, clock, dispatchers, reciter)
         reciter to (DeviceFirstRecitationSource(store, remote, remote, downloader, dispatchers) to downloader)

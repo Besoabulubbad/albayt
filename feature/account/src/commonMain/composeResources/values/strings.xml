@@ -766,7 +766,9 @@
     <string name="air_title">الإذاعة والإعلان</string>
     <string name="air_stations">محطات الإذاعة</string>
     <string name="air_one_station">محطة واحدة</string>
-    <string name="air_station">علي جابر</string>
+    <string name="air_two_stations">محطتان</string>
+    <string name="air_stations_few">%1$s محطات</string>
+    <string name="air_stations_many">%1$s محطة</string>
     <string name="air_station_now">تعمل الآن</string>
     <string name="air_stations_note">تأتي المحطات مع إصدارات البيت ، فلا تُضاف من هنا ولا تُوقف.</string>
     <string name="air_line">سطر الإعلان</string>

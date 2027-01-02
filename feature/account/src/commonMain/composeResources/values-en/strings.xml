@@ -612,7 +612,9 @@
     <string name="air_title">Radio and announcement</string>
     <string name="air_stations">Radio stations</string>
     <string name="air_one_station">One station</string>
-    <string name="air_station">Ali Jaber</string>
+    <string name="air_two_stations">Two stations</string>
+    <string name="air_stations_few">%1$s stations</string>
+    <string name="air_stations_many">%1$s stations</string>
     <string name="air_station_now">Playing now</string>
     <string name="air_stations_note">Stations come with Albayt’s versions, so they are not added or stopped from here.</string>
     <string name="air_line">Announcement line</string>

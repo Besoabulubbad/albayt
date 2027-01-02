@@ -93,6 +93,8 @@ The package is `design/v10/` since that day. It corrects what was built since ro
 
 - **«القارئ» is a row, first among the listening rows of «إعدادات القراءة» and first in the recitation's list in «التنزيلات».** The board draws one reciter and no way to another. Each row opens the same sheet: the names alone, and a check on the one who is heard.
 - **The names stand alone,** with no picture, no riwayah and no word of praise, and the reciters stand in the order they came into the app.
+- **The player bar's caption is the way to another reciter,** with a small arrow down after the name, and «القارئ» is the last row of an ayah's «المزيد» (the owner asked for "an easy way to change it in Quran when trying to play", 2 January 2027; the place and the drawing are ours). The five controls and the close stay as they were, and a sheet over the page is the same one the settings open.
+- **The widget's station is the radio's one station,** and changes at once.
 - **A change is heard at once,** from the start of the ayah being recited, and the sheet closes in «التنزيلات» as the choice is made.
 
 **What engineering chose with clips** ([ADR 0074](adr/0074-a-clip-is-made-on-the-phone-from-mp3qurans-recitation.md), [the page](specs/screens/clip.md))
@@ -122,7 +124,7 @@ The package is `design/v10/` since that day. It corrects what was built since ro
 - **The strength of the moon's glow is named in the code** (`MOON_GLOW`): the token file is the designer's.
 - **The day after a line was sent** the page says «أُرسل إشعار أمس. يُرسل التالي بعد ٩:٤١ ص اليوم.», beside the designer's «أُرسل إشعار اليوم. يُرسل التالي بعد ٩:٤١ ص غدًا.»: a day's wait reaches into the next day.
 - **The waiting line of the dock is the player bar's too.** It is one recitation.
-- **The radio widget's «القارئ» is chosen as it was built,** not by a row that opens a page: there is one station.
+- **The radio widget's «القارئ» is chosen as it was built,** not by a row that opens a page: the boxes of the stations stand there.
 
 ### Rounds 4 and 5: answered on 30 December 2026
 

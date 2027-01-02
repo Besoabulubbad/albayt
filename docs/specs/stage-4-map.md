@@ -313,7 +313,7 @@ The engine first, since it needs no answer; then the page; then the source of th
 - Could break: the reader's arrival at a verse (`MushafKey(verseKey)`), and one sound.
 - Guards: `ReaderJourneyTest`, `NavigationJourneyTest`; `radio_open_surah` in `TrackingPlanTest`.
 
-**11. The stations** (R2)
+**11. The stations** (R2). **Built 2 January 2027** (0.45.1, [ADR 0077](../adr/0077-a-station-for-each-reciter.md)), but for `station_change`, which the tracking plan does not name yet.
 - Needs first: version 7; open points 17 and 18.
 - What it is: the sheet, and a change of station that joins the new one where it is.
 - Guards: version 2's tests with two tables; a ViewModel test; `station_change`.
