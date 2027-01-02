@@ -19,6 +19,7 @@ import app.albayt.core.ui.resources.Res
 import app.albayt.core.ui.resources.reciter_ali_jaber
 import app.albayt.core.ui.resources.reciter_mahmoud_husary
 import app.albayt.core.ui.resources.reciter_muhammad_ayyub
+import app.albayt.core.ui.resources.reciter_saad_ghamdi
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -28,6 +29,7 @@ val Reciter.label: StringResource
         Reciter.AliJaber -> Res.string.reciter_ali_jaber
         Reciter.MuhammadAyyub -> Res.string.reciter_muhammad_ayyub
         Reciter.MahmoudHusary -> Res.string.reciter_mahmoud_husary
+        Reciter.SaadGhamdi -> Res.string.reciter_saad_ghamdi
     }
 
 @Composable

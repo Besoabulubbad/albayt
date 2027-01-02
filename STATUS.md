@@ -27,28 +27,17 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.46.0, on 2 January 2027 |
-| Published to early versions | 0.46.1, on 2 January 2027 |
+| Published to early versions | 0.47.1, on 2 January 2027 |
 | Being prepared | What the general supervisor finds in the seven early versions of the designer's sixth round ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)), which are all out. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.46.0 brings** (for everyone, on the general supervisor's word of 2 January 2027)
+**What 0.47.1 brings** (for early versions)
 
-Everyone was on 0.27.0. 0.46.0 brings them the work since, and is the code of 0.46.1 without the live's sound, and with «دراسة» closed: the roots' data has no written leave yet ([ADR 0069](docs/adr/0069-the-study-of-a-word-and-a-collection-is-a-study.md)). New to them, besides what is below:
+A fourth reciter, سعد الغامدي ([listening](docs/specs/screens/listening.md), [ADR 0076](docs/adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md)).
 
-- **Two reciters more, and a radio station for each.**
-- **A search that opens on a word with what is attached to it,** and ranks the phrase that was meant first.
-- **Verses as a video, and wallpapers,** made on the phone.
-- **Widgets and shortcuts,** each widget with its own settings; the Moon's page with the sky's light and its stars.
-- **The app's pages in English** for whoever chooses it. Nobody with good English has read them yet: the general supervisor chose to send them so.
-- **Notes and bookmarks never lost in silence,** and a recitation that waits for its connection and goes on.
-
-**What 0.46.1 brings** (for early versions)
-
-A third reciter, محمود خليل الحصري ([listening](docs/specs/screens/listening.md), [ADR 0076](docs/adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md)).
-
-- **The whole Quran in the voice of محمود خليل الحصري,** each ayah lit as it is recited, measured in the sound as the one before ([testing/recitation.md](docs/testing/recitation.md)). It is heard from mp3quran.net and downloaded from our own copy, each standing in for the other.
-- **A station of the same voice** in the radio, one whole reading of the Quran in under 43 hours.
-- **An ayah said twice in a row stays lit for both sayings.** In this recitation it is الصافات ١٥١.
-- **A recitation runs through the whole Quran and begins again,** until «استمع حتى» is given an end: the surah's, the hizb's or the quarter's.
+- **The whole Quran in the voice of سعد الغامدي,** each ayah lit as it is recited, heard from mp3quran.net and downloaded from our own copy, each standing in for the other.
+- **A station of the same voice** in the radio, one whole reading of the Quran in under 25 hours.
+- **His voice rings on between two ayahs, and at about 250 places he joins them.** The times are measured for that ([testing/recitation.md](docs/testing/recitation.md)). A joined ayah heard alone may begin or end with a little of its neighbour.
+- **Ten ayahs he says twice stay lit for both sayings.**
 - **Not yet seen on a real phone:** any of the above.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.

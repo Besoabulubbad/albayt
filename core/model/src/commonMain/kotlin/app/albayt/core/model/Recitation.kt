@@ -144,6 +144,7 @@ enum class Reciter(val code: String) {
     AliJaber("ali-jaber"),
     MuhammadAyyub("muhammad-ayyub"),
     MahmoudHusary("mahmoud-husary"),
+    SaadGhamdi("saad-ghamdi"),
     ;
 
     companion object {

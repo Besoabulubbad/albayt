@@ -251,7 +251,7 @@
     <string name="sources_recitation_from">Quran Foundation</string>
     <string name="sources_recitation_timings">توقيت الآيات من QUL</string>
     <!-- The reciters of ADR 0076, by name. Ours -->
-    <string name="sources_recitations">التلاوة ، محمد أيوب ومحمود خليل الحصري</string>
+    <string name="sources_recitations">التلاوة ، محمد أيوب ومحمود خليل الحصري وسعد الغامدي</string>
     <string name="sources_recitations_from">mp3quran.net</string>
     <string name="sources_recitations_timings">ومنه توقيت الآيات</string>
     <!-- The sound and the word times a clip is made with (ADR 0074). Ours -->

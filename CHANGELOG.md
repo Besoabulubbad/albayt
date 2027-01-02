@@ -4,6 +4,27 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.46.1** (2 January 2027, for early versions).
+
+A third reciter, محمود خليل الحصري ([listening](docs/specs/screens/listening.md), [ADR 0076](docs/adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md)).
+
+- **The whole Quran in the voice of محمود خليل الحصري,** each ayah lit as it is recited, measured in the sound as the one before ([testing/recitation.md](docs/testing/recitation.md)). It is heard from mp3quran.net and downloaded from our own copy, each standing in for the other.
+- **A station of the same voice** in the radio, one whole reading of the Quran in under 43 hours.
+- **An ayah said twice in a row stays lit for both sayings.** In this recitation it is الصافات ١٥١.
+- **A recitation runs through the whole Quran and begins again,** until «استمع حتى» is given an end: the surah's, the hizb's or the quarter's.
+- **Not yet seen on a real phone:** any of the above.
+
+**Version 0.46.0** (2 January 2027, for everyone, on the general supervisor's word).
+
+Everyone was on 0.27.0. 0.46.0 brings them the work since, and is the code of 0.46.1 without the live's sound, and with «دراسة» closed: the roots' data has no written leave yet ([ADR 0069](docs/adr/0069-the-study-of-a-word-and-a-collection-is-a-study.md)). New to them, besides what is below:
+
+- **Two reciters more, and a radio station for each.**
+- **A search that opens on a word with what is attached to it,** and ranks the phrase that was meant first.
+- **Verses as a video, and wallpapers,** made on the phone.
+- **Widgets and shortcuts,** each widget with its own settings; the Moon's page with the sky's light and its stars.
+- **The app's pages in English** for whoever chooses it. Nobody with good English has read them yet: the general supervisor chose to send them so.
+- **Notes and bookmarks never lost in silence,** and a recitation that waits for its connection and goes on.
+
 **Version 0.45.1** (2 January 2027, for early versions).
 
 The reciter at hand, and a radio for each ([listening](docs/specs/screens/listening.md), [ADR 0077](docs/adr/0077-a-station-for-each-reciter.md)).

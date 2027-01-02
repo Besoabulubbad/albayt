@@ -76,14 +76,14 @@ Built 24 December 2026 as the board draws it; changed 25 December 2026 (ADR [005
 
 ### The reciter: what the player does ([ADR 0076](../../adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md))
 
-Built 2 January 2027 (version 0.44.1). The reciters are علي جابر, محمد أيوب and, since 0.46.1, محمود خليل الحصري; one more comes with each version.
+Built 2 January 2027 (version 0.44.1). The reciters are علي جابر, محمد أيوب and, since 0.46.1, محمود خليل الحصري, and since 0.47.1, سعد الغامدي; one more comes with each version.
 
 - **علي جابر is heard until the person chooses:** in the player bar, in an ayah's «المزيد» before anything plays, in «إعدادات القراءة» or in «التنزيلات». The choice is one for the whole app and is kept on the phone.
 - **Changed while a recitation plays, it goes on with the other reciter** from the start of the ayah being recited, with its end and its timer as they were. It is the same recitation for the counts.
 - **Changed while one is paused, nothing sounds.** Play goes on from that ayah with the other reciter. After one that ended by itself, play goes on from the next ayah, as always.
 - **The reciter's name** stands in the dock («محمد أيوب ، تلاوة»), in the reader's player bar, and on the lock screen.
 - **A surah that does not come is asked of its other place at once,** where the reciter has one and the phone has a connection: from the start of the ayah where the sound stopped, with only the ring to show it, and once for a surah. What is said of a sound that fails ("A sound that fails", above) is said when neither answers.
-- **An ayah the reciter says twice in a row is one ayah.** It is lit for both sayings, «السابقة» and «التالية» step over both, and one ayah heard alone or repeated is heard with both. محمود خليل الحصري says الصافات ١٥١ twice. He joins it to ١٥٢ without a pause, so heard alone it ends where his voice goes on.
+- **An ayah the reciter says twice in a row is one ayah.** It is lit for both sayings, «السابقة» and «التالية» step over both, and one ayah heard alone or repeated is heard with both. محمود خليل الحصري says الصافات ١٥١ twice. He joins it to ١٥٢ without a pause, so heard alone it ends where his voice goes on. سعد الغامدي says ten ayahs twice, and joins about 250 ayahs to the next, most of them in الصافات and the short surahs.
 - **What is on the phone is played from the phone,** as before, each reciter's own.
 - **The radio does not follow the choice:** its station is chosen on its own page ([dhikr.md](dhikr.md), "The stations (R2)"). A clip is made with علي جابر's voice.
 
@@ -131,7 +131,7 @@ Built 25 December 2026, and since the same day started by the radio's card, its 
   - **There is a station for each reciter** ([ADR 0077](../../adr/0077-a-station-for-each-reciter.md), 2 January 2027). Each plays its own reciter's sound, from the phone or from either of its two places.
   - **The table is in the app** (ADR 0052). Of a reciter added since 0.44.1 it is the times their recitation is followed by. علي جابر's is made when the app is built, from the reciter's own timings, the ones the `recitation` function answers with; the timings file itself is not in the app. A test holds the app's table to those timings surah by surah, so the two cannot part.
   - **A surah is on air from the beginning of its file to the end of its last ayah.** What is recited before the first ayah is on air too. The three surahs whose first ayah the timings start a little below zero (19, 23 and 30) are on air from zero, like the others.
-  - **One whole loop is 25 hours, 24 minutes and 57.314 seconds** (91,497,314 ms) for علي جابر, and 32 hours, 25 minutes and 11.038 seconds (116,711,038 ms) for محمد أيوب, and 42 hours, 43 minutes and 32.930 seconds (153,812,930 ms) for محمود خليل الحصري.
+  - **One whole loop is 25 hours, 24 minutes and 57.314 seconds** (91,497,314 ms) for علي جابر, and 32 hours, 25 minutes and 11.038 seconds (116,711,038 ms) for محمد أيوب, and 42 hours, 43 minutes and 32.930 seconds (153,812,930 ms) for محمود خليل الحصري, and 24 hours, 44 minutes and 40.352 seconds (89,080,352 ms) for سعد الغامدي.
   - **Every loop began on 1 January 2026 at 00:00 UTC.** That moment is one number in the app. Changing it, or a station's table, changes what every phone plays at the moment its update is installed; neither is changed without saying so in the version's notes.
   - **Nothing is asked of anyone to know what is on air,** so a station is known with no connection, and no server learns who listens.
 - **Whose clock.** The phone's, corrected (ADR 0052).

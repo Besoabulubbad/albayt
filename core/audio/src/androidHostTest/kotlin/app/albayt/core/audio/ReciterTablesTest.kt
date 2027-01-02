@@ -10,6 +10,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.Reciter
 import kotlinx.coroutines.test.runTest
 import java.io.File
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -54,7 +55,7 @@ class ReciterTablesTest {
     /** Every file of a reciter is of one rate: 96 thousand bits a second is twelve bytes a millisecond. */
     private fun bytesOfMs(reciter: Reciter) = when (reciter) {
         Reciter.AliJaber -> error("no table of his is in the app")
-        Reciter.MuhammadAyyub -> 12
+        Reciter.MuhammadAyyub, Reciter.SaadGhamdi -> 12
         Reciter.MahmoudHusary -> 16
     }
 
@@ -65,6 +66,17 @@ class ReciterTablesTest {
         val twice = said.single { it.key == AyahKey(37, 151) }
         assertTrue(twice.fromMs in 1_706_000..1_706_690, "its first saying: ${twice.fromMs}")
         assertEquals(1_724_706, twice.toMs, "its second's end, joined to the next ayah")
+    }
+
+    /** سعد الغامدي says ten ayahs twice in a row: each is one, over both sayings. */
+    @Test
+    fun each_ayah_that_saad_ghamdi_says_twice_is_one() = runTest {
+        val times = ReciterTimes { table(Reciter.SaadGhamdi).readBytes() }
+        for ((key, given) in SAID_TWICE) {
+            val ayah = times.surah(key.surah).single { it.key == key }
+            assertTrue(abs(ayah.fromMs - given.first) <= NEAR_MS, "$key begins at ${ayah.fromMs}")
+            assertTrue(abs(ayah.toMs - given.last) <= NEAR_MS, "$key ends at ${ayah.toMs}")
+        }
     }
 
     /** A station for each reciter (ADR 0077): a surah is on air from its file's beginning to its last ayah's end. */
@@ -96,5 +108,22 @@ class ReciterTablesTest {
         const val AYAHS = 6236
         const val SECOND_MS = 1000
         const val MOST_LEFT_MS = 12_000L
+
+        /** From the first saying's beginning to the second's end, as mp3quran.net gives them. */
+        val SAID_TWICE = mapOf(
+            AyahKey(16, 109) to 1_750_950..1_764_450,
+            AyahKey(21, 50) to 689_160..711_190,
+            AyahKey(23, 102) to 1_103_497..1_121_881,
+            AyahKey(36, 26) to 242_100..252_469,
+            AyahKey(37, 143) to 842_400..855_134,
+            AyahKey(39, 39) to 726_729..738_858,
+            AyahKey(40, 71) to 1_123_800..1_139_390,
+            AyahKey(43, 77) to 863_081..882_980,
+            AyahKey(85, 15) to 102_011..107_731,
+            AyahKey(90, 13) to 53_314..56_795,
+        )
+
+        /** The table measures the silence around an ayah and keeps some of it: 440 ms more at the most, after 40:71. */
+        const val NEAR_MS = 500
     }
 }

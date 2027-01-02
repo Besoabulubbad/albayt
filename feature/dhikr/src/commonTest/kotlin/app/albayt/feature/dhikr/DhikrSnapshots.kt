@@ -70,12 +70,14 @@ private fun Dhikr(radio: RadioAir) = Dhikr(DhikrUiState(radio), day(read = 3))
 private fun Dhikr(state: DhikrUiState, daily: DailyDay, at: Instant = dailyAt(12)) =
     DhikrScreen(state, {}, still = true, daily = daily, nextDaily = daily.upcoming(at))
 
+private val ON_AIR = listOf("البقرة", "آل عمران", "يس", "الكهف")
+
 @Composable
 private fun Stations(air: RadioAir, station: Reciter = Reciter.AliJaber) = RadioScreen(
     RadioUiState(
         air,
         station = station,
-        stations = Reciter.entries.zip(listOf("البقرة", "آل عمران", "يس")) { who, surah -> StationNow(who, surah) },
+        stations = Reciter.entries.zip(ON_AIR) { who, surah -> StationNow(who, surah) },
         stationsOpen = true,
     ),
     {},
