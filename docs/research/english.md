@@ -70,9 +70,10 @@ The public pages are in both languages already ([`site/`](../../site/README.md))
 3. The names, and the texts outside the resource files:
    - **Done:** the surahs' names, and the cities, regions and countries, in Latin letters.
    - **Done (31 December 2026):** a version's line, written in both languages in its tag ([publishing](../guides/release.md)); and the question subjects a house begins with, which the app itself says in English. The service is not touched: it keeps one set of words, and a subject an owner wrote is said as it was written.
-4. **Left:** the reading by somebody whose English is good, in an early version, before any version for everyone; and then the pictures, once the words have settled.
+4. **For everyone since 0.46.0** (2 January 2027): the owner chose to send the English before it was read.
+5. **Left:** the reading by somebody whose English is good, whose corrections come in an ordinary version; and then the pictures, once the words have settled.
    - **The phone's launcher stays in Arabic** (engineering, 31 December 2026): the app's name, its shortcuts and the names of its widgets. Android takes them in the phone's language and not in the app's. In English they would change for a person whose phone is in English and who chose Arabic here, and Arabic is the app's main language.
-5. **Done (31 December 2026).** The choice: asked at the first use, and kept in the settings («اللغة»).
+6. **Done (31 December 2026).** The choice: asked at the first use, and kept in the settings («اللغة»).
 
 On 31 December every page and state that has a kept picture (858) was drawn once in English and its words read. What it found was mended: places named in Arabic, capitals in the middle of a line, a note's full stop at the wrong end, and the Arabic comma in what a screen reader says. Those drawings were a look, not a check: they are not kept, and they are not the reading of step 4.
 

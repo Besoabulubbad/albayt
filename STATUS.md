@@ -26,9 +26,20 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 
 | | |
 |---|---|
-| Published for everyone | 0.27.0, on 31 December 2026 |
+| Published for everyone | 0.46.0, on 2 January 2027 |
 | Published to early versions | 0.46.1, on 2 January 2027 |
 | Being prepared | What the general supervisor finds in the seven early versions of the designer's sixth round ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)), which are all out. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
+
+**What 0.46.0 brings** (for everyone, on the general supervisor's word of 2 January 2027)
+
+Everyone was on 0.27.0. 0.46.0 brings them the work since, and is the code of 0.46.1 without the live's sound, and with «دراسة» closed: the roots' data has no written leave yet ([ADR 0069](docs/adr/0069-the-study-of-a-word-and-a-collection-is-a-study.md)). New to them, besides what is below:
+
+- **Two reciters more, and a radio station for each.**
+- **A search that opens on a word with what is attached to it,** and ranks the phrase that was meant first.
+- **Verses as a video, and wallpapers,** made on the phone.
+- **Widgets and shortcuts,** each widget with its own settings; the Moon's page with the sky's light and its stars.
+- **The app's pages in English** for whoever chooses it. Nobody with good English has read them yet: the general supervisor chose to send them so.
+- **Notes and bookmarks never lost in silence,** and a recitation that waits for its connection and goes on.
 
 **What 0.46.1 brings** (for early versions)
 
