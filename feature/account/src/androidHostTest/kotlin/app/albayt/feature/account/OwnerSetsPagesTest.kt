@@ -88,7 +88,7 @@ class OwnerSetsPagesTest {
         compose.setContent { AppTheme { HouseScreen(state, { sent += it }) } }
         compose.onNode(hasText("ما هو مفتوح") and button).assert(hasText("دراسة لأشخاص")).performClick()
         compose.onNode(hasText("مواضيع الأسئلة") and button).assert(hasText("موضوعان")).performClick()
-        compose.onNode(hasText("محطات الإذاعة") and button).assert(hasText("محطتان")).performClick()
+        compose.onNode(hasText("محطات الإذاعة") and button).assert(hasText("٣ محطات")).performClick()
         compose.onNode(hasText("سطر الإعلان") and button).assert(hasText("ظاهر الآن")).performClick()
         val opened = listOf(HouseIntent.OpenParts, HouseIntent.OpenSubjects, HouseIntent.OpenAir, HouseIntent.OpenAir)
         assertEquals<List<HouseIntent>>(opened, sent)

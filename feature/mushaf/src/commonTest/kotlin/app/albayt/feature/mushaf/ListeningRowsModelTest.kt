@@ -45,9 +45,9 @@ class ListeningRowsModelTest {
         assertNull(fresh.state.value.listening, "not read yet: the rows are not drawn")
         testScheduler.advanceUntilIdle()
         assertEquals(
-            ListeningRows(ListenUntil.SurahEnd, untilSurah = null, SleepTimer.Off, sleepMinutesLeft = null),
+            ListeningRows(ListenUntil.WholeQuran, untilSurah = null, SleepTimer.Off, sleepMinutesLeft = null),
             fresh.state.value.listening,
-            "نهاية السورة and متوقف, as Q5 draws them, until the person chooses",
+            "the whole Quran and متوقف, until the person chooses",
         )
 
         val kit = ListeningKit(this, prefs)
@@ -285,7 +285,7 @@ class ListeningRowsModelTest {
         model.onIntent(MushafIntent.Settings(open = true))
         model.onIntent(MushafIntent.ListeningChoices(ListeningRow.Until))
         model.onIntent(MushafIntent.ListeningChoices(row = null))
-        choose(model, ReadingChoice.Until(ListenEnd.Surah))
+        choose(model, ReadingChoice.Until(ListenEnd.Quran))
         choose(model, ReadingChoice.Sleep(SleepTimer.Off))
         assertEquals(emptyList(), sent.events, "opening the choices and choosing what holds send nothing")
 
@@ -293,6 +293,7 @@ class ListeningRowsModelTest {
         choose(model, ReadingChoice.Until(ListenEnd.Hizb))
         choose(model, ReadingChoice.Until(ListenEnd.Quarter))
         choose(model, ReadingChoice.Until(ListenEnd.Surah))
+        choose(model, ReadingChoice.Until(ListenEnd.Quran))
         choose(model, ReadingChoice.Sleep(SleepTimer.Fifteen))
         choose(model, ReadingChoice.Sleep(SleepTimer.Fifteen))
         choose(model, ReadingChoice.Sleep(SleepTimer.Thirty))
@@ -303,6 +304,7 @@ class ListeningRowsModelTest {
                 "setting_change{setting=listen_until, value=hizb_end}",
                 "setting_change{setting=listen_until, value=quarter_end}",
                 "setting_change{setting=listen_until, value=surah_end}",
+                "setting_change{setting=listen_until, value=whole_quran}",
                 "setting_change{setting=sleep_timer, value=15}",
                 "setting_change{setting=sleep_timer, value=30}",
                 "setting_change{setting=sleep_timer, value=60}",

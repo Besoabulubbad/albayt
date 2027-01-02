@@ -193,4 +193,5 @@ private val Reciter.nameRes: Int
     get() = when (this) {
         Reciter.AliJaber -> R.string.reciter_ali_jaber
         Reciter.MuhammadAyyub -> R.string.reciter_muhammad_ayyub
+        Reciter.MahmoudHusary -> R.string.reciter_mahmoud_husary
     }

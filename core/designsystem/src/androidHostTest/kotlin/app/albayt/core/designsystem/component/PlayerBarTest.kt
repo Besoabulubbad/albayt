@@ -80,8 +80,8 @@ class PlayerBarTest {
     )
 
     /** The longest speed there is, so the widest the speed's control can ask to be. */
-    private fun state(title: String = TITLE, problem: String? = null) =
-        PlayerBarState(title, RECITER, playing = true, RepeatMode.Off, speed = LONGEST_SPEED, problem = problem)
+    private fun state(title: String = TITLE, problem: String? = null, reciter: String = RECITER) =
+        PlayerBarState(title, reciter, playing = true, RepeatMode.Off, speed = LONGEST_SPEED, problem = problem)
 
     /** The text size the bar is shown at: changed, the same bar is laid out again. */
     private var scale by mutableFloatStateOf(1f)
@@ -269,6 +269,21 @@ class PlayerBarTest {
         }
     }
 
+    /** What is heard comes before who is heard: the name gives way, and the ayah is never the one that is cut. */
+    @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
+    fun beside_the_longest_name_the_surah_and_the_ayah_are_whole_at_every_text_size() {
+        compose.setContent {
+            Scaled(scale) { AppTheme { PlayerBar(state(LONGEST_TITLE, reciter = LONGEST_NAME), actions, labels) } }
+        }
+        listOf(1f, 1.3f, 2f).forEach { size ->
+            scale = size
+            compose.waitForIdle()
+            assertWholeTargetsThatShareWithNone()
+            assertFalse(isCut(LONGEST_TITLE), "at $size the title is drawn whole")
+        }
+    }
+
     @Test
     @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
     fun a_caption_too_long_for_its_line_ends_in_an_ellipsis_before_the_close_and_is_heard_whole() {
@@ -367,6 +382,9 @@ class PlayerBarTest {
         /** A caption longer than any the app has, so that the line cannot hold it: the bar takes any words. */
         const val TOO_LONG_TITLE = "البقرة ١٥٢ ، آل عمران ٢٠٠ ، المؤمنون ١١٨"
         const val RECITER = "علي جابر"
+
+        /** The longest name of a reciter there is. */
+        const val LONGEST_NAME = "محمود خليل الحصري"
 
         const val LOST = "انقطع الاتصال ، فتوقفت التلاوة."
 

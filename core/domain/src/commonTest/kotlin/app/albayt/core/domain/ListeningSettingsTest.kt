@@ -48,10 +48,11 @@ class ListeningSettingsTest {
     }
 
     @Test
-    fun before_anything_is_chosen_a_recitation_ends_with_its_surah_and_no_timer_runs() = runAppTest {
-        assertEquals(ListenUntil.SurahEnd, choices.until.first())
+    fun before_anything_is_chosen_a_recitation_goes_round_the_whole_quran_and_no_timer_runs() = runAppTest {
+        assertEquals(ListenUntil.WholeQuran, choices.until.first())
         assertEquals(SleepTimer.Off, choices.sleepTimer.first())
-        assertEquals(key(2, 3), choices.lastAyah(key(2, 1)))
+        assertEquals(key(4, 3), choices.lastAyah(key(2, 1)), "the Mushaf's last")
+        assertEquals(true, choices.goesRound())
         assertEquals(SleepTimer.Off, choices.sleepTimer())
     }
 
@@ -91,6 +92,10 @@ class ListeningSettingsTest {
         assertEquals(ListenUntil.HizbEnd, choices.until.first())
 
         again.setUntil(ListenUntil.SurahEnd)
+        assertEquals(ListenUntil.SurahEnd, choices.until.first(), "a choice like the others, and kept")
+        assertEquals(false, choices.goesRound())
+
+        again.setUntil(ListenUntil.WholeQuran)
         again.setSleepTimer(SleepTimer.Off)
         assertEquals(emptyMap(), preferences.kept.value, "only a choice is kept")
     }
@@ -99,7 +104,7 @@ class ListeningSettingsTest {
     fun a_kept_value_that_is_not_a_choice_counts_as_never_chosen() = runAppTest {
         listOf("juz_end", "ayah:", "ayah:2", "ayah:0:5", "ayah:115:1", "ayah:2:0", "ayah:two:five").forEach { bad ->
             preferences.put("listening.until", bad)
-            assertEquals(ListenUntil.SurahEnd, choices.until.first(), bad)
+            assertEquals(ListenUntil.WholeQuran, choices.until.first(), bad)
         }
         preferences.put("listening.sleepTimer", "45")
         assertEquals(SleepTimer.Off, choices.sleepTimer.first())
@@ -124,19 +129,19 @@ class ListeningSettingsTest {
     }
 
     @Test
-    fun a_chosen_ayah_ahead_holds_and_one_behind_is_given_up_for_the_surah_s_end() = runAppTest {
+    fun a_chosen_ayah_ahead_holds_and_one_behind_is_given_up_for_the_whole_quran() = runAppTest {
         choices.setUntil(ListenUntil.Ayah(key(3, 2)))
         assertEquals(key(3, 2), choices.lastAyah(key(2, 1)), "in a later surah")
         assertEquals(key(3, 2), choices.lastAyah(key(3, 2)), "the chosen ayah itself")
         assertEquals(ListenUntil.Ayah(key(3, 2)), choices.until.first())
 
-        assertEquals(key(3, 3), choices.lastAyah(key(3, 3)), "a recitation that starts past it")
-        assertEquals(ListenUntil.SurahEnd, choices.until.first(), "the setting says what the recitation does")
+        assertEquals(key(4, 3), choices.lastAyah(key(3, 3)), "a recitation that starts past it")
+        assertEquals(ListenUntil.WholeQuran, choices.until.first(), "the setting says what the recitation does")
 
         // What was kept is an address the Mushaf does not have: it is no limit, and is given up too.
         preferences.put("listening.until", "ayah:2:9")
-        assertEquals(key(2, 3), choices.lastAyah(key(2, 1)))
-        assertEquals(ListenUntil.SurahEnd, choices.until.first())
+        assertEquals(key(4, 3), choices.lastAyah(key(2, 1)))
+        assertEquals(ListenUntil.WholeQuran, choices.until.first())
     }
 
     @Test
@@ -145,7 +150,7 @@ class ListeningSettingsTest {
         choices.reached(key(2, 3))
         assertEquals(ListenUntil.Ayah(key(3, 2)), choices.until.first())
         choices.reached(key(3, 2))
-        assertEquals(ListenUntil.SurahEnd, choices.until.first())
+        assertEquals(ListenUntil.WholeQuran, choices.until.first())
 
         choices.setUntil(ListenUntil.HizbEnd)
         choices.reached(key(2, 3))
@@ -178,7 +183,7 @@ class ListeningSettingsTest {
         at(rows.engine, 2 * TEN_SECONDS)
         assertEquals(false, rows.engine.playing, "it stops after the chosen ayah, not at the surah's end")
         assertEquals(RecitationEnd.Finished, rows.player.state.value.ended)
-        assertEquals(ListenUntil.SurahEnd, rows.settings.until.first(), "the chosen ayah has done its work")
+        assertEquals(ListenUntil.WholeQuran, rows.settings.until.first(), "the chosen ayah has done its work")
     }
 
     @Test
@@ -199,7 +204,7 @@ class ListeningSettingsTest {
     fun an_ayah_that_is_not_in_the_mushaf_is_refused() = runAppTest {
         val rows = rows()
         assertEquals(UntilAnswer.NotAnAyah, rows.settings.setUntil(ListenUntil.Ayah(key(2, 4))))
-        assertEquals(ListenUntil.SurahEnd, rows.settings.until.first())
+        assertEquals(ListenUntil.WholeQuran, rows.settings.until.first())
     }
 
     @Test
@@ -256,12 +261,14 @@ class ListeningSettingsTest {
     @Test
     fun the_choices_have_the_tracking_plan_s_codes_and_a_chosen_ayah_is_never_in_one() {
         val until = listOf(
+            ListenUntil.WholeQuran,
             ListenUntil.SurahEnd,
             ListenUntil.HizbEnd,
             ListenUntil.QuarterEnd,
             ListenUntil.Ayah(key(2, 3)),
         )
-        assertEquals(listOf("surah_end", "hizb_end", "quarter_end", "chosen_ayah"), until.map { it.settingValue.code })
+        val codes = listOf("whole_quran", "surah_end", "hizb_end", "quarter_end", "chosen_ayah")
+        assertEquals(codes, until.map { it.settingValue.code })
         assertEquals(listOf("off", "15", "30", "60"), SleepTimer.entries.map { it.settingValue.code })
     }
 }

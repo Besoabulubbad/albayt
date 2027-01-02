@@ -67,8 +67,10 @@ internal class Source(
 /** What the person chose: where a recitation from an ayah ends ([last]; null is the surah's end), and the timer. */
 internal class Choices(var last: (AyahKey) -> AyahKey? = { null }) : ListeningChoices {
     var timer = SleepTimer.Off
+    var round = false
     val reached = mutableListOf<AyahKey>()
     override suspend fun lastAyah(from: AyahKey): AyahKey? = last(from)
+    override suspend fun goesRound(): Boolean = round
     override suspend fun sleepTimer(): SleepTimer = timer
     override suspend fun reached(last: AyahKey) {
         reached += last

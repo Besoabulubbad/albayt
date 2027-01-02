@@ -95,7 +95,7 @@ class ListeningRowsTest {
 
         // A screen reader hears the row's name, then what is chosen, and that a press changes the choice.
         compose.onNode(row(WHO)).assert(says(WHO, "علي جابر")).assert(changesTheChoice())
-        compose.onNode(row(UNTIL)).assert(says(UNTIL, "نهاية السورة")).assert(changesTheChoice())
+        compose.onNode(row(UNTIL)).assert(says(UNTIL, WHOLE)).assert(changesTheChoice())
         compose.onNode(row(SLEEP)).assert(says(SLEEP, "متوقف")).assert(changesTheChoice())
 
         state = state.copy(listening = ListeningRows(ListenUntil.QuarterEnd, sleepTimer = SleepTimer.Sixty))
@@ -112,7 +112,7 @@ class ListeningRowsTest {
             WHO,
             UNTIL,
             SLEEP,
-            "نهاية السورة",
+            WHOLE,
             "متوقف",
         ).forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
     }
@@ -165,22 +165,24 @@ class ListeningRowsTest {
             .forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
         compose.onNodeWithText(UNTIL).assert(isHeading())
         val tops = ENDS.map { compose.onNode(choice(it)).assertIsDisplayed().getBoundsInRoot().top }
-        assertEquals(tops.sorted(), tops, "in the brief's order")
+        assertEquals(tops.sorted(), tops, "the whole Quran, then the parts in the brief's order")
         // An ayah is picked on the page, which is not built: nothing here offers one.
         compose.onAllNodesWithText("آية أختارها").assertCountEquals(0)
 
-        compose.onNode(choice("نهاية السورة")).assertIsSelected()
+        compose.onNode(choice(WHOLE)).assertIsSelected()
         compose.onNode(choice("نهاية الحزب")).assertIsNotSelected().performClick()
         assertEquals(MushafIntent.Choose(ReadingChoice.Until(ListenEnd.Hizb)), intents.last())
         compose.onNode(choice("نهاية الربع")).assertIsNotSelected().performClick()
         assertEquals(MushafIntent.Choose(ReadingChoice.Until(ListenEnd.Quarter)), intents.last())
         // The one that holds is a way back: it asks for itself, which changes nothing.
+        compose.onNode(choice(WHOLE)).performClick()
+        assertEquals(MushafIntent.Choose(ReadingChoice.Until(ListenEnd.Quran)), intents.last())
         compose.onNode(choice("نهاية السورة")).performClick()
         assertEquals(MushafIntent.Choose(ReadingChoice.Until(ListenEnd.Surah)), intents.last())
 
         state = state.copy(listening = ListeningRows(ListenUntil.HizbEnd))
         compose.onNode(choice("نهاية الحزب")).assertIsSelected()
-        compose.onNode(choice("نهاية السورة")).assertIsNotSelected()
+        compose.onNode(choice(WHOLE)).assertIsNotSelected()
     }
 
     @Test
@@ -317,7 +319,10 @@ class ListeningRowsTest {
         const val WHO = "القارئ"
         const val UNTIL = "استمع حتى"
         const val SLEEP = "مؤقت النوم"
-        val ENDS = listOf("نهاية السورة", "نهاية الحزب", "نهاية الربع")
+
+        /** What holds until the person chooses. */
+        const val WHOLE = "القرآن كله ، ويتكرر"
+        val ENDS = listOf(WHOLE, "نهاية السورة", "نهاية الحزب", "نهاية الربع")
 
         /** The last ayah of آل عمران, as a chosen ayah is named. */
         const val AYAH = "آل عمران ، الآية ٢٠٠"

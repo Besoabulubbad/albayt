@@ -50,6 +50,7 @@
     <string name="reader_switch_off">مغلق</string>
     <!-- The two listening rows (Q5). The ends and «متوقف» are the board's and the brief's words; the time left and what a screen reader is told a press does are ours (design-requests, "Decided, not asked"). -->
     <string name="reader_listen_until">استمع حتى</string>
+    <string name="reader_until_quran">القرآن كله ، ويتكرر</string>
     <string name="reader_until_surah">نهاية السورة</string>
     <string name="reader_until_hizb">نهاية الحزب</string>
     <string name="reader_until_quarter">نهاية الربع</string>

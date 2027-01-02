@@ -151,11 +151,12 @@ def silence(loud, low, high, under, gap):
 
 def make(folder, database, target):
     """`ABR1`, then for each surah how many ayahs are heard in it, and for each of them its number, where it begins
-    after the last one's beginning, and how long it is, in ms."""
+    after the last one's beginning, and how long it is, in ms. An ayah said twice in a row is one, from the beginning
+    of the first saying to the end of the last: it is lit for both, and a recitation stops after both."""
     ours = {}
     for s, a in sqlite3.connect(database).execute("SELECT DISTINCT surah, ayah FROM word ORDER BY surah, ayah"):
         ours.setdefault(s, []).append(a)
-    out, moved, lost, sizes, shortest = bytearray(b"ABR1"), [], [], [], []
+    out, moved, lost, sizes, shortest, again = bytearray(b"ABR1"), [], [], [], [], []
     for s in SURAHS:
         loud = array.array("H")
         loud.frombytes(open("%s/%03d.u16" % (folder, s), "rb").read())
@@ -179,18 +180,28 @@ def make(folder, database, target):
             starts[i + 1] = still[1] - min(BEFORE, wide // 2)
             moved.append(max(0, still[0] - b[1], a[2] - still[1]))
         ends[-1] = min(length, ends[-1] + AFTER)
-        out += number(sum(1 for r in given if r[0] > 0))
-        last = 0
+        heard = []
         for r, start, end in zip(given, starts, ends):
             if r[0] == 0:
                 continue
+            if heard and heard[-1][0] == r[0]:
+                again.append((s, r[0]))
+                heard[-1] = (r[0], heard[-1][1], end)
+            else:
+                heard.append((r[0], start, end))
+        if [r[0] for r in heard] != ours[s]:
+            sys.exit("an ayah of %d is said again after another: the app does not follow that yet" % s)
+        out += number(len(heard))
+        last = 0
+        for r, start, end in heard:
             if start < last or end <= start or end > length:
-                sys.exit("%d:%d is not in its place: %d to %d" % (s, r[0], start, end))
-            shortest.append((end - start, s, r[0]))
-            out += number(r[0]) + number(start - last) + number(end - start)
+                sys.exit("%d:%d is not in its place: %d to %d" % (s, r, start, end))
+            shortest.append((end - start, s, r))
+            out += number(r) + number(start - last) + number(end - start)
             last = start
     open(target, "wb").write(out)
     print(len(out), "bytes;", len(shortest), "ayahs heard, the shortest", sorted(shortest)[:5])
+    print("said twice in a row, and one in the table:", len(again), again)
     print("bounds the given times had in a voice:", sum(m > 0 for m in moved), "by more than 300 ms:", sum(m > 300 for m in moved))
     print("no silence found, the given times kept:", len(lost), lost[:40])
     for i in range(0, 114, 8):

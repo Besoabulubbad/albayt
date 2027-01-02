@@ -35,6 +35,7 @@ import app.albayt.feature.mushaf.resources.reader_sleep_timer
 import app.albayt.feature.mushaf.resources.reader_until_ayah
 import app.albayt.feature.mushaf.resources.reader_until_hizb
 import app.albayt.feature.mushaf.resources.reader_until_quarter
+import app.albayt.feature.mushaf.resources.reader_until_quran
 import app.albayt.feature.mushaf.resources.reader_until_surah
 import org.jetbrains.compose.resources.stringResource
 
@@ -159,11 +160,13 @@ private fun Choice(title: String, chosen: Boolean, about: String? = null, onClic
 )
 
 /**
- * «نهاية السورة», «نهاية الحزب», «نهاية الربع»; a chosen ayah by its name, «البقرة ، الآية ٢٥٥», as the ayah's sheet
+ * «القرآن كله ، ويتكرر», «نهاية السورة», «نهاية الحزب», «نهاية الربع»;
+ * a chosen ayah by its name, «البقرة ، الآية ٢٥٥», as the ayah's sheet
  * names it, or «آية أختارها» while its [surah]'s name is not known.
  */
 @Composable
 private fun ListenUntil.words(surah: String?, format: AppFormatter): String = when (this) {
+    ListenUntil.WholeQuran -> stringResource(Res.string.reader_until_quran)
     ListenUntil.SurahEnd -> stringResource(Res.string.reader_until_surah)
     ListenUntil.HizbEnd -> stringResource(Res.string.reader_until_hizb)
     ListenUntil.QuarterEnd -> stringResource(Res.string.reader_until_quarter)

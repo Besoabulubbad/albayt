@@ -187,7 +187,7 @@ class ReaderJourneyTest {
         openTheFirstPage()
         compose.onNodeWithContentDescription(SETTINGS).performClick()
         see(SLEEP_TIMER)
-        assertTrue(shows("متوقف") && shows("نهاية السورة"), "what holds until the person chooses")
+        assertTrue(shows("متوقف") && shows("القرآن كله ، ويتكرر"), "what holds until the person chooses")
 
         // The row's choices take the settings' place, and Back comes back to the settings with nothing changed.
         tap(SLEEP_TIMER)
@@ -212,7 +212,7 @@ class ReaderJourneyTest {
         tap("نهاية الحزب")
         see(PAGE_COLOUR)
         gone("نهاية الربع")
-        gone("نهاية السورة")
+        gone("القرآن كله ، ويتكرر")
         assertTrue(shows("نهاية الحزب"))
         assertEquals(ListenUntil.HizbEnd, runBlocking { settings.until.first() })
 

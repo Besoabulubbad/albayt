@@ -1,8 +1,10 @@
 """Holds a reciter's table to the sound by another reading than the one that made it (docs/testing/recitation.md).
 
-  python3 -I held.py <table.bin> <folder>      the folder `times.py` fetched and measured, with the word times beside
+  python3 -I held.py <table.bin> <folder> [<surah>:<ayah> ...]
+                                               the folder `times.py` fetched and measured, with the word times beside
                                                (NNN.word.json, from api.mp3quran.net/.../word-timings)
 
+An ayah named after the folder is one the reciter joins to the next with no silence between them: heard, and known.
 It says how many bounds stand in a voice, and how many ayahs are without the start of their first word or the end of
 their last. Both must be 0.
 """
@@ -13,7 +15,7 @@ LOUD = 0.25  # of the ayah's own voice
 EARLY, LATE = 350, 600  # ms by which a given word time may lie outside its ayah
 
 
-def main(table, folder):
+def main(table, folder, *joined):
     data, at = open(table, "rb").read(), 4
 
     def number():
@@ -36,10 +38,10 @@ def main(table, folder):
             end = start + length
             heard = sorted(loud[start // STEP : end // STEP])
             voice = heard[int(len(heard) * 0.7)]
-            for bound in (start, end):
+            for bound, pair in ((start, ayah - 1), (end, ayah)):
                 near = loud[max(0, bound // STEP - 2) : bound // STEP + 3]
                 bounds += 1
-                if near and sum(near) / len(near) > LOUD * voice:
+                if "%d:%d" % (surah, pair) not in joined and near and sum(near) / len(near) > LOUD * voice:
                     in_voice.append((surah, ayah))
             mine = [w for w in words if w[0] == ayah]
             if mine and (mine[0][2] < start - EARLY or mine[-1][3] > end + LATE):

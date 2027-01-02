@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -26,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
@@ -184,10 +187,7 @@ fun PlayerBar(
                                 .padding(start = Space.s12, end = Space.s8),
                             contentAlignment = Alignment.CenterStart,
                         ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
-                                Title(state.title, Modifier.alignByBaseline().weight(1f, fill = false))
-                                Reciter(state.reciter, Modifier.alignByBaseline())
-                            }
+                            TitleAndReciter(state)
                         }
                     }
                     ClosePlayer(labels.close, actions.onClose)
@@ -208,6 +208,35 @@ private fun Title(title: String, modifier: Modifier = Modifier) {
         modifier = modifier,
     )
 }
+
+/**
+ * The title and the reciter on one line. What is heard comes before who is heard: where the two do not fit, a long name
+ * ends in an ellipsis before the title loses more than what is over its own share ([TITLE_SHARE]) of the line.
+ */
+@Composable
+private fun TitleAndReciter(state: PlayerBarState) {
+    Layout(
+        content = {
+            Title(state.title)
+            Reciter(state.reciter)
+        },
+    ) { (title, reciter), constraints ->
+        val line = constraints.maxWidth - Space.s8.roundToPx()
+        val name = reciter.maxIntrinsicWidth(constraints.maxHeight)
+        val own = maxOf(line - name, (line * TITLE_SHARE).toInt())
+        val first = title.measure(Constraints(maxWidth = own.coerceAtLeast(0)))
+        val second = reciter.measure(Constraints(maxWidth = (line - first.width).coerceAtLeast(0)))
+        val base = maxOf(first[FirstBaseline], second[FirstBaseline])
+        val under = maxOf(first.height - first[FirstBaseline], second.height - second[FirstBaseline])
+        layout(first.width + Space.s8.roundToPx() + second.width, base + under) {
+            first.placeRelative(0, base - first[FirstBaseline])
+            second.placeRelative(first.width + Space.s8.roundToPx(), base - second[FirstBaseline])
+        }
+    }
+}
+
+/** The part of the caption's line that is the title's, however long the reciter's name is. */
+private const val TITLE_SHARE = 0.6f
 
 /** The reciter's name, and the small arrow down that says another can be chosen. */
 @Composable

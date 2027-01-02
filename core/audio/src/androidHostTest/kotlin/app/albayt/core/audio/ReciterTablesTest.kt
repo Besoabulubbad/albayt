@@ -41,13 +41,30 @@ class ReciterTablesTest {
 
     @Test
     fun the_last_ayah_ends_within_the_file_by_its_size() = runTest {
-        // Every file of his is of one rate: 96 thousand bits a second is twelve bytes a millisecond.
-        val times = ReciterTimes { table(Reciter.MuhammadAyyub).readBytes() }
-        for (surah in 1..AyahKey.SURAH_COUNT) {
-            val lasts = RecitationFiles.bytes(surah, Reciter.MuhammadAyyub) / BYTES_A_MS
-            val left = lasts - times.surah(surah).last().toMs
-            assertTrue(left in 0..MOST_LEFT_MS, "$surah: $left ms after its last ayah")
+        for (reciter in tabled) {
+            val times = ReciterTimes { table(reciter).readBytes() }
+            for (surah in 1..AyahKey.SURAH_COUNT) {
+                val lasts = RecitationFiles.bytes(surah, reciter) / bytesOfMs(reciter)
+                val left = lasts - times.surah(surah).last().toMs
+                assertTrue(left in 0..MOST_LEFT_MS, "$reciter $surah: $left ms after its last ayah")
+            }
         }
+    }
+
+    /** Every file of a reciter is of one rate: 96 thousand bits a second is twelve bytes a millisecond. */
+    private fun bytesOfMs(reciter: Reciter) = when (reciter) {
+        Reciter.AliJaber -> error("no table of his is in the app")
+        Reciter.MuhammadAyyub -> 12
+        Reciter.MahmoudHusary -> 16
+    }
+
+    /** «الصافات» ١٥١ is said twice in a row: one ayah in the table, lit for both, and as long as both. */
+    @Test
+    fun an_ayah_said_twice_in_a_row_is_one_as_long_as_both() = runTest {
+        val said = ReciterTimes { table(Reciter.MahmoudHusary).readBytes() }.surah(37)
+        val twice = said.single { it.key == AyahKey(37, 151) }
+        assertTrue(twice.fromMs in 1_706_000..1_706_690, "its first saying: ${twice.fromMs}")
+        assertEquals(1_724_706, twice.toMs, "its second's end, joined to the next ayah")
     }
 
     /** A station for each reciter (ADR 0077): a surah is on air from its file's beginning to its last ayah's end. */
@@ -78,7 +95,6 @@ class ReciterTablesTest {
     private companion object {
         const val AYAHS = 6236
         const val SECOND_MS = 1000
-        const val BYTES_A_MS = 12
         const val MOST_LEFT_MS = 12_000L
     }
 }

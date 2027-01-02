@@ -41,6 +41,7 @@
     <string name="reader_switch_on">On</string>
     <string name="reader_switch_off">Off</string>
     <string name="reader_listen_until">Listen until</string>
+    <string name="reader_until_quran">The whole Quran, on repeat</string>
     <string name="reader_until_surah">The surah’s end</string>
     <string name="reader_until_hizb">The hizb’s end</string>
     <string name="reader_until_quarter">The quarter’s end</string>

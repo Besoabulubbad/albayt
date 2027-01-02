@@ -67,6 +67,7 @@ Built 24 December 2026 as the board draws it; changed 25 December 2026 (ADR [005
 - **Close is not in the row.** It sits at the end of the caption's line, in the bar's corner: the × drawn small and quiet (16, in `textMuted`), in a whole 48 target that shares its room with no other. It stops the recitation and closes the bar, as × did. A screen reader hears «أغلق المشغّل».
 - **The caption's line is 48 tall,** as tall as the close's target: a target of 48 in the corner cannot lie over the speed's target under it. So the bar is 98 tall at every text size (measured on its pictures); it was 75 at 100%, 82 at 130% and 93 at 200%. The page over it has that much less height while a recitation is under way. Measured at 100% ([quran.md](../../testing/quran.md), "The page check"): on the two ordinary phones the page's own letters keep their size and its lines stand closer; on the narrowest phone (320 by 568) they are 6% smaller than under the bar before; a tablet and a phone on its side have the one-row bar, which is as tall as it was.
 - **The caption never runs under the close.** A title too long for its line ends in an ellipsis before it; a screen reader still hears it whole.
+- **What is heard comes before who is heard** (0.46.1). Where the surah and the ayah do not fit beside a long name, the name ends in an ellipsis: six tenths of the line are always the title's. Only the largest text on a narrow phone comes to this.
 - Where the bar is 420 dp wide or more (a phone on its side, a tablet) the caption sits beside the controls on one row, and close is the last thing on that row.
 - **Nothing in the reader's player exists only as a long press** (brief, "Removed"): close is a control of its own.
 - **No gesture closes the player.** A pull on the bar would sit beside the page's own swipes, and a recitation ended by a slip of the thumb is worse than one more button.
@@ -75,13 +76,14 @@ Built 24 December 2026 as the board draws it; changed 25 December 2026 (ADR [005
 
 ### The reciter: what the player does ([ADR 0076](../../adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md))
 
-Built 2 January 2027 (version 0.44.1). The reciters are علي جابر and محمد أيوب; one more comes with each version.
+Built 2 January 2027 (version 0.44.1). The reciters are علي جابر, محمد أيوب and, since 0.46.1, محمود خليل الحصري; one more comes with each version.
 
 - **علي جابر is heard until the person chooses:** in the player bar, in an ayah's «المزيد» before anything plays, in «إعدادات القراءة» or in «التنزيلات». The choice is one for the whole app and is kept on the phone.
 - **Changed while a recitation plays, it goes on with the other reciter** from the start of the ayah being recited, with its end and its timer as they were. It is the same recitation for the counts.
 - **Changed while one is paused, nothing sounds.** Play goes on from that ayah with the other reciter. After one that ended by itself, play goes on from the next ayah, as always.
 - **The reciter's name** stands in the dock («محمد أيوب ، تلاوة»), in the reader's player bar, and on the lock screen.
 - **A surah that does not come is asked of its other place at once,** where the reciter has one and the phone has a connection: from the start of the ayah where the sound stopped, with only the ring to show it, and once for a surah. What is said of a sound that fails ("A sound that fails", above) is said when neither answers.
+- **An ayah the reciter says twice in a row is one ayah.** It is lit for both sayings, «السابقة» and «التالية» step over both, and one ayah heard alone or repeated is heard with both. محمود خليل الحصري says الصافات ١٥١ twice. He joins it to ١٥٢ without a pause, so heard alone it ends where his voice goes on.
 - **What is on the phone is played from the phone,** as before, each reciter's own.
 - **The radio does not follow the choice:** its station is chosen on its own page ([dhikr.md](dhikr.md), "The stations (R2)"). A clip is made with علي جابر's voice.
 
@@ -89,20 +91,21 @@ Built 2 January 2027 (version 0.44.1). The reciters are علي جابر and مح
 
 The player's part is built, 24 December 2026. The two rows are in the sheet of reading settings since 25 December 2026 («إعدادات القراءة», "The three listening rows", below); until the person chooses there, both settings hold what the design gives them.
 
-- **«استمع حتى» says where a recitation that runs on stops by itself:** نهاية السورة (until the person chooses), نهاية الحزب, نهاية الربع, or آية أختارها. The surah, the hizb or the quarter is the one the ayah being recited is in. Before this, «استمع» on one ayah ran on from surah to surah, to the end of the Mushaf.
+- **«استمع حتى» says where a recitation that runs on stops by itself:** القرآن كله ، ويتكرر (until the person chooses), نهاية السورة, نهاية الحزب, نهاية الربع, or آية أختارها. The surah, the hizb or the quarter is the one the ayah being recited is in. Before this, «استمع» on one ayah ran on from surah to surah, to the end of the Mushaf.
+  - **«القرآن كله ، ويتكرر» has no end** (the owner, 2 January 2027, version 0.46: "Must be by default full quran and repeating, unless the user chose Surah, Hizb, ...etc"). The recitation runs on from surah to surah, and after سورة الناس it goes on from الفاتحة, until the person or «مؤقت النوم» stops it. «التالي» on the last ayah goes to the first. The design's own start was «نهاية السورة», which is now a choice like the others. Nothing had been kept for it, so a phone that never chose, and one that chose it again, both take the new start.
   - **It governs the recitation of one selected ayah,** which runs on from it. Several selected ayahs are recited exactly, and end with their last one, whatever the setting says.
   - **The stop is after the last word of the last ayah,** never inside an ayah. The player looks at the sound ten times a second, and looks again at the moment an ayah ends, so the next ayah does not begin.
   - **A hizb or a quarter that ends in the next surah is followed there:** the recitation crosses the surah's end, the next surah's sound is fetched as before, and it stops inside that surah.
   - **Where a part ends is the Mushaf's own data:** the surahs' lengths and the hizbs' quarters that the index lists. A part ends at the ayah before the next one begins. If that data cannot be read, the recitation ends with its surah.
-  - **After the stop the player stays,** and says that the recitation finished: it did not fail, and nobody stopped it. Play then goes on from the next ayah, to the next end of the same kind (the next surah's end, the next quarter's). After the Mushaf's last ayah, play recites that ayah again.
+  - **After the stop the player stays,** and says that the recitation finished: it did not fail, and nobody stopped it. Play then goes on from the next ayah, to the next end of the same kind (the next surah's end, the next quarter's). After the Mushaf's last ayah, play recites that ayah again; only «القرآن كله» goes round.
   - **Changed while a recitation plays, it holds for that recitation** from the ayah being recited.
   - **«التالي» past the limit** takes the limit of the place it lands in, and so does a place reached from the lock screen: a recitation never runs on because its limit fell behind it.
   - **Play pressed outside the app after a stop** (the lock screen, the notification, a headset) is taken as the app's own play: it goes on from the next ayah, with its limit, its timer and its count. Sound is never left running with nobody following it.
-  - **«التالي» on the Mushaf's last ayah stays on it.** It used to end the app.
+  - **«التالي» on the Mushaf's last ayah stays on it,** unless «القرآن كله» holds. It used to end the app.
   - **A repeat was asked for on the player and comes first.** A repeated ayah never reaches the limit. A repeated surah starts over at its end, also when the limit is that end; a limit that falls before the surah's end still stops there.
 - **«آية أختارها»** is the last ayah recited. It can be in a later surah.
   - **An ayah before the one being recited is refused,** and the screen is told which ayah is being recited, so it can say so. The ayah being recited itself can be chosen: the recitation stops at its end. An address that is not an ayah of the Mushaf is refused too. A refusal changes nothing.
-  - **It is for one listening.** Once a recitation has reached it, or starts past it, the choice is given up and the setting is «نهاية السورة» again, so the row always says what the recitation will do.
+  - **It is for one listening.** Once a recitation has reached it, or starts past it, the choice is given up and the setting is «القرآن كله» again, so the row always says what the recitation will do.
   - While nothing is recited, or a selection is, any ayah can be chosen: it holds for the next recitation that runs on.
 - **«مؤقت النوم»:** متوقف (until the person chooses), ١٥, ٣٠ or ٦٠ دقيقة. What is chosen is kept, and holds for every recitation.
   - **The count starts when a recitation starts,** and is a moment on the clock. It holds while the app is in the background or the screen is off, and it goes on while the recitation is paused.
@@ -128,7 +131,7 @@ Built 25 December 2026, and since the same day started by the radio's card, its 
   - **There is a station for each reciter** ([ADR 0077](../../adr/0077-a-station-for-each-reciter.md), 2 January 2027). Each plays its own reciter's sound, from the phone or from either of its two places.
   - **The table is in the app** (ADR 0052). Of a reciter added since 0.44.1 it is the times their recitation is followed by. علي جابر's is made when the app is built, from the reciter's own timings, the ones the `recitation` function answers with; the timings file itself is not in the app. A test holds the app's table to those timings surah by surah, so the two cannot part.
   - **A surah is on air from the beginning of its file to the end of its last ayah.** What is recited before the first ayah is on air too. The three surahs whose first ayah the timings start a little below zero (19, 23 and 30) are on air from zero, like the others.
-  - **One whole loop is 25 hours, 24 minutes and 57.314 seconds** (91,497,314 ms) for علي جابر, and 32 hours, 25 minutes and 11.038 seconds (116,711,038 ms) for محمد أيوب.
+  - **One whole loop is 25 hours, 24 minutes and 57.314 seconds** (91,497,314 ms) for علي جابر, and 32 hours, 25 minutes and 11.038 seconds (116,711,038 ms) for محمد أيوب, and 42 hours, 43 minutes and 32.930 seconds (153,812,930 ms) for محمود خليل الحصري.
   - **Every loop began on 1 January 2026 at 00:00 UTC.** That moment is one number in the app. Changing it, or a station's table, changes what every phone plays at the moment its update is installed; neither is changed without saying so in the version's notes.
   - **Nothing is asked of anyone to know what is on air,** so a station is known with no connection, and no server learns who listens.
 - **Whose clock.** The phone's, corrected (ADR 0052).
@@ -226,7 +229,7 @@ Built 25 December 2026; «القارئ» was put first on 2 January 2027 ([ADR 0
   - **Back, or a tap beside the sheet,** comes back to «إعدادات القراءة» with nothing changed. So does a press on the choice that already holds, so there is always a way back on the sheet itself. One more Back closes the settings.
   - With reduced motion the two sheets change places at once, as every sheet does.
 - **«القارئ» offers** the reciters by their names alone, in the order they came into the app, and علي جابر holds until the person chooses. «التنزيلات» opens the same list. What a change does to what is heard is in "The reciter: what the player does", above.
-- **«استمع حتى» offers** نهاية السورة (until the person chooses), نهاية الحزب and نهاية الربع: the ends that need no picking. None of them can be refused by the player, whatever it is doing, so the sheet has no error to show.
+- **«استمع حتى» offers** القرآن كله ، ويتكرر (until the person chooses), نهاية السورة, نهاية الحزب and نهاية الربع: the ends that need no picking. None of them can be refused by the player, whatever it is doing, so the sheet has no error to show.
   - **«آية أختارها» is not offered here.** An ayah is best picked on the page itself: it will be chosen from the ayah's own «المزيد», in a later version.
   - **If the player holds a chosen ayah all the same** (it can, and nothing in the app sets one yet), the row says it by its name, «آل عمران ، الآية ٢٠٠», and the sheet shows it as a fourth choice, «آية أختارها» with that name and the check. A press on it only goes back. Any of the three ends takes its place.
 - **«مؤقت النوم» offers** متوقف (until the person chooses), ١٥ دقيقة, ٣٠ دقيقة and ٦٠ دقيقة.

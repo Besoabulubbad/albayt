@@ -3,6 +3,7 @@ package app.albayt.core.domain
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.audio.RecitationPlayer
+import app.albayt.core.model.ListenUntil
 import app.albayt.core.model.RecitationEnd
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.testing.RecordingSink
@@ -46,6 +47,7 @@ class ListeningCountsTest {
 
     @Test
     fun a_recitation_that_reaches_its_end_is_counted_as_finished() = runAppTest {
+        choices.setUntil(ListenUntil.SurahEnd)
         val player = player()
         player.playFrom(key(2, 3))
         runCurrent()
