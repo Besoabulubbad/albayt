@@ -490,6 +490,7 @@ class ArchitectureTest {
             "app.albayt.core.quran.",
             "app.albayt.core.astronomy.",
             "app.albayt.core.audio.",
+            "app.albayt.core.clip.",
             "app.albayt.core.update.",
             // Of the service a feature sees the seam, never what stands behind it.
             STAND_IN,

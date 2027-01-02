@@ -100,6 +100,7 @@ import app.albayt.core.realtime.House
 import app.albayt.core.ui.problem
 import app.albayt.feature.account.UpdateActions
 import app.albayt.feature.account.accountEntries
+import app.albayt.feature.clip.clipEntries
 import app.albayt.feature.dhikr.DailyCallKeeper
 import app.albayt.feature.dhikr.DailyCallSync
 import app.albayt.feature.dhikr.dhikrEntries
@@ -502,6 +503,7 @@ private fun EntryProviderScope<NavKey>.appEntries(
     mushafEntries(navigator, openRadio)
     shelfEntries(navigator)
     studyEntries(navigator)
+    clipEntries(navigator)
     dhikrEntries(navigator)
     liveEntries(navigator)
 }

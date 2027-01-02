@@ -28,6 +28,7 @@ kotlin {
             implementation(project(":core:firebase")) // where usage counts go (ADR 0048)
             implementation(project(":core:quran"))
             api(project(":core:audio")) // the recitation player (ADR 0007, 0024) and its downloads (0034)
+            implementation(project(":core:clip")) // the sound of a clip and what makes it (ADR 0074)
             implementation(project(":core:astronomy"))
             implementation(project(":core:database"))
             implementation(project(":core:data"))
@@ -43,6 +44,7 @@ kotlin {
             implementation(project(":feature:mushaf"))
             implementation(project(":feature:shelf"))
             implementation(project(":feature:study"))
+            implementation(project(":feature:clip"))
             implementation(project(":feature:dhikr"))
             implementation(project(":feature:live"))
             // initKoin returns Koin's KoinApplication and takes its KoinAppDeclaration.

@@ -9,6 +9,14 @@
     <string name="reader_bookmark">علامة</string>
     <string name="reader_saved">محفوظة</string>
     <string name="reader_share">شارك</string>
+    <!-- «شارك» (V1). Its lines over several ayahs are ours. -->
+    <string name="reader_share_what">شارك %1$s</string>
+    <string name="reader_share_text">نصًّا</string>
+    <string name="reader_share_text_what">الآية كاملة ، ثم موضعها</string>
+    <string name="reader_share_text_run">الآيات كاملة ، ثم موضعها</string>
+    <string name="reader_share_clip">مقطع فيديو</string>
+    <string name="reader_share_clip_what">الآية بصوت القارئ ، تتبعها الكلمات</string>
+    <string name="reader_share_clip_run">الآيات بصوت القارئ ، تتبعها الكلمات</string>
     <string name="reader_copy">انسخ</string>
     <!-- Shared and copied with the verse, after it -->
     <string name="reader_share_ref">سورة %1$s ، الآية %2$s</string>

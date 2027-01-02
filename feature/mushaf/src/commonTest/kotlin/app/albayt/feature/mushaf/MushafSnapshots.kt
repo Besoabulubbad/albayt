@@ -90,6 +90,8 @@ internal val mushafSnapshots = listOf(
     SnapshotCase("reader_more_study", fullMatrix = true) {
         MushafScreen(selected.copy(moreOpen = true, studyOpen = true), {})
     },
+    // «شارك» where the phone makes clips (V1): of one ayah, and of several.
+    SnapshotCase("reader_share", fullMatrix = true) { MushafScreen(selected.copy(clips = true, sharing = true), {}) },
     // «دراسة» closed for this person (Q8L): its two ways in stay, with the lock.
     SnapshotCase("reader_more_study_locked", fullMatrix = true) {
         MushafScreen(selected.copy(moreOpen = true, studyOpen = true, studyLocked = true), {})

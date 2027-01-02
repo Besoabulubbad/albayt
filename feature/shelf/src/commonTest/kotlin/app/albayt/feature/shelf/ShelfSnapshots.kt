@@ -127,7 +127,7 @@ internal val shelfSnapshots = listOf(
         CollectionScreen(open.copy(menu = true), {}, reducedMotion = true)
     },
     SnapshotCase("collection_verse_menu", fullMatrix = true) {
-        CollectionScreen(open.copy(verseMenu = AyahInStudy(AyahKey(1, 5))), {}, reducedMotion = true)
+        CollectionScreen(open.copy(clips = true, verseMenu = AyahInStudy(AyahKey(1, 5))), {}, reducedMotion = true)
     },
     SnapshotCase("collection_verse_menu_first") {
         CollectionScreen(open.copy(verseMenu = AyahInStudy(AyahKey(1, 2))), {}, reducedMotion = true)

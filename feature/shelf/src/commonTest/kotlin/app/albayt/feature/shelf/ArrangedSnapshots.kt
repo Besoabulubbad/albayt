@@ -45,7 +45,7 @@ internal val arrangedSnapshots = listOf(
     SnapshotCase("study_menu", fullMatrix = true) { over(arranged.copy(menu = true)) },
     SnapshotCase("study_menu_new") { over(studying.copy(menu = true)) },
     SnapshotCase("study_verse_menu", fullMatrix = true) {
-        over(arranged.copy(verseMenu = AyahInStudy(AyahKey(1, 2), "s1")))
+        over(arranged.copy(clips = true, verseMenu = AyahInStudy(AyahKey(1, 2), "s1")))
     },
     SnapshotCase("study_word_menu", fullMatrix = true) { asking(StudyAsked.WordMenu(walked.word)) },
     SnapshotCase("study_word_takeOut", fullMatrix = true) { asking(StudyAsked.TakeOut(walked.word)) },

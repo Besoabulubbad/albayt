@@ -51,6 +51,7 @@ import app.albayt.core.ui.words
 import app.albayt.feature.shelf.resources.Res
 import app.albayt.feature.shelf.resources.shelf_ayahs_empty_body
 import app.albayt.feature.shelf.resources.shelf_back
+import app.albayt.feature.shelf.resources.shelf_clip
 import app.albayt.feature.shelf.resources.shelf_collection_empty_body
 import app.albayt.feature.shelf.resources.shelf_collection_error
 import app.albayt.feature.shelf.resources.shelf_collection_menu
@@ -380,7 +381,7 @@ private fun Sheets(
         onDismiss = { onIntent(CollectionIntent.Menu(open = false)) },
         reducedMotion = reducedMotion,
     )
-    VerseMenuSheet(state.verseMenu, open, state.words, onIntent, reducedMotion)
+    VerseMenuSheet(state, open, onIntent, reducedMotion)
     NameSheet(
         name = state.renaming,
         head = stringResource(Res.string.shelf_rename),
@@ -438,14 +439,14 @@ private fun studyMenu(open: OpenCollection, parts: Boolean, onIntent: (Collectio
  */
 @Composable
 private fun VerseMenuSheet(
-    row: AyahInStudy?,
+    state: CollectionUiState,
     open: OpenCollection,
-    parts: Boolean,
     onIntent: (CollectionIntent) -> Unit,
     reducedMotion: Boolean,
 ) {
     // What the menu showed stays in it while it leaves, also once its ayah has moved or gone.
-    val items = lastOf(row?.let { verseMenu(it, open, parts, onIntent) }).orEmpty()
+    val row = state.verseMenu
+    val items = lastOf(row?.let { verseMenu(it, open, state, onIntent) }).orEmpty()
     MenuSheet(
         visible = row != null,
         items = items,
@@ -458,10 +459,11 @@ private fun VerseMenuSheet(
 private fun verseMenu(
     row: AyahInStudy,
     open: OpenCollection,
-    parts: Boolean,
+    state: CollectionUiState,
     onIntent: (CollectionIntent) -> Unit,
 ): List<MenuItem> {
     val key = row.key
+    val parts = state.words
     val shown = if (parts) open.beside(row) else open.verses.map { it.ayah.key }
     val at = shown.indexOf(key)
     if (at < 0) return emptyList()
@@ -476,8 +478,10 @@ private fun verseMenu(
     }
     val remove = MenuItem(null, stringResource(Res.string.shelf_remove)) { onIntent(CollectionIntent.AskRemove(key)) }
     val note = MenuItem(null, stringResource(Res.string.shelf_note)) { onIntent(CollectionIntent.OpenNote(key)) }
+    val clip = MenuItem(null, stringResource(Res.string.shelf_clip)) { onIntent(CollectionIntent.MakeClip(key)) }
     return listOfNotNull(
         note,
+        clip.takeIf { state.clips },
         file.takeIf { parts },
         up.takeIf { at > 0 },
         down.takeIf { at < shown.lastIndex },

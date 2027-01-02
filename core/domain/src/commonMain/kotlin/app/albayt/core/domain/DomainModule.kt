@@ -5,6 +5,7 @@ import app.albayt.core.audio.RecitationUsage
 import app.albayt.core.audio.SurahNames
 import app.albayt.core.audio.radio.RadioChoices
 import app.albayt.core.audio.radio.RadioUsage
+import app.albayt.core.clip.ClipMaker
 import app.albayt.core.common.AppResult
 import app.albayt.core.quran.QuranReader
 import org.koin.core.module.Module
@@ -67,6 +68,8 @@ val domainModule: Module = module {
     factoryOf(::ListeningSettings)
     singleOf(::ListeningCounts) bind RecitationUsage::class
     factoryOf(::Radio)
+    factory { ClipsOffered(get<ClipMaker>().can) }
+    factoryOf(::DeviceClips) bind Clips::class // one for each page: it holds the sound that page plays
     singleOf(::RadioCounts) bind RadioUsage::class
     factoryOf(::LiveVerses)
     // The app's own words for a place come with the page that asks.

@@ -163,6 +163,13 @@ fun MushafScreen(
         ) {
             if (note != null) MoreSheet(note, state.studyOpen, state.studyLocked, format, onIntent)
         }
+        ModalSheet(
+            visible = state.sharing,
+            onDismiss = { onIntent(MushafIntent.AskShare(open = false)) },
+            reducedMotion = reducedMotion,
+        ) {
+            lastOf(state.passage)?.let { ShareSheetRows(it, format, onIntent) }
+        }
         CollectionSheets(state, format, onIntent, reducedMotion)
         ModalSheet(
             visible = state.askMobileData,
@@ -670,7 +677,9 @@ private fun SelectionBar(
                 },
                 text?.let { shared ->
                     AyahBarAction(AppIcon.Share, stringResource(Res.string.reader_share)) {
-                        onIntent(MushafIntent.Share(shared))
+                        onIntent(
+                            if (state.canBeClip) MushafIntent.AskShare(open = true) else MushafIntent.Share(shared),
+                        )
                     }
                 },
                 AyahBarAction(

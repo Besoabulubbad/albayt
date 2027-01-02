@@ -21,7 +21,14 @@ import app.albayt.feature.mushaf.resources.reader_note_write
 import app.albayt.feature.mushaf.resources.reader_note_write_run
 import app.albayt.feature.mushaf.resources.reader_range_ref
 import app.albayt.feature.mushaf.resources.reader_range_title_across
+import app.albayt.feature.mushaf.resources.reader_share_clip
+import app.albayt.feature.mushaf.resources.reader_share_clip_run
+import app.albayt.feature.mushaf.resources.reader_share_clip_what
 import app.albayt.feature.mushaf.resources.reader_share_ref
+import app.albayt.feature.mushaf.resources.reader_share_text
+import app.albayt.feature.mushaf.resources.reader_share_text_run
+import app.albayt.feature.mushaf.resources.reader_share_text_what
+import app.albayt.feature.mushaf.resources.reader_share_what
 import app.albayt.feature.mushaf.resources.reader_study
 import app.albayt.feature.mushaf.resources.reader_study_what
 import org.jetbrains.compose.resources.stringResource
@@ -85,6 +92,47 @@ internal fun MoreSheet(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * «شارك» (design v10 V1), for ayahs of one surah: as their text, whole and with their place, or as a clip. Its title is
+ * the one place («شارك البقرة ١٥٢–١٥٣»).
+ */
+@Composable
+internal fun ShareSheetRows(passage: Passage, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
+    val from = passage.from
+    val to = passage.to
+    val many = from != to
+    val text = passageText(passage, format)
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+        SheetHead(
+            stringResource(
+                Res.string.reader_share_what,
+                format.reference(passage.names.getValue(from.surah), from.ayah, to.ayah),
+            ),
+        )
+        RowList(inSheet = true) {
+            ListRow(
+                title = stringResource(Res.string.reader_share_text),
+                subtitle = stringResource(
+                    if (many) Res.string.reader_share_text_run else Res.string.reader_share_text_what,
+                ),
+                icon = AppIcon.Copy,
+                trailing = RowTrailing.Chevron,
+                onClick = { onIntent(MushafIntent.Share(text)) },
+            )
+            Divider()
+            ListRow(
+                title = stringResource(Res.string.reader_share_clip),
+                subtitle = stringResource(
+                    if (many) Res.string.reader_share_clip_run else Res.string.reader_share_clip_what,
+                ),
+                icon = AppIcon.Clip,
+                trailing = RowTrailing.Chevron,
+                onClick = { onIntent(MushafIntent.MakeClip) },
+            )
         }
     }
 }

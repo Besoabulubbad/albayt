@@ -8,6 +8,7 @@ import app.albayt.core.domain.Appearance
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
+import app.albayt.core.navigation.ClipKey
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.HomeKey
@@ -344,6 +345,7 @@ class ScreenViewsTest {
         // Nor have the wallpapers, until the plan names them.
         assertNull(screenName(WallpapersKey("Paper")))
         assertNull(screenName(WallpaperKey("Door-Dark", dark = true)))
+        assertNull(screenName(ClipKey(2, 152)))
 
         val views = ScreenViews(Analytics(sent))
         views.moved(listOf(HomeKey, AccountKey, SettingsKey))

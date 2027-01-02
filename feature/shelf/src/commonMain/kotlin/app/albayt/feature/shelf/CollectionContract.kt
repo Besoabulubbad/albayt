@@ -58,6 +58,8 @@ data class CollectionUiState(
     val deleting: Boolean = false,
     val removing: AyahKey? = null,
     val problem: Problem? = null,
+    /** Whether this phone makes clips: «مقطع فيديو» in an ayah's menu (V1). */
+    val clips: Boolean = false,
 ) : UiState
 
 sealed interface CollectionIntent : UiIntent {
@@ -81,6 +83,9 @@ sealed interface CollectionIntent : UiIntent {
      * opens the page of an ayah that has no note yet, to write one.
      */
     data class OpenNote(val key: AyahKey) : CollectionIntent
+
+    /** «مقطع فيديو», in an ayah's menu: a clip of that ayah. */
+    data class MakeClip(val key: AyahKey) : CollectionIntent
 
     /** «افتح المصحف» of a collection with no ayah yet. */
     data object OpenMushaf : CollectionIntent

@@ -8,6 +8,13 @@
     <string name="reader_bookmark">Bookmark</string>
     <string name="reader_saved">Saved</string>
     <string name="reader_share">Share</string>
+    <string name="reader_share_what">Share %1$s</string>
+    <string name="reader_share_text">As text</string>
+    <string name="reader_share_text_what">The whole ayah, then its place</string>
+    <string name="reader_share_text_run">The whole ayahs, then their place</string>
+    <string name="reader_share_clip">Video clip</string>
+    <string name="reader_share_clip_what">The ayah in the reciter’s voice, followed word by word</string>
+    <string name="reader_share_clip_run">The ayahs in the reciter’s voice, followed word by word</string>
     <string name="reader_copy">Copy</string>
     <string name="reader_share_ref">Surah %1$s, ayah %2$s</string>
     <string name="reader_notice_saved">Saved in your bookmarks.</string>

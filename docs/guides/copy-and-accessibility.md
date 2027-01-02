@@ -41,6 +41,7 @@ The work is for Allah. So the owner asked of whatever speaks for it, on 27 Decem
   - A quoted phrase is highlighted inside its complete verse. A quote that stands alone appears only with its full verse.
   - Every quote and highlight is placed by its word range, and a build-time test fails on one that does not sit in its verse.
 - **A verse is shared and copied as plain text:** the full verse between the brackets a verse has in print, «﴿ … ﴾», then on its own line its reference in square ones, «[سورة البقرة ، الآية ٢٥٥]», and nothing else (the brackets: owner, 1 January 2027). Of several ayahs each ends with its number; one alone does not, since its place says it. No image, no app name, no link.
+- **Or as a clip** ([ADR 0067](../adr/0067-round-6-study-wallpapers-and-clips.md), owner, 1 January 2027): the whole verse in its printed letters with its place, in a recitation's voice, and nothing of the design among its letters. It may end with the app's name, which the person can turn off ([the page](../specs/screens/clip.md)).
 - **Three levels, each labelled, never two in one block of text:**
   1. **The text:** verses.
   2. **«من اللغة»:** what a word means in Arabic. A root or a lemma is of this level. It is set in the app's font, never in the Quran's.

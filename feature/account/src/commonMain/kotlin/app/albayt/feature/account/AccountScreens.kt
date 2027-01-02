@@ -92,6 +92,9 @@ import app.albayt.feature.account.resources.sources_app_font_from
 import app.albayt.feature.account.resources.sources_cities
 import app.albayt.feature.account.resources.sources_cities_from
 import app.albayt.feature.account.resources.sources_cities_terms
+import app.albayt.feature.account.resources.sources_clips
+import app.albayt.feature.account.resources.sources_clips_from
+import app.albayt.feature.account.resources.sources_clips_timings
 import app.albayt.feature.account.resources.sources_icons
 import app.albayt.feature.account.resources.sources_icons_from
 import app.albayt.feature.account.resources.sources_icons_terms
@@ -430,6 +433,7 @@ private val sources = listOf(
         Res.string.sources_recitation,
         listOf(Res.string.sources_recitation_from, Res.string.sources_recitation_timings),
     ),
+    Source(Res.string.sources_clips, listOf(Res.string.sources_clips_from, Res.string.sources_clips_timings)),
     Source(Res.string.sources_words, listOf(Res.string.sources_words_from, Res.string.sources_words_link)),
     Source(Res.string.sources_app_font, listOf(Res.string.sources_app_font_from, Res.string.sources_open_font)),
     Source(Res.string.sources_icons, listOf(Res.string.sources_icons_from, Res.string.sources_icons_terms)),

@@ -12,6 +12,7 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.common.Problems
 import app.albayt.core.common.causeOf
+import app.albayt.core.domain.ClipsOffered
 import app.albayt.core.domain.CollectionNames
 import app.albayt.core.domain.Findings
 import app.albayt.core.domain.OpenCollection
@@ -23,6 +24,7 @@ import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.StudyWord
 import app.albayt.core.model.TextForm
+import app.albayt.core.navigation.ClipKey
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.FindingKey
 import app.albayt.core.navigation.MushafKey
@@ -71,8 +73,9 @@ class CollectionViewModel(
     private val clock: AppClock,
     private val analytics: Analytics,
     door: StudyDoor? = null,
+    clips: ClipsOffered? = null,
 ) : ScreenViewModel<CollectionUiState, CollectionIntent, CollectionEffect>(
-    CollectionUiState(words = door?.open == true),
+    CollectionUiState(words = door?.open == true, clips = clips?.offered == true),
 ) {
 
     private var reading: Job? = null
@@ -126,6 +129,10 @@ class CollectionViewModel(
             is CollectionIntent.OpenNote -> {
                 setState { copy(verseMenu = null) }
                 sendEffect(CollectionEffect.Navigate(NoteKey(intent.key.surah, intent.key.ayah, intent.key.ayah)))
+            }
+            is CollectionIntent.MakeClip -> {
+                setState { copy(verseMenu = null) }
+                sendEffect(CollectionEffect.Navigate(ClipKey(intent.key.surah, intent.key.ayah)))
             }
             CollectionIntent.OpenMushaf -> sendEffect(CollectionEffect.Navigate(MushafKey()))
             is CollectionIntent.Menu -> setState { copy(menu = intent.open) }

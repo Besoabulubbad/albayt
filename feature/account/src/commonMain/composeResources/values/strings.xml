@@ -250,6 +250,10 @@
     <string name="sources_recitation">التلاوة ، علي جابر</string>
     <string name="sources_recitation_from">Quran Foundation</string>
     <string name="sources_recitation_timings">توقيت الآيات من QUL</string>
+    <!-- The sound and the word times a clip is made with (ADR 0074). Ours -->
+    <string name="sources_clips">التلاوة في مقاطع الفيديو ، علي جابر</string>
+    <string name="sources_clips_from">mp3quran.net</string>
+    <string name="sources_clips_timings">ومنه توقيت الكلمات</string>
     <string name="sources_words">جذور الكلمات وصيغها</string>
     <string name="sources_words_from">QUL</string>
     <string name="sources_words_link">qul.tarteel.ai</string>

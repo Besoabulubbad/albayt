@@ -50,6 +50,7 @@ import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.BlockedKey
+import app.albayt.core.navigation.ClipKey
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DailyHizbsKey
 import app.albayt.core.navigation.DailyReadingKey
@@ -804,6 +805,11 @@ class DockJourneyTest {
             way = listOf(Step(QURAN), Step(FIRST_SURAH), Step("$AYAH،", asAScreenReaderDoes = true, part = true)) +
                 listOf("المزيد", "ادرس").map(::Step),
         )
+        // A clip, from an ayah's «شارك» in the reader.
+        is ClipKey -> quran("اصنع المقطع", dock = false, QURAN).copy(
+            way = listOf(Step(QURAN), Step(FIRST_SURAH), Step("$AYAH،", asAScreenReaderDoes = true, part = true)) +
+                listOf("شارك", "مقطع فيديو").map(::Step),
+        )
         // The page a note is written on, opened from its row on the shelf: one of قُرآن's pages.
         is NoteKey -> quran("خيارات الملاحظة", dock = true, QURAN, "المرجعيات", NOTED)
         // The reader has its own bar for a recitation, and holds the radio's dock, or a live's, in that bar's slot.
@@ -1401,6 +1407,7 @@ class DockJourneyTest {
                             type == StudyBesideKey::class.java -> StudyBesideKey(word = "", side = "")
                             type == StudyCompareKey::class.java -> StudyCompareKey()
                             type == StudyFoundKey::class.java -> StudyFoundKey(search = "")
+                            type == ClipKey::class.java -> ClipKey(surah = 1, from = 2)
                             type == WallpaperKey::class.java -> WallpaperKey("Door-Dark", dark = true)
                             else -> type.getDeclaredConstructor().newInstance()
                         }

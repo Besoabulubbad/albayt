@@ -165,6 +165,12 @@ sealed interface MoonPageKey : AppNavKey
 /** «المحجوبون», from the row under it in الإعدادات. */
 @Serializable data object BlockedKey : AppNavKey
 
+/**
+ * «مقطع فيديو» (design v10 V2, ADR 0074): a clip of the ayahs [from] to [to] of [surah], from the reader's «شارك» and
+ * from an ayah's ⋮ in a study or a collection.
+ */
+@Serializable data class ClipKey(val surah: Int, val from: Int, val to: Int = from) : AppNavKey
+
 /** قُرآن: the index (Q1). */
 @Serializable data object QuranHubKey : AppNavKey
 

@@ -35,6 +35,7 @@ import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.BlockedKey
+import app.albayt.core.navigation.ClipKey
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DailyHizbsKey
 import app.albayt.core.navigation.DailyReadingKey
@@ -138,6 +139,7 @@ internal fun screenName(key: AppNavKey): ScreenName? = when (key) {
     SettingsTextFormKey -> ScreenName.TextFormSettings
     // The tracking plan has no name for the wallpapers yet: nothing is sent of them.
     is WallpapersKey, is WallpaperKey -> null
+    is ClipKey -> null
     SettingsMoonKey -> ScreenName.MoonSettings
     // Nothing of an account is counted: the pages of its notices and of whom it blocked have no name (rule 6).
     SettingsAccountNewsKey, BlockedKey -> null

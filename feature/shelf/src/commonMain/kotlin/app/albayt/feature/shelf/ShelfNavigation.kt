@@ -30,7 +30,7 @@ fun EntryProviderScope<NavKey>.shelfEntries(navigator: Navigator) {
 val shelfModule: Module = module {
     viewModel { ShelfViewModel(get(), get(), get(), get()) }
     viewModel { (id: String) ->
-        CollectionViewModel(id, get(), get(), get(), get(), get(), get(), get())
+        CollectionViewModel(id, get(), get(), get(), get(), get(), get(), get(), get())
     }
     viewModel { (place: NotePlace) -> NoteViewModel(place, get(), get(), get()) }
     viewModel { (studyId: String, id: String) -> FindingViewModel(studyId, id, get(), get(), get(), get()) }

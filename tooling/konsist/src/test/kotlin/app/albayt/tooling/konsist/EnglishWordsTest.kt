@@ -75,6 +75,11 @@ class EnglishWordsTest {
             "language_note_in_english",
             "settings_language_arabic",
             "settings_language_english",
+            // Said on the clip itself, as on a page.
+            "clip_on_it_voice",
+            "clip_on_it_house",
+            "clip_on_it_surah",
+            "clip_on_it_part",
             "mushaf_surah",
             "mushaf_juz",
             "mushaf_hizb",
