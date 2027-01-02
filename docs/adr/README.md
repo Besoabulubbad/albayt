@@ -91,6 +91,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0072](0072-words-together-are-counted-when-asked-and-alike-means-four-words.md) | What stands beside a word is counted when its page opens and not stored; ayahs are alike when they share four words in a row, and the page says so; two words are compared by three searches | accepted | 2027-01-01 |
 | [0073](0073-a-persons-findings-keep-every-wording-and-the-study-has-a-lock.md) | A person's findings keep every wording, one for each visit; questions, sections, ties and notes on roots stay on the phone; an owner's lock closes the ways to study and never what a person made | accepted | 2027-01-02 |
 | [0074](0074-a-clip-is-made-on-the-phone-from-mp3qurans-recitation.md) | A clip of ayahs is made on the phone by its own coders, in the pictures the page shows, over mp3quran.net's recitation and its word times; every picture is read back and compared | accepted | 2027-01-02 |
+| [0075](0075-the-simple-search-shows-what-is-attached-first.md) | The simple search shows the typed words with what is attached to them, in a row when they are several; an ending counts only where the word stays the same word | accepted | 2027-01-02 |
 
 ## How these were decided
 

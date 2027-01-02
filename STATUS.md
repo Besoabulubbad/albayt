@@ -27,18 +27,17 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.42.1, on 2 January 2027 |
+| Published to early versions | 0.43.1, on 2 January 2027 |
 | Being prepared | What the general supervisor finds in the seven early versions of the designer's sixth round ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)), which are all out. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.42.1 brings** (for early versions)
+**What 0.43.1 brings** (for early versions)
 
-Verses as a video, the last of the designer's sixth round ([ADR 0074](docs/adr/0074-a-clip-is-made-on-the-phone-from-mp3qurans-recitation.md), [the page](docs/specs/screens/clip.md)).
+The search opens on a word with what is attached to it ([ADR 0075](docs/adr/0075-the-simple-search-shows-what-is-attached-first.md), [the rules](docs/specs/search-rules.md)).
 
-- **«شارك» asks which:** the text, as before, or «مقطع فيديو». It is in an ayah's ⋮ in a study too.
-- **The clip** is the whole ayah in its printed letters, in the voice of علي جابر, each word lit as it is said. Six designs, three shapes, up to three minutes.
-- **It is made on the phone,** and leaves it only where its maker sends it. The name at its end can be turned off.
-- **Proven over the whole Quran:** each of the 77,432 words has its time, and every ayah was set in every shape with no word missing, cut or on another ([testing/clips.md](docs/testing/clips.md)).
-- **On Android.** The iPhone still shares text.
+- **«وما اتصل بها» comes first, for every search.** «صلاه» opens on 63 ayahs and not on one. «كما كتبتها» stands beside it with its own count, one tap away.
+- **For several words too:** they stay in a row, and each may have a letter, the article or a pronoun attached to it.
+- **It stays the same word.** «اللهم» no longer brings «لهم», nor «الذل» «ذلك», nor «عباد» «عبادة».
+- **Proven over the whole Quran,** every reading a chip opens as well as the first, and the ayah that was meant is found as often as before or more in all but one of the nine ways of typing ([testing/search.md](docs/testing/search.md)).
 - **Not yet seen on a real phone:** any of the above.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.

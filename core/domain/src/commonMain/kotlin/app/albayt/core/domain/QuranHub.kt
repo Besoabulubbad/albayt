@@ -167,12 +167,15 @@ class VerseListLook(settings: AppSettings, private val fonts: VerseFonts) {
 }
 
 /** The ladder's steps (docs/specs/search-rules.md §5), in order from the narrowest. */
-enum class SearchLevel { AsWritten, Nearest, AllWords, AllForms, Root, NearSpelling }
+enum class SearchLevel { AsWritten, Attached, Nearest, AllWords, AllForms, Root, NearSpelling }
 
 /** An ayah a search found, with the content-word ranges to highlight. */
 data class AyahHit(val key: AyahKey, val ranges: List<WordRange>)
 
 internal fun AyahMatch.toHit() = AyahHit(key, matches)
+
+/** What one level of the ladder holds: its [hits], and for one word typed the [places] they light. */
+data class LevelAnswer(val hits: List<AyahHit>, val places: Int?)
 
 /** A place typed instead of words (search-rules §8). */
 sealed interface TypedPlace {
@@ -275,9 +278,11 @@ class SearchQuranText(
      * The ayahs at one level of the ladder, for a chip (search-rules §5): the same search, its last word read as it was
      * when the chip was counted ([typing]), so that the chip shows what it says.
      */
-    suspend fun atLevel(text: String, level: SearchLevel, typing: Boolean): AppResult<List<AyahHit>> =
+    suspend fun atLevel(text: String, level: SearchLevel, typing: Boolean): AppResult<LevelAnswer> =
         when (val result = search.smart(text, typing = typing, at = SearchStep.valueOf(level.name))) {
-            is AppResult.Success -> AppResult.Success(result.value.ayahs.map { it.toHit() })
+            is AppResult.Success -> AppResult.Success(
+                LevelAnswer(result.value.ayahs.map { it.toHit() }, result.value.places),
+            )
             is AppResult.Failure -> result
         }
 

@@ -36,7 +36,7 @@ QUL's «imlaei» word-by-word text was checked as a third drawing (2026-12-02): 
 
 On today's text, the Mushaf drawing alone adds 1,378 words whose drawings share no spelling with the simple text (530 distinct pairs). Every drawing of every word must find that word (tested on the whole Quran).
 
-**The small alif is optional (decided here).** SEARCH-ENGINE §2 turns it into ا. But the simple text writes it in 3,330 places that people type without an alif: «على» (428), «ذلك» (280), «هذا» (190), «الرحمن» (157), «أولئك» (133), «لكن» (112), «إله» (73). Turning it into ا would make all of those unfindable as typed. So each text word has **variants**: one with the small alif removed, and one with it read as ا in its place (the text has at most one small alif per word, so at most two variants). A typed word matches the text word if it matches any variant. So «هذا» and «هاذا», and «السموات» and «السماوات», both find the word.
+**The small alif is optional (decided here).** Over a ى it is how that letter is read and never a letter more: «إلى» is not «إليا», nor «الأولى» «أولياء» (2 January 2027). SEARCH-ENGINE §2 turns it into ا. But the simple text writes it in 3,330 places that people type without an alif: «على» (428), «ذلك» (280), «هذا» (190), «الرحمن» (157), «أولئك» (133), «لكن» (112), «إله» (73). Turning it into ا would make all of those unfindable as typed. So each text word has **variants**: one with the small alif removed, and one with it read as ا in its place (the text has at most one small alif per word, so at most two variants). A typed word matches the text word if it matches any variant. So «هذا» and «هاذا», and «السموات» and «السماوات», both find the word.
 
 ## 3. Words in the query
 
@@ -54,12 +54,13 @@ Let `q` be a typed word and `t` a text word, both normalised (`t` through its va
   - Examples: «الصابرين» matches الصابرين، والصابرين، للصابرين، فالصابرين.
   - No endings, and no letters inside.
   - **A one-letter typed word matches only itself** (no letters in front): «ق» finds the opening of ق (50:1), not «فوق».
-- **W2, with affixes (step 2).** Let `b` be `q` with a leading ال or لل removed, if at least 2 letters remain; otherwise `b` = `q`. Then `t` = p + a + `b` + s, where:
-  - p is an attached prefix, as in W1;
-  - a is nothing, ال, or لل;
-  - s is nothing, an attached pronoun (ه ها هم هما هن ك كم كن ي نا), or the accusative alif ا.
-  - `b` must keep at least 2 letters. **A one-letter typed word matches only itself, as in W1.**
+- **W2, with what is attached.** Let `b` be `q` with a leading ال or لل removed, if at least 2 letters remain; otherwise `b` = `q`. `t` matches in one of two ways:
+  - **The word itself:** by W1, or `t` = p + a + `q`, where p is an attached prefix as in W1, and a is ال or لل. It is no article, and does not match, where the form at that place begins with ال itself («الذي» for «ذي»), unless `q` does too.
+  - **The word changed:** `t` = p + a + `b` + s or p + a + `q` + s, where s is nothing, an attached pronoun (ه ها هم هما هن ك كم كن ي نا), or the accusative alif ا; **and it is the same word** (2 January 2027): at that place stands a form (§1) that also stands where `q` itself is found. Where the source gives that place no form, or gives `q` none anywhere, one root is enough. When `q` itself is nowhere in the Quran, the letters alone decide.
+  - **The alif** after a typed ه, هم, كم or تم counts only where the word has two fathas: «إله» finds «إلها», and «عليه» does not find «عليها».
+  - **A one-letter typed word matches only itself, as in W1.**
   - Examples: «صبر» matches صبر، الصبر، بالصبر، صبرا، صبرهم، فاصبر is **not** a match (اصبر ≠ صبر), and neither is صبروا (وا is not an attached pronoun).
+  - **Why the same word:** letters alone made «ذلك» of «الذل», «إذا» of «إذ», «له» of «الله», «لهم» of «اللهم» and «الموتى» of «الموت». 961 of the Quran's 14,614 spellings brought a word that was not theirs, and «كل صيغها» brought all its forms with it.
 - **W3, all forms (step 3).** Let L(`q`) be the forms (lemma and root, §1) of every text word in the Quran that matches `q` by W2, and every form whose lemma is spelled `q`, or `q` without ال («استضعف» is a dictionary form the Quran never writes so). `t` matches if it matches by W2, or its form is in L(`q`).
 - **W4, root (step 4).** Let R(`q`) be the roots of every text word that matches `q` by W3. `t` matches if it matches by W3, or its root is in R(`q`).
 - **W5, near spelling (step 5).** For a typed word of 4 or more letters, the **candidates** are the distinct spellings of the Quran's words (every drawing, §2) at Levenshtein distance exactly 1: one letter wrong, missing or extra. They are ordered by how many words are spelled so, most first, then by their letters. `t` matches if it matches any candidate by W2. Words shorter than 4 letters are never corrected.
@@ -75,15 +76,19 @@ For a query of words `q1…qn` (n ≥ 1):
 
 | Step | Name | An ayah matches when | Highlighted |
 |---|---|---|---|
-| 1 | العبارة كما كتبتها | It has n adjacent words `t1…tn`, in order, with each `ti` matching `qi` by W1. For n ≥ 2, when no ayah in the place searched has them so, `tn` matches `qn` by W1p | the words of every such run |
+| كما كُتبت | العبارة كما كتبتها | It has n adjacent words `t1…tn`, in order, with each `ti` matching `qi` by W1. For n ≥ 2, when no ayah in the place searched has them so, `tn` matches `qn` by W1p | the words of every such run |
+| 1 | وما اتصل بها | It has n adjacent words `t1…tn`, in order, with each `ti` matching `qi` by W2. A last word that may not be finished: see "What is attached", below | the words of every such run |
 | أقرب | أقرب عبارة | n ≥ 2, step 1 found nothing, and the ayah is among those nearest to the phrase (below) | every word that stands for a typed word in any reading of the least cost |
-| 2 | الكلمات معًا | Every `qi` matches some word of the ayah by W2 (any order, anywhere) | every word matching any `qi` by W2 |
+| 2 | الكلمات معًا | n ≥ 2, and every `qi` matches some word of the ayah by W2 (any order, anywhere) | every word matching any `qi` by W2 |
 | 3 | بكل صيغها | The same, by W3 | by W3 |
 | 4 | بالجذر | The same, by W4 | by W4 |
 | 5 | أقرب نتيجة | The same, by W5 for each word that W4 cannot find anywhere in the Quran, and W2 for the others | by W5 / W2 |
 
-- The engine runs the steps in order and **stops at the first step with at least one ayah**.
-- For n = 1, steps 1 and 2 differ only in the affixes.
+- The engine runs the numbered steps in order and **stops at the first step with at least one ayah**.
+- **What is attached (owner, 2 January 2027; [ADR 0075](../adr/0075-the-simple-search-shows-what-is-attached-first.md)).** A search shows the typed words with what is attached to them: «صبر» shows «الصبر», «بالصبر» and «صبرا» too. «كما كتبتها» is no step that is stopped at: it is the narrower reading, counted beside step 1, and every ayah of it is in step 1. Only a quoted query shows it by itself.
+  - **One word:** W2. While it is being typed, and only when no ayah in the place searched has it by W2, by W1p and Wp too. So «قل» is not «قلوب», «صلو» already finds «صلوات», and «الس» «للسائل».
+  - **Several words** stay in a row, each by W2: «صلاة فجر» finds «صلاة الفجر». When no ayah in the place searched has them in a row by W1, the last one matches by W1p and Wp too, finished or not.
+- For n = 1 there is no step 2: one word with its attachments is step 1.
 - **Step 5** runs only if steps 1–4 found nothing and the query is not quoted. A word is **corrected** when W4 finds it nowhere in the whole Quran and it has at least one candidate; every other word keeps W2. If no word is corrected, the result is **nothing found**. The result names, for each corrected word, its candidates in order («هل تقصد: الأنهار؟» shows the first).
 - **The nearest phrase (owner, 1 January 2027; [ADR 0071](../adr/0071-the-simple-search-looks-for-the-phrase-first.md)).** The typed words are read against the ayah in order, beginning and ending at any of its words. A reading costs the sum of:
   - nothing for a typed word on a word it matches by W2. The last word also matches by Wp while it is being typed, and by W1p when it is one letter;
@@ -92,17 +97,17 @@ For a query of words `q1…qn` (n ≥ 1):
   - **How far is near:** at most a half for 2 words, one for 3 or 4, two for 5 and more. An ayah is considered only when it holds, by the ways above, at least as many of the typed words as n less that number (rounded down).
   - **Only the ayahs of the least cost** in the place searched are the result.
   - **Where it stands in the ladder:** at a cost of a half or less it is the phrase itself, and comes **before** step 2. Farther, it comes **after** step 2 and before step 3, and only where it has an ayah that step 2 has not.
-- **Quoted queries** stop after step 1, and W1p is not used.
-- **Partial last word (live typing):** while the reader is still typing, the last word matches by W2 or Wp at step 2 (by W2 or W1p when it is one letter after other words), and W3 and W4 widen from those matches. Step 1 is the same, and the last word is never corrected at step 5 (it is not finished).
+- **Quoted queries** are «كما كتبتها» and nothing else, and W1p is not used.
+- **Partial last word (live typing):** while the reader is still typing, the last word matches by W2 or Wp at step 2 (by W2 or W1p when it is one letter after other words), and W3 and W4 widen from those matches. «كما كتبتها» is the same, and the last word is never corrected at step 5 (it is not finished).
 - **The result reports:**
   - the step used and its ayahs;
-  - the ayah count at **every** step 1–4, and of the nearest phrase when it is in the ladder, whichever step was used, so the chips can show the step used, the narrower and the wider one (a quoted query reports step 1 only), and step 5's count when it ran;
+  - the ayah count of «كما كتبتها» and at **every** step 1–4, and of the nearest phrase when it is in the ladder, whichever step was used, so the chips can show the step used, the narrower and the wider one (a quoted query reports «كما كتبتها» only), and step 5's count when it ran;
   - the corrected words (step 5);
   - the words dropped by the 10-word limit.
 - **Places:** for one-word queries, the number of highlighted words.
 - **Order:** Mushaf order (surah, then ayah). No ayah appears twice.
 
-**What the app asks for (owner, 2026-12-22):** the simple search shows step 1, the nearest phrase and step 2 with their counts, so it asks for a quicker answer (`everyCount = false`). Steps 3 and 4 are then looked up only when steps 1 and 2 find nothing. The step, the ayahs, the highlights and the corrections are the same as the full answer's; the proofs compare the two on every query. Every form and the root are chosen by the reader in «بحث متقدم» (§6).
+**What the app asks for (owner, 2026-12-22):** the simple search shows «كما كتبتها», step 1, the nearest phrase and step 2 with their counts, so it asks for a quicker answer (`everyCount = false`). Steps 3 and 4 are then looked up only when steps 1 and 2 find nothing. The step, the ayahs, the highlights and the corrections are the same as the full answer's; the proofs compare the two on every query. Every form and the root are chosen by the reader in «بحث متقدم» (§6).
 
 ## 6. Manual search (C7)
 
@@ -165,17 +170,22 @@ Computed on the shipped text under these rules. Small results list their ayahs. 
 
 | Query | Expected |
 |---|---|
-| يا ايها الذين امنوا | step 1: 89 ayahs in 20 surahs |
-| يا أيها الناس | step 1: 20 ayahs in 9 surahs |
-| الصابرين | step 1: 15 ayahs: 2:153, 2:155, 2:177, 2:249, 3:17, 3:142, 3:146, 8:46, 8:66, 16:126 (للصابرين), 21:85, 22:35, 33:35, 37:102, 47:31 |
-| عباد | step 1: 15 ayahs: 7:194, 21:26, 25:63 (وعباد), 37:40, 37:74, 37:128, 37:160, 37:169, 39:10, 39:16, 39:17, 43:19, 43:68, 44:18, 76:6 |
-| الصبر والصلاة | step 1: 2 ayahs, 2:45 and 2:153; counts by step 2 / 2 / 4 / 7 |
-| انهار جنه | step 1: 0, then step 2: 6 ayahs (2:266, 7:43, 13:35, 17:91, 29:58, 47:15); counts by step 0 / 6 / 42 / 42 (the design's 42) |
-| عباد | counts by step 15 / 96 / 242 / 251 |
-| رحمة | step 1: 73 ayahs, including the open taa (7:56, 11:73…); counts by step 73 / 79 / 140 / 313 |
-| ق | step 1: 50:1 only |
+| يا ايها الذين امنوا | as typed: 89 ayahs in 20 surahs |
+| يا أيها الناس | as typed: 20 ayahs in 9 surahs |
+| الصابرين | as typed: 15 ayahs: 2:153, 2:155, 2:177, 2:249, 3:17, 3:142, 3:146, 8:46, 8:66, 16:126 (للصابرين), 21:85, 22:35, 33:35, 37:102, 47:31 |
+| عباد | as typed: 15 ayahs: 7:194, 21:26, 25:63 (وعباد), 37:40, 37:74, 37:128, 37:160, 37:169, 39:10, 39:16, 39:17, 43:19, 43:68, 44:18, 76:6 |
+| الصبر والصلاة | as typed: 2 ayahs, 2:45 and 2:153; counts as typed, then by step 2 / 2 / 4 / 7 |
+| انهار جنه | as typed and step 1: 0, then step 2: 6 ayahs (2:266, 7:43, 13:35, 17:91, 29:58, 47:15); counts as typed, then by step 0 / 6 / 42 / 42 (the design's 42) |
+| عباد | counts as typed, then by step 15 / 95 / 235 / 251; not «عبادة» (18:110), another word |
+| صلاه | opens on «وما اتصل بها»: 63 ayahs, 67 places; counts as typed, then by step 1 / 63 / 78 / 90 |
+| صبر | counts as typed, then by step 4 / 19 / 69 / 93 |
+| صلاة فجر | with what is attached, in a row: 24:58 |
+| عذاب اليم | as typed 46, with what is attached 66, the words together 70 |
+| اللهم | 5 ayahs, none of them «لهم» |
+| رحمة | as typed: 73 ayahs, including the open taa (7:56, 11:73…); counts as typed, then by step 73 / 79 / 140 / 313 |
+| ق | as typed: 50:1 only |
 | ولا يعلم تأويله إلا الله | the nearest phrase: 3:7 |
-| تأتون الرجال شهوة | step 1: 7:81, 27:55 |
+| تأتون الرجال شهوة | as typed: 7:81, 27:55 |
 | الرجال شه | step 1, the last word begun: 7:81, 27:55 |
 | لا إكراه بالدين / ادعوني أستجيب لكم | the nearest phrase: 2:256 / 40:60 |
 | موسى فرعون هامان | step 2: 28:38, 29:39 |

@@ -56,11 +56,13 @@ object QuranText {
     /**
      * The forms a text word can be found by (docs/specs/search-rules.md §2): its [searchForm], and, when it carries
      * the small alif, the same with that alif read as ا, so «هذا» and «هاذا» both find «هٰذا».
+     * Over a ى the small alif is how that letter is read, and no letter more: «إلى» is not «إليا».
      */
     fun searchVariants(word: String): List<String> {
         val plain = searchForm(word)
-        if (SMALL_ALIF !in word) return listOf(plain)
-        return listOf(plain, searchForm(word.replace(SMALL_ALIF, 'ا'))).distinct()
+        val read = word.replace("ى$SMALL_ALIF", "ى")
+        if (SMALL_ALIF !in read) return listOf(plain)
+        return listOf(plain, searchForm(read.replace(SMALL_ALIF, 'ا'))).distinct()
     }
 
     /**

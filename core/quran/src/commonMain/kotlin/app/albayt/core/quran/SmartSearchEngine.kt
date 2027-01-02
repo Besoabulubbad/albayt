@@ -29,9 +29,16 @@ internal class SmartSearchEngine(val vocabulary: SearchVocabulary) {
         val words = query.words
         if (words.sumOf { it.length } < QueryWords.MIN_LETTERS) return SmartResult.NOTHING.copy(quoted = quoted)
         val found = LinkedHashMap<SearchStep, Map<Int, Set<Int>>>()
-        found[SearchStep.AsWritten] = asWritten(words, scope, quoted)
-        val corrections = if (quoted) emptyMap() else Ladder(words, scope, typing).climb(everyCount, found)
-        val step = at ?: found.keys.firstOrNull { found.getValue(it).isNotEmpty() }
+        val whole = sets.inScope(sets.adjacent(words.map(vocabulary::asWritten)), scope)
+        found[SearchStep.AsWritten] = if (whole.isEmpty() && !quoted) lastBegun(words, scope) else whole
+        val corrections = when {
+            quoted -> emptyMap()
+            else -> Ladder(words, scope, typing, finished = whole.isNotEmpty()).climb(everyCount, found)
+        }
+        // The words alone are a narrower reading of the words with what is attached to them, which are what is shown.
+        val step = at ?: found.keys.firstOrNull {
+            (quoted || it != SearchStep.AsWritten) && found.getValue(it).isNotEmpty()
+        }
         val chosen = step?.let(found::get).orEmpty()
         return SmartResult(
             step = step,
@@ -45,25 +52,29 @@ internal class SmartSearchEngine(val vocabulary: SearchVocabulary) {
     }
 
     /**
-     * Step 1: the words in a row as typed. Where no ayah has them so, the last of several is read as the start of a
-     * word: «الرجال شه» is «الرجال شهوة» not yet finished, also when a person stops there.
+     * The words as typed where no ayah has them in a row: the last of several is read as the start of a word.
+     * «الرجال شه» is «الرجال شهوة» not yet finished, also when a person stops there.
      */
-    private fun asWritten(words: List<String>, scope: SearchScope, quoted: Boolean): Map<Int, Set<Int>> {
+    private fun lastBegun(words: List<String>, scope: SearchScope): Map<Int, Set<Int>> {
+        if (words.size == 1) return emptyMap()
         val first = words.dropLast(1).map(vocabulary::asWritten)
-        val whole = sets.inScope(sets.adjacent(first + listOf(vocabulary.asWritten(words.last()))), scope)
-        if (whole.isNotEmpty() || quoted || first.isEmpty()) return whole
         return sets.inScope(sets.adjacent(first + listOf(vocabulary.begun(words.last()))), scope)
     }
 
-    /** The steps after the first, for [words] of which the last is still being typed when [partial]. */
+    /**
+     * The steps, for [words] of which the last is still being typed when [partial]; [finished] when an ayah has them
+     * in a row as they were typed.
+     */
     private inner class Ladder(
         private val words: List<String>,
         private val scope: SearchScope,
         private val partial: Boolean,
+        private val finished: Boolean,
     ) {
         private val last = words.lastIndex
+        private val affixed = words.map(vocabulary::withAffixes)
         private val w2 = words.mapIndexed { i, w ->
-            val exact = vocabulary.withAffixes(w)
+            val exact = affixed[i]
             when {
                 !partial || i != last -> exact
                 // One letter after other words is a word just begun; alone it is the letter itself (§4).
@@ -74,16 +85,10 @@ internal class SmartSearchEngine(val vocabulary: SearchVocabulary) {
         private val w3 by lazy { w2.mapIndexed { i, set -> vocabulary.allForms(words[i], set) } }
         private val w4 by lazy { w3.map(vocabulary::widenRoot) }
 
-        /** Steps 2 and on into [found]; returns the corrected words (empty unless the last step ran). */
+        /** Every step into [found]; returns the corrected words (empty unless the last step ran). */
         fun climb(everyCount: Boolean, found: MutableMap<SearchStep, Map<Int, Set<Int>>>): Map<String, List<String>> {
-            val nearest = if (words.size > 1 && found.values.all { it.isEmpty() }) nearest() else null
-            if (nearest?.isThePhrase == true) found[SearchStep.Nearest] = nearest.ayahs
-            val together = sets.inScope(sets.together(w2, all = true), scope)
-            found[SearchStep.AllWords] = together
-            // Farther than a form away, it follows the words together, and only where it has an ayah they have not.
-            if (nearest?.isThePhrase == false && !together.keys.containsAll(nearest.ayahs.keys)) {
-                found[SearchStep.Nearest] = nearest.ayahs
-            }
+            found[SearchStep.Attached] = if (last == 0) oneAttached() else rowAttached()
+            if (last > 0) apart(found)
             if (!everyCount && found.values.any { it.isNotEmpty() }) return emptyMap()
             found[SearchStep.AllForms] = sets.inScope(sets.together(w3, all = true), scope)
             found[SearchStep.Root] = sets.inScope(sets.together(w4, all = true), scope)
@@ -91,6 +96,34 @@ internal class SmartSearchEngine(val vocabulary: SearchVocabulary) {
             val corrections = words.indices.associate { i -> words[i] to spellings(i) }.filterValues { it.isNotEmpty() }
             nearSpelling(words, w2, corrections)?.let { found[SearchStep.NearSpelling] = sets.inScope(it, scope) }
             return corrections
+        }
+
+        /** One word with what is attached to it; a word begun only while it is typed, and where no ayah has it. */
+        private fun oneAttached(): Map<Int, Set<Int>> {
+            val whole = sets.inScope(sets.adjacent(affixed), scope)
+            val word = words.single()
+            // A letter by itself is that letter, never a word begun (§4).
+            if (whole.isNotEmpty() || !partial || word.length == 1) return whole
+            return sets.inScope(sets.adjacent(listOf(w2.single() + vocabulary.begun(word))), scope)
+        }
+
+        /** Several words in a row, each with what is attached to it. */
+        private fun rowAttached(): Map<Int, Set<Int>> {
+            val end = words.last()
+            val begun = if (finished) emptySet() else vocabulary.begun(end) + vocabulary.startingWith(end)
+            return sets.inScope(sets.adjacent(affixed.dropLast(1) + listOf(affixed[last] + begun)), scope)
+        }
+
+        /** Several words apart in an ayah, and the nearest phrase where none has them in a row. */
+        private fun apart(found: MutableMap<SearchStep, Map<Int, Set<Int>>>) {
+            val nearest = if (found.values.all { it.isEmpty() }) nearest() else null
+            if (nearest?.isThePhrase == true) found[SearchStep.Nearest] = nearest.ayahs
+            val together = sets.inScope(sets.together(w2, all = true), scope)
+            found[SearchStep.AllWords] = together
+            // Farther than a form away, it follows the words together, and only where it has an ayah they have not.
+            if (nearest?.isThePhrase == false && !together.keys.containsAll(nearest.ayahs.keys)) {
+                found[SearchStep.Nearest] = nearest.ayahs
+            }
         }
 
         /** The nearest spellings of a word the Quran has nowhere; none for the word still being typed. */

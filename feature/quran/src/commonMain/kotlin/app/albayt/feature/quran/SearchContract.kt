@@ -42,6 +42,8 @@ data class PlaceFacts(val ayahs: Int? = null, val page: Int? = null)
  * holds the font of each page a shown result is printed on: the page's own, or the fallback until it is on the
  * device.
  *
+ * [level] is the reading on screen, and [places] how many places it lights when one word was typed.
+ *
  * [studies] is what the one word typed is studied as («ادرس هذه الكلمة», Q6): a row for each, and none where «دراسة» is
  * closed (ADR 0069).
  */
@@ -51,6 +53,7 @@ data class SearchUiState(
     val answer: SearchAnswer? = null,
     val placeFacts: PlaceFacts? = null,
     val level: SearchLevel? = null,
+    val places: Int? = null,
     val hits: List<AyahHit> = emptyList(),
     val shown: List<FoundAyah> = emptyList(),
     val form: TextForm = TextForm.Printed,

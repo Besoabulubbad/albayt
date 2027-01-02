@@ -382,11 +382,11 @@ private fun count(state: SearchUiState, format: AppFormatter): String? {
         state.found != null -> countLine(state.found.places, state.hits.size, format)
         // A place typed and nothing else is its row alone: there is no list to count.
         answer?.level == null -> null
-        else -> countLine(answer.places?.takeIf { state.level == answer.level }, state.hits.size, format)
+        else -> countLine(state.places, state.hits.size, format)
     }
 }
 
-/** How the search was widened, if it was; and for words found as typed, the wider reading beside it. */
+/** How the search was widened, if it was; and the narrower and wider readings of it. */
 @Composable
 private fun Explanation(
     state: SearchUiState,
@@ -395,8 +395,8 @@ private fun Explanation(
     onIntent: (SearchIntent) -> Unit,
 ) {
     val level = state.level ?: return
-    val line = explanationLine(answer, level, oneWord = !state.query.trim().contains(' '))
-    val chips = simpleChips(state, answer, level, format, onIntent)
+    val line = explanationLine(answer, level)
+    val chips = simpleChips(answer, level, format, onIntent)
     if (line == null && chips.isEmpty() && answer.dropped.isEmpty()) return
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter, vertical = Space.s8),
@@ -420,26 +420,25 @@ internal fun countLine(places: Int?, count: Int, format: AppFormatter): String {
 internal fun ayahCount(count: Int, format: AppFormatter): String = pluralString(Ayahs, count, format.digits(count))
 
 /**
- * The simple search's two readings, each with its count: «كما كتبتها ٤» and «وما اتصل بها ٢٥» for one word; for
- * several, the words in a row («كما كتبتها», or «أقرب عبارة» where no ayah has them so) and «الكلمات معًا». Every form
- * of a word and its root are in «بحث متقدم» (owner, 2026-12-22).
+ * The simple search's readings, each with its count: «كما كتبتها ٤» and «وما اتصل بها ٢٥», and for several words
+ * «الكلمات معًا» after them; «أقرب عبارة» where no ayah has the words in a row. Every form of a word and its root are
+ * in «بحث متقدم» (owner, 2026-12-22).
  */
 @Composable
 private fun simpleChips(
-    state: SearchUiState,
     answer: SearchAnswer,
     level: SearchLevel,
     format: AppFormatter,
     onIntent: (SearchIntent) -> Unit,
 ): List<ChipChoice> {
-    val (first, second) = answer.readings() ?: return emptyList()
-    if (level != first && level != second) return emptyList()
-    val oneWord = !state.query.trim().contains(' ')
-    return listOf(first, second).map { step ->
+    val readings = answer.readings()
+    if (readings.size < 2 || level !in readings) return emptyList()
+    return readings.map { step ->
         val label = when (step) {
             SearchLevel.AsWritten -> Res.string.search_chip_as_written
+            SearchLevel.Attached -> Res.string.search_chip_attached
             SearchLevel.Nearest -> Res.string.search_chip_nearest
-            else -> if (oneWord) Res.string.search_chip_attached else Res.string.search_chip_all_words
+            else -> Res.string.search_chip_all_words
         }
         val count = format.digits(answer.counts.getValue(step))
         ChipChoice(stringResource(label, count), step == level) { onIntent(SearchIntent.ShowLevel(step)) }
@@ -447,28 +446,28 @@ private fun simpleChips(
 }
 
 /**
- * The two readings worth offering, the one shown first at the head; null where there is one. The words apart are
- * offered after the phrase when they are in more ayahs than it; the nearest phrase after them, whenever it was counted:
- * then it has an ayah they have not (search-rules §5).
+ * The readings worth offering, from the narrowest: the words as typed where they are in fewer ayahs than with what is
+ * attached to them, which is what the search shows; and the words apart where they are in more. The nearest phrase
+ * comes after the words apart whenever it was counted: then it has an ayah they have not (search-rules §5).
  */
-private fun SearchAnswer.readings(): Pair<SearchLevel, SearchLevel>? {
-    val first = level?.takeIf { !quoted } ?: return null
-    val together = counts[SearchLevel.AllWords] ?: 0
-    return when {
-        first == SearchLevel.AllWords && (counts[SearchLevel.Nearest] ?: 0) > 0 -> first to SearchLevel.Nearest
-        first != SearchLevel.AsWritten && first != SearchLevel.Nearest -> null
-        (counts[first] ?: 0) < together -> first to SearchLevel.AllWords
-        else -> null
+private fun SearchAnswer.readings(): List<SearchLevel> {
+    val first = level?.takeIf { !quoted } ?: return emptyList()
+    val shown = count(first)
+    val apart = listOf(SearchLevel.AllWords).filter { count(it) > shown }
+    return when (first) {
+        SearchLevel.Attached ->
+            listOf(SearchLevel.AsWritten).filter { count(it) in 1..<shown } + first + apart
+        SearchLevel.Nearest -> listOf(first) + apart
+        SearchLevel.AllWords -> listOf(first) + listOf(SearchLevel.Nearest).filter { count(it) > 0 }
+        else -> emptyList()
     }
 }
 
-/**
- * The line on `accentTint`: the step it widened to, or «هل تقصد: …؟» (docs/specs/search-rules.md §5). [oneWord] has no
- * «words together» to explain: the letters attached to it are what the chips say.
- */
+private fun SearchAnswer.count(level: SearchLevel) = counts[level] ?: 0
+
+/** The line on `accentTint`: the step it widened to, or «هل تقصد: …؟» (docs/specs/search-rules.md §5). */
 @Composable
-private fun explanationLine(answer: SearchAnswer, level: SearchLevel, oneWord: Boolean): String? = when {
-    oneWord && level == SearchLevel.AllWords -> null
+private fun explanationLine(answer: SearchAnswer, level: SearchLevel): String? = when {
     level == SearchLevel.NearSpelling -> answer.corrections.values.mapNotNull { it.firstOrNull() }
         .joinToString(" ").takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.search_did_you_mean, it) }
     level == answer.level -> stepLine(level)?.let { stringResource(it) }
@@ -480,7 +479,7 @@ private fun stepLine(level: SearchLevel): StringResource? = when (level) {
     SearchLevel.AllWords -> Res.string.search_step_all_words
     SearchLevel.AllForms -> Res.string.search_step_all_forms
     SearchLevel.Root -> Res.string.search_step_root
-    SearchLevel.AsWritten, SearchLevel.NearSpelling -> null
+    SearchLevel.AsWritten, SearchLevel.Attached, SearchLevel.NearSpelling -> null
 }
 
 /**

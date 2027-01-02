@@ -112,6 +112,7 @@ class RealResultsPictures(private val form: TextForm, private val variant: Previ
             answer = answer,
             placeFacts = PlaceFacts(page = RAHMAN_PAGE),
             level = answer.level,
+            places = answer.places,
             hits = answer.hits,
             shown = shown,
             form = form,

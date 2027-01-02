@@ -113,7 +113,7 @@ class SearchViewModel(
             launch(twiceIsSafe = true) {
                 it.prepare()
                 studyReady = true
-                val studies = studiesOf(currentState.hits)
+                val studies = studiesOf(currentState.hits, currentState.answer)
                 setState { copy(studies = studies) }
             }
         }
@@ -209,6 +209,7 @@ class SearchViewModel(
         answer = null,
         placeFacts = null,
         level = null,
+        places = null,
         found = null,
         hits = emptyList(),
         shown = emptyList(),
@@ -265,7 +266,7 @@ class SearchViewModel(
         if (jump != null) return answered(jump, typing)
         when (val found = search.advanced(text, choices, typing)) {
             is AppResult.Success -> showFirst(found.value.hits, typing) {
-                copy(answer = null, placeFacts = null, level = null, found = found.value)
+                copy(answer = null, placeFacts = null, level = null, places = null, found = found.value)
             }
             is AppResult.Failure -> fail(found.error)
         }
@@ -317,7 +318,7 @@ class SearchViewModel(
         val hits = verse?.let { listOf(AyahHit(it, emptyList())) } ?: answer.hits
         val facts = answer.place?.let { factsOf(it) }
         showFirst(hits, typing) {
-            copy(answer = answer, placeFacts = facts, level = answer.level, found = null)
+            copy(answer = answer, placeFacts = facts, level = answer.level, places = answer.places, found = null)
         }
     }
 
@@ -341,7 +342,9 @@ class SearchViewModel(
         running?.cancel()
         running = launch {
             when (val hits = search.atLevel(text, level, typing)) {
-                is AppResult.Success -> showFirst(hits.value, typing = false) { copy(level = level) }
+                is AppResult.Success -> showFirst(hits.value.hits, typing = false) {
+                    copy(level = level, places = hits.value.places)
+                }
                 is AppResult.Failure -> fail(hits.error)
             }
         }
@@ -361,7 +364,7 @@ class SearchViewModel(
         when (val first = show(hits.take(SCREENFUL))) {
             is AppResult.Success -> {
                 failures = 0
-                val studies = studiesOf(hits)
+                val studies = studiesOf(hits, currentState.change().answer)
                 setState {
                     change().copy(hits = hits, shown = first.value, studies = studies, problem = null)
                         .let { it.copy(searching = typing && it.foundNothing) }
@@ -379,20 +382,27 @@ class SearchViewModel(
     private suspend fun studyIs(closed: Boolean) {
         if (closed == locked) return
         locked = closed
-        val studies = studiesOf(currentState.hits)
+        val studies = studiesOf(currentState.hits, currentState.answer)
         setState { copy(studies = studies) }
     }
 
     /**
      * What the one word typed is studied as (Q6, «ادرس هذه الكلمة»): the words behind its places. Several words typed
-     * have none, nor has a place that lights no word. Where it cannot be read the results stand without the row.
+     * have none, nor has a place that lights no word. Where it cannot be read the results stand without the row. The
+     * letters as they were typed say which word is meant, so what is attached to them counts only where they are
+     * nowhere by themselves.
      */
-    private suspend fun studiesOf(hits: List<AyahHit>): List<StudyWord> {
+    private suspend fun studiesOf(hits: List<AyahHit>, answer: SearchAnswer?): List<StudyWord> {
         val one = currentState.query.trim().let { it.isNotEmpty() && ' ' !in it }
         val studying = studying.takeUnless { locked }
         if (studying == null || !studyReady || !one) return emptyList()
-        return (studying.behind(hits) as? AppResult.Success)?.value.orEmpty()
+        val meant = answer?.takeIf { (it.counts[SearchLevel.AsWritten] ?: 0) > 0 }?.let { asWritten(it) } ?: hits
+        return (studying.behind(meant) as? AppResult.Success)?.value.orEmpty()
     }
+
+    private suspend fun asWritten(answer: SearchAnswer): List<AyahHit>? = search
+        .atLevel(currentState.query.trim(), SearchLevel.AsWritten, typing = answer.typing)
+        .let { (it as? AppResult.Success)?.value?.hits }
 
     /** [hits] as verses to draw, each with its page's font in hand when the form is the printed one. */
     private suspend fun show(hits: List<AyahHit>): AppResult<List<FoundAyah>> =
@@ -567,6 +577,7 @@ class SearchViewModel(
 
     private fun SearchLevel?.toStep(): SearchStepCode = when (this) {
         SearchLevel.AsWritten -> SearchStepCode.AsWritten
+        SearchLevel.Attached -> SearchStepCode.Attached
         SearchLevel.Nearest -> SearchStepCode.Nearest
         SearchLevel.AllWords -> SearchStepCode.AllWords
         SearchLevel.AllForms -> SearchStepCode.AllForms

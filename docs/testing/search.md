@@ -37,7 +37,7 @@ It applies to the search engine in `core:quran`, its rules, the Quran's sources,
 
 ### 3. The proofs
 
-Each line is one question asked of both builders for every case, and each must end with **0 problems**. A difference in the ayahs found, in their order, or in a single highlighted word is a problem:
+Each line is one question asked of both builders for every case, and each must end with **0 problems**. A difference in the ayahs found, in their order, or in a single highlighted word is a problem. The simple search is asked for every reading a chip opens, not only for the one it shows first:
 
 | Proof | Cases |
 |---|---|
@@ -69,16 +69,16 @@ Each line is one question asked of both builders for every case, and each must e
 | Typed | Searches | The ayah meant is found |
 |---|---|---|
 | Three to five words as they are | 5,610 | 100%, and never less |
-| The last of two to five words begun, while typing | 5,744 | 99.2%, at least 99 |
-| The last of three to five words begun, and search pressed | 5,582 | 99.8%, at least 99.5 |
-| Four to six words, one of them another word | 5,135 | 99.6%, at least 99.5 |
-| Five to seven words, one left out | 4,719 | 99.2%, at least 99 |
+| The last of two to five words begun, while typing | 5,744 | 99.4%, at least 99 |
+| The last of three to five words begun, and search pressed | 5,582 | 99.9%, at least 99.5 |
+| Four to six words, one of them another word | 5,135 | 99.7%, at least 99.5 |
+| Five to seven words, one left out | 4,719 | 99.1%, at least 99 |
 | Four to six words and one too many | 5,135 | 99.98%, at least 99.9 |
-| Three to five words, a letter of one wrong, missing or extra | 5,457 | 99.2%, at least 99 |
+| Three to five words, a letter of one wrong, missing or extra | 5,457 | 99.4%, at least 99 |
 | The opening «و» left out | 421 | 100%, and never less |
 | An opening «و» too many | 3,408 | 98.0%, at least 98 |
 
-Together: 40,980 of 41,211 (1 January 2027). Of the 231 not found, 148 were typed exactly as another ayah has the words, and that ayah was shown. The other 83 had a mistake that brought them nearer to another ayah, or whose words are also apart in one.
+Together: 41,016 of 41,211 (2 January 2027). Of the 195 not found, 127 were typed exactly as another ayah has the words, and that ayah was shown. The other 68 had a mistake that brought them nearer to another ayah, or whose words are also apart in one.
 
 - **The count of cases is part of the proof.** Each line prints how many it checked. A proof that checked fewer than the line above says has not passed.
 - **A problem is never waved through.** A difference between the engine and the oracle is a fault in the engine, in the oracle, or in the rules. It is found and fixed; the proof is not edited to pass.

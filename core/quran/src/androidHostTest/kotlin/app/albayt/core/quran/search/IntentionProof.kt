@@ -71,6 +71,7 @@ abstract class IntentionSuite : SmartSearchSuite() {
         val sizes = mutableListOf<Int>()
         val problems = mutableListOf<String>()
         val steps = HashMap<SearchStep?, Int>()
+        var elsewhere = 0
         sources.ayahs.forEach { ayah ->
             val many = way.words.first + random.nextInt(way.words.last - way.words.first + 1)
             if (ayah.tokens.size < many) return@forEach
@@ -81,6 +82,7 @@ abstract class IntentionSuite : SmartSearchSuite() {
             steps.merge(result.step, 1, Int::plus)
             sizes += result.ayahs.size
             if (result.ayahs.none { it.key == ayah.key }) {
+                if ((result.counts[SearchStep.AsWritten] ?: 0) > 0) elsewhere++
                 lost += lostLine(ayah.key, words, text, result.step, result.ayahs.size)
             }
             if (sizes.size % SAMPLE == 0) problems += compareSmart(text, typing = way.typing)
@@ -94,7 +96,7 @@ abstract class IntentionSuite : SmartSearchSuite() {
             "INTENTION ${way.name}: meant ayah found $found of ${sizes.size} " +
                 "(${"%.2f".format(share)}%), half have at most ${sizes[sizes.size / 2]} ayahs, " +
                 "nine in ten at most ${sizes[sizes.size * 9 / 10]}; steps $steps; " +
-                "of the lost ones, ${lost.count { "AsWritten" in it }} were typed exactly as another ayah has them",
+                "of the lost ones, $elsewhere were typed exactly as another ayah has them",
         )
         lost.shuffled(Random(1)).take(SHOWN_LOST).forEach { println("INTENTION   lost $it") }
         report("${sizes.size / SAMPLE} searches typed with ${way.name}", problems)

@@ -127,12 +127,16 @@ class SearchViewModelTest {
             at?.let { steps += it }
             breaks?.let { throw it }
             if (broken) return AppResult.Failure(AppError.Unexpected())
-            val counts = mapOf(SearchStep.AsWritten to 1, SearchStep.AllWords to 2)
+            val counts = mapOf(SearchStep.AsWritten to 1, SearchStep.Attached to 1, SearchStep.AllWords to 2)
             if (reference is Reference.Ayah) return AppResult.Success(SmartResult.NOTHING)
             val other = AyahMatch(AyahKey(1, 3), listOf(WordRange(AyahKey(1, 3), 1, 1)))
             val ayahs = if (at == SearchStep.AllWords) listOf(found, other) else listOf(found)
-            return AppResult.Success(SmartResult(SearchStep.AsWritten, ayahs, counts, 1, false, emptyList()))
+            val step = at ?: SearchStep.Attached
+            return AppResult.Success(SmartResult(step, ayahs, counts, places(at), false, emptyList()))
         }
+
+        /** Each reading lights a number of places of its own. */
+        private fun places(at: SearchStep?) = if (at == SearchStep.AsWritten) 1 else 2
         override suspend fun manual(query: ManualQuery): AppResult<ManualResult> {
             manual += query
             if (nothing(query)) return AppResult.Success(ManualResult(emptyList(), 0, emptyList()))
@@ -264,7 +268,7 @@ class SearchViewModelTest {
 
         model.onIntent(SearchIntent.Submit)
         testScheduler.advanceUntilIdle()
-        val search = "search{kind=text, results_bucket=1-10, from=index, step=as_written}"
+        val search = "search{kind=text, results_bucket=1-10, from=index, step=attached}"
         assertEquals(listOf(search), sent.events)
 
         // The same words again, by the key and by leaving: it is still one search.
@@ -292,7 +296,7 @@ class SearchViewModelTest {
         testScheduler.advanceUntilIdle()
         model.onIntent(SearchIntent.Type(""))
         testScheduler.advanceUntilIdle()
-        assertEquals(listOf("search{kind=text, results_bucket=1-10, from=index, step=as_written}"), sent.events)
+        assertEquals(listOf("search{kind=text, results_bucket=1-10, from=index, step=attached}"), sent.events)
 
         // The same words typed and emptied again while the search stays open are not counted again.
         model.onIntent(SearchIntent.Type("الحمد"))
@@ -508,13 +512,32 @@ class SearchViewModelTest {
         model.onIntent(SearchIntent.Type("الحمد"))
         testScheduler.runCurrent()
         assertEquals("الحمد" to true, search.smartCalls.single(), "no pause before it")
-        assertEquals(SearchLevel.AsWritten, model.state.value.level)
+        assertEquals(SearchLevel.Attached, model.state.value.level, "with what is attached to it")
         assertEquals(setOf(0), model.state.value.shown.single().highlighted)
 
         model.onIntent(SearchIntent.Submit)
         testScheduler.advanceUntilIdle()
         assertEquals("الحمد" to false, search.smartCalls.last(), "submitting runs it as finished")
         assertEquals(listOf("الحمد"), model.state.value.recent)
+    }
+
+    @Test
+    fun the_word_as_typed_is_one_tap_away_and_says_its_own_places() = runAppTest {
+        val search = Search()
+        val model = viewModel(search)
+        model.onIntent(SearchIntent.Type("الحمد"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, model.state.value.places)
+        model.onIntent(SearchIntent.ShowLevel(SearchLevel.AsWritten))
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf(SearchStep.AsWritten), search.steps)
+        assertEquals(SearchLevel.AsWritten, model.state.value.level)
+        assertEquals(1, model.state.value.places)
+
+        // The next word is answered with what is attached to it again.
+        model.onIntent(SearchIntent.Type("الحمد لله"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(SearchLevel.Attached, model.state.value.level)
     }
 
     @Test

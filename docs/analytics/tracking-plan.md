@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.18, 2026-12-26 (v3 of 2026-12-23, amended eighteen times: "Changes in v3.1" to "Changes in v3.18"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.19, 2027-01-02 (v3 of 2026-12-23, amended nineteen times: "Changes in v3.1" to "Changes in v3.19"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -255,7 +255,7 @@ The words of a search that found nothing are the clearest sign of what people lo
 | `kind` | `problem` | `offline`, `lost`, `service`, `storage`, `file`, `permission`, `kept`, `gone`, `unexpected` |
 | `part` | `problem` | `app`, `listen`, `recitation_download`, `pages`, `quran_data`, `search`, `shelf`, `settings`, `moon`, `update` |
 | `status` | `problem` | `4xx`, `429`, `5xx` |
-| `step` | `search` | `as_written`, `nearest`, `all_words`, `all_forms`, `root`, `near`, `none` |
+| `step` | `search` | `as_written`, `attached`, `nearest`, `all_words`, `all_forms`, `root`, `near`, `none` |
 | `step` | `permission_answer` | `sheet`, `system` |
 | `results_bucket` | `search` | `0`, `1-10`, `11-100`, `100+` |
 | `rank` | `search_open_result` | `1`, `2-5`, `6+` |
@@ -364,6 +364,13 @@ Kept current with every version that changes it; the dated sections after it say
 - **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051), and the live's events but `live_remind` (v3.18), come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **The account's pages (v3.15), for a person who is offered the sign-in** (since v3.16: in the handed-out Android app, a person who chose «النسخ المبكرة»; before it, no published build)**:** `screen_view` of `sign_in` (حسابي under the sheet of the sign-in, which the main page's «دخول» opens), of `picture` and of `rules`; `sign_in_prompt` `account` each time that sheet opens; `sign_in_result` (`done`, `cancel`, `error`; `google`, `apple`) for each sign-in that ends; `screen_state` of `sign_in` (`offline`, `error`), once in a visit. A person who holds a role sends none of them from the moment they are signed in, their own `sign_in_result` included.
 - **A person who signs in and holds a role is not counted from that moment** (rule 6; since v3.16 the session is real on Android for people who chose the app's early versions, and the owners' list names the owners at their sign-in). A phone nobody is signed in on is counted like any other, the owner's own too, unless its switch is off. `signed_in` is still said as `no` by every phone, and the three `open_` properties as `no`.
+
+## Changes in v3.19 (2 January 2027, with the search's readings)
+
+**Not yet read by the analysis agent.** Two values of `step` of `search` were added. No event and no parameter was added or taken away.
+
+- **`nearest`** (since 1 January 2027, ADR 0071) is «أقرب عبارة»: the phrase was in no ayah, and its nearest ayahs were shown.
+- **`attached`** (ADR 0075) is «وما اتصل بها», which every search now opens on. **From this version `as_written` no longer says that a search found its words as typed:** it says that the person pressed «كما كتبتها», or typed between quotation marks. `all_words` is «الكلمات معًا» of several words; for one word it is no longer sent. Numbers of `step` from before are not compared with those after.
 
 ## Changes in v3.18 (26 December 2026, with ذِكر's live part)
 
