@@ -31,6 +31,7 @@ class MushafParts(surahs: List<Surah>, private val hizbs: List<Hizb>) {
 
     /** The last ayah a recitation at [from] recites under [until]. */
     fun end(until: ListenUntil, from: AyahKey): AyahKey = when (until) {
+        ListenUntil.WholeQuran -> last
         ListenUntil.SurahEnd -> surahEnd(from)
         ListenUntil.HizbEnd -> hizbEnd(from)
         ListenUntil.QuarterEnd -> quarterEnd(from)

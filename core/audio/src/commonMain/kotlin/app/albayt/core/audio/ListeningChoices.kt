@@ -17,6 +17,12 @@ interface ListeningChoices {
      */
     suspend fun lastAyah(from: AyahKey): AyahKey?
 
+    /**
+     * Whether a recitation that runs on has no end: after the Mushaf's last ayah it goes on from its first. Asked
+     * after [lastAyah], which may have given a chosen ayah up.
+     */
+    suspend fun goesRound(): Boolean = false
+
     suspend fun sleepTimer(): SleepTimer
 
     /** Who is heard: the one the person chose, or the first. */

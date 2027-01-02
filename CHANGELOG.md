@@ -4,6 +4,16 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.45.1** (2 January 2027, for early versions).
+
+The reciter at hand, and a radio for each ([listening](docs/specs/screens/listening.md), [ADR 0077](docs/adr/0077-a-station-for-each-reciter.md)).
+
+- **In the Mushaf, a press on the reciter's name in the player bar chooses another,** and the recitation goes on from the same ayah. The same choice is in an ayah's «المزيد», before anything plays.
+- **Every reciter has a station.** «المحطة» on the radio's page opens them, each with the surah it is on now. A station is joined where it is, and the last one chosen is kept.
+- **The station and the reciter of the Mushaf are two choices.** Neither changes the other. The widget names the station that is heard, and its settings offer them all.
+- **A radio whose sound does not come from one place asks the other,** as the recitation does.
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.44.1** (2 January 2027, for early versions).
 
 A second reciter, محمد أيوب, and the place to choose ([ADR 0076](docs/adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md), [listening](docs/specs/screens/listening.md)). One more comes with each version after it.

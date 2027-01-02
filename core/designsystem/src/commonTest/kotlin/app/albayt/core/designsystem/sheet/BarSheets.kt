@@ -67,10 +67,12 @@ private fun player(title: String, playing: Boolean, repeat: RepeatMode, speed: S
  */
 @Composable
 private fun PlayerBarSheet() = Column {
+    // The longest name of a reciter, beside a long title.
+    val longest = player("المؤمنون ١١٨", playing = false, RepeatMode.Off, "١٫٥×").copy(reciter = "محمود خليل الحصري")
     PlayerBar(player("البقرة ١٥٢", playing = true, RepeatMode.Off, "١×"), playerActions, playerLabels)
     PlayerBar(player("البقرة ١٥٢", playing = false, RepeatMode.Ayah, "١٫٢٥×"), playerActions, playerLabels)
     PlayerBar(player("آل عمران ٢٠٠", playing = true, RepeatMode.Surah, "٠٫٧٥×"), playerActions, playerLabels)
-    PlayerBar(player("المؤمنون ١١٨", playing = false, RepeatMode.Off, "١٫٥×"), playerActions, playerLabels)
+    PlayerBar(longest, playerActions, playerLabels)
     PlayerBar(
         player("البقرة ١٥٢ ، آل عمران ٢٠٠ ، المؤمنون ١١٨", playing = true, RepeatMode.Off, "١×"),
         playerActions,

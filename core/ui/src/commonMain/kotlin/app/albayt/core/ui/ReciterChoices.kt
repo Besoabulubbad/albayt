@@ -17,6 +17,7 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.model.Reciter
 import app.albayt.core.ui.resources.Res
 import app.albayt.core.ui.resources.reciter_ali_jaber
+import app.albayt.core.ui.resources.reciter_mahmoud_husary
 import app.albayt.core.ui.resources.reciter_muhammad_ayyub
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -26,6 +27,7 @@ val Reciter.label: StringResource
     get() = when (this) {
         Reciter.AliJaber -> Res.string.reciter_ali_jaber
         Reciter.MuhammadAyyub -> Res.string.reciter_muhammad_ayyub
+        Reciter.MahmoudHusary -> Res.string.reciter_mahmoud_husary
     }
 
 @Composable

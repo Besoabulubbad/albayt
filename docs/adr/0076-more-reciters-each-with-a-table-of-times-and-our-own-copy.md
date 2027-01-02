@@ -13,7 +13,7 @@ Each ayah is lit as it is recited, so a reciter needs the time at which every ay
 
 ## Decision
 
-**A reciter is added from mp3quran.net, one with each version.** The first is محمد أيوب. علي جابر's recitation stays as it is, with Quran Foundation, and is what is heard until the person chooses.
+**A reciter is added from mp3quran.net, one with each version.** The first is محمد أيوب, the second محمود خليل الحصري. علي جابر's recitation stays as it is, with Quran Foundation, and is what is heard until the person chooses.
 
 **The times are a table in the app** (`core/audio`, `files/<reciter>.bin`, 37 KB for محمد أيوب), made by `tooling/reciter-times`. Where an ayah begins and ends is measured in the sound: the times mp3quran.net gives say only where to look for the silence. Nothing is asked of a server of ours to hear such a reciter.
 
@@ -29,7 +29,7 @@ Each ayah is lit as it is recited, so a reciter needs the time at which every ay
 
 - The next reciter is a name, a table, 114 sizes, two addresses, and a release with the files. No other code.
 - A recording is read from its times before it is chosen: a recording made in prayer says ayahs again and out of order, and is not what a person who follows the page expects. Of محمد أيوب's two, the first has each ayah once and in order, and is the one taken.
-- A recitation that says an ayah again is not supported yet: the player takes each ayah to be heard once. A test refuses such a table.
+- **An ayah said twice in a row is one in the table** (since 0.46.1, for محمود خليل الحصري), from the beginning of its first saying to the end of its last. The player takes each ayah to be heard once, and needs to know nothing of it. A recitation that goes back over more than one ayah is not supported yet: `times.py make` refuses it, and a test refuses such a table.
 - If mp3quran.net puts another file in the place of one, the ayahs would be lit at the wrong time while it is heard from there. `times.py check` finds it by its size; the table is then made again, or the address is changed to our copy.
 - mp3quran.net and GitHub see the connection's address and which surah was asked for. The privacy pages say so.
 - The app's own licence does not cover the sound. No sound is in the repository's tree.

@@ -75,7 +75,7 @@ private fun Stations(air: RadioAir, station: Reciter = Reciter.AliJaber) = Radio
     RadioUiState(
         air,
         station = station,
-        stations = Reciter.entries.zip(listOf("البقرة", "آل عمران")) { who, surah -> StationNow(who, surah) },
+        stations = Reciter.entries.zip(listOf("البقرة", "آل عمران", "يس")) { who, surah -> StationNow(who, surah) },
         stationsOpen = true,
     ),
     {},

@@ -203,9 +203,9 @@ A `search` is sent once for a query, when the person is done with it: they press
 
 ### Where a setting starts (Q12)
 
-- `setting_change` is sent when a setting changes, never for the value a person starts with. The starts are: `page_colour` `app`, `keep_screen_on` `on`, `hide_bars` `on`, `listen_until` `surah_end`, `sleep_timer` `off`, `text_form` `printed`, `radio_autoplay` `off`. A phone with no `setting_change` for a setting is at its start, or changed it before the tables begin: the events cannot tell the two apart.
+- `setting_change` is sent when a setting changes, never for the value a person starts with. The starts are: `page_colour` `app`, `keep_screen_on` `on`, `hide_bars` `on`, `listen_until` `whole_quran` (`surah_end` before 0.46), `sleep_timer` `off`, `text_form` `printed`, `radio_autoplay` `off`. A phone with no `setting_change` for a setting is at its start, or changed it before the tables begin: the events cannot tell the two apart.
 - A setting's events say how often it is changed and to what; they do not say where it stands now, since the exported tables are kept for about two months. Where that is wanted the setting is also a user property: `theme`, and `text_form`, which is set with the others each time the app starts and whenever it changes ("User properties").
-- `listen_until` `chosen_ayah`, when the way to pick an ayah is built: a chosen ayah goes back to `surah_end` by itself, with no event, once a recitation reaches it or starts past it. So `chosen_ayah` is read as uses, never as a state.
+- `listen_until` `chosen_ayah`, when the way to pick an ayah is built: a chosen ayah goes back to `whole_quran` by itself, with no event, once a recitation reaches it or starts past it. So `chosen_ayah` is read as uses, never as a state.
 
 ### Tasks and their success (Useful)
 
@@ -284,7 +284,7 @@ The words of a search that found nothing are the clearest sign of what people lo
 | `how` | `wheel_return` | `tap`, `auto` |
 | `how` | `moon_city` | `approximate`, `list` |
 | `setting` | `setting_change` | `tap_opens`, `page_colour`, `listen_until`, `sleep_timer`, `keep_screen_on`, `hide_bars`, `theme`, `text_size`, `notify_live`, `notify_question`, `notify_news`, `radio_stop_on_live`, `radio_data_saver`, `radio_autoplay`, `radio_lock_screen`, `month_start`, `early_versions`, `text_form` |
-| `value` | `setting_change` | `on`, `off`, or the choice's code: `tools`, `study`; `app`, `light`, `dark`, `system`; `surah_end`, `hizb_end`, `quarter_end`, `chosen_ayah`; `15`, `30`, `60`; `100`, `115`, `130`, `150`, `175`, `200`; `crescent`, `full_moon`; `printed`, `with_marks`, `plain` |
+| `value` | `setting_change` | `on`, `off`, or the choice's code: `tools`, `study`; `app`, `light`, `dark`, `system`; `whole_quran`, `surah_end`, `hizb_end`, `quarter_end`, `chosen_ayah`; `15`, `30`, `60`; `100`, `115`, `130`, `150`, `175`, `200`; `crescent`, `full_moon`; `printed`, `with_marks`, `plain` |
 | `category` | `notification_tap` | `live_now`, `live_reminder`, `question_shown`, `news` |
 | `widget` | `widget_open` | `quran`, `radio`, `moon` |
 | `link` | `widget_open` | `search`, `index`, `juz`, `shelf`, `surah`, `play`, `moon` |
@@ -350,7 +350,7 @@ Kept current with every version that changes it; the dated sections after it say
 - **From the app's shell:** `screen_view` for every screen, with its door (`launch`, `back`, `notification`, `dock`, or the screen before it), and the user properties. `dhikr` is reached from `main`, and `radio` from `dhikr`, through the radio's `dock`, or from `settings` (the row «الإذاعة», which opens the radio's page with its settings over it).
 - **The main page:** nothing of its own. `locked_tap` is no longer sent since v3.11: nothing is locked on the main page. **The Moon:** `moon_city`.
 - **الإعدادات and its pages:** `setting_change` for `theme` and `text_size` (from «المظهر»), `text_form` (from «عرض الآيات وأسماء السور»), `month_start` (from «القمر») and `early_versions` (from الإعدادات itself). Each page is a `screen_view` of its own (`appearance_settings`, `text_form_settings`, `moon_settings`), whose `from` says which way in was taken: `settings`, or the place itself (`index` for the form of text, `moon_month` for the moon's).
-- **«إعدادات القراءة»:** `setting_change` for `page_colour`, `keep_screen_on`, `hide_bars`, `listen_until` (`surah_end`, `hizb_end`, `quarter_end`) and `sleep_timer` (`off`, `15`, `30`, `60`), each time the setting changes; a choice made again sends nothing, and neither does a timer's time chosen again to start it over. `chosen_ayah` waits for the way to pick an ayah. `tap_opens` waits for its control, which waits for «دراسة».
+- **«إعدادات القراءة»:** `setting_change` for `page_colour`, `keep_screen_on`, `hide_bars`, `listen_until` (`whole_quran`, `surah_end`, `hizb_end`, `quarter_end`) and `sleep_timer` (`off`, `15`, `30`, `60`), each time the setting changes; a choice made again sends nothing, and neither does a timer's time chosen again to start it over. `chosen_ayah` waits for the way to pick an ayah. `tap_opens` waits for its control, which waits for «دراسة».
 - **The index:** `index_tab` (`surah`, `juz`, `shelf`), and `screen_state` when it cannot be read.
 - **The shelf:** `shelf_open_item` (`bookmark`, `collection`, `note`) and `collection_create` from its tab; `screen_view` of `collection`; `screen_state` of `shelf` and of `collection`, each with `error` and `empty`, each once in a visit.
 - **Notes:** `screen_view` of `note`, with its door (`reader`, `index`, `collection`); `note_save` (`yes`, `no`), once in a visit of the page; `screen_state` of `note` with `error` when a note's page cannot be read, once in a visit.

@@ -25,7 +25,7 @@ import kotlin.time.Duration
  * lengths and the hizbs' quarters, the same that the index lists.
  *
  * A chosen ayah is for one listening. Once a recitation has reached it, or starts past it, the choice is given up
- * and «استمع حتى» is the surah's end again, so what the setting says is always what the recitation will do.
+ * and «استمع حتى» is the whole Quran again, so what the setting says is always what the recitation will do.
  */
 class DeviceListeningChoices(
     private val preferences: PreferencesRepository,
@@ -35,7 +35,7 @@ class DeviceListeningChoices(
 
     private var known: MushafParts? = null
 
-    /** The surah's end until the person chooses; what is kept and is not a choice counts as never chosen. */
+    /** The whole Quran until the person chooses; what is kept and is not a choice counts as never chosen. */
     val until: Flow<ListenUntil> = preferences.observe(UNTIL).map(::untilOf)
 
     /** Off until the person chooses. */
@@ -53,9 +53,10 @@ class DeviceListeningChoices(
         else -> preferences.put(RECITER, reciter.code)
     }
 
-    /** Only a choice is kept: the surah's end is what holds without one. */
+    /** Only a choice is kept: the whole Quran is what holds without one. */
     suspend fun setUntil(until: ListenUntil) = when (until) {
-        ListenUntil.SurahEnd -> preferences.remove(UNTIL)
+        ListenUntil.WholeQuran -> preferences.remove(UNTIL)
+        ListenUntil.SurahEnd -> preferences.put(UNTIL, SURAH_END)
         ListenUntil.HizbEnd -> preferences.put(UNTIL, HIZB_END)
         ListenUntil.QuarterEnd -> preferences.put(UNTIL, QUARTER_END)
         is ListenUntil.Ayah -> preferences.put(UNTIL, "$AYAH${until.key}")
@@ -85,6 +86,8 @@ class DeviceListeningChoices(
         return parts()?.end(until, from)
     }
 
+    override suspend fun goesRound(): Boolean = until.first() == ListenUntil.WholeQuran
+
     override suspend fun sleepTimer(): SleepTimer = sleepTimer.first()
 
     override suspend fun reached(last: AyahKey) {
@@ -92,6 +95,7 @@ class DeviceListeningChoices(
     }
 
     private fun untilOf(saved: String?): ListenUntil = when {
+        saved == SURAH_END -> ListenUntil.SurahEnd
         saved == HIZB_END -> ListenUntil.HizbEnd
         saved == QUARTER_END -> ListenUntil.QuarterEnd
         saved != null && saved.startsWith(AYAH) -> ayahOf(saved.removePrefix(AYAH))
@@ -109,6 +113,7 @@ class DeviceListeningChoices(
         const val UNTIL = "listening.until"
         const val RECITER = "listening.reciter"
         const val SLEEP_TIMER = "listening.sleepTimer"
+        const val SURAH_END = "surah_end"
         const val HIZB_END = "hizb_end"
         const val QUARTER_END = "quarter_end"
         const val AYAH = "ayah:"
@@ -186,6 +191,7 @@ class ListeningSettings(private val choices: DeviceListeningChoices, private val
 /** The choice's code for `setting_change` (tracking plan): never the ayah that was chosen. */
 val ListenUntil.settingValue: SettingValue
     get() = when (this) {
+        ListenUntil.WholeQuran -> SettingValue.WholeQuran
         ListenUntil.SurahEnd -> SettingValue.SurahEnd
         ListenUntil.HizbEnd -> SettingValue.HizbEnd
         ListenUntil.QuarterEnd -> SettingValue.QuarterEnd

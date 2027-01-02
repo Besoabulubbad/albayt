@@ -27,17 +27,17 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.45.1, on 2 January 2027 |
+| Published to early versions | 0.46.1, on 2 January 2027 |
 | Being prepared | What the general supervisor finds in the seven early versions of the designer's sixth round ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)), which are all out. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.45.1 brings** (for early versions)
+**What 0.46.1 brings** (for early versions)
 
-The reciter at hand, and a radio for each ([listening](docs/specs/screens/listening.md), [ADR 0077](docs/adr/0077-a-station-for-each-reciter.md)).
+A third reciter, محمود خليل الحصري ([listening](docs/specs/screens/listening.md), [ADR 0076](docs/adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md)).
 
-- **In the Mushaf, a press on the reciter's name in the player bar chooses another,** and the recitation goes on from the same ayah. The same choice is in an ayah's «المزيد», before anything plays.
-- **Every reciter has a station.** «المحطة» on the radio's page opens them, each with the surah it is on now. A station is joined where it is, and the last one chosen is kept.
-- **The station and the reciter of the Mushaf are two choices.** Neither changes the other. The widget names the station that is heard, and its settings offer them all.
-- **A radio whose sound does not come from one place asks the other,** as the recitation does.
+- **The whole Quran in the voice of محمود خليل الحصري,** each ayah lit as it is recited, measured in the sound as the one before ([testing/recitation.md](docs/testing/recitation.md)). It is heard from mp3quran.net and downloaded from our own copy, each standing in for the other.
+- **A station of the same voice** in the radio, one whole reading of the Quran in under 43 hours.
+- **An ayah said twice in a row stays lit for both sayings.** In this recitation it is الصافات ١٥١.
+- **A recitation runs through the whole Quran and begins again,** until «استمع حتى» is given an end: the surah's, the hizb's or the quarter's.
 - **Not yet seen on a real phone:** any of the above.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.

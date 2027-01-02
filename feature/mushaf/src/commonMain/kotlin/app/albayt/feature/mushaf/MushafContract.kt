@@ -273,6 +273,7 @@ enum class ListeningRow { Reciter, Until, SleepTimer }
  * (docs/specs/screens.md, «إعدادات القراءة»), so nothing here can ask the player for an ayah it would refuse.
  */
 enum class ListenEnd(val until: ListenUntil) {
+    Quran(ListenUntil.WholeQuran),
     Surah(ListenUntil.SurahEnd),
     Hizb(ListenUntil.HizbEnd),
     Quarter(ListenUntil.QuarterEnd),

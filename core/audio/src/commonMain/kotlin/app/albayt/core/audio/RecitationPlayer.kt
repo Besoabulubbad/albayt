@@ -160,6 +160,9 @@ class RecitationPlayer(
     /** The last ayah a recitation that runs on recites; null for one ayah and for a selection, which have their own. */
     private var limit: AyahKey? = null
 
+    /** The recitation under way runs on with no end, and from the Mushaf's last ayah to its first ([limit] is null). */
+    private var round = false
+
     /** «استمع حتى» was changed while reciting: the limit is asked for again at the next look. */
     private var limitChanged = false
 
@@ -378,7 +381,7 @@ class RecitationPlayer(
         val surah = load(from.surah) ?: return
         // The surah's record does not hold the ayah asked for: nothing says why.
         val timing = surah.timing(from) ?: return gaveUp(SoundFailure.Unknown)
-        limit = if (play is PlayScope.FromHere) limitAt(from, surah) else null
+        takeLimit(play, from, surah)
         limitChanged = false
         engine.setSpeed(playback.value.speed)
         seek(timing.fromMs)
@@ -475,11 +478,20 @@ class RecitationPlayer(
         }
     }
 
-    /** The ayah after [key]: the next in its surah, then the next surah's first; null after the Mushaf's last. */
+    /**
+     * The ayah after [key]: the next in its surah, then the next surah's first. After the Mushaf's last it is its
+     * first for a recitation that goes [round], and null for any other.
+     */
     private fun after(key: AyahKey): AyahKey? {
         val surah = loaded?.takeIf { it.surah == key.surah } ?: return null
         return surah.ayahs.getOrNull(surah.indexOf(key) + 1)?.key
-            ?: if (surah.surah < LAST_SURAH) AyahKey(surah.surah + 1, 1) else null
+            ?: surahAfter(surah.surah)?.let { AyahKey(it, 1) }
+    }
+
+    private fun surahAfter(surah: Int): Int? = when {
+        surah < LAST_SURAH -> surah + 1
+        round -> 1
+        else -> null
     }
 
     private fun SurahRecitation.indexOf(key: AyahKey) = ayahs.indexOfFirst { it.key == key }
@@ -490,6 +502,13 @@ class RecitationPlayer(
      */
     private suspend fun limitAt(from: AyahKey, surah: SurahRecitation): AyahKey =
         choices.lastAyah(from)?.takeUnless { it < from } ?: surah.ayahs.last().key
+
+    /** Where [play] stops, asked at [from]: one that runs on has the person's limit, or none when it goes [round]. */
+    private suspend fun takeLimit(play: PlayScope, from: AyahKey, surah: SurahRecitation) {
+        val last = if (play is PlayScope.FromHere) limitAt(from, surah) else null
+        round = last != null && choices.goesRound()
+        limit = last.takeUnless { round }
+    }
 
     /**
      * Loads [number]'s recitation into the engine (once per surah), or says why it could not ([failing]). A file the
@@ -613,17 +632,17 @@ class RecitationPlayer(
                 is Step.Again -> seek(step.fromMs)
                 is Step.Done -> return finish(step.why, play)
                 Step.SurahEnded -> surah = nextSurah(surah, play) ?: return
-                is Step.Reciting -> wait = reciting(step.key, surah, at)
+                is Step.Reciting -> wait = reciting(play, step.key, surah, at)
             }
         }
     }
 
     /** [key] is being recited. Answers how long until the next look. */
-    private suspend fun reciting(key: AyahKey, surah: SurahRecitation, at: EnginePosition): Long {
+    private suspend fun reciting(play: PlayScope, key: AyahKey, surah: SurahRecitation, at: EnginePosition): Long {
         playback.update { it.copy(current = key, playing = true, loading = at.waiting) }
         // A place past the limit was not reached by reciting (the lock screen's bar can move there): it takes the
         // limit of where it is, as a skip does.
-        if (limit?.let { it < key } == true) limit = limitAt(key, surah)
+        if (limit?.let { it < key } == true) takeLimit(play, key, surah)
         return if (at.waiting) tickMs else untilItEnds(key, surah, at)
     }
 
@@ -631,7 +650,7 @@ class RecitationPlayer(
     private suspend fun relimit(play: PlayScope, surah: SurahRecitation) {
         limitChanged = false
         val at = playback.value.current?.takeIf { it.surah == surah.surah } ?: return
-        if (play is PlayScope.FromHere) limit = limitAt(at, surah)
+        takeLimit(play, at, surah)
     }
 
     /**
@@ -702,11 +721,12 @@ class RecitationPlayer(
         if (why == RecitationEnd.Finished && play is PlayScope.FromHere && last != null) choices.reached(last)
     }
 
-    /** At a surah's end: the same surah again (repeat surah), the next one, or nothing after the last. */
+    /** At a surah's end: the same surah again (repeat surah), the next one, and after the last the first or nothing. */
     private suspend fun nextSurah(ended: SurahRecitation, play: PlayScope): SurahRecitation? {
         val again = playback.value.repeat == RecitationRepeat.Surah
         val end = if (play is PlayScope.Range) play.end else limit
-        val over = ended.surah == LAST_SURAH || end?.let { it.surah <= ended.surah } == true
+        val after = surahAfter(ended.surah)
+        val over = after == null || end?.let { it.surah <= ended.surah } == true
         if (!again && over) {
             finish(RecitationEnd.Finished, play)
             return null
@@ -714,7 +734,7 @@ class RecitationPlayer(
         // The next surah is another file: until it sounds, the player says it is being fetched.
         heard(sounding = false)
         if (!again) playback.update { it.copy(loading = true) }
-        val next = if (again) ended else load(ended.surah + 1) ?: return null
+        val next = if (again) ended else load(after ?: ended.surah) ?: return null
         val first = next.ayahs.first()
         seek(first.fromMs)
         engine.play()

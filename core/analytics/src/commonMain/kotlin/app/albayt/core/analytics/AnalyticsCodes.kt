@@ -208,6 +208,7 @@ enum class SettingValue(val code: String) {
     On("on"), Off("off"),
     Tools("tools"), Study("study"),
     App("app"), Light("light"), Dark("dark"), System("system"),
+    WholeQuran("whole_quran"),
     SurahEnd("surah_end"), HizbEnd("hizb_end"), QuarterEnd("quarter_end"), ChosenAyah("chosen_ayah"),
     Minutes15("15"), Minutes30("30"), Minutes60("60"),
     Size100("100"), Size115("115"), Size130("130"), Size150("150"), Size175("175"), Size200("200"),

@@ -317,6 +317,59 @@ class ListenUntilTest {
         assertNull(whole.state.value.ended)
     }
 
+    /** «القرآن كله»: what holds until the person chooses. */
+    @Test
+    fun the_whole_quran_runs_on_from_surah_to_surah_and_from_the_last_ayah_to_the_first() = runAppTest {
+        val engine = Engine()
+        val source = Source()
+        val choices = Choices { AyahKey(114, 3) }.apply { round = true }
+        val player = player(source, engine, choices)
+        player.playFrom(AyahKey(113, 3))
+        runCurrent()
+        at(engine, THIRTY_S)
+        runCurrent()
+        assertEquals(AyahKey(114, 1), player.state.value.current, "past the surah's end")
+        at(engine, THIRTY_S)
+        runCurrent()
+        assertEquals(AyahKey(1, 1), player.state.value.current, "after سورة الناس, الفاتحة")
+        assertEquals(listOf(113, 114, 1), source.asked)
+        assertEquals(true, engine.playing)
+        assertNull(player.state.value.ended)
+        assertEquals(emptyList(), choices.reached, "nothing was reached: it has no end")
+
+        // «التالي» on the last ayah goes round too, and «السابق» on the first stays on it.
+        player.playFrom(AyahKey(114, 3))
+        runCurrent()
+        player.skip(forward = true)
+        runCurrent()
+        assertEquals(AyahKey(1, 1), player.state.value.current)
+        player.skip(forward = false)
+        runCurrent()
+        assertEquals(AyahKey(1, 1), player.state.value.current)
+
+        // A surah's end chosen meanwhile holds from the ayah being recited.
+        choices.round = false
+        choices.last = { null }
+        player.untilChanged()
+        at(engine, 12_000)
+        at(engine, THIRTY_S)
+        assertEquals(RecitationEnd.Finished, player.state.value.ended)
+    }
+
+    /** A selection that ends with the Mushaf ends there, whatever «استمع حتى» says. */
+    @Test
+    fun a_selection_at_the_mushaf_s_end_does_not_go_round() = runAppTest {
+        val engine = Engine()
+        val source = Source()
+        val player = player(source, engine, Choices { AyahKey(114, 3) }.apply { round = true })
+        player.playRange(AyahKey(114, 2), AyahKey(114, 3))
+        runCurrent()
+        at(engine, 21_000)
+        at(engine, THIRTY_S)
+        assertEquals(RecitationEnd.Finished, player.state.value.ended)
+        assertEquals(listOf(114), source.asked)
+    }
+
     @Test
     fun the_mushaf_s_last_ayah_ends_the_recitation_and_next_stays_on_it() = runAppTest {
         val engine = Engine()

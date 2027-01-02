@@ -49,6 +49,8 @@ enum class RecitationRepeat { Off, Ayah, Surah }
  * The end of the surah, of the hizb or of the quarter is the one the ayah being recited is in.
  */
 sealed interface ListenUntil {
+    /** «القرآن كله»: no end. After سورة الناس it goes on from الفاتحة, until the person, or the timer, stops it. */
+    data object WholeQuran : ListenUntil
     data object SurahEnd : ListenUntil
     data object HizbEnd : ListenUntil
     data object QuarterEnd : ListenUntil
@@ -57,8 +59,8 @@ sealed interface ListenUntil {
     data class Ayah(val key: AyahKey) : ListenUntil
 
     companion object {
-        /** What holds until the person chooses (design answers, "The player"). */
-        val Default: ListenUntil = SurahEnd
+        /** What holds until the person chooses (the owner, 2 January 2027; the design had the surah's end). */
+        val Default: ListenUntil = WholeQuran
     }
 }
 
@@ -141,6 +143,7 @@ data class PlaybackState(
 enum class Reciter(val code: String) {
     AliJaber("ali-jaber"),
     MuhammadAyyub("muhammad-ayyub"),
+    MahmoudHusary("mahmoud-husary"),
     ;
 
     companion object {
