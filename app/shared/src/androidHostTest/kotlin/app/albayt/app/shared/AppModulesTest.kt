@@ -3,6 +3,7 @@ package app.albayt.app.shared
 import android.content.Context
 import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.analytics.ScreenName
+import app.albayt.core.audio.RecitationDownloaders
 import app.albayt.core.designsystem.wallpaper.Wallpaper
 import app.albayt.core.domain.ClipsOffered
 import app.albayt.core.domain.FirstAyahOfAPlace
@@ -94,6 +95,7 @@ class AppModulesTest {
                 definition<WallpaperViewModel>(Wallpaper::class, WidgetsOutside::class),
                 // Whether «دراسة» is open is the build's own word, not a definition.
                 definition<StudyDoor>(Boolean::class),
+                definition<RecitationDownloaders>(Map::class), // one for each reciter
                 definition<ClipsOffered>(Boolean::class),
                 // A finding's page takes its study and itself, as the page that gives it ayahs does; a root's note, the
                 // root.

@@ -76,6 +76,7 @@ import app.albayt.core.designsystem.wallpaper.Wallpaper
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.Listening
+import app.albayt.core.domain.ListeningSettings
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.domain.Radio
 import app.albayt.core.localization.AppFormatter
@@ -98,6 +99,7 @@ import app.albayt.core.platform.ReminderOpened
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.realtime.House
 import app.albayt.core.ui.problem
+import app.albayt.core.ui.said
 import app.albayt.feature.account.UpdateActions
 import app.albayt.feature.account.accountEntries
 import app.albayt.feature.clip.clipEntries
@@ -442,6 +444,7 @@ private fun groundOf(wallpaper: WallpaperKey?, reading: Boolean, night: Boolean)
 internal fun RecitationDock(navigator: Navigator, stack: List<NavKey>, views: ScreenViews) {
     val listening = koinInject<Listening>()
     val playback by listening.state.collectAsState()
+    val reciter by koinInject<ListeningSettings>().reciter.collectAsState(null)
     val current = playback.current
     if (!playback.active || current == null) return
     val surah by produceState<String?>(null, current.surah) {
@@ -455,7 +458,7 @@ internal fun RecitationDock(navigator: Navigator, stack: List<NavKey>, views: Sc
     val name = (surah ?: return).ifEmpty { format.digits(current.surah) }
     Dock(
         title = stringResource(Res.string.shell_dock_ayah, format.surah(name), format.digits(current.ayah)),
-        line = stringResource(Res.string.shell_dock_recitation),
+        line = stringResource(Res.string.shell_dock_recitation, (reciter ?: return).said()),
         problem = playback.problem(),
         playing = playback.playing,
         loading = playback.loading,

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The dock for the recitation (design v10 Q4b). The reciter is the app's one reciter today. -->
+    <!-- The dock for the recitation (design v10 Q4b). The line is the reciter's name, then what it is (ADR 0076). -->
     <string name="shell_dock_ayah">%1$s ، الآية %2$s</string>
-    <string name="shell_dock_recitation">علي جابر ، تلاوة</string>
+    <string name="shell_dock_recitation">%1$s ، تلاوة</string>
     <string name="shell_dock_play">شغّل</string>
     <string name="shell_dock_pause">أوقف</string>
     <string name="shell_dock_close">أغلق المشغّل</string>

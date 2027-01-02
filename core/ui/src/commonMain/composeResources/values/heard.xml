@@ -27,4 +27,7 @@
     <string name="heard_network_later">ليس الآن</string>
     <!-- Ours: what to do when it was refused. «الأجهزة المجاورة» is Android's own name for that leave in its settings -->
     <string name="heard_network_refused">لا يصل صوت البث إلا بإذن «الأجهزة المجاورة» في هاتفك.</string>
+    <!-- The reciters by name (ADR 0076), wherever one is chosen or heard -->
+    <string name="reciter_ali_jaber">علي جابر</string>
+    <string name="reciter_muhammad_ayyub">محمد أيوب</string>
 </resources>

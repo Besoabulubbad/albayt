@@ -4,6 +4,16 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.43.1** (2 January 2027, for early versions).
+
+The search opens on a word with what is attached to it ([ADR 0075](docs/adr/0075-the-simple-search-shows-what-is-attached-first.md), [the rules](docs/specs/search-rules.md)).
+
+- **«وما اتصل بها» comes first, for every search.** «صلاه» opens on 63 ayahs and not on one. «كما كتبتها» stands beside it with its own count, one tap away.
+- **For several words too:** they stay in a row, and each may have a letter, the article or a pronoun attached to it.
+- **It stays the same word.** «اللهم» no longer brings «لهم», nor «الذل» «ذلك», nor «عباد» «عبادة».
+- **Proven over the whole Quran,** every reading a chip opens as well as the first, and the ayah that was meant is found as often as before or more in all but one of the nine ways of typing ([testing/search.md](docs/testing/search.md)).
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.42.1** (2 January 2027, for early versions).
 
 Verses as a video, the last of the designer's sixth round ([ADR 0074](docs/adr/0074-a-clip-is-made-on-the-phone-from-mp3qurans-recitation.md), [the page](docs/specs/screens/clip.md)).

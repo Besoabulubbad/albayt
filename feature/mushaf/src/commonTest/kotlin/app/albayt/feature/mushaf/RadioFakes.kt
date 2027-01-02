@@ -21,6 +21,7 @@ import app.albayt.core.domain.RadioCounts
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahPosition
 import app.albayt.core.model.AyahTiming
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.quran.QuranReader
 import app.albayt.core.testing.RecordingSink
@@ -151,7 +152,7 @@ internal class RunningEngine(private val scheduler: TestCoroutineScheduler) : Au
         seen = now
     }
 
-    override suspend fun load(url: String, title: String) {
+    override suspend fun load(url: String, title: String, reciter: Reciter) {
         ms = 0
         broken = !opens
     }

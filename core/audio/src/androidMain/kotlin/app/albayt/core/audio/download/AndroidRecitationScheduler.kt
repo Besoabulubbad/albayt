@@ -16,6 +16,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import app.albayt.core.audio.RecitationDownloaders
 import app.albayt.core.common.Connections
 import java.util.concurrent.TimeUnit
 
@@ -26,7 +27,7 @@ import java.util.concurrent.TimeUnit
  */
 internal class AndroidRecitationScheduler(
     private val context: Context,
-    private val downloader: RecitationDownloader,
+    private val downloaders: RecitationDownloaders,
 ) : RecitationDownloadScheduler {
 
     override fun start(allowMobileData: Boolean) =
@@ -48,7 +49,9 @@ internal class AndroidRecitationScheduler(
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private fun startTransfer(allowMobileData: Boolean) {
-        val bytes = downloader.downloads.value.queue.sumOf(RecitationFiles::bytes)
+        val bytes = downloaders.each.sumOf { one ->
+            one.downloads.value.queue.sumOf { RecitationFiles.bytes(it, one.reciter) }
+        }
         jobs().schedule(transfer(context, allowMobileData, bytes))
     }
 

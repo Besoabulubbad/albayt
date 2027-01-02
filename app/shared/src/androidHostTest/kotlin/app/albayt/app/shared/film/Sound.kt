@@ -7,6 +7,7 @@ import app.albayt.core.audio.RecitationSource
 import app.albayt.core.common.AppResult
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SurahRecitation
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -28,7 +29,7 @@ internal class Sound : AudioEngine {
         seen = now
     }
 
-    override suspend fun load(url: String, title: String) {
+    override suspend fun load(url: String, title: String, reciter: Reciter) {
         ms = 0
     }
 

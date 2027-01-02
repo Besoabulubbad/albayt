@@ -7,6 +7,7 @@ import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.model.RecitationDownloads
+import app.albayt.core.model.Reciter
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
@@ -54,8 +55,9 @@ interface RecitationDownloadScheduler {
 }
 
 /**
- * Downloads the recitation surah by surah, as the reader asks (ADR 0007, 0034): one file at a time, in order, carrying
- * on from where an interrupted file stopped. [run] works through the queue; the platform's scheduler calls it.
+ * Downloads the recitation of one [reciter] surah by surah, as the reader asks (ADR 0007, 0034): one file at a time,
+ * in order, carrying on from where an interrupted file stopped. [run] works through the queue; the platform's scheduler
+ * calls it.
  */
 class RecitationDownloader internal constructor(
     private val store: RecitationStore,
@@ -63,8 +65,9 @@ class RecitationDownloader internal constructor(
     private val client: HttpClient,
     private val clock: AppClock,
     private val dispatchers: DispatcherProvider,
+    val reciter: Reciter = Reciter.Default,
 ) {
-    private val state = MutableStateFlow(RecitationDownloads())
+    private val state = MutableStateFlow(RecitationDownloads(reciter = reciter))
     private val changing = Mutex()
     private val runs = Mutex()
     private var loaded = false
@@ -144,7 +147,9 @@ class RecitationDownloader internal constructor(
 
     /** How much of [surah] is on the device before the rest of it comes: going on does not look like starting over. */
     private fun here(surah: Int?): Float =
-        if (surah == null) 0f else (store.partialBytes(surah).toFloat() / RecitationFiles.bytes(surah)).coerceAtMost(1f)
+        if (surah == null) 0f else (store.partialBytes(surah).toFloat() / bytes(surah)).coerceAtMost(1f)
+
+    private fun bytes(surah: Int) = RecitationFiles.bytes(surah, reciter)
 
     /**
      * Compares the kept records with the source once a week, as Quran Foundation's terms ask (ADR 0007): new timings
@@ -196,7 +201,7 @@ class RecitationDownloader internal constructor(
         }
     }
 
-    /** One surah, with a few attempts at a server that answers badly. */
+    /** One surah, with a few attempts at a server that answers badly, and then from [another] place that holds it. */
     private suspend fun fetch(surah: Int): Fetched {
         var result = fetchOnce(surah)
         var attempt = 1
@@ -204,8 +209,11 @@ class RecitationDownloader internal constructor(
             delay(PAUSE * attempt++)
             result = fetchOnce(surah)
         }
-        return result
+        return if (result == Fetched.Failed || result == Fetched.NoConnection) another(surah) ?: result else result
     }
+
+    /** The same file from the other place that holds it; null where there is none. */
+    private suspend fun another(surah: Int): Fetched? = records.another(surah)?.let { fetchFile(surah, it) }
 
     /** The surah's record, then its file. */
     private suspend fun fetchOnce(surah: Int): Fetched = when (val answer = records.record(surah)) {
@@ -225,7 +233,7 @@ class RecitationDownloader internal constructor(
     @Suppress("SwallowedException") // no connection is an outcome here, not a fault
     private suspend fun fetchFile(surah: Int, url: String): Fetched = withContext(dispatchers.io) {
         val have = store.partialBytes(surah)
-        if (store.freeBytes() < RecitationFiles.bytes(surah) - have + MARGIN_BYTES) return@withContext Fetched.NoSpace
+        if (store.freeBytes() < bytes(surah) - have + MARGIN_BYTES) return@withContext Fetched.NoSpace
         try {
             client.prepareGet(url) {
                 if (have > 0) header(HttpHeaders.Range, "bytes=$have-")
@@ -249,8 +257,11 @@ class RecitationDownloader internal constructor(
 
     /** Writes the answer after the [have] bytes already here, until it is whole or no longer wanted. */
     private suspend fun receive(surah: Int, response: HttpResponse, have: Long): Fetched {
-        val length = response.contentLength() ?: return Fetched.Failed // no telling whether it is whole
-        val total = have + length
+        // With no length there is no telling whether it is whole. Where the size is known to the byte, a file of
+        // another is not the one its ayahs' times were made from.
+        val total = response.contentLength()?.let { have + it }
+            ?.takeIf { records.another(surah) == null || it == bytes(surah) }
+            ?: return Fetched.Failed
         val channel = response.bodyAsChannel()
         val bytes = ByteArray(CHUNK)
         var written = have
@@ -286,6 +297,7 @@ class RecitationDownloader internal constructor(
                         present = present,
                         queue = store.queue() - present.keys,
                         damaged = store.damaged(),
+                        reciter = reciter,
                     )
                     loaded = true
                 }

@@ -16,10 +16,13 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.model.ListenUntil
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.ui.Plural
+import app.albayt.core.ui.ReciterChoices
 import app.albayt.core.ui.pluralString
+import app.albayt.core.ui.said
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_choice_change
 import app.albayt.feature.mushaf.resources.reader_listen_until
+import app.albayt.feature.mushaf.resources.reader_reciter
 import app.albayt.feature.mushaf.resources.reader_sheet_title
 import app.albayt.feature.mushaf.resources.reader_sleep_ending
 import app.albayt.feature.mushaf.resources.reader_sleep_left_few
@@ -36,9 +39,9 @@ import app.albayt.feature.mushaf.resources.reader_until_surah
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The two listening rows of «إعدادات القراءة» (design v10 Q5), first in its list: «استمع حتى» and «مؤقت النوم», each
- * with what the player holds under its name and an arrow at its end, as the board draws them. A press opens the
- * row's choices ([ListeningChoiceSheet]). They are not drawn until the player's choices are read.
+ * The listening rows of «إعدادات القراءة» (design v10 Q5), first in its list: «القارئ» (ADR 0076), «استمع حتى» and
+ * «مؤقت النوم», each with what the player holds under its name and an arrow at its end, as the board draws them. A
+ * press opens the row's choices ([ListeningChoiceSheet]). They are not drawn until the player's choices are read.
  *
  * - «مؤقت النوم» says the time left while a timer counts («بقيت ١٢ دقيقة»), in whole minutes, and otherwise what is
  *   chosen.
@@ -52,6 +55,14 @@ internal fun ListeningRowsOfSettings(
 ) {
     if (listening == null) return
     val change = stringResource(Res.string.reader_choice_change)
+    ListRow(
+        stringResource(Res.string.reader_reciter),
+        modifier = Modifier.semantics { onClick(label = change, action = null) },
+        subtitle = listening.reciter.said(),
+        trailing = RowTrailing.Chevron,
+        onClick = { onRow(ListeningRow.Reciter) },
+    )
+    Divider()
     ListRow(
         stringResource(Res.string.reader_listen_until),
         modifier = Modifier.semantics { onClick(label = change, action = null) },
@@ -92,6 +103,10 @@ internal fun ListeningChoiceSheet(
     // The board keeps 8 between a sheet's head and its list, where a sheet's parts are 12 apart.
     Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
         when (row) {
+            ListeningRow.Reciter -> {
+                SheetHead(stringResource(Res.string.reader_reciter))
+                ReciterChoices(listening.reciter) { onIntent(MushafIntent.Choose(ReadingChoice.Who(it))) }
+            }
             ListeningRow.Until -> {
                 SheetHead(stringResource(Res.string.reader_listen_until))
                 UntilChoices(listening, format, onIntent)

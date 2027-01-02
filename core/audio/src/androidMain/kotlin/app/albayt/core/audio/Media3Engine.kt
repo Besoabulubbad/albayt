@@ -16,6 +16,7 @@ import app.albayt.core.audio.download.RecitationDownloadScheduler
 import app.albayt.core.audio.download.RecitationStorage
 import app.albayt.core.audio.download.RecitationWorkerFactory
 import app.albayt.core.localization.inAppLanguage
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SoundFailure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -68,13 +69,13 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
         continuation.invokeOnCancellation { future.cancel(true) }
     }
 
-    override suspend fun load(url: String, title: String) = onMain {
+    override suspend fun load(url: String, title: String, reciter: Reciter) = onMain {
         val item = MediaItem.Builder()
             .setUri(url)
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(title)
-                    .setArtist(context.inAppLanguage().getString(R.string.recitation_reciter))
+                    .setArtist(context.inAppLanguage().getString(reciter.nameRes))
                     .build(),
             )
             .build()
@@ -186,3 +187,10 @@ internal actual val audioEngineModule: Module = module {
     single<RecitationDownloadScheduler> { AndroidRecitationScheduler(get(), get()) }
     single { RecitationWorkerFactory(get(), get()) } bind WorkerFactory::class
 }
+
+/** The reciter's name, as the lock screen and the notification say it. */
+private val Reciter.nameRes: Int
+    get() = when (this) {
+        Reciter.AliJaber -> R.string.reciter_ali_jaber
+        Reciter.MuhammadAyyub -> R.string.reciter_muhammad_ayyub
+    }

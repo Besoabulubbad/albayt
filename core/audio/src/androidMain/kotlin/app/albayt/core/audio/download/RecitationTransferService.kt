@@ -5,6 +5,7 @@ import android.app.job.JobParameters
 import android.app.job.JobService
 import android.os.Build
 import androidx.annotation.RequiresApi
+import app.albayt.core.audio.RecitationDownloaders
 import app.albayt.core.audio.SurahNames
 import app.albayt.core.common.Connections
 import kotlinx.coroutines.CoroutineScope
@@ -13,9 +14,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-/** The application, which holds what the system's own creations need: the app's one downloader, and the names. */
+/** The application, which holds what the system's own creations need: the app's downloaders, and the names. */
 interface RecitationDownloaderOwner {
-    val recitationDownloader: RecitationDownloader
+    val recitationDownloaders: RecitationDownloaders
     val surahNames: SurahNames
 }
 
@@ -31,7 +32,7 @@ class RecitationTransferService : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         val owner = application as RecitationDownloaderOwner
-        val downloader = owner.recitationDownloader
+        val downloaders = owner.recitationDownloaders
         val notifications = DownloadNotifications(this, owner.surahNames)
         // The system needs a notification at once.
         show(params, notifications.starting())
@@ -44,11 +45,14 @@ class RecitationTransferService : JobService() {
                 jobFinished(params, true)
                 return@launch
             }
-            val before = downloader.load()
-            val shown = launch { notifications.follow(downloader.downloads) { show(params, it) } }
-            val outcome = downloader.run()
-            shown.cancel()
-            notifications.ended(outcome, before, downloader.downloads.value)
+            val outcome = downloaders.run { downloader ->
+                val before = downloader.load()
+                val shown = launch { notifications.follow(downloader.downloads) { show(params, it) } }
+                val outcome = downloader.run()
+                shown.cancel()
+                notifications.ended(outcome, before, downloader.downloads.value)
+                outcome
+            }
             val again = outcome == RecitationOutcome.NoConnection
             if (!again) AndroidRecitationScheduler.cancelResume(this@RecitationTransferService)
             jobFinished(params, again)

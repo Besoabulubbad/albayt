@@ -1,5 +1,6 @@
 package app.albayt.core.audio.download
 
+import app.albayt.core.audio.RecitationDownloaders
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +40,7 @@ internal class IosRecitationStorage : RecitationStorage {
  * (`IosFontScheduler`): a background `URLSession` comes before iOS is distributed (ADR 0010).
  */
 internal class IosRecitationScheduler(
-    private val downloader: RecitationDownloader,
+    private val downloaders: RecitationDownloaders,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) : RecitationDownloadScheduler {
 
@@ -47,7 +48,7 @@ internal class IosRecitationScheduler(
 
     override fun start(allowMobileData: Boolean) {
         job?.cancel()
-        job = scope.launch { downloader.run() }
+        job = scope.launch { downloaders.run { it.run() } }
     }
 
     override fun stop() {

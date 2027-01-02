@@ -10,11 +10,11 @@ import kotlinx.coroutines.launch
 /** «أوقف التنزيل» in the notification: the same as in «التنزيلات», every surah still asked for is let go. */
 class StopDownloadsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val downloader = (context.applicationContext as RecitationDownloaderOwner).recitationDownloader
+        val downloaders = (context.applicationContext as RecitationDownloaderOwner).recitationDownloaders
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                downloader.cancel(downloader.load().queue)
+                downloaders.letGo()
             } finally {
                 pending.finish()
             }

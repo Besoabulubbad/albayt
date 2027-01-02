@@ -32,6 +32,7 @@ import app.albayt.core.model.AyahPosition
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.QuranWord
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Surah
 import app.albayt.core.quran.QuranReader
@@ -1151,7 +1152,7 @@ private class SmallQuran : QuranReader {
 
 /** The app's engine, which nothing here plays. */
 private object Silent : AudioEngine {
-    override suspend fun load(url: String, title: String) = Unit
+    override suspend fun load(url: String, title: String, reciter: Reciter) = Unit
     override suspend fun play() = Unit
     override suspend fun pause() = Unit
     override suspend fun seekTo(ms: Long) = Unit

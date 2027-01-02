@@ -32,6 +32,7 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.ListenUntil
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.ui.ScreenState
 import org.junit.Rule
@@ -75,13 +76,23 @@ class ListeningRowsTest {
     )
 
     @Test
-    fun the_two_rows_stand_first_in_the_list_and_say_what_is_chosen_under_their_names() {
+    fun the_three_rows_stand_first_in_the_list_and_say_what_is_chosen_under_their_names() {
         show()
-        val tops = listOf("لون الصفحة", "الهوامش", UNTIL, SLEEP, "أبقِ الشاشة مضيئة", "أخفِ الأشرطة وحدها", "التنزيلات")
+        val tops = listOf(
+            "لون الصفحة",
+            "الهوامش",
+            WHO,
+            UNTIL,
+            SLEEP,
+            "أبقِ الشاشة مضيئة",
+            "أخفِ الأشرطة وحدها",
+            "التنزيلات",
+        )
             .map { compose.onNodeWithText(it).assertIsDisplayed().getBoundsInRoot().top }
-        assertEquals(tops.sorted(), tops, "the page's look, the two listening rows, the switches, the downloads")
+        assertEquals(tops.sorted(), tops, "the page's look, the three listening rows, the switches, the downloads")
 
         // A screen reader hears the row's name, then what is chosen, and that a press changes the choice.
+        compose.onNode(row(WHO)).assert(says(WHO, "علي جابر")).assert(changesTheChoice())
         compose.onNode(row(UNTIL)).assert(says(UNTIL, "نهاية السورة")).assert(changesTheChoice())
         compose.onNode(row(SLEEP)).assert(says(SLEEP, "متوقف")).assert(changesTheChoice())
 
@@ -91,11 +102,17 @@ class ListeningRowsTest {
     }
 
     @Test
-    fun until_the_player_s_choices_are_read_the_two_rows_are_not_drawn() {
+    fun until_the_player_s_choices_are_read_their_rows_are_not_drawn() {
         state = state.copy(listening = null)
         show()
         compose.onNodeWithText("أبقِ الشاشة مضيئة").assertIsDisplayed()
-        listOf(UNTIL, SLEEP, "نهاية السورة", "متوقف").forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
+        listOf(
+            WHO,
+            UNTIL,
+            SLEEP,
+            "نهاية السورة",
+            "متوقف",
+        ).forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
     }
 
     @Test
@@ -105,6 +122,20 @@ class ListeningRowsTest {
         assertEquals(MushafIntent.ListeningChoices(ListeningRow.Until), intents.last())
         compose.onNode(row(SLEEP)).performClick()
         assertEquals(MushafIntent.ListeningChoices(ListeningRow.SleepTimer), intents.last())
+    }
+
+    @Test
+    fun the_reciters_are_offered_by_name_with_the_one_who_is_heard_marked_and_a_press_chooses() {
+        show()
+        compose.onNode(row(WHO)).performClick()
+        assertEquals(MushafIntent.ListeningChoices(ListeningRow.Reciter), intents.last())
+        state = state.copy(choosing = ListeningRow.Reciter)
+        compose.onNodeWithText(WHO).assert(isHeading())
+        compose.onNode(choice("علي جابر")).assertIsSelected()
+        compose.onNode(choice("محمد أيوب")).assertIsNotSelected().performClick()
+        assertEquals(MushafIntent.Choose(ReadingChoice.Who(Reciter.MuhammadAyyub)), intents.last())
+        state = state.copy(choosing = null, listening = ListeningRows(reciter = Reciter.MuhammadAyyub))
+        compose.onNode(row(WHO)).assert(says(WHO, "محمد أيوب"))
     }
 
     @Test
@@ -265,6 +296,7 @@ class ListeningRowsTest {
     private fun isHeading() = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
 
     private companion object {
+        const val WHO = "القارئ"
         const val UNTIL = "استمع حتى"
         const val SLEEP = "مؤقت النوم"
         val ENDS = listOf("نهاية السورة", "نهاية الحزب", "نهاية الربع")

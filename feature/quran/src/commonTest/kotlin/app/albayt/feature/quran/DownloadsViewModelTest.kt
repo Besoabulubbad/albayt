@@ -14,6 +14,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahPosition
 import app.albayt.core.model.Hizb
 import app.albayt.core.model.RecitationDownloads
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Surah
 import app.albayt.core.platform.NetworkInfo
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -87,6 +89,10 @@ class DownloadsViewModelTest {
             breaks?.let { throw it }
             did += "delete $surah"
         }
+        override suspend fun choose(reciter: Reciter) {
+            did += "choose $reciter"
+            recitation.value = RecitationDownloads(reciter = reciter)
+        }
         override suspend fun allowMobileData(allow: Boolean) {
             did += "mobile data $allow"
             network.value = if (allow) MobileData.Allowed else MobileData.WifiOnly
@@ -127,7 +133,7 @@ class DownloadsViewModelTest {
         model.onIntent(DownloadsIntent.Download(2))
         testScheduler.advanceUntilIdle()
         assertEquals(listOf("download [2]"), kept.did, "asked for at once: it waits for Wi-Fi meanwhile")
-        assertEquals(Downloads.bytes(2), assertNotNull(model.state.value.question).bytes)
+        assertEquals(Downloads.bytes(2, Reciter.AliJaber), assertNotNull(model.state.value.question).bytes)
 
         model.onIntent(DownloadsIntent.AnswerNetwork(now = true))
         testScheduler.advanceUntilIdle()
@@ -299,6 +305,32 @@ class DownloadsViewModelTest {
     }
 
     @Test
+    fun another_reciter_is_chosen_in_the_sheet_and_the_page_is_then_theirs() = runAppTest {
+        val kept = Kept(MobileData.NotAsked, present = mapOf(2 to 5L))
+        val model = model(kept, metered = true)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(DownloadsIntent.AskReciter(open = true))
+        testScheduler.advanceUntilIdle()
+        assertTrue(model.state.value.choosingReciter)
+        model.onIntent(DownloadsIntent.ChooseReciter(Reciter.MuhammadAyyub))
+        testScheduler.advanceUntilIdle()
+        assertFalse(model.state.value.choosingReciter)
+        assertEquals(listOf("choose MuhammadAyyub"), kept.did)
+        assertEquals(emptyMap(), model.state.value.recitation.present)
+
+        model.onIntent(DownloadsIntent.Download(2))
+        testScheduler.advanceUntilIdle()
+        val size = assertNotNull(model.state.value.question).bytes
+        assertEquals(Downloads.bytes(2, Reciter.MuhammadAyyub), size, "the size is theirs")
+    }
+
+    @Test
+    fun surahs_behind_another_reciter_s_wait_their_turn() {
+        val now = RecitationDownloads(queue = listOf(2), reciter = Reciter.MuhammadAyyub, behind = true)
+        assertEquals(SurahStatus.Waiting(SurahStatus.Reason.Turn), now.status(2, MobileData.WifiOnly))
+    }
+
+    @Test
     fun each_row_says_where_its_surah_is() {
         val now = RecitationDownloads(
             present = mapOf(1 to 9L),
@@ -312,7 +344,7 @@ class DownloadsViewModelTest {
         assertEquals(SurahStatus.Coming(50), now.status(2, wifi))
         assertEquals(SurahStatus.Waiting(SurahStatus.Reason.Turn), now.status(3, wifi))
         assertEquals(SurahStatus.Failed, now.status(4, wifi))
-        assertEquals(SurahStatus.Absent(Downloads.bytes(5)), now.status(5, wifi))
+        assertEquals(SurahStatus.Absent(Downloads.bytes(5, Reciter.AliJaber)), now.status(5, wifi))
 
         assertEquals(SurahStatus.Damaged, now.copy(damaged = setOf(1)).status(1, wifi), "here, and it does not play")
 

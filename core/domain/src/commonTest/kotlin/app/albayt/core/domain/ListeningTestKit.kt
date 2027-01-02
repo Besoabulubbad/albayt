@@ -15,6 +15,7 @@ import app.albayt.core.model.Diyaa
 import app.albayt.core.model.Door
 import app.albayt.core.model.Hizb
 import app.albayt.core.model.MushafPage
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Slide
 import app.albayt.core.model.Surah
@@ -82,7 +83,7 @@ internal class TenSecondAyahs(private val failing: Boolean = false) : Recitation
 internal class PlacedEngine : AudioEngine {
     var ms = 0L
     var playing = false
-    override suspend fun load(url: String, title: String) = Unit
+    override suspend fun load(url: String, title: String, reciter: Reciter) = Unit
     override suspend fun play() {
         playing = true
     }
@@ -114,7 +115,7 @@ internal class RunningEngine(private val scheduler: TestCoroutineScheduler) : Au
         seen = now
     }
 
-    override suspend fun load(url: String, title: String) {
+    override suspend fun load(url: String, title: String, reciter: Reciter) {
         loaded = url
         ms = 0
     }

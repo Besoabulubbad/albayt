@@ -61,11 +61,20 @@ class DownloadsViewModel(
             DownloadsIntent.DownloadPages -> downloadPages()
             is DownloadsIntent.AskDelete -> setState { copy(deleting = intent.surah) }
             is DownloadsIntent.AnswerDelete -> answerDelete(intent.delete)
+            is DownloadsIntent.OfReciter -> reciter(intent)
             is DownloadsIntent.ChooseNetwork -> write { downloads.allowMobileData(intent.mobileData) }
             is DownloadsIntent.AnswerNetwork -> answerNetwork(intent.now)
             DownloadsIntent.CloseQuestion -> setState { copy(question = null) }
             DownloadsIntent.Retry -> start()
             DownloadsIntent.Back -> sendEffect(DownloadsEffect.Back)
+        }
+    }
+
+    private fun reciter(intent: DownloadsIntent.OfReciter) = when (intent) {
+        is DownloadsIntent.AskReciter -> setState { copy(choosingReciter = intent.open) }
+        is DownloadsIntent.ChooseReciter -> {
+            setState { copy(choosingReciter = false) }
+            write { downloads.choose(intent.reciter) }
         }
     }
 
@@ -136,8 +145,9 @@ class DownloadsViewModel(
 
     /** Asks for [surahs] at once: they wait for Wi-Fi if that is the choice, and the question offers not to wait. */
     private fun download(surahs: List<Int>, all: Boolean) {
+        val reciter = currentState.recitation.reciter
         write { downloads.download(surahs, all) }
-        askIfWaiting(NetworkQuestion(surahs, pages = false, bytes = surahs.sumOf(Downloads::bytes)))
+        askIfWaiting(NetworkQuestion(surahs, pages = false, bytes = surahs.sumOf { Downloads.bytes(it, reciter) }))
     }
 
     private fun stop(surahs: List<Int>) {
@@ -183,13 +193,13 @@ internal fun RecitationDownloads.status(surah: Int, network: MobileData): SurahS
     in queue -> SurahStatus.Waiting(
         when {
             noSpace -> SurahStatus.Reason.Space
-            running -> SurahStatus.Reason.Turn
+            running || behind -> SurahStatus.Reason.Turn
             network == MobileData.Allowed -> SurahStatus.Reason.Connection
             else -> SurahStatus.Reason.Wifi
         },
     )
     in failed -> SurahStatus.Failed
-    else -> SurahStatus.Absent(Downloads.bytes(surah))
+    else -> SurahStatus.Absent(Downloads.bytes(surah, reciter))
 }
 
 private const val WHOLE = 100

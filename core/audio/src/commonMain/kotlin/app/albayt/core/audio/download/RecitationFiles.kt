@@ -1,14 +1,14 @@
 package app.albayt.core.audio.download
 
+import app.albayt.core.model.Reciter
+
 /**
- * The sizes of علي جابر's 114 files, to show before downloading. Measured from the server on 2026-12-22; a download
- * itself trusts only the size the server gives for the file.
+ * The sizes of each reciter's 114 files, to show before downloading. علي جابر's were measured from the server on
+ * 2026-12-22, and a download of his trusts only the size the server gives for the file. The others' are the files'
+ * own (ADR 0076, `tooling/reciter-times`): one that is of another size is not the file their times were made from.
  */
 object RecitationFiles {
-    /** The folder the reciter's files are kept in. */
-    internal const val RECITER = "ali-jaber"
-
-    private val SIZES = intArrayOf(
+    private val ALI_JABER = intArrayOf(
         1_437_907, 125_817_041, 71_918_035, 75_466_189, 53_320_915, 57_650_511, 62_927_439, 24_671_439,
         49_177_167, 36_542_025, 36_123_455, 33_836_361, 16_839_753, 16_437_327, 14_259_273, 35_399_625,
         28_641_615, 28_345_929, 18_031_303, 23_350_079, 22_842_069, 23_634_247, 22_405_849, 25_310_407,
@@ -25,7 +25,28 @@ object RecitationFiles {
         886_091, 1_064_647,
     )
 
-    val TOTAL_BYTES: Long get() = SIZES.sumOf { it.toLong() }
+    private val MUHAMMAD_AYYUB = intArrayOf(
+        715_271, 103_500_943, 66_699_635, 60_496_389, 49_004_917, 58_652_562, 61_499_804, 26_422_580, 45_435_126,
+        31_320_536, 35_015_712, 32_501_689, 15_139_875, 16_872_420, 14_573_436, 36_836_032, 23_282_243, 23_724_548,
+        14_222_663, 21_555_652, 23_415_783, 21_855_643, 18_741_329, 25_842_659, 13_301_066, 27_550_133, 21_939_653,
+        26_260_203, 17_714_403, 14_958_064, 9_292_103, 8_031_333, 24_624_207, 16_188_428, 12_437_140, 12_791_989,
+        17_448_266, 13_018_937, 18_759_194, 19_953_197, 15_218_870, 16_353_317, 15_006_967, 7_096_253, 7_833_220,
+        10_814_626, 9_208_722, 9_093_051, 6_946_729, 6_055_528, 6_472_136, 6_440_158, 6_363_986, 6_410_694,
+        9_157_000, 9_399_940, 10_880_141, 8_041_052, 8_384_611, 6_690_627, 3_901_998, 3_078_203, 3_170_679,
+        4_134_596, 4_554_642, 4_339_289, 5_358_063, 5_764_320, 4_768_429, 3_988_205, 3_646_517, 4_245_874,
+        3_304_843, 4_992_251, 3_067_859, 4_736_768, 4_203_873, 3_714_230, 3_458_441, 2_935_571, 2_227_446,
+        1_692_355, 3_776_616, 1_998_616, 2_159_736, 1_190_488, 1_327_787, 1_704_896, 2_596_084, 1_429_666,
+        1_048_801, 1_402_393, 854_448, 584_867, 837_206, 1_305_845, 603_046, 1_725_897, 786_116,
+        899_277, 834_076, 747_246, 364_182, 726_869, 600_851, 555_398, 708_373, 322_331,
+        685_178, 430_011, 509_319, 300_550, 430_325, 634_078,
+    )
 
-    fun bytes(surah: Int): Long = SIZES[surah - 1].toLong()
+    private fun sizes(reciter: Reciter) = when (reciter) {
+        Reciter.AliJaber -> ALI_JABER
+        Reciter.MuhammadAyyub -> MUHAMMAD_AYYUB
+    }
+
+    fun total(reciter: Reciter): Long = sizes(reciter).sumOf { it.toLong() }
+
+    fun bytes(surah: Int, reciter: Reciter): Long = sizes(reciter)[surah - 1].toLong()
 }

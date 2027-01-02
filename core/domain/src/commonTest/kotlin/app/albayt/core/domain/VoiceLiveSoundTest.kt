@@ -7,6 +7,7 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.Refusal
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.Sound
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.JoinRefusal
@@ -708,7 +709,7 @@ private class AnswersTooLate(private val voice: FakeVoice) : Voice by voice {
 /** The app's engine, of which only its being emptied is asked here. */
 internal class Emptied : AudioEngine {
     var stops = 0
-    override suspend fun load(url: String, title: String) = Unit
+    override suspend fun load(url: String, title: String, reciter: Reciter) = Unit
     override suspend fun play() = Unit
     override suspend fun pause() = Unit
     override suspend fun seekTo(ms: Long) = Unit

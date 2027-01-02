@@ -140,7 +140,7 @@ private fun Choice(
 }
 
 /**
- * The sheet's list: the two listening rows, the two switches, each a whole row to press, and the way to
+ * The sheet's list: the three listening rows, the two switches, each a whole row to press, and the way to
  * «التنزيلات».
  */
 @Composable

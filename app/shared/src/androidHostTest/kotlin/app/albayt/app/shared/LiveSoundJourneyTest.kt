@@ -31,6 +31,7 @@ import app.albayt.core.live.Way
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.RadioState
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.Sound
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.realtime.Answer
@@ -369,7 +370,7 @@ class LiveSoundJourneyTest {
     /** The app's one engine, with no sound: whether it was asked to play and not stopped since. */
     private class SilentEngine : AudioEngine {
         @Volatile var playing = false
-        override suspend fun load(url: String, title: String) = Unit
+        override suspend fun load(url: String, title: String, reciter: Reciter) = Unit
         override suspend fun play() {
             playing = true
         }

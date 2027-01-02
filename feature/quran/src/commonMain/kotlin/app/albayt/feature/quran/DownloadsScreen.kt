@@ -25,6 +25,7 @@ import app.albayt.core.designsystem.component.RowListPart
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SectionHeader
 import app.albayt.core.designsystem.component.SheetText
+import app.albayt.core.designsystem.component.SheetTitle
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.component.lastOf
@@ -41,6 +42,7 @@ import app.albayt.core.model.RecitationDownloads
 import app.albayt.core.model.SoundFailure
 import app.albayt.core.model.Surah
 import app.albayt.core.ui.ProblemButton
+import app.albayt.core.ui.ReciterChoices
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.problem
 import app.albayt.core.ui.said
@@ -117,11 +119,12 @@ fun DownloadsScreen(
             )
             LazyColumn(contentPadding = PaddingValues(bottom = Space.s24)) {
                 item { Pages(state, format, onIntent, reducedMotion) }
-                item { Recitation(state.recitation, format, onNotify) }
+                item { Recitation(state.recitation, format, onIntent, onNotify) }
                 surahs(state, onIntent, format)
             }
         }
         DeleteSheet(state, format, onIntent, reducedMotion)
+        ReciterSheet(state, onIntent, reducedMotion)
         MobileDataSheet(state.question, format, onIntent, reducedMotion)
     }
 }
@@ -188,22 +191,31 @@ private fun PagesRow(
 }
 
 /**
- * «التلاوة» and whose it is; then how much of it is on the phone, the word that the phone is full, and, while
- * something is coming and notifications are off, the way to see it from outside the app.
+ * «التلاوة»: whose it is, with the way to another reciter's; then how much of it is on the phone, the word that the
+ * phone is full, and, while something is coming and notifications are off, the way to see it from outside the app.
  */
 @Composable
-private fun Recitation(recitation: RecitationDownloads, format: AppFormatter, onNotify: (() -> Unit)?) {
-    SectionHeader(
-        stringResource(Res.string.downloads_recitation),
-        Modifier.sectionSpace(),
-        value = stringResource(Res.string.downloads_reciter),
-    )
+private fun Recitation(
+    recitation: RecitationDownloads,
+    format: AppFormatter,
+    onIntent: (DownloadsIntent) -> Unit,
+    onNotify: (() -> Unit)?,
+) {
+    SectionHeader(stringResource(Res.string.downloads_recitation), Modifier.sectionSpace())
     RowList(Modifier.padding(bottom = Space.s8)) {
+        ListRow(
+            stringResource(Res.string.downloads_reciter),
+            subtitle = recitation.reciter.said(),
+            trailing = RowTrailing.Chevron,
+            onClick = { onIntent(DownloadsIntent.AskReciter(open = true)) },
+        )
+        Divider()
         val used = size(recitation.usedBytes, format)
+        val whole = Downloads.total(recitation.reciter)
         ListRow(
             stringResource(Res.string.downloads_used),
-            subtitle = stringResource(Res.string.downloads_of, used, size(Downloads.RECITATION_BYTES, format)),
-            trailing = RowTrailing.Level(recitation.usedBytes.toFloat() / Downloads.RECITATION_BYTES, wide = true),
+            subtitle = stringResource(Res.string.downloads_of, used, size(whole, format)),
+            trailing = RowTrailing.Level(recitation.usedBytes.toFloat() / whole, wide = true),
         )
         if (recitation.noSpace) {
             Divider()
@@ -321,6 +333,18 @@ private fun SurahRow(
     }
     ListRow(format.surah(surah.name), subtitle = details(status, format), trailing = end)
 }
+
+/** «القارئ»: whose surahs the page shows, which is also who is heard. */
+@Composable
+private fun ReciterSheet(state: DownloadsUiState, onIntent: (DownloadsIntent) -> Unit, reducedMotion: Boolean) =
+    ModalSheet(
+        visible = state.choosingReciter,
+        onDismiss = { onIntent(DownloadsIntent.AskReciter(open = false)) },
+        reducedMotion = reducedMotion,
+    ) {
+        SheetTitle(stringResource(Res.string.downloads_reciter))
+        ReciterChoices(state.recitation.reciter) { onIntent(DownloadsIntent.ChooseReciter(it)) }
+    }
 
 /** Deleting asks first: the surah and how much leaves the phone, «احذف» and «أبقِها». */
 @Composable

@@ -91,7 +91,9 @@ Built 24 December 2026, in v10's look. What downloads, and how, is as before (AD
 - **«صفحات المصحف»**, one list of two rows.
   - **«٦٠٤ صفحات»** says where the pages are: «الصفحات كلها على جهازك ، ٥١ م.ب» with a check; «يُنزَّل ، ١٢٠ من ٦٠٤» with a bar; «ينتظر Wi-Fi ، ١٢٠ من ٦٠٤» or «ينتظر الاتصال ، ١٢٠ من ٦٠٤» with a button that asks for them now. The size is the app's own number, not the board's example. Until the phone has said how many pages it holds, the row turns a ring.
   - **«التنزيل عبر»**, «Wi-Fi فقط» or «أي شبكة»: the app's one choice of networks, for the pages and the recitation. It stands at the row's end where it fits beside its name, and under the name, as wide as the row, where it does not (large text, a narrow phone).
-- **«التلاوة»**, with «علي جابر» at the head's end.
+- **«التلاوة»**, of one reciter at a time ([ADR 0076](../../adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md)). Until version 0.44.1 «علي جابر» stood at the head's end.
+  - **«القارئ»** is the first row of its list, with the reciter's name under it. It opens the sheet of reciters that the reader's settings open ([the reader](reader.md), "The three listening rows"), and it is the same choice: who is heard, and whose surahs the page shows, sizes and all. What is downloaded of another reciter stays on the phone and is there when they are chosen again.
+  - **What was asked for of one reciter goes on when another is chosen.** One file comes at a time: the surahs of the second wait with «في الانتظار» until the first's are here.
   - **«المساحة المستخدمة»** says how much of the recitation is on the phone and how much all of it is, «٨٨ م.ب من ١٫٤ غ.ب», with a bar of the same share.
   - **When the phone is full,** a row under it says «لا توجد مساحة كافية على جهازك» and «احذف سورة أو أفرغ مساحة ، ثم نزّل من جديد.», and each waiting surah says «ينتظر مساحة كافية».
   - **«أظهر التنزيل في الإشعارات»** is a row in the same list while something is asked for and the phone's notifications are off for the app.

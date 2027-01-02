@@ -10,6 +10,7 @@ import app.albayt.core.model.PlayScope
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.RecitationEnd
 import app.albayt.core.model.RecitationRepeat
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.Sound
 import app.albayt.core.model.SoundFailure
 import app.albayt.core.model.SurahRecitation
@@ -71,7 +72,7 @@ data class EnginePosition(
  */
 interface AudioEngine {
     /** Opens [url] and returns once it can be sought (a seek sent before that would be lost). */
-    suspend fun load(url: String, title: String)
+    suspend fun load(url: String, title: String, reciter: Reciter)
     suspend fun play()
     suspend fun pause()
     suspend fun seekTo(ms: Long)
@@ -107,6 +108,9 @@ interface AudioEngine {
  * after two seconds and after four. It fails as above when that does not help, when the connection stays away for
  * [HOLD], since a sound that begins later than that would surprise, when the sleep timer runs out meanwhile, and
  * when the person pauses it. Given no [connected], it waits for nothing.
+ *
+ * **A place that does not answer.** With a connection there, a surah that could not be had or that broke off is first
+ * asked of the other place that holds it, where its reciter has one ([RecitationSource.elsewhere]); once for a surah.
  *
  * **A sound the phone silences.** A call, or another app's sound, can silence the engine while the wish to play
  * stands. The recitation is then still under way and nothing here ends or pauses it: what happens to the sound is
@@ -145,6 +149,9 @@ class RecitationPlayer(
     val sleepLeft: StateFlow<Duration?> = sleepIn.asStateFlow()
 
     private var loaded: SurahRecitation? = null
+
+    /** Another reciter was chosen since [loaded] was had: it still says which ayah follows which, and is not played. */
+    private var another = false
     private var job: Job? = null
 
     /** The recitation under way, from its start to its end: what the timer and the counts belong to. */
@@ -272,6 +279,30 @@ class RecitationPlayer(
     }
 
     /**
+     * Another reciter was chosen: a recitation that plays goes on with them, from the start of the ayah being
+     * recited. One that is paused, or is over, is theirs when it is played again. The radio is not this player's.
+     */
+    fun reciterChanged() {
+        val now = playback.value
+        val play = now.scope ?: return
+        another = true
+        if (run == null) return
+        val from = play.from(now.current ?: play.start)
+        if (now.playing) return start(from)
+        job?.cancel()
+        endRun(RecitationStop.User)
+        playback.update { it.copy(scope = from, loading = false) }
+        if (sound.free(Sound.Recitation)) scope.launch { engine.stop() }
+    }
+
+    /** The same play, begun at [key]. */
+    private fun PlayScope.from(key: AyahKey): PlayScope = when (this) {
+        is PlayScope.Ayah -> PlayScope.Ayah(key)
+        is PlayScope.FromHere -> PlayScope.FromHere(key)
+        is PlayScope.Range -> PlayScope.Range(key, end)
+    }
+
+    /**
      * «مؤقت النوم» was changed: for a recitation under way the new time counts from now, and «off» ends the count.
      * One that starts later asks for it then.
      */
@@ -324,7 +355,7 @@ class RecitationPlayer(
      */
     private suspend fun recite(play: PlayScope) {
         var hold: Hold? = null
-        val damaged = mutableSetOf<Int>()
+        val tried = mutableSetOf<Pair<Int, Boolean>>()
         while (true) {
             failing = null
             reciteFrom(playback.value.current ?: play.start, play)
@@ -336,7 +367,7 @@ class RecitationPlayer(
             run?.soundedSince = false
             // Once for a surah: what fails again is said, and never tried without end.
             val surah = (playback.value.current ?: play.start).surah
-            if (why == SoundFailure.File && damaged.add(surah) && elsewhere(surah)) continue
+            if (elsewhere(surah, why, tried)) continue
             if (!waited.endsWell(why)) return fail(why)
             playback.update { it.copy(held = null) }
         }
@@ -357,15 +388,21 @@ class RecitationPlayer(
     }
 
     /**
-     * [surah]'s file kept on the phone did not play. That is said to the [source], and answered is whether the
-     * surah can be asked for again now: with a connection it is, and the sound goes on from the network.
+     * Whether [surah], which failed for [why], can be had from another place now, which needs a connection. A file
+     * kept on the phone that did not play is said to the [source], and the sound goes on from the network; one that
+     * did not come over the network is asked of the other place that holds it. [tried] is what was, in this go.
      */
-    private suspend fun elsewhere(surah: Int): Boolean {
-        source.damaged(surah)
-        val there = connected?.first() == true && playback.value.playing
+    private suspend fun elsewhere(surah: Int, why: SoundFailure, tried: MutableSet<Pair<Int, Boolean>>): Boolean {
+        val kept = why == SoundFailure.File
+        if (!kept && !connected() || !tried.add(surah to kept)) return false
+        if (kept) source.damaged(surah)
+        val there = if (kept) connected() else source.elsewhere(surah)
         if (there) playback.update { it.copy(loading = true) }
         return there
     }
+
+    /** Whether the sound is still wanted and the phone has a connection to ask for it with. */
+    private suspend fun connected(): Boolean = connected?.first() == true && playback.value.playing
 
     private fun gaveUp(why: SoundFailure) {
         failing = why
@@ -459,7 +496,8 @@ class RecitationPlayer(
      * engine gave up on is not taken as loaded: it is fetched anew.
      */
     private suspend fun load(number: Int): SurahRecitation? {
-        loaded?.takeIf { it.surah == number && !engine.position().failed }?.let { return it }
+        loaded?.takeIf { it.surah == number && !another && !engine.position().failed }?.let { return it }
+        another = false
         return when (val result = source.surah(number)) {
             is AppResult.Success -> opened(result.value)
             is AppResult.Failure -> {
@@ -478,7 +516,7 @@ class RecitationPlayer(
      */
     private suspend fun opened(surah: SurahRecitation): SurahRecitation? {
         given = true
-        engine.load(surah.audioUrl, title = names.title(surah.surah))
+        engine.load(surah.audioUrl, title = names.title(surah.surah), surah.reciter)
         loaded = surah
         val at = engine.position()
         if (!at.failed) return surah

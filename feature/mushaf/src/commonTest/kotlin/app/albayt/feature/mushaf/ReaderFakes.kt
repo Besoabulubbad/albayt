@@ -31,6 +31,7 @@ import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.QuranWord
 import app.albayt.core.model.RecitationDownloads
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.SoundFailure
 import app.albayt.core.model.Surah
@@ -187,6 +188,7 @@ internal class Kept(override val fonts: MushafFonts) : Downloads {
     }
     override suspend fun cancel(surahs: List<Int>) = Unit
     override suspend fun delete(surah: Int) = Unit
+    override suspend fun choose(reciter: Reciter) = Unit
     override suspend fun allowMobileData(allow: Boolean) = fonts.answer(allow)
 }
 
@@ -223,7 +225,7 @@ internal class Engine : AudioEngine {
     var playing = false
     var broken = false
     var why: SoundFailure? = null
-    override suspend fun load(url: String, title: String) = Unit
+    override suspend fun load(url: String, title: String, reciter: Reciter) = Unit
     override suspend fun play() {
         playing = true
     }

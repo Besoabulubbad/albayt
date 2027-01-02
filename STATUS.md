@@ -27,17 +27,18 @@ A piece is one version of a stage's map, whole and checked. "Under way" is built
 | | |
 |---|---|
 | Published for everyone | 0.27.0, on 31 December 2026 |
-| Published to early versions | 0.43.1, on 2 January 2027 |
+| Published to early versions | 0.44.1, on 2 January 2027 |
 | Being prepared | What the general supervisor finds in the seven early versions of the designer's sixth round ([ADR 0067](docs/adr/0067-round-6-study-wallpapers-and-clips.md)), which are all out. What is left of the English pages ([the study](docs/research/english.md)): the reading by somebody whose English is good, then its pictures. What the designer's answers still ask: «نتيجة البحث» for a screen reader. The moderators' tools on two real phones. The closed test on Google Play, below, waits for the general supervisor's word since 29 December 2026 |
 
-**What 0.43.1 brings** (for early versions)
+**What 0.44.1 brings** (for early versions)
 
-The search opens on a word with what is attached to it ([ADR 0075](docs/adr/0075-the-simple-search-shows-what-is-attached-first.md), [the rules](docs/specs/search-rules.md)).
+A second reciter, محمد أيوب, and the place to choose ([ADR 0076](docs/adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md), [listening](docs/specs/screens/listening.md)). One more comes with each version after it.
 
-- **«وما اتصل بها» comes first, for every search.** «صلاه» opens on 63 ayahs and not on one. «كما كتبتها» stands beside it with its own count, one tap away.
-- **For several words too:** they stay in a row, and each may have a letter, the article or a pronoun attached to it.
-- **It stays the same word.** «اللهم» no longer brings «لهم», nor «الذل» «ذلك», nor «عباد» «عبادة».
-- **Proven over the whole Quran,** every reading a chip opens as well as the first, and the ayah that was meant is found as often as before or more in all but one of the nine ways of typing ([testing/search.md](docs/testing/search.md)).
+- **«القارئ»** is the first listening row of «إعدادات القراءة», and is in «التنزيلات». It is one choice for the whole app.
+- **Chosen while a recitation plays, it goes on with the other reciter** from the start of the ayah being recited.
+- **The whole Quran in the voice of محمد أيوب,** each ayah lit as it is recited. Where each of the 6,236 begins and ends was measured in the sound ([testing/recitation.md](docs/testing/recitation.md)).
+- **Two places hold the sound:** mp3quran.net, and our own copy on GitHub, from which a surah is downloaded. When one does not answer, the other is asked.
+- **What was downloaded of علي جابر stays** and is there when that reciter is chosen again. The radio and the clips keep the same voice, as before.
 - **Not yet seen on a real phone:** any of the above.
 
 **In early versions, for phones in one house:** a live from its beginning to its end, between phones on one network.

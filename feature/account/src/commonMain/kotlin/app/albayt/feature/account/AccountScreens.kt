@@ -109,6 +109,9 @@ import app.albayt.feature.account.resources.sources_pages_through
 import app.albayt.feature.account.resources.sources_recitation
 import app.albayt.feature.account.resources.sources_recitation_from
 import app.albayt.feature.account.resources.sources_recitation_timings
+import app.albayt.feature.account.resources.sources_recitations
+import app.albayt.feature.account.resources.sources_recitations_from
+import app.albayt.feature.account.resources.sources_recitations_timings
 import app.albayt.feature.account.resources.sources_sky
 import app.albayt.feature.account.resources.sources_sky_by
 import app.albayt.feature.account.resources.sources_sky_from
@@ -432,6 +435,10 @@ private val sources = listOf(
     Source(
         Res.string.sources_recitation,
         listOf(Res.string.sources_recitation_from, Res.string.sources_recitation_timings),
+    ),
+    Source(
+        Res.string.sources_recitations,
+        listOf(Res.string.sources_recitations_from, Res.string.sources_recitations_timings),
     ),
     Source(Res.string.sources_clips, listOf(Res.string.sources_clips_from, Res.string.sources_clips_timings)),
     Source(Res.string.sources_words, listOf(Res.string.sources_words_from, Res.string.sources_words_link)),

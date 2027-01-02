@@ -8,8 +8,8 @@ import app.albayt.app.shared.initKoin
 import app.albayt.app.shared.outside.HomeWidgets
 import app.albayt.app.shared.outside.homeWidgetsModule
 import app.albayt.app.shared.studyDoor
+import app.albayt.core.audio.RecitationDownloaders
 import app.albayt.core.audio.SurahNames
-import app.albayt.core.audio.download.RecitationDownloader
 import app.albayt.core.audio.download.RecitationDownloaderOwner
 import app.albayt.core.common.NotificationLook
 import app.albayt.core.common.NotificationLookOwner
@@ -72,8 +72,8 @@ class AlbaytApplication :
     override val workManagerConfiguration: Configuration
         get() = WorkManagerSetup.configuration()
 
-    override val recitationDownloader: RecitationDownloader
-        get() = WorkManagerSetup.recitationDownloader()
+    override val recitationDownloaders: RecitationDownloaders
+        get() = WorkManagerSetup.recitationDownloaders()
 
     override val surahNames: SurahNames
         get() = WorkManagerSetup.surahNames()

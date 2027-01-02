@@ -3,6 +3,7 @@ package app.albayt.core.domain
 import app.albayt.core.audio.RecitationPlayer
 import app.albayt.core.model.ListenUntil
 import app.albayt.core.model.RecitationEnd
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.flow.first
@@ -52,6 +53,28 @@ class ListeningSettingsTest {
         assertEquals(SleepTimer.Off, choices.sleepTimer.first())
         assertEquals(key(2, 3), choices.lastAyah(key(2, 1)))
         assertEquals(SleepTimer.Off, choices.sleepTimer())
+    }
+
+    @Test
+    fun the_reciter_is_ali_jaber_until_another_is_chosen_who_is_then_kept_and_heard_at_once() = runAppTest {
+        val rows = rows()
+        assertEquals(Reciter.AliJaber, rows.settings.reciter.first())
+        rows.player.playFrom(key(2, 1))
+        runCurrent()
+        at(rows.engine, 14_000)
+        rows.settings.setReciter(Reciter.MuhammadAyyub)
+        runCurrent()
+        assertEquals(Reciter.MuhammadAyyub, choices.reciter())
+        assertEquals(TEN_SECONDS, rows.engine.ms, "the ayah being recited, from its start")
+
+        rows.engine.ms = 14_000
+        rows.settings.setReciter(Reciter.MuhammadAyyub)
+        runCurrent()
+        assertEquals(14_000, rows.engine.ms, "the same one chosen again changes nothing")
+        rows.settings.setReciter(Reciter.AliJaber)
+        assertEquals(emptyMap(), preferences.kept.value, "the first is what there is with nothing kept")
+        preferences.put("listening.reciter", "someone-else")
+        assertEquals(Reciter.AliJaber, choices.reciter(), "a name this version does not know")
     }
 
     @Test
