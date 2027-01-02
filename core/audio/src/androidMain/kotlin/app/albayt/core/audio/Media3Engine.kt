@@ -194,4 +194,5 @@ private val Reciter.nameRes: Int
         Reciter.AliJaber -> R.string.reciter_ali_jaber
         Reciter.MuhammadAyyub -> R.string.reciter_muhammad_ayyub
         Reciter.MahmoudHusary -> R.string.reciter_mahmoud_husary
+        Reciter.SaadGhamdi -> R.string.reciter_saad_ghamdi
     }

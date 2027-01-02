@@ -28,6 +28,7 @@ internal class ReciterPlaces(private val online: String, private val ours: Strin
             Reciter.AliJaber -> null
             Reciter.MuhammadAyyub -> at("muhammad-ayyub/r1", "muhammad-ayyub-r1")
             Reciter.MahmoudHusary -> at("mahmoud-husary/r1", "mahmoud-husary-r1")
+            Reciter.SaadGhamdi -> at("saad-ghamdi/r1", "saad-ghamdi-r1")
         }
 
         private fun at(online: String, ours: String) = ReciterPlaces(

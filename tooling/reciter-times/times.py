@@ -33,6 +33,7 @@ RATES_2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]
 QUIET = 0.12  # under this part of the two ayahs' own voice, nobody is heard
 NEAR = 700  # ms on each side of a given bound in which the silence is looked for
 BEFORE, AFTER = 250, 150  # ms of the silence kept before an ayah's first sound and after its last
+ECHO, CLOSE = 0.28, 250  # where no silence is: an echo is under this part of the voice, this near to a given bound
 
 
 def each(work, hands):
@@ -149,6 +150,18 @@ def silence(loud, low, high, under, gap):
     return max((x for x in stretches if x[1] - x[0] >= 60), key=worth, default=None)
 
 
+def echo(loud, low, high, under, gap):
+    """Where only an echo is heard, for a voice that rings on into the next ayah: the quietest 50 ms from low to high,
+    each ms that it lies away from the given gap counted against it. None where the two ayahs are joined."""
+    best = None
+    for t in range(max(2, low // STEP), min(high // STEP, len(loud) - 3) + 1):
+        heard = sum(loud[t - 2 : t + 3]) / 5
+        away = max(0, t * STEP - gap[1], gap[0] - t * STEP)
+        if heard <= under and (best is None or heard + under * away / CLOSE < best[0]):
+            best = heard + under * away / CLOSE, t * STEP
+    return best and best[1]
+
+
 def make(folder, database, target):
     """`ABR1`, then for each surah how many ayahs are heard in it, and for each of them its number, where it begins
     after the last one's beginning, and how long it is, in ms. An ayah said twice in a row is one, from the beginning
@@ -156,7 +169,7 @@ def make(folder, database, target):
     ours = {}
     for s, a in sqlite3.connect(database).execute("SELECT DISTINCT surah, ayah FROM word ORDER BY surah, ayah"):
         ours.setdefault(s, []).append(a)
-    out, moved, lost, sizes, shortest, again = bytearray(b"ABR1"), [], [], [], [], []
+    out, moved, rings, joined, sizes, shortest, again = bytearray(b"ABR1"), [], [], [], [], [], []
     for s in SURAHS:
         loud = array.array("H")
         loud.frombytes(open("%s/%03d.u16" % (folder, s), "rb").read())
@@ -173,12 +186,17 @@ def make(folder, database, target):
             high = min(b[1] + NEAR, (b[1] + b[2]) // 2)
             still = silence(loud, low, high, under, (a[2], b[1]))
             if still is None:
-                lost.append((s, a[0]))
+                place = echo(loud, max(low, a[2] - CLOSE), min(high, b[1] + CLOSE), under / QUIET * ECHO, (a[2], b[1]))
+                if place is None:
+                    joined.append((s, a[0]))
+                else:
+                    rings.append((s, a[0]))
+                    ends[i] = starts[i + 1] = place
                 continue
             wide = still[1] - still[0]
             ends[i] = still[0] + min(AFTER, wide // 2)
             starts[i + 1] = still[1] - min(BEFORE, wide // 2)
-            moved.append(max(0, still[0] - b[1], a[2] - still[1]))
+            moved.append((max(0, still[0] - b[1], a[2] - still[1]), (s, a[0])))
         ends[-1] = min(length, ends[-1] + AFTER)
         heard = []
         for r, start, end in zip(given, starts, ends):
@@ -202,8 +220,9 @@ def make(folder, database, target):
     open(target, "wb").write(out)
     print(len(out), "bytes;", len(shortest), "ayahs heard, the shortest", sorted(shortest)[:5])
     print("said twice in a row, and one in the table:", len(again), again)
-    print("bounds the given times had in a voice:", sum(m > 0 for m in moved), "by more than 300 ms:", sum(m > 300 for m in moved))
-    print("no silence found, the given times kept:", len(lost), lost[:40])
+    print("bounds the given times had in a voice:", sum(m > 0 for m, _ in moved), "by more than 300 ms:", [at for m, at in moved if m > 300])
+    print("an echo and no silence between them, divided at its quietest:", len(rings))
+    print("joined with no silence, the given times kept:", len(joined), joined[:40])
     for i in range(0, 114, 8):
         print("        " + ", ".join(format(n, "_") for n in sizes[i : i + 8]) + ",")
 

@@ -8,13 +8,13 @@ What must never happen: an ayah lit while another is heard; an ayah whose first 
 
 ## Before its table is taken
 
-| What | How | محمد أيوب, 2 January 2027 | محمود خليل الحصري, 2 January 2027 |
-|---|---|---|---|
-| The 114 files are whole | Every frame of each is read: one rate from its start to its end, nothing between two frames, no table of its own | 114 of 114, at 96 kbps and 22,050 Hz | 114 of 114, at 128 kbps; 021 is at 48,000 Hz, the others at 44,100. 021 and 031 begin with a table of their own ("Info"), which the player passes over |
-| Every ayah is there, once, in order | The table's ayahs against our own text's | 6,236 of 6,236 | 6,236 of 6,236. He says 37:151 twice in a row: one in the table, as long as both |
-| No ayah begins or ends in a voice | Each bound is put in the silence that is nearest to where the given times say it is. Then the table is read back beside the sound by another script (`held.py`): at each of its 12,472 bounds the 50 ms around it are not louder than a quarter of the ayah's own voice | 0 in a voice. The times as they were given had 180 of 6,234 in one | 0 in a voice, but for the one between 37:151 and 152, which he joins: no silence is there, and the given time is kept (`held.py … 37:151`). The given times had 134 in one |
-| No word is cut | The same script: the first word of each ayah, by the given word times, does not begin more than 350 ms before the ayah, and its last does not end more than 600 ms after it | 0 | 0 |
-| The player goes where it is sent | Media3's own reader of the files, asked for four places in each, and the place in the file it answers with against the place the file's one rate gives | The files have one rate and no table of their own | 49 ms off at the most, in 031; within 6 ms in the 112 without a table |
+| What | How | محمد أيوب, 2 January 2027 | محمود خليل الحصري, 2 January 2027 | سعد الغامدي, 2 January 2027 |
+|---|---|---|---|---|
+| The 114 files are whole | Every frame of each is read: one rate from its start to its end, nothing between two frames, no table of its own | 114 of 114, at 96 kbps and 22,050 Hz | 114 of 114, at 128 kbps; 021 is at 48,000 Hz, the others at 44,100. 021 and 031 begin with a table of their own ("Info"), which the player passes over | 114 of 114, at 96 kbps and 22,050 Hz |
+| Every ayah is there, once, in order | The table's ayahs against our own text's | 6,236 of 6,236 | 6,236 of 6,236. He says 37:151 twice in a row: one in the table, as long as both | 6,236 of 6,236. He says ten twice in a row (16:109, 21:50, 23:102, 36:26, 37:143, 39:39, 40:71, 43:77, 85:15, 90:13): each is one in the table, as long as both |
+| No ayah begins or ends in a voice | Each bound is put in the silence that is nearest to where the given times say it is. Then the table is read back beside the sound by another script (`held.py`): at each of its 12,472 bounds the 50 ms around it are not louder than a quarter of the ayah's own voice | 0 in a voice. The times as they were given had 180 of 6,234 in one | 0 in a voice, but for the one between 37:151 and 152, which he joins: no silence is there, and the given time is kept (`held.py` counts it as joined). The given times had 134 in one | 0 in a voice where a quieter place is near. His voice rings on: at 835 places only an echo lies between two ayahs, and they are divided at its quietest. At 245 he joins them, and the given time is kept. Of the others, the given times had 182 in a voice, 3 of them by more than 300 ms |
+| No word is cut | The same script: the first word of each ayah, by the given word times, does not begin more than 350 ms before the ayah, and its last does not end more than 600 ms after it | 0 | 0 | 1, looked at: 5:10. His voice stops, 300 ms are silent and the next ayah begins, all before the given end of its last word. The table has the silence, and the given time is 650 ms late |
+| The player goes where it is sent | Media3's own reader of the files, asked for four places in each, and the place in the file it answers with against the place the file's one rate gives | The files have one rate and no table of their own | 49 ms off at the most, in 031; within 6 ms in the 112 without a table | The files have one rate and no table of their own |
 
 ## With every change
 
@@ -23,7 +23,7 @@ What must never happen: an ayah lit while another is heard; an ayah whose first 
 
 ## Before every version
 
-`python3 -I tooling/reciter-times/times.py check muhammad-ayyub/r1 recitation-muhammad-ayyub-r1 MUHAMMAD_AYYUB`, and the same for `mahmoud-husary/r1 recitation-mahmoud-husary-r1 MAHMOUD_HUSARY`, asks mp3quran.net and our own copy for the size of all 114 files and holds them to the app's.
+`python3 -I tooling/reciter-times/times.py check muhammad-ayyub/r1 recitation-muhammad-ayyub-r1 MUHAMMAD_AYYUB`, and the same for `mahmoud-husary/r1 recitation-mahmoud-husary-r1 MAHMOUD_HUSARY` and `saad-ghamdi/r1 recitation-saad-ghamdi-r1 SAAD_GHAMDI`, asks mp3quran.net and our own copy for the size of all 114 files and holds them to the app's.
 
 Then by hand, on the emulator: a surah heard and its ayahs followed by eye; the reciter changed while it plays; mp3quran.net out of reach, and the sound going on from our copy; a surah downloaded and heard with no connection.
 
@@ -40,6 +40,8 @@ Then by hand, on the emulator: a surah heard and its ayahs followed by eye; the 
 
 **محمود خليل الحصري, the same day:** changed to in the middle of البقرة ٤, the sound went on from the start of that ayah. الصافات ١٥٠ and on, followed by the clock: ١٥١ stood lit through both sayings (1,706,450 to 1,724,706 ms), then ١٥٢; «السابقة» went to ١٥١'s first saying and from there to ١٥٠, and «التالية» back. His station was 1.6 s behind the true time.
 
+**سعد الغامدي, the same day:** البقرة ٤ heard and lit. البلد ١٢ and on, a picture about every 0.7 seconds: ١٣ stood lit in five of them, through both sayings, and then ١٤. His station was half a second behind the true time.
+
 ## The reciter's station
 
 [ADR 0077](../adr/0077-a-station-for-each-reciter.md). `ReciterTablesTest` holds the station's table to the reciter's times, surah by surah: on air from the file's beginning to its last ayah's end. `MoreStationsTest` plays two stations over a made-up engine: another is joined where the air is, with its own file, and it is one listening; a place that does not open leaves it to the other; one that opens from neither is said to need a connection when the phone has none. `StationSoundTest` holds the time to the host's own `Date`, asked for once, of the file's own address, and never for a surah on the phone.
@@ -49,4 +51,5 @@ On 2 January 2027, on an emulator with the sound off: changed while it was heard
 ## Not known
 
 - Nobody has listened to a whole recitation against the page. What is measured is where the voice stops, and that the given times name the ayah between two stops.
+- Where a reciter joins two ayahs, how near the given time is to the place where one becomes the other. At the places that have a silence, it lay in it or within 300 ms of it at all but three.
 - Whether the sound begins as soon on a real phone's own network as it does here.
