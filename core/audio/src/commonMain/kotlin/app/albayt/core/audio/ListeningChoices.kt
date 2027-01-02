@@ -1,6 +1,7 @@
 package app.albayt.core.audio
 
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import kotlin.time.Duration
 
@@ -17,6 +18,9 @@ interface ListeningChoices {
     suspend fun lastAyah(from: AyahKey): AyahKey?
 
     suspend fun sleepTimer(): SleepTimer
+
+    /** Who is heard: the one the person chose, or the first. */
+    suspend fun reciter(): Reciter = Reciter.Default
 
     /** A recitation that ran on reached its end at [last]: a chosen ayah has done its work. */
     suspend fun reached(last: AyahKey) = Unit

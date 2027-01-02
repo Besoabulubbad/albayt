@@ -5,7 +5,6 @@ import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.analytics.DownloadResult
 import app.albayt.core.analytics.DownloadWhat
 import app.albayt.core.data.PreferencesRepository
-import app.albayt.core.model.RecitationDownloads
 
 /**
  * Counts what a person asks to download, and how each ask ends (tracking plan, "When a download is counted"; Q7).
@@ -59,14 +58,14 @@ class DownloadAsks(private val preferences: PreferencesRepository, private val a
     }
 
     /** At the app's start: each ask that has ended since is said, once. One still on its way is kept. */
-    suspend fun settle(recitation: RecitationDownloads, pagesHere: Boolean) {
+    suspend fun settle(present: Set<Int>, failed: Set<Int>, pagesHere: Boolean) {
         val asks = open()
         if (asks.isEmpty()) return
         val left = asks.filter { ask ->
             val end = when {
                 ask.what == DownloadWhat.Pages -> DownloadResult.Done.takeIf { pagesHere }
-                recitation.present.keys.containsAll(ask.surahs) -> DownloadResult.Done
-                ask.surahs.any { it in recitation.failed } -> DownloadResult.Failed
+                present.containsAll(ask.surahs) -> DownloadResult.Done
+                ask.surahs.any { it in failed } -> DownloadResult.Failed
                 else -> null
             }
             end?.let { analytics.log(AnalyticsEvent.Download(ask.what, it)) }

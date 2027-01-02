@@ -61,7 +61,7 @@ Changed 25 December 2026 (ADR [0051](../../adr/0051-the-player-closes-from-its-c
 
 Built 24 December 2026 as the board draws it; changed 25 December 2026 (ADR [0051](../../adr/0051-the-player-closes-from-its-corner-and-the-dock-keeps-to-its-place.md)). The owner, from his phone, 24 December 2026: "Also player design is not the best, with the x button." The board's Q4 is no longer what is drawn.
 
-- A caption says what is playing: the surah and the ayah («البقرة ١٥٢») and the reciter («علي جابر»).
+- A caption says what is playing: the surah and the ayah («البقرة ١٥٢») and the reciter who is heard («علي جابر», «محمد أيوب»).
 - **Under it are five controls, the recitation's alone,** each a whole 48 target, spread over the bar with play in the middle: repeat (off, the ayah, the surah), previous, play or pause, next, the speed (١×، ١٫٢٥×، ١٫٥×، ٠٫٧٥×). On the narrowest phone (320 dp) 13 lie between each two.
 - **Close is not in the row.** It sits at the end of the caption's line, in the bar's corner: the × drawn small and quiet (16, in `textMuted`), in a whole 48 target that shares its room with no other. It stops the recitation and closes the bar, as × did. A screen reader hears «أغلق المشغّل».
 - **The caption's line is 48 tall,** as tall as the close's target: a target of 48 in the corner cannot lie over the speed's target under it. So the bar is 98 tall at every text size (measured on its pictures); it was 75 at 100%, 82 at 130% and 93 at 200%. The page over it has that much less height while a recitation is under way. Measured at 100% ([quran.md](../../testing/quran.md), "The page check"): on the two ordinary phones the page's own letters keep their size and its lines stand closer; on the narrowest phone (320 by 568) they are 6% smaller than under the bar before; a tablet and a phone on its side have the one-row bar, which is as tall as it was.
@@ -72,9 +72,21 @@ Built 24 December 2026 as the board draws it; changed 25 December 2026 (ADR [005
 - The speed's text follows the text size only as far as its target holds it, so it never takes the room of the control beside it.
 - **It takes the page's side** (25 December 2026): where «لون الصفحة» sets the page apart from the app, the bar is dark on a dark page and light on a light one, like everything else that stands on the paper («إعدادات القراءة», below). The dock keeps the app's look.
 
+### The reciter: what the player does ([ADR 0076](../../adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md))
+
+Built 2 January 2027 (version 0.44.1). The reciters are علي جابر and محمد أيوب; one more comes with each version.
+
+- **علي جابر is heard until the person chooses,** in «إعدادات القراءة» or in «التنزيلات». The choice is one for the whole app and is kept on the phone.
+- **Changed while a recitation plays, it goes on with the other reciter** from the start of the ayah being recited, with its end and its timer as they were. It is the same recitation for the counts.
+- **Changed while one is paused, nothing sounds.** Play goes on from that ayah with the other reciter. After one that ended by itself, play goes on from the next ayah, as always.
+- **The reciter's name** stands in the dock («محمد أيوب ، تلاوة»), in the reader's player bar, and on the lock screen.
+- **A surah that does not come is asked of its other place at once,** where the reciter has one and the phone has a connection: from the start of the ayah where the sound stopped, with only the ring to show it, and once for a surah. What is said of a sound that fails ("A sound that fails", above) is said when neither answers.
+- **What is on the phone is played from the phone,** as before, each reciter's own.
+- **The radio does not follow the choice,** and neither does a clip: both are علي جابر's.
+
 ### «استمع حتى» and «مؤقت النوم»: what the player does (Q5's two listening rows)
 
-The player's part is built, 24 December 2026. The two rows are in the sheet of reading settings since 25 December 2026 («إعدادات القراءة», "The two listening rows", below); until the person chooses there, both settings hold what the design gives them.
+The player's part is built, 24 December 2026. The two rows are in the sheet of reading settings since 25 December 2026 («إعدادات القراءة», "The three listening rows", below); until the person chooses there, both settings hold what the design gives them.
 
 - **«استمع حتى» says where a recitation that runs on stops by itself:** نهاية السورة (until the person chooses), نهاية الحزب, نهاية الربع, or آية أختارها. The surah, the hizb or the quarter is the one the ayah being recited is in. Before this, «استمع» on one ayah ran on from surah to surah, to the end of the Mushaf.
   - **It governs the recitation of one selected ayah,** which runs on from it. Several selected ayahs are recited exactly, and end with their last one, whatever the setting says.
@@ -201,17 +213,18 @@ What Android shows of a recitation or the radio among its notifications and on t
 - **No picture of ours takes its place** ([design-requests.md](../../design-requests.md), "Decided, not asked").
 - On the iPhone the app gives the lock screen nothing yet, so nothing of the file is shown there either.
 
-### The two listening rows (Q5)
+### The three listening rows (Q5)
 
-Built 25 December 2026. What the player does with the two settings is in "«استمع حتى» and «مؤقت النوم»: what the player does", above; this is the rows. The board draws each as a row that ends in an arrow, and does not draw where the choice is made: what was chosen is in [design-requests.md](../../design-requests.md), "Decided, not asked".
+Built 25 December 2026; «القارئ» was put first on 2 January 2027 ([ADR 0076](../../adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md)). What the player does with the two settings is in "«استمع حتى» and «مؤقت النوم»: what the player does", above; this is the rows. The board draws each as a row that ends in an arrow, and does not draw where the choice is made: what was chosen is in [design-requests.md](../../design-requests.md), "Decided, not asked".
 
 - **The rows** stand first in the sheet's list, as the board orders them: the row's name, under it what is chosen in the row's quiet second line, and the arrow at the row's end. A long value goes onto a second line of its own; the name is never cut and the arrow keeps its place.
-  - They say what the player holds, read from its own settings, not what was last pressed. Until those are read the two rows are not drawn.
+  - They say what the player holds, read from its own settings, not what was last pressed. Until those are read the three rows are not drawn.
   - A screen reader hears the row's name, then what is chosen, and that it is a button whose press is «تغيير الاختيار».
 - **A press opens the row's choices in a sheet that takes the place of «إعدادات القراءة».** It is the sheet of «أضف إلى مجموعة»: the row's name as its head, one list, and a still check on the choice that holds, which a screen reader hears as selected.
   - **A press on a choice** chooses it and comes back to «إعدادات القراءة», where the row says it.
   - **Back, or a tap beside the sheet,** comes back to «إعدادات القراءة» with nothing changed. So does a press on the choice that already holds, so there is always a way back on the sheet itself. One more Back closes the settings.
   - With reduced motion the two sheets change places at once, as every sheet does.
+- **«القارئ» offers** the reciters by their names alone, in the order they came into the app, and علي جابر holds until the person chooses. «التنزيلات» opens the same list. What a change does to what is heard is in "The reciter: what the player does", above.
 - **«استمع حتى» offers** نهاية السورة (until the person chooses), نهاية الحزب and نهاية الربع: the ends that need no picking. None of them can be refused by the player, whatever it is doing, so the sheet has no error to show.
   - **«آية أختارها» is not offered here.** An ayah is best picked on the page itself: it will be chosen from the ayah's own «المزيد», in a later version.
   - **If the player holds a chosen ayah all the same** (it can, and nothing in the app sets one yet), the row says it by its name, «آل عمران ، الآية ٢٠٠», and the sheet shows it as a fourth choice, «آية أختارها» with that name and the check. A press on it only goes back. Any of the three ends takes its place.
@@ -220,7 +233,7 @@ Built 25 December 2026. What the player does with the two settings is in "«اس
   - The row changes once a minute, never every second, and is not announced by a screen reader as it changes.
   - When the count ends (the timer stopped the recitation, the person stopped it, or the timer was turned off), the row says what is chosen again.
   - **The time chosen again while it counts starts its time again,** as any change of the timer counts from the moment of the choice. It is not a change of the setting.
-- **Other states.** Both settings are on the phone: nothing loads, nothing needs a connection or an account, and there is nothing to be empty.
+- **Other states.** All three settings are on the phone: nothing loads, nothing needs a connection or an account, and there is nothing to be empty.
 
 **Not built yet**
 

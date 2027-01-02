@@ -4,6 +4,7 @@ import app.albayt.core.audio.download.IosRecitationScheduler
 import app.albayt.core.audio.download.IosRecitationStorage
 import app.albayt.core.audio.download.RecitationDownloadScheduler
 import app.albayt.core.audio.download.RecitationStorage
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SoundFailure
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
@@ -66,7 +67,7 @@ internal class AvEngine : AudioEngine {
     private var player: AVPlayer? = null
     private var speed = 1f
 
-    override suspend fun load(url: String, title: String) {
+    override suspend fun load(url: String, title: String, reciter: Reciter) {
         AVAudioSession.sharedInstance().run {
             setCategory(AVAudioSessionCategoryPlayback, error = null)
             setActive(true, error = null)

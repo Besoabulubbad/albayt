@@ -2,12 +2,14 @@ plugins {
     id("albayt.kmp.library")
     id("albayt.koin")
     id("albayt.radio.table")
+    id("org.jetbrains.compose")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 kotlin {
     android {
         androidResources {
-            enable = true // the download notification's strings
+            enable = true // the download notification's strings, and the reciters' tables, which are assets
         }
     }
     sourceSets {
@@ -17,6 +19,10 @@ kotlin {
             api(project(":core:model"))
             api(project(":core:common"))
             api(libs.koin.core) // audioModule is public
+            // Reads the reciters' tables of times. Resources only: core:audio has no UI.
+            implementation(libs.compose.components.resources)
+            // The Compose compiler, required by the Compose plugin, needs the runtime on the classpath.
+            implementation(libs.compose.runtime)
             api(libs.kotlinx.coroutines.core) // RecitationPlayer.state is a StateFlow
             implementation(libs.ktor.client.core) // calls the recitation function (ADR 0007)
             implementation(libs.kotlinx.serialization.json)
@@ -61,4 +67,8 @@ tasks.withType<Test>().configureEach {
     inputs.file(rootProject.layout.projectDirectory.file("firebase/functions/src/timings/ali-jaber.json"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("reciterTimings")
+}
+
+compose.resources {
+    packageOfResClass = "app.albayt.core.audio.resources"
 }

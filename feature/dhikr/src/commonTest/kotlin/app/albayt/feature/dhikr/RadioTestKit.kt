@@ -20,6 +20,7 @@ import app.albayt.core.domain.Radio
 import app.albayt.core.domain.RadioCounts
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.testing.RecordingSink
 import kotlinx.coroutines.delay
@@ -129,7 +130,7 @@ internal class SilentEngine(private val scheduler: TestCoroutineScheduler) : Aud
         seen = now
     }
 
-    override suspend fun load(url: String, title: String) {
+    override suspend fun load(url: String, title: String, reciter: Reciter) {
         loaded = url
         ms = 0
     }

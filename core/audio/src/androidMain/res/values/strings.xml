@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What the system shows for the recitation: the player's line, and the downloads' notifications (ADR 0034). -->
 <resources>
-    <string name="recitation_reciter">علي جابر</string>
+    <string name="reciter_ali_jaber">علي جابر</string>
+    <string name="reciter_muhammad_ayyub">محمد أيوب</string>
     <string name="recitation_download_channel">تنزيل التلاوة</string>
     <string name="recitation_download_title">تنزيل التلاوة</string>
     <string name="recitation_download_surah">تنزيل سورة %1$s</string>

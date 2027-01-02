@@ -1,0 +1,9 @@
+# The reciters' times
+
+| File | From | Fetched | SHA-256 |
+|---|---|---|---|
+| `src/commonMain/composeResources/files/muhammad-ayyub.bin` | The ayah times mp3quran.net gives of محمد أيوب's recitation (`api.mp3quran.net/v4/recitations/muhammad-ayyub/r1`), and the loudness of the same files (`cdn.mp3quran.net/audio/muhammad-ayyub/r1`) | 2 January 2027 | `148fda89c60f3d35444c4e090928f425f3e5e3f1a4db3b88b0e327a20a4fd96b` |
+
+**Terms** (<https://www.mp3quran.net/eng/privacy>, read 2 January 2027): "All rights are available to everyone, and we allow any visitor or developer to copy any material or use any link on the websites."
+
+**Changed:** the table is made by `tooling/reciter-times/times.py`, which says how. Where an ayah begins and ends is measured in the sound. No sound is in the repository.

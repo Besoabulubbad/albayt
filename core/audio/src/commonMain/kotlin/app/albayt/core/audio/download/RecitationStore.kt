@@ -1,6 +1,7 @@
 package app.albayt.core.audio.download
 
 import app.albayt.core.audio.FunctionRecitationSource
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SurahRecitation
 import kotlinx.io.RawSink
 import kotlinx.io.buffered
@@ -19,15 +20,16 @@ interface RecitationStorage {
 }
 
 /**
- * The downloaded recitation (ADR 0007, 0034): per surah, its file, and its record (the recitation function's answer:
- * where the file came from and the ayahs' timings), so it plays and follows the ayahs with no connection. A file in
- * progress has another name and is never played.
+ * The downloaded recitation of one [reciter], in a folder of their own (ADR 0007, 0034, 0076): per surah, its file, and
+ * its record (the recitation function's answer: where the file came from and the ayahs' timings), so it plays and
+ * follows the ayahs with no connection. A file in progress has another name and is never played.
  */
 class RecitationStore internal constructor(
     private val storage: RecitationStorage,
+    private val reciter: Reciter = Reciter.Default,
     private val files: FileSystem = SystemFileSystem,
 ) {
-    private val directory = Path(storage.directory, RecitationFiles.RECITER)
+    private val directory = Path(storage.directory, reciter.code)
 
     /** The surahs on the device, with their files' sizes. */
     fun present(): Map<Int, Long> = SURAHS.mapNotNull { surah ->
@@ -42,7 +44,9 @@ class RecitationStore internal constructor(
 
     /** [surah]'s whole file is here, and only what says where its ayahs begin does not read. */
     fun lacksRecord(surah: Int): Boolean =
-        !files.exists(mark(surah)) && size(audio(surah)) == RecitationFiles.bytes(surah) && savedRecord(surah) == null
+        !files.exists(mark(surah)) &&
+            size(audio(surah)) == RecitationFiles.bytes(surah, reciter) &&
+            savedRecord(surah) == null
 
     /** [surah]'s recitation played from the device, or null when it is not on it, or did not play. */
     fun recitation(surah: Int): SurahRecitation? {

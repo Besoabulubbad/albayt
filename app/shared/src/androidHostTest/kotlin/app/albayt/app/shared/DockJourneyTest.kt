@@ -41,6 +41,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.NotePlace
 import app.albayt.core.model.RadioState
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SoughtWord
 import app.albayt.core.model.SoundFailure
 import app.albayt.core.model.StudySearch
@@ -1224,7 +1225,7 @@ class DockJourneyTest {
         @Volatile var lost = false
         private var ms = 0L
 
-        override suspend fun load(url: String, title: String) = Unit
+        override suspend fun load(url: String, title: String, reciter: Reciter) = Unit
         override suspend fun play() {
             playing = true
         }

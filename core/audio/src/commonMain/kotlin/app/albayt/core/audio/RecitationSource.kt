@@ -13,11 +13,20 @@ interface RecitationSource {
 
     /** [surah]'s file kept on the phone did not play: from now on it is had from elsewhere, where there is another. */
     suspend fun damaged(surah: Int) = Unit
+
+    /**
+     * [surah]'s sound did not come from where it was last said to be: from now on it is had from another place that
+     * holds it. False when there is none.
+     */
+    suspend fun elsewhere(surah: Int): Boolean = false
 }
 
 /** The source's own words for a surah: the answer to keep with a downloaded file, read by `parse` when it is played. */
 internal interface RecitationRecords {
     suspend fun record(surah: Int): AppResult<String>
+
+    /** Another place that holds [surah]'s file, the same byte for byte; null when there is none. */
+    fun another(surah: Int): String? = null
 }
 
 /**
@@ -51,4 +60,6 @@ internal class DeviceFirstRecitationSource(
     }
 
     override suspend fun damaged(surah: Int) = downloader.damaged(surah)
+
+    override suspend fun elsewhere(surah: Int): Boolean = remote.elsewhere(surah)
 }

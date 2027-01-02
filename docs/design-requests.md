@@ -89,6 +89,12 @@ The package is `design/v10/` since that day. It corrects what was built since ro
 - **Someone who is not signed in has what their version has.** The app asks the service nothing for them.
 - **The owner's page no longer says that «دراسة» has not come.** It says «قسم «دراسة» في النسخ المبكرة وحدها الآن. ما تختاره هنا يعمل فيها ، ويبقى يوم يصل إلى الجميع.»
 
+**What engineering chose with the reciters** ([ADR 0076](adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md))
+
+- **«القارئ» is a row, first among the listening rows of «إعدادات القراءة» and first in the recitation's list in «التنزيلات».** The board draws one reciter and no way to another. Each row opens the same sheet: the names alone, and a check on the one who is heard.
+- **The names stand alone,** with no picture, no riwayah and no word of praise, and the reciters stand in the order they came into the app.
+- **A change is heard at once,** from the start of the ayah being recited, and the sheet closes in «التنزيلات» as the choice is made.
+
 **What engineering chose with clips** ([ADR 0074](adr/0074-a-clip-is-made-on-the-phone-from-mp3qurans-recitation.md), [the page](specs/screens/clip.md))
 
 - **Each ayah begins a turn of its own,** and an ayah's lines are shared evenly among its turns: five at most in the tall shape, four in the others, one less inside the arch. Five lines stand a little closer. «الصفحة» has eight, six or five printed lines.

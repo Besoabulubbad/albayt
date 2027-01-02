@@ -5,6 +5,7 @@ import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.SoundFailure
 import app.albayt.core.model.SurahRecitation
@@ -41,6 +42,15 @@ internal class Source(
         if (another) onPhone = false
     }
 
+    /** Who recites now, and the other place the surahs can be had from, if there is one, which is then the place. */
+    var reciter = Reciter.AliJaber
+    var place = "audio"
+    var otherPlace: String? = null
+    override suspend fun elsewhere(surah: Int): Boolean {
+        place = otherPlace ?: return false
+        return true
+    }
+
     /** A slow connection: while it is set, an answer waits until it is let go. */
     var held: CompletableDeferred<Unit>? = null
 
@@ -49,8 +59,8 @@ internal class Source(
         held?.await()
         if (failing) return AppResult.Failure(error)
         val timings = (1..ayahs).map { AyahTiming(AyahKey(surah, it), (it - 1) * ayahMs, it * ayahMs) }
-        val address = if (onPhone) "file:///audio/$surah.mp3" else "https://audio/$surah.mp3"
-        return AppResult.Success(SurahRecitation(surah, address, timings))
+        val address = if (onPhone) "file:///audio/$surah.mp3" else "https://$place/$surah.mp3"
+        return AppResult.Success(SurahRecitation(surah, address, timings, reciter))
     }
 }
 
@@ -88,6 +98,7 @@ internal class Clock(private val scheduler: TestCoroutineScheduler) : AppClock {
 /** An engine whose position the test moves; it plays to the end of a file of [lengthMs], 30 s unless said. */
 internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
     var loaded: String? = null
+    var reciter: Reciter? = null
     var loads = 0
 
     /** A seek that lands only after [lag] position reads, as a real engine may report the old place first. */
@@ -157,9 +168,10 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
     private var reopening = false
     private var reopenReads = 0
     var speed = 1f
-    override suspend fun load(url: String, title: String) {
+    override suspend fun load(url: String, title: String, reciter: Reciter) {
         if (openMs > 0) delay(openMs)
         loaded = url
+        this.reciter = reciter
         loads++
         ms = 0
         broken = !opens

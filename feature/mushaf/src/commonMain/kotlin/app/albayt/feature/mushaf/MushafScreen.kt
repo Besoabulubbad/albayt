@@ -77,6 +77,7 @@ import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.RecitationRepeat
+import app.albayt.core.model.Reciter
 import app.albayt.core.ui.MushafPageHead
 import app.albayt.core.ui.MushafPageLines
 import app.albayt.core.ui.MushafPageNumber
@@ -86,6 +87,7 @@ import app.albayt.core.ui.PageTouch
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.mushafTurnsAgainstTheWords
 import app.albayt.core.ui.problem
+import app.albayt.core.ui.said
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_back
 import app.albayt.feature.mushaf.resources.reader_bookmark
@@ -103,7 +105,6 @@ import app.albayt.feature.mushaf.resources.reader_more
 import app.albayt.feature.mushaf.resources.reader_next
 import app.albayt.feature.mushaf.resources.reader_pause
 import app.albayt.feature.mushaf.resources.reader_play
-import app.albayt.feature.mushaf.resources.reader_player_reciter
 import app.albayt.feature.mushaf.resources.reader_player_title
 import app.albayt.feature.mushaf.resources.reader_previous
 import app.albayt.feature.mushaf.resources.reader_repeat
@@ -604,7 +605,7 @@ private fun Player(
     PlayerBar(
         state = PlayerBarState(
             title = title,
-            reciter = stringResource(Res.string.reader_player_reciter),
+            reciter = (state.listening?.reciter ?: Reciter.Default).said(),
             playing = playback.playing,
             repeat = when (playback.repeat) {
                 RecitationRepeat.Off -> RepeatMode.Off

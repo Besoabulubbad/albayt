@@ -3,8 +3,8 @@ package app.albayt.app.shared
 import androidx.work.Configuration
 import androidx.work.DelegatingWorkerFactory
 import androidx.work.WorkerFactory
+import app.albayt.core.audio.RecitationDownloaders
 import app.albayt.core.audio.SurahNames
-import app.albayt.core.audio.download.RecitationDownloader
 import app.albayt.core.common.net
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
@@ -30,8 +30,8 @@ object WorkManagerSetup : KoinComponent {
         .setTaskExecutor(NetExecutor(Dispatchers.Default.asExecutor()))
         .build()
 
-    /** The app's one downloader, for the transfer service the system creates. */
-    fun recitationDownloader(): RecitationDownloader = get()
+    /** The app's downloaders, for the transfer service the system creates. */
+    fun recitationDownloaders(): RecitationDownloaders = get()
 
     fun surahNames(): SurahNames = get()
 

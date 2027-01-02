@@ -10,6 +10,7 @@ import androidx.work.ForegroundInfo
 import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
+import app.albayt.core.audio.RecitationDownloaders
 import app.albayt.core.audio.SurahNames
 import app.albayt.core.common.Connections
 import kotlinx.coroutines.coroutineScope
@@ -23,29 +24,32 @@ import kotlinx.coroutines.launch
 class RecitationDownloadWorker(
     context: Context,
     params: WorkerParameters,
-    private val downloader: RecitationDownloader,
+    private val downloaders: RecitationDownloaders,
     private val names: SurahNames,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = coroutineScope {
-        val before = downloader.load()
-        if (before.queue.isEmpty()) {
+        if (!downloaders.waiting()) {
             AndroidRecitationScheduler.cancelResume(applicationContext)
             return@coroutineScope Result.success()
         }
-        if (before.running) return@coroutineScope Result.success() // the transfer has it
+        if (downloaders.running()) return@coroutineScope Result.success() // the transfer has it
         // «Wi-Fi فقط» does not allow a Wi-Fi that spends mobile data (a phone's hotspot): later, then.
         val wifiOnly = inputData.getBoolean(AndroidRecitationScheduler.WIFI_ONLY, false)
         if (wifiOnly && Connections.metered(applicationContext)) return@coroutineScope Result.retry()
         val notifications = DownloadNotifications(applicationContext, names)
-        val shown = launch { notifications.follow(downloader.downloads, ::show) }
-        val outcome = try {
-            downloader.run()
-        } finally {
-            shown.cancel()
-            manager.cancel(DownloadNotifications.RUNNING)
+        val outcome = downloaders.run { downloader ->
+            val before = downloader.load()
+            val shown = launch { notifications.follow(downloader.downloads, ::show) }
+            val outcome = try {
+                downloader.run()
+            } finally {
+                shown.cancel()
+                manager.cancel(DownloadNotifications.RUNNING)
+            }
+            notifications.ended(outcome, before, downloader.downloads.value)
+            outcome
         }
-        notifications.ended(outcome, before, downloader.downloads.value)
         if (outcome == RecitationOutcome.NoConnection) return@coroutineScope Result.retry()
         AndroidRecitationScheduler.cancelResume(applicationContext)
         Result.success()
@@ -70,9 +74,9 @@ class RecitationDownloadWorker(
     }
 }
 
-/** Builds [RecitationDownloadWorker] with the app's downloader; other workers fall through. */
+/** Builds [RecitationDownloadWorker] with the app's downloaders; other workers fall through. */
 class RecitationWorkerFactory(
-    private val downloader: RecitationDownloader,
+    private val downloaders: RecitationDownloaders,
     private val names: SurahNames,
 ) : WorkerFactory() {
     override fun createWorker(
@@ -81,7 +85,7 @@ class RecitationWorkerFactory(
         workerParameters: WorkerParameters,
     ): ListenableWorker? =
         if (workerClassName == RecitationDownloadWorker::class.qualifiedName) {
-            RecitationDownloadWorker(appContext, workerParameters, downloader, names)
+            RecitationDownloadWorker(appContext, workerParameters, downloaders, names)
         } else {
             null
         }

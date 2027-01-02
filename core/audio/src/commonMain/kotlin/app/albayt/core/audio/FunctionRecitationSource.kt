@@ -6,6 +6,7 @@ import app.albayt.core.common.CorrectedClock
 import app.albayt.core.common.unexpected
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.model.WordTiming
 import io.ktor.client.HttpClient
@@ -20,11 +21,16 @@ import io.ktor.utils.io.errors.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * Recitations through our `recitation` Cloud Function (ADR 0007), called with the callable protocol over HTTPS: the
@@ -101,8 +107,27 @@ internal class FunctionRecitationSource(
                 surah = result.getValue("surah").jsonPrimitive.int,
                 audioUrl = result.getValue("audioUrl").jsonPrimitive.content,
                 ayahs = ayahs,
+                reciter = Reciter.of(result["reciter"]?.jsonPrimitive?.content),
             )
         }
+
+        /** [recitation] in the words [parse] reads: what is kept beside a downloaded surah of any reciter. */
+        fun write(recitation: SurahRecitation): String = buildJsonObject {
+            putJsonObject("result") {
+                put("surah", recitation.surah)
+                put("reciter", recitation.reciter.code)
+                put("audioUrl", recitation.audioUrl)
+                putJsonArray("ayahs") {
+                    recitation.ayahs.forEach { ayah ->
+                        addJsonObject {
+                            put("key", "${ayah.key}")
+                            put("from", ayah.fromMs)
+                            put("to", ayah.toMs)
+                        }
+                    }
+                }
+            }
+        }.toString()
 
         private fun key(ayah: JsonObject): AyahKey {
             val (surah, number) = ayah.getValue("key").jsonPrimitive.content.split(':').map(String::toInt)

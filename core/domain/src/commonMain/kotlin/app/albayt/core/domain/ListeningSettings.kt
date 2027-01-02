@@ -9,6 +9,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.ListenUntil
 import app.albayt.core.model.MushafParts
 import app.albayt.core.model.PlayScope
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.quran.ContentReader
 import app.albayt.core.quran.QuranReader
@@ -40,6 +41,16 @@ class DeviceListeningChoices(
     /** Off until the person chooses. */
     val sleepTimer: Flow<SleepTimer> = preferences.observe(SLEEP_TIMER).map { saved ->
         SleepTimer.entries.firstOrNull { it.minutes.toString() == saved } ?: SleepTimer.Off
+    }
+
+    /** Who is heard (ADR 0076): علي جابر until the person chooses. */
+    val reciter: Flow<Reciter> = preferences.observe(RECITER).map(Reciter::of)
+
+    override suspend fun reciter(): Reciter = reciter.first()
+
+    suspend fun setReciter(reciter: Reciter) = when (reciter) {
+        Reciter.Default -> preferences.remove(RECITER)
+        else -> preferences.put(RECITER, reciter.code)
     }
 
     /** Only a choice is kept: the surah's end is what holds without one. */
@@ -96,6 +107,7 @@ class DeviceListeningChoices(
 
     private companion object {
         const val UNTIL = "listening.until"
+        const val RECITER = "listening.reciter"
         const val SLEEP_TIMER = "listening.sleepTimer"
         const val HIZB_END = "hizb_end"
         const val QUARTER_END = "quarter_end"
@@ -116,8 +128,8 @@ sealed interface UntilAnswer {
 }
 
 /**
- * The two listening rows of reading settings (design v10 Q5) for the screens: what is chosen, the choosing, and the
- * time left on a timer that is counting. A change is kept on the device and reaches the recitation under way.
+ * The listening rows of reading settings (design v10 Q5; ADR 0076) for the screens: what is chosen, the choosing, and
+ * the time left on a timer that is counting. A change is kept on the device and reaches the recitation under way.
  */
 class ListeningSettings(private val choices: DeviceListeningChoices, private val player: RecitationPlayer) {
 
@@ -126,6 +138,16 @@ class ListeningSettings(private val choices: DeviceListeningChoices, private val
 
     /** «مؤقت النوم»: off until the person chooses. */
     val sleepTimer: Flow<SleepTimer> = choices.sleepTimer
+
+    /** «القارئ»: who is heard, and whose surahs are downloaded. */
+    val reciter: Flow<Reciter> = choices.reciter
+
+    /** Chooses the reciter; a recitation under way goes on with them from the ayah being recited. */
+    suspend fun setReciter(reciter: Reciter) {
+        if (reciter == choices.reciter()) return
+        choices.setReciter(reciter)
+        player.reciterChanged()
+    }
 
     /**
      * The time left before the timer stops the recitation under way, in whole seconds; null while none counts (no

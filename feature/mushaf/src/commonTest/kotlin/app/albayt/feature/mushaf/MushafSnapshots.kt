@@ -111,6 +111,9 @@ internal val mushafSnapshots = listOf(
         val held = ListeningRows(chosenAyah, "آل عمران")
         MushafScreen(settings.copy(choosing = ListeningRow.Until, listening = held), {})
     },
+    SnapshotCase("reader_reciter") {
+        MushafScreen(settings.copy(choosing = ListeningRow.Reciter, listening = ListeningRows()), {})
+    },
     SnapshotCase("reader_sleep_timer") {
         val thirty = ListeningRows(sleepTimer = SleepTimer.Thirty)
         MushafScreen(settings.copy(choosing = ListeningRow.SleepTimer, listening = thirty), {})

@@ -40,6 +40,9 @@ class DownloadAsksTest {
     private fun here(vararg surahs: Int, failed: Set<Int> = emptySet()) =
         RecitationDownloads(present = surahs.associateWith { 1L }, failed = failed)
 
+    private suspend fun settle(here: RecitationDownloads, pagesHere: Boolean) =
+        asks.settle(here.present.keys, here.failed, pagesHere)
+
     @Test
     fun an_ask_is_counted_when_it_is_made_by_what_it_is_for() = runTest {
         asks.asked(listOf(2))
@@ -62,13 +65,13 @@ class DownloadAsksTest {
         asks.asked(listOf(2, 3))
         sent.events.clear()
 
-        asks.settle(here(2), pagesHere = false)
+        settle(here(2), pagesHere = false)
         assertEquals(emptyList(), sent.events, "part of it is still to come: not an end")
 
-        asks.settle(here(2, 3), pagesHere = false)
+        settle(here(2, 3), pagesHere = false)
         assertEquals(listOf("download{what=surah, result=done}"), sent.events)
 
-        asks.settle(here(2, 3), pagesHere = false)
+        settle(here(2, 3), pagesHere = false)
         assertEquals(1, sent.events.size, "said once")
     }
 
@@ -76,7 +79,7 @@ class DownloadAsksTest {
     fun an_ask_the_app_gave_up_on_has_failed() = runTest {
         asks.asked((1..114).toList(), all = true)
         sent.events.clear()
-        asks.settle(here(1, 2, failed = setOf(7)), pagesHere = false)
+        settle(here(1, 2, failed = setOf(7)), pagesHere = false)
         assertEquals(listOf("download{what=all_surahs, result=failed}"), sent.events)
     }
 
@@ -84,9 +87,9 @@ class DownloadAsksTest {
     fun the_pages_are_done_when_they_are_all_here() = runTest {
         asks.asked(emptyList(), pages = true)
         sent.events.clear()
-        asks.settle(here(), pagesHere = false)
+        settle(here(), pagesHere = false)
         assertEquals(emptyList(), sent.events)
-        asks.settle(here(), pagesHere = true)
+        settle(here(), pagesHere = true)
         assertEquals(listOf("download{what=pages, result=done}"), sent.events)
     }
 
@@ -102,7 +105,7 @@ class DownloadAsksTest {
             listOf("download{what=surah, result=stopped}", "download{what=all_surahs, result=stopped}"),
             sent.events,
         )
-        asks.settle(here(), pagesHere = false)
+        settle(here(), pagesHere = false)
         assertEquals(2, sent.events.size, "an ask that was stopped has ended")
     }
 
@@ -114,7 +117,7 @@ class DownloadAsksTest {
         asks.stopped(listOf(9), present = setOf(1, 2))
         assertEquals(emptyList(), sent.events, "the rest is still coming")
 
-        asks.settle(RecitationDownloads(present = ((1..114) - 9).associateWith { 1L }), pagesHere = false)
+        settle(RecitationDownloads(present = ((1..114) - 9).associateWith { 1L }), pagesHere = false)
         assertEquals(listOf("download{what=all_surahs, result=done}"), sent.events)
     }
 
@@ -137,7 +140,7 @@ class DownloadAsksTest {
 
         sent.events.clear()
         asks.asked(listOf(3))
-        asks.settle(here(2, 3), pagesHere = true)
+        settle(here(2, 3), pagesHere = true)
         assertEquals(emptyList(), sent.events)
         assertEquals(setOf("usage.off"), prefs.kept.value.keys)
     }

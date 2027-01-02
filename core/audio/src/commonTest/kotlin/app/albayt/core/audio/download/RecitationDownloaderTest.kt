@@ -1,12 +1,14 @@
 package app.albayt.core.audio.download
 
 import app.albayt.core.audio.DeviceFirstRecitationSource
+import app.albayt.core.audio.RecitationDownloaders
 import app.albayt.core.audio.RecitationRecords
 import app.albayt.core.audio.RecitationSource
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
@@ -19,6 +21,7 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlinx.io.Buffer
 import kotlinx.io.IOException
@@ -128,7 +131,7 @@ class RecitationDownloaderTest {
     @Test
     fun a_kept_surah_whose_record_does_not_read_has_it_fetched_again_and_plays_from_the_phone() =
         runAppTest { dispatchers ->
-            val bytes = RecitationFiles.bytes(112).toInt()
+            val bytes = RecitationFiles.bytes(112, Reciter.AliJaber).toInt()
             store.openPartial(112, append = false).use { it.write(bufferOf(ByteArray(bytes)), bytes.toLong()) }
             store.saveRecord(112, "{")
             store.keep(112)
@@ -178,7 +181,7 @@ class RecitationDownloaderTest {
             throw IOException("no connection")
         }
         downloader.run()
-        val here = 400_000f / RecitationFiles.bytes(112)
+        val here = 400_000f / RecitationFiles.bytes(112, Reciter.AliJaber)
         assertTrue(abs(seen.single() - here) < 0.01f, "shown ${seen.single()}, here $here")
     }
 
@@ -292,7 +295,113 @@ class RecitationDownloaderTest {
         assertEquals(setOf(112), downloader.downloads.value.present.keys)
     }
 
-    private fun downloader(dispatchers: TestDispatcherProvider) = RecitationDownloader(
+    @Test
+    fun a_place_that_does_not_answer_is_left_for_the_other_that_holds_the_same_file() = runAppTest { dispatchers ->
+        val size = RecitationFiles.bytes(112, Reciter.AliJaber).toInt()
+        known(112)
+        val asked = mutableListOf<String>()
+        serve = {
+            asked += it.url.host
+            if (it.url.host == "files") throw IOException("no answer") else whole(ByteArray(size))
+        }
+        val downloader = downloader(dispatchers, twoPlaces())
+        downloader.ask(listOf(112))
+        assertEquals(RecitationOutcome.Done, downloader.run())
+        assertEquals("other", asked.last())
+        assertEquals(mapOf(112 to size.toLong()), downloader.downloads.value.present)
+    }
+
+    @Test
+    fun where_the_size_is_known_a_file_of_another_size_is_not_taken() = runAppTest { dispatchers ->
+        known(112)
+        val downloader = downloader(dispatchers, twoPlaces())
+        downloader.ask(listOf(112))
+        downloader.run()
+        assertEquals(setOf(112), downloader.downloads.value.failed)
+        assertNull(store.recitation(112))
+    }
+
+    @Test
+    fun each_reciter_s_surahs_are_their_own_and_one_run_goes_through_all_that_was_asked() =
+        runAppTest { dispatchers ->
+            known(112, 113)
+            val first = downloader(dispatchers)
+            val second = RecitationDownloader(
+                RecitationStore(storage, Reciter.MuhammadAyyub),
+                records,
+                HttpClient(MockEngine { request -> serve(request) }),
+                clock,
+                dispatchers,
+                Reciter.MuhammadAyyub,
+            )
+            val all = RecitationDownloaders(mapOf(Reciter.AliJaber to first, Reciter.MuhammadAyyub to second))
+            assertFalse(all.waiting())
+            first.ask(listOf(112))
+            second.ask(listOf(112, 113))
+            val ran = mutableListOf<Reciter>()
+            assertEquals(
+                RecitationOutcome.Done,
+                all.run {
+                    ran += it.reciter
+                    it.run()
+                },
+            )
+            assertEquals(listOf(Reciter.AliJaber, Reciter.MuhammadAyyub), ran)
+            assertEquals(setOf(112), first.downloads.value.present.keys)
+            assertEquals(setOf(112, 113), second.downloads.value.present.keys)
+            assertEquals(setOf(112, 113), all.downloads(Reciter.MuhammadAyyub).first().present.keys)
+            first.delete(112)
+            assertEquals(setOf(112, 113), second.downloads.value.present.keys, "the other's stays")
+
+            serve = { throw IOException("dropped") }
+            first.ask(listOf(112))
+            second.delete(113)
+            second.ask(listOf(113))
+            ran.clear()
+            all.run {
+                ran += it.reciter
+                it.run()
+            }
+            assertEquals(listOf(Reciter.AliJaber), ran, "with no connection the next one is not begun")
+            all.letGo()
+            assertFalse(all.waiting())
+        }
+
+    @Test
+    fun surahs_of_one_reciter_wait_behind_the_other_s_that_are_coming() = runAppTest { dispatchers ->
+        known(112)
+        val first = downloader(dispatchers)
+        val second = RecitationDownloader(
+            RecitationStore(storage, Reciter.MuhammadAyyub),
+            records,
+            HttpClient(MockEngine { request -> serve(request) }),
+            clock,
+            dispatchers,
+            Reciter.MuhammadAyyub,
+        )
+        val all = RecitationDownloaders(mapOf(Reciter.AliJaber to first, Reciter.MuhammadAyyub to second))
+        first.ask(listOf(112))
+        second.ask(listOf(112))
+        assertFalse(all.downloads(Reciter.MuhammadAyyub).first().behind, "nothing is coming yet")
+        val seen = mutableListOf<Boolean>()
+        serve = {
+            seen += all.downloads(Reciter.MuhammadAyyub).first().behind
+            seen += all.downloads(Reciter.AliJaber).first().behind
+            whole(FILE)
+        }
+        all.run { it.run() }
+        assertEquals(listOf(true, false, false, false), seen, "the second's wait, and then theirs come")
+    }
+
+    /** The same records, and another place for each file, which makes its size one that must be right. */
+    private fun twoPlaces() = object : RecitationRecords by records {
+        override fun another(surah: Int) = "https://other/$surah.mp3"
+    }
+
+    private fun downloader(
+        dispatchers: TestDispatcherProvider,
+        records: RecitationRecords = this.records,
+    ) = RecitationDownloader(
         store,
         records,
         HttpClient(

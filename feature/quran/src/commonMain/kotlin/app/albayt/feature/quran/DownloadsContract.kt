@@ -4,6 +4,7 @@ import app.albayt.core.common.Problem
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.MobileData
 import app.albayt.core.model.RecitationDownloads
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.Surah
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.UiEffect
@@ -16,8 +17,8 @@ data class NetworkQuestion(val surahs: List<Int>, val pages: Boolean, val bytes:
 /**
  * «التنزيلات» (design v10 Q10): the Mushaf's pages, the recitation surah by surah, and the networks both may use.
  * [pages] is null until it is read from the device. [deleting] is the surah whose deletion waits to be confirmed;
- * [question] is open when something was asked for on mobile data that only Wi-Fi may bring. [problem] is what the
- * page says, in the cause's own words, when its surahs cannot be shown.
+ * [choosingReciter] while «القارئ» is open. [question] is open when something was asked for on mobile data that only
+ * Wi-Fi may bring. [problem] is what the page says, in the cause's own words, when its surahs cannot be shown.
  */
 data class DownloadsUiState(
     val surahs: ScreenState<List<Surah>> = ScreenState.Loading,
@@ -27,6 +28,7 @@ data class DownloadsUiState(
     val deleting: Surah? = null,
     val question: NetworkQuestion? = null,
     val problem: Problem? = null,
+    val choosingReciter: Boolean = false,
 ) : UiState
 
 /** Where a surah's recitation is. */
@@ -54,6 +56,15 @@ sealed interface DownloadsIntent : UiIntent {
     /** The trash was tapped: the question opens. */
     data class AskDelete(val surah: Surah) : DownloadsIntent
     data class AnswerDelete(val delete: Boolean) : DownloadsIntent
+
+    /** What is done with «القارئ». */
+    sealed interface OfReciter : DownloadsIntent
+
+    /** «القارئ» was pressed, or closed without a choice. */
+    data class AskReciter(val open: Boolean) : OfReciter
+
+    /** Another reciter: they are heard from now on, and the page shows their surahs. */
+    data class ChooseReciter(val reciter: Reciter) : OfReciter
 
     data class ChooseNetwork(val mobileData: Boolean) : DownloadsIntent
 

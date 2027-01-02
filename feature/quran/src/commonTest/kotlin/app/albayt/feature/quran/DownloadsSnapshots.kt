@@ -7,6 +7,7 @@ import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafFonts
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.RecitationDownloads
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Surah
 import app.albayt.core.testing.SnapshotCase
@@ -34,6 +35,11 @@ internal val downloadsSnapshots = listOf(
         DownloadsScreen(downloading.copy(recitation = downloading.recitation.copy(damaged = setOf(1))), {})
     },
     SnapshotCase("downloads_done") { DownloadsScreen(done, {}) },
+    SnapshotCase("downloads_reciter") { DownloadsScreen(downloading.copy(choosingReciter = true), {}) },
+    SnapshotCase("downloads_another_reciter") {
+        val theirs = RecitationDownloads(queue = listOf(2), reciter = Reciter.MuhammadAyyub, behind = true)
+        DownloadsScreen(done.copy(recitation = theirs), {})
+    },
     SnapshotCase("downloads_question") {
         DownloadsScreen(waiting.copy(question = NetworkQuestion(listOf(2), pages = false, bytes = 125_817_041)), {})
     },

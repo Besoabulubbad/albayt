@@ -18,4 +18,6 @@
     <string name="heard_network_allow">Allow</string>
     <string name="heard_network_later">Not now</string>
     <string name="heard_network_refused">The sound of the live comes only with your phone’s “Nearby devices” permission.</string>
+    <string name="reciter_ali_jaber">Ali Jaber</string>
+    <string name="reciter_muhammad_ayyub">Muhammad Ayyub</string>
 </resources>

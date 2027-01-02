@@ -7,7 +7,12 @@ data class WordTiming(val position: Int, val fromMs: Long, val toMs: Long)
 data class AyahTiming(val key: AyahKey, val fromMs: Long, val toMs: Long, val words: List<WordTiming> = emptyList())
 
 /** One surah's recitation: one file for the whole surah, and where each ayah is in it (ADR 0007). */
-data class SurahRecitation(val surah: Int, val audioUrl: String, val ayahs: List<AyahTiming>) {
+data class SurahRecitation(
+    val surah: Int,
+    val audioUrl: String,
+    val ayahs: List<AyahTiming>,
+    val reciter: Reciter = Reciter.AliJaber,
+) {
     /** Whether its sound is a file kept on the phone, and not one fetched as it plays. */
     val onPhone: Boolean get() = audioUrl.startsWith("file://")
 
@@ -107,9 +112,9 @@ sealed interface SoundFailure {
  * it covers (its ayah, its selection, or «استمع حتى»), or the sleep timer ran out. It is null while the recitation
  * is under way, when it [failed], and once the person stops it.
  *
- * [held] is set while the recitation waits for a connection that is not there: why it is silent, [SoundFailure.NoConnection]
- * or [SoundFailure.ConnectionLost]. It is then still under way, [playing] and [loading], and goes on by itself when
- * the connection is back.
+ * [held] is set while the recitation waits for a connection that is not there: why it is silent,
+ * [SoundFailure.NoConnection] or [SoundFailure.ConnectionLost]. It is then still under way, [playing] and [loading],
+ * and goes on by itself when the connection is back.
  */
 data class PlaybackState(
     val scope: PlayScope? = null,
@@ -130,9 +135,28 @@ data class PlaybackState(
 }
 
 /**
- * The recitation on the device and on its way there, by surah: [present] with each file's bytes; [queue] in order, its
- * first being fetched while [running], [fraction] of it done; [failed] ones to try again; [noSpace] when the device is
- * full; [damaged] ones among the present whose file did not play.
+ * Who can be heard reciting the whole Quran in the app (ADR 0076), in the order they are offered. [code] is what the
+ * phone keeps of the choice, and the folder their downloaded surahs are in: it never changes.
+ */
+enum class Reciter(val code: String) {
+    AliJaber("ali-jaber"),
+    MuhammadAyyub("muhammad-ayyub"),
+    ;
+
+    companion object {
+        /** Who is heard until the person chooses. */
+        val Default = AliJaber
+
+        /** The reciter kept as [code]; the first one for what is no reciter's code. */
+        fun of(code: String?): Reciter = entries.firstOrNull { it.code == code } ?: Default
+    }
+}
+
+/**
+ * The recitation of one [reciter] on the device and on its way there, by surah: [present] with each file's bytes;
+ * [queue] in order, its first being fetched while [running], [fraction] of it done; [failed] ones to try again;
+ * [noSpace] when the device is full; [damaged] ones among the present whose file did not play; [behind] while another
+ * reciter's surahs are being fetched, which these wait for.
  */
 data class RecitationDownloads(
     val present: Map<Int, Long> = emptyMap(),
@@ -142,6 +166,8 @@ data class RecitationDownloads(
     val failed: Set<Int> = emptySet(),
     val noSpace: Boolean = false,
     val damaged: Set<Int> = emptySet(),
+    val reciter: Reciter = Reciter.Default,
+    val behind: Boolean = false,
 ) {
     val usedBytes: Long get() = present.values.sum()
 

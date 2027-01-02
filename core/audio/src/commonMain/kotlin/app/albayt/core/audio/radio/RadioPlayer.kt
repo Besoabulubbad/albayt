@@ -381,7 +381,7 @@ class RadioPlayer(
      */
     private suspend fun load(surah: Int, recitation: SurahRecitation): AppError? {
         held = null
-        engine.load(recitation.audioUrl, title = names.title(surah))
+        engine.load(recitation.audioUrl, title = names.title(surah), recitation.reciter)
         if (engine.position().failed) return GaveUp
         held = surah
         heldFile = recitation

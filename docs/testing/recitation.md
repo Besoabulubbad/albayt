@@ -1,0 +1,41 @@
+# Testing the reciters' times and files
+
+What must never happen: an ayah lit while another is heard; an ayah whose first or last word is cut when it is heard alone; a surah that is missing or is another recitation's. This page says how each is proven for a reciter of [ADR 0076](../adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md). علي جابر's own times and files are checked by `tooling/recitation-check` ([quran.md](quran.md)).
+
+## Before a recitation is chosen
+
+`tooling/reciter-times/times.py look` reads the times alone and says where an ayah is heard twice, left out or out of its order, and where more than six seconds lie between two. A recording made in prayer shows itself here.
+
+## Before its table is taken
+
+| What | How | محمد أيوب, 2 January 2027 |
+|---|---|---|
+| The 114 files are whole | Every frame of each is read: one rate from its start to its end, nothing between two frames, no table of its own | 114 of 114, at 96 kbps and 22,050 Hz |
+| Every ayah is there, once, in order | The table's ayahs against our own text's | 6,236 of 6,236 |
+| No ayah begins or ends in a voice | Each bound is put in the silence that is nearest to where the given times say it is. Then the table is read back beside the sound by another script (`held.py`): at each of its 12,472 bounds the 50 ms around it are not louder than a quarter of the ayah's own voice | 0 in a voice. The times as they were given had 180 of 6,234 in one |
+| No word is cut | The same script: the first word of each ayah, by the given word times, does not begin more than 350 ms before the ayah, and its last does not end more than 600 ms after it | 0 |
+
+## With every change
+
+- `ReciterTablesTest` reads each table in the app: every ayah once and in order, none beginning before the last one ended, none under a second, and the last one ending inside its file by the file's size.
+- `RecitersTest`, `RecitationDownloaderTest`: the change of reciter while one plays, is paused or has ended; the other place when one does not answer; a file of another size refused; each reciter's surahs their own.
+
+## Before every version
+
+`python3 -I tooling/reciter-times/times.py check muhammad-ayyub/r1 recitation-muhammad-ayyub-r1 MUHAMMAD_AYYUB` asks mp3quran.net and our own copy for the size of all 114 files and holds them to the app's.
+
+Then by hand, on the emulator: a surah heard and its ayahs followed by eye; the reciter changed while it plays; mp3quran.net out of reach, and the sound going on from our copy; a surah downloaded and heard with no connection.
+
+**Done on 2 January 2027, on an emulator** whose names were answered by a small server of ours, so that one host at a time could be taken away:
+
+- علي جابر changed for محمد أيوب in the middle of البقرة ٥: the sound went on from the start of that ayah (62,563 ms, and the table says 62,540) in under a second.
+- mp3quran.net out of reach before النساء ٣ was asked for: tried for three seconds, then our copy, and the ayah was heard about five seconds after the press.
+- mp3quran.net taken away in the middle: nothing was heard of it, since the phone holds about two minutes ahead.
+- Both out of reach: «لا اتصال الآن.» after the quiet tries, the ayah still lit, and play went on from it when they were back.
+- الفاتحة and البقرة downloaded from our copy: byte for byte the originals. In airplane mode البقرة ٤ was heard from the phone at once.
+- A surah of علي جابر asked for while one of محمد أيوب was coming: both came, each in its own place.
+
+## Not known
+
+- Nobody has listened to a whole recitation against the page. What is measured is where the voice stops, and that the given times name the ayah between two stops.
+- Whether the sound begins as soon on a real phone's own network as it does here.

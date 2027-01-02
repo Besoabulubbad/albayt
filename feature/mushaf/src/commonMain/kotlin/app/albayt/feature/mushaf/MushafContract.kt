@@ -16,6 +16,7 @@ import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.ReaderPage
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.StudySection
 import app.albayt.core.model.SurahNameFont
@@ -247,16 +248,19 @@ sealed interface ReadingChoice {
     /** «الضغط على آية يفتح»: its study, or its tools. */
     data class TapOpens(val study: Boolean) : ReadingChoice
 
-    /** A choice of one of the two listening rows, made in the row's own sheet: the settings show again after it. */
+    /** A choice of one of the listening rows, made in the row's own sheet: the settings show again after it. */
     sealed interface Listening : ReadingChoice
     data class Until(val end: ListenEnd) : Listening
+
+    /** Who is heard, now and from now on. */
+    data class Who(val reciter: Reciter) : Listening
 
     /** A timer chosen again while it counts starts its time again; that is no change of the setting. */
     data class Sleep(val timer: SleepTimer) : Listening
 }
 
-/** The two listening rows of «إعدادات القراءة» (design v10 Q5): each opens its own choices. */
-enum class ListeningRow { Until, SleepTimer }
+/** The listening rows of «إعدادات القراءة» (design v10 Q5; «القارئ», ADR 0076): each opens its own choices. */
+enum class ListeningRow { Reciter, Until, SleepTimer }
 
 /**
  * The ends «استمع حتى» offers here: the ones that need no picking. The surah, the hizb or the quarter is the one the
@@ -270,8 +274,8 @@ enum class ListenEnd(val until: ListenUntil) {
 }
 
 /**
- * The two listening rows as the player holds them: where a recitation that runs on stops ([until]) and the sleep
- * timer ([sleepTimer]), both kept on the device.
+ * The listening rows as the player holds them: who is heard ([reciter]), where a recitation that runs on stops
+ * ([until]) and the sleep timer ([sleepTimer]), all kept on the device.
  *
  * - [untilSurah] is the name of the surah of a chosen ayah, which the player may hold though no screen offers one
  *   yet: the row says which ayah it is.
@@ -284,6 +288,7 @@ data class ListeningRows(
     val untilSurah: String? = null,
     val sleepTimer: SleepTimer = SleepTimer.Off,
     val sleepMinutesLeft: Int? = null,
+    val reciter: Reciter = Reciter.Default,
 )
 
 /**

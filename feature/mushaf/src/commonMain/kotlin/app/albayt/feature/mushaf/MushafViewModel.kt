@@ -402,25 +402,27 @@ class MushafViewModel(
     }
 
     /**
-     * The two listening rows as the player holds them. The time left on a counting timer is given in whole minutes,
+     * The listening rows as the player holds them. The time left on a counting timer is given in whole minutes,
      * so the row changes once a minute and not every second; a timer that was just turned off has none.
      */
     private fun listeningRows() = combine(
         listeningSettings.until,
         listeningSettings.sleepTimer,
         listeningSettings.sleepLeft.map { it?.wholeMinutesLeft() }.distinctUntilChanged(),
-    ) { until, timer, left ->
+        listeningSettings.reciter,
+    ) { until, timer, left, reciter ->
         ListeningRows(
             until = until,
             untilSurah = (until as? ListenUntil.Ayah)?.let { listening.surahName(it.key.surah) },
             sleepTimer = timer,
             sleepMinutesLeft = left.takeIf { timer != SleepTimer.Off },
+            reciter = reciter,
         )
     }
 
     /**
-     * «استمع حتى» or «مؤقت النوم» was chosen in its row's sheet: the player keeps it, a recitation under way takes
-     * it, and «إعدادات القراءة» shows again. The rows then say what the player holds, not what was pressed.
+     * «القارئ», «استمع حتى» or «مؤقت النوم» was chosen in its row's sheet: the player keeps it, a recitation under way
+     * takes it, and «إعدادات القراءة» shows again. The rows then say what the player holds, not what was pressed.
      *
      * One that the player kept and that differs from what it held is counted (tracking plan, `setting_change`). A
      * timer chosen again still goes to the player, which starts the time of one that is counting again.
@@ -435,6 +437,8 @@ class MushafViewModel(
                     val kept = listeningSettings.setUntil(until) == UntilAnswer.Kept
                     counted(Setting.ListenUntil, until.settingValue, kept && until != held.until)
                 }
+                // Not counted: the tracking plan does not name it.
+                is ReadingChoice.Who -> listeningSettings.setReciter(choice.reciter)
                 is ReadingChoice.Sleep -> {
                     listeningSettings.setSleepTimer(choice.timer)
                     counted(Setting.SleepTimer, choice.timer.settingValue, choice.timer != held.sleepTimer)

@@ -2,7 +2,7 @@
 <!-- The English of ../values/strings.xml, whose comments say where each stands (docs/guides/english-words.md). -->
 <resources>
     <string name="shell_dock_ayah">%1$s, ayah %2$s</string>
-    <string name="shell_dock_recitation">Ali Jaber, recitation</string>
+    <string name="shell_dock_recitation">%1$s, recitation</string>
     <string name="shell_dock_play">Play</string>
     <string name="shell_dock_pause">Pause</string>
     <string name="shell_dock_close">Close the player</string>

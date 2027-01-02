@@ -92,6 +92,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0073](0073-a-persons-findings-keep-every-wording-and-the-study-has-a-lock.md) | A person's findings keep every wording, one for each visit; questions, sections, ties and notes on roots stay on the phone; an owner's lock closes the ways to study and never what a person made | accepted | 2027-01-02 |
 | [0074](0074-a-clip-is-made-on-the-phone-from-mp3qurans-recitation.md) | A clip of ayahs is made on the phone by its own coders, in the pictures the page shows, over mp3quran.net's recitation and its word times; every picture is read back and compared | accepted | 2027-01-02 |
 | [0075](0075-the-simple-search-shows-what-is-attached-first.md) | The simple search shows the typed words with what is attached to them, in a row when they are several; an ending counts only where the word stays the same word | accepted | 2027-01-02 |
+| [0076](0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md) | More reciters, one with each version: each with a table of its ayahs' times in the app, heard from mp3quran.net, downloaded from our own copy of the same files, each place standing in for the other | accepted | 2027-01-02 |
 
 ## How these were decided
 

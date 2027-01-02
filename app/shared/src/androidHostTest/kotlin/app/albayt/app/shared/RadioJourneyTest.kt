@@ -38,6 +38,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.RadioOnAir
 import app.albayt.core.model.RadioState
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.testing.RecordingSink
 import kotlinx.coroutines.flow.first
@@ -728,7 +729,7 @@ class RadioJourneyTest {
             return ms
         }
 
-        override suspend fun load(url: String, title: String) {
+        override suspend fun load(url: String, title: String, reciter: Reciter) {
             loaded = url
             ms = 0
         }
