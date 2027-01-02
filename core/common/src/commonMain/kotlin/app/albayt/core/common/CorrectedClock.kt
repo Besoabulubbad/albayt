@@ -60,6 +60,9 @@ class CorrectedClock(
     /** Whether an answer has corrected this clock since the app started. */
     val corrected: Boolean get() = learned != null
 
+    /** Whether the next answer would be taken whatever it says: none has come, or the last one is an hour old. */
+    val stale: Boolean get() = learned?.let { it.at.elapsedNow() >= RENEW_AFTER } ?: true
+
     /** A server's answer came just now, and says the time is [server]. */
     fun learn(server: Instant) {
         if (server < EARLIEST || server >= LATEST) return

@@ -6,7 +6,7 @@ import app.albayt.core.realtime.House
 import app.albayt.core.ui.ScreenViewModel
 
 /**
- * The ذِكر page (design v10 W2c). Its radio card plays in place: the dial starts the app's one station where it is
+ * The ذِكر page (design v10 W2c). Its radio card plays in place: the dial starts the chosen station where it is
  * on air, and stops it. A radio has no pause: a press while it plays, or while its sound is on its way, stops it,
  * and the next press joins the present. A press on the rest of the card opens the radio's own page.
  *
@@ -31,6 +31,7 @@ class DhikrViewModel(private val radio: Radio, house: House) :
 
     init {
         launch { radio.air().collect { air -> setState { copy(radio = air) } } }
+        launch { radio.station.collect { station -> setState { copy(station = station) } } }
         launch { radio.openedDhikr() }
         launch { house.state.collect { state -> setState { copy(announcement = state.line) } } }
     }

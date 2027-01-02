@@ -5,6 +5,7 @@ import app.albayt.core.audio.download.RecitationStore
 import app.albayt.core.audio.radio.OnAirStations
 import app.albayt.core.audio.radio.RadioPlayer
 import app.albayt.core.audio.radio.RadioStations
+import app.albayt.core.audio.radio.StationSound
 import app.albayt.core.common.CorrectedClock
 import app.albayt.core.common.SteadyTime
 import app.albayt.core.common.net
@@ -26,15 +27,16 @@ internal expect val audioEngineModule: Module
  * player lives as long as the app, not as long as a screen: it follows the recitation, and counts «مؤقت النوم», while
  * the app is in the background. The domain gives it the surahs' names, the person's choices and the usage counts.
  *
- * **The reciters** (ADR 0076). The one [RecitationSource] is علي جابر's, whom the radio plays; the [OtherReciters]
- * have their own, and the player asks the one the person chose.
+ * **The reciters** (ADR 0076). The one [RecitationSource] is علي جابر's; the [OtherReciters] have their own. The
+ * player asks the one the person chose, and each reciter's station plays its own (ADR 0077).
  *
  * [OneSound] is the app's one: every player over the engine is given it, the recitation's and the radio's.
  *
  * **The radio** (ADR 0052) has its one [RadioPlayer], which lives as long as the app too. Its stations are the
- * app's own ([OnAirStations]: a table made at build time and the loop's fixed start), and its clock is the one
+ * app's own ([OnAirStations]: a table for each reciter and the loop's fixed start), and its clock is the one
  * [CorrectedClock]: the phone's clock, corrected by the time of the `recitation` function's answers, which
- * [FunctionRecitationSource] hands it, and held against [SteadyTime]. Only the radio reads that clock; the
+ * [FunctionRecitationSource] hands it, or of the host a station's surah comes from ([StationSound]), and held against
+ * [SteadyTime]. Only the radio reads that clock; the
  * recitation's timer and everything else stay on the phone's own. The domain gives the radio its timer's choice and
  * its usage counts. The radio says which ayah is on air, for the Mushaf page, only once that clock has been
  * corrected: until then what this phone plays is not known to be what is on air.
@@ -84,7 +86,7 @@ val audioModule: Module = module {
         )
         player
     }
-    single<RadioStations> { OnAirStations() }
+    single<RadioStations> { OnAirStations(get<OtherReciters>().times) }
     single {
         // The same net under the radio's work: its state says that it failed.
         lateinit var radio: RadioPlayer
@@ -101,6 +103,10 @@ val audioModule: Module = module {
             usage = get(),
             choices = get(),
             steady = get(),
+            others = get<OtherReciters>().sources.entries.associate { (reciter, surahs) ->
+                reciter.code to StationSound(surahs, client = get(), clock = clock)
+            },
+            connected = get<NetworkInfo>().connected,
         )
         radio
     }

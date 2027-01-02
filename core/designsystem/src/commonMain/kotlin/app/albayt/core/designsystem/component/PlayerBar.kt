@@ -3,11 +3,13 @@ package app.albayt.core.designsystem.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -19,12 +21,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
@@ -37,7 +41,8 @@ enum class RepeatMode { Off, Ayah, Surah }
 
 /**
  * What the player bar says aloud, from the caller's strings. [loading] is the play button's state while no sound
- * comes; [close] is the small × in the bar's corner, which stops the recitation and closes the bar.
+ * comes; [close] is the small × in the bar's corner, which stops the recitation and closes the bar; [reciter] is what
+ * a press on the caption does («غيّر القارئ»).
  */
 data class PlayerBarLabels(
     val play: String,
@@ -51,6 +56,7 @@ data class PlayerBarLabels(
     val repeatSurah: String,
     val speed: String,
     val close: String,
+    val reciter: String,
 )
 
 /**
@@ -70,7 +76,10 @@ data class PlayerBarState(
     val problem: String? = null,
 )
 
-/** What the player bar's five controls do, and its close, which stops the recitation and closes the bar. */
+/**
+ * What the player bar's five controls do, its close, which stops the recitation and closes the bar, and its caption,
+ * where the reciter is chosen ([onReciter]).
+ */
 data class PlayerBarActions(
     val onPlayPause: () -> Unit,
     val onPrevious: () -> Unit,
@@ -78,6 +87,7 @@ data class PlayerBarActions(
     val onRepeat: () -> Unit,
     val onSpeed: () -> Unit,
     val onClose: () -> Unit,
+    val onReciter: () -> Unit,
 )
 
 /**
@@ -91,6 +101,10 @@ data class PlayerBarActions(
  * caption's line, in the bar's corner ([ClosePlayer]). Its drawing is small; its target is a whole 48 that shares
  * its room with no other, which is why the caption's line is 48 tall. The caption ends before it: a long title
  * closes in an ellipsis and never runs under it, and a screen reader still hears the title whole.
+ *
+ * The caption is a button too, as tall as that line: it names the reciter with a small arrow down after the name, and
+ * a press opens the choice of another (the owner, 2 January 2027: "an easy way to change it in Quran when trying to
+ * play"). While a sound that failed says why there, the caption is words alone.
  *
  * From `playerOneRowFrom` of width (a tablet, a phone on its side) the caption sits beside the controls on one row
  * (Z2), and close is the last thing on that row.
@@ -131,9 +145,21 @@ fun PlayerBar(
                 Modifier.padding(horizontal = Space.s6, vertical = Space.s4),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f).padding(horizontal = Space.s12)) {
-                    Title(state.title)
-                    if (state.problem != null) Problem(state.problem) else Reciter(state.reciter)
+                if (state.problem != null) {
+                    Column(Modifier.weight(1f).padding(horizontal = Space.s12)) {
+                        Title(state.title)
+                        Problem(state.problem)
+                    }
+                } else {
+                    Box(
+                        Modifier.weight(1f).choosesReciter(actions, labels).padding(horizontal = Space.s12),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Column {
+                            Title(state.title)
+                            Reciter(state.reciter)
+                        }
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
                     controls()
@@ -151,12 +177,17 @@ fun PlayerBar(
                             Modifier.weight(1f).padding(start = Space.s12, end = Space.s8),
                         )
                     } else {
-                        Row(
-                            Modifier.weight(1f).padding(start = Space.s12, end = Space.s8),
-                            horizontalArrangement = Arrangement.spacedBy(Space.s8),
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .choosesReciter(actions, labels)
+                                .padding(start = Space.s12, end = Space.s8),
+                            contentAlignment = Alignment.CenterStart,
                         ) {
-                            Title(state.title, Modifier.alignByBaseline().weight(1f, fill = false))
-                            Reciter(state.reciter, Modifier.alignByBaseline())
+                            Row(horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
+                                Title(state.title, Modifier.alignByBaseline().weight(1f, fill = false))
+                                Reciter(state.reciter, Modifier.alignByBaseline())
+                            }
                         }
                     }
                     ClosePlayer(labels.close, actions.onClose)
@@ -178,16 +209,31 @@ private fun Title(title: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** The reciter's name, and the small arrow down that says another can be chosen. */
 @Composable
 private fun Reciter(reciter: String, modifier: Modifier = Modifier) {
-    BasicText(
-        reciter,
-        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier,
-    )
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(Space.s2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(
+            reciter,
+            style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Icon(AppIcon.Expand, contentDescription = null, tint = AppTheme.colors.textMuted, size = Size.iconSmall)
+    }
 }
+
+/** The caption as the button that opens the choice of the reciter: a whole target tall. */
+@Composable
+private fun Modifier.choosesReciter(actions: PlayerBarActions, labels: PlayerBarLabels): Modifier = this
+    .heightIn(min = Size.tapTarget)
+    .semantics { onClick(label = labels.reciter, action = null) }
+    .tappable(RoundedCornerShape(Radius.pill), Role.Button, actions.onReciter)
 
 /** Why the sound failed, in the reciter's style: whole, and said by itself to a screen reader when it comes. */
 @Composable

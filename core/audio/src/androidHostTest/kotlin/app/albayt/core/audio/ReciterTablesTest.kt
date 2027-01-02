@@ -1,6 +1,11 @@
 package app.albayt.core.audio
 
 import app.albayt.core.audio.download.RecitationFiles
+import app.albayt.core.audio.radio.FIRST_STATION
+import app.albayt.core.audio.radio.LOOP_BEGAN_MS
+import app.albayt.core.audio.radio.OnAirStations
+import app.albayt.core.audio.radio.RadioStation
+import app.albayt.core.common.AppResult
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.Reciter
 import kotlinx.coroutines.test.runTest
@@ -8,6 +13,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -42,6 +48,24 @@ class ReciterTablesTest {
             val left = lasts - times.surah(surah).last().toMs
             assertTrue(left in 0..MOST_LEFT_MS, "$surah: $left ms after its last ayah")
         }
+    }
+
+    /** A station for each reciter (ADR 0077): a surah is on air from its file's beginning to its last ayah's end. */
+    @Test
+    fun a_reciters_station_is_on_air_by_the_times_their_recitation_is_followed_by() = runTest {
+        val times = tabled.associateWith { ReciterTimes { table(it).readBytes() } }
+        val stations = OnAirStations(times)
+        times.forEach { (reciter, ayahs) ->
+            val station = assertIs<AppResult.Success<RadioStation>>(stations.station(reciter.code)).value
+            assertEquals(reciter.code, station.id)
+            assertEquals(LOOP_BEGAN_MS, station.loopBeganMs)
+            assertEquals(
+                (1..AyahKey.SURAH_COUNT).map { ayahs.surah(it).last().toMs },
+                station.table.map { it.lengthMs },
+            )
+            assertTrue(station.table.all { it.startMs == 0L })
+        }
+        assertEquals(Reciter.Default.code, FIRST_STATION)
     }
 
     @Test

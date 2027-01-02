@@ -5,7 +5,6 @@
     <string name="dhikr_back">Back</string>
     <string name="dhikr_daily">Daily reading</string>
     <string name="dhikr_radio">Quran</string>
-    <string name="dhikr_station">Ali Jaber</string>
     <string name="dhikr_radio_press">Press to listen</string>
     <string name="dhikr_radio_now">Now: Surah %1$s</string>
     <string name="dhikr_radio_on_air">On air</string>
@@ -22,7 +21,8 @@
     <string name="radio_needs_connection">The radio needs a connection</string>
     <string name="radio_retry">Try again</string>
     <string name="radio_station">Station</string>
-    <string name="radio_station_about">Ali Jaber</string>
+    <string name="radio_stations">Stations</string>
+    <string name="radio_stations_about">A station for each reciter. When you change the station, you join it where it is now.</string>
     <string name="radio_sleep">Sleep timer</string>
     <string name="radio_sleep_off">Off</string>
     <string name="radio_sleep_minutes">%1$s min</string>

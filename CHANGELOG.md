@@ -4,6 +4,17 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.44.1** (2 January 2027, for early versions).
+
+A second reciter, محمد أيوب, and the place to choose ([ADR 0076](docs/adr/0076-more-reciters-each-with-a-table-of-times-and-our-own-copy.md), [listening](docs/specs/screens/listening.md)). One more comes with each version after it.
+
+- **«القارئ»** is the first listening row of «إعدادات القراءة», and is in «التنزيلات». It is one choice for the whole app.
+- **Chosen while a recitation plays, it goes on with the other reciter** from the start of the ayah being recited.
+- **The whole Quran in the voice of محمد أيوب,** each ayah lit as it is recited. Where each of the 6,236 begins and ends was measured in the sound ([testing/recitation.md](docs/testing/recitation.md)).
+- **Two places hold the sound:** mp3quran.net, and our own copy on GitHub, from which a surah is downloaded. When one does not answer, the other is asked.
+- **What was downloaded of علي جابر stays** and is there when that reciter is chosen again. The radio and the clips keep the same voice, as before.
+- **Not yet seen on a real phone:** any of the above.
+
 **Version 0.43.1** (2 January 2027, for early versions).
 
 The search opens on a word with what is attached to it ([ADR 0075](docs/adr/0075-the-simple-search-shows-what-is-attached-first.md), [the rules](docs/specs/search-rules.md)).

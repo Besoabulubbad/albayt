@@ -32,6 +32,8 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.ListenUntil
+import app.albayt.core.model.PlayScope
+import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.ui.ScreenState
@@ -136,6 +138,22 @@ class ListeningRowsTest {
         assertEquals(MushafIntent.Choose(ReadingChoice.Who(Reciter.MuhammadAyyub)), intents.last())
         state = state.copy(choosing = null, listening = ListeningRows(reciter = Reciter.MuhammadAyyub))
         compose.onNode(row(WHO)).assert(says(WHO, "محمد أيوب"))
+    }
+
+    @Test
+    fun the_player_bar_s_caption_asks_for_the_reciter_whose_choices_stand_over_the_page() {
+        val ayah = AyahKey(2, 1)
+        state = state.copy(
+            settingsOpen = false,
+            playback = PlaybackState(PlayScope.FromHere(ayah), ayah, playing = true),
+            playingSurah = "البقرة",
+        )
+        show()
+        compose.onNode(hasText("علي جابر") and hasClickAction()).performClick()
+        assertEquals(MushafIntent.AskReciter, intents.last())
+        state = state.copy(choosing = ListeningRow.Reciter)
+        compose.onNode(choice("محمد أيوب")).performClick()
+        assertEquals(MushafIntent.Choose(ReadingChoice.Who(Reciter.MuhammadAyyub)), intents.last())
     }
 
     @Test

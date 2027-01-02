@@ -68,7 +68,10 @@ internal class OnAir(
     private val counts = RadioCounts(analytics)
     private val choices = DeviceRadioChoices(kept)
     private val player = RadioPlayer(
-        stations = { stationError?.let { AppResult.Failure(it) } ?: AppResult.Success(station) },
+        stations = { id ->
+            stationError?.let { AppResult.Failure(it) }
+                ?: AppResult.Success(RadioStation(id, station.table, station.loopBeganMs))
+        },
         source = source,
         engine = engine,
         scope = scope.backgroundScope,

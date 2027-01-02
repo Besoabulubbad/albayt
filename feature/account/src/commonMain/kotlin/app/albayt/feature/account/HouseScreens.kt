@@ -31,6 +31,7 @@ import app.albayt.core.live.HouseRefusal
 import app.albayt.core.live.PartStep
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.opening
+import app.albayt.core.model.Reciter
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.pluralString
 import app.albayt.core.ui.words
@@ -42,6 +43,9 @@ import app.albayt.feature.account.resources.air_line_off
 import app.albayt.feature.account.resources.air_line_on
 import app.albayt.feature.account.resources.air_one_station
 import app.albayt.feature.account.resources.air_stations
+import app.albayt.feature.account.resources.air_stations_few
+import app.albayt.feature.account.resources.air_stations_many
+import app.albayt.feature.account.resources.air_two_stations
 import app.albayt.feature.account.resources.house_accounts
 import app.albayt.feature.account.resources.house_accounts_asking
 import app.albayt.feature.account.resources.house_accounts_failed
@@ -194,7 +198,7 @@ private fun WhatTheOwnerSets(state: HouseUiState, format: AppFormatter, onIntent
         Divider()
         ListRow(
             title = stringResource(Res.string.air_stations),
-            subtitle = stringResource(Res.string.air_one_station),
+            subtitle = pluralString(Stations, Reciter.entries.size, format.number(Reciter.entries.size)),
             icon = AppIcon.OnAir,
             trailing = RowTrailing.Chevron,
             onClick = { onIntent(HouseIntent.OpenAir) },
@@ -229,6 +233,15 @@ private fun PartShown.words(): StringResource = when (part) {
 }
 
 /** «موضوعان»، «٤ مواضيع». */
+private val Stations = Plural(
+    Res.string.air_stations_many,
+    Res.string.air_one_station,
+    Res.string.air_two_stations,
+    Res.string.air_stations_few,
+    Res.string.air_stations_many,
+    Res.string.air_stations_many,
+)
+
 private val Subjects = Plural(
     Res.string.subjects_zero,
     Res.string.subjects_one,

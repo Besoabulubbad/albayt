@@ -71,7 +71,7 @@ One page for the three, opened by the radio's gear, and by a long press on any o
 
 | Choice | Which widgets | What is offered |
 |---|---|---|
-| «القارئ» | The radio | The stations there are: «علي جابر» today |
+| «القارئ» | The radio | The stations there are, one for each reciter. It is the radio's one station, the same in the app and on every widget, so it changes at once and not with «تم» |
 | «اللون» | قُرآن and the radio | «مثل الهاتف» (light or dark as the phone is), «فاتح», «داكن», «ورقي» (the Mushaf page's paper), «أصفر», and from Android 12 «من خلفيتك» (the colours the phone takes from the wallpaper). Each has its colour on a disc before its word: half light and half dark for the phone's, two tones for the wallpaper's |
 | «خلفية تناسب هذا اللون» | قُرآن and the radio | A row under the colours that opens «الخلفيات» on the colour chosen ([account.md](account.md)): «مثل الهاتف» on the phone's light or dark, «من خلفيتك» on all of them. What was chosen for the widget is kept first, as «تم» keeps it |
 | «شفافية الخلفية» | All | From none to all, in six stops of twenty that the slider shows, with the value at the end of the heading. The words and the drawing stay whole; the pieces (the search, the card, the doors) keep six tenths of their ground. From 60 up, words that stand on the ground itself take the colour the phone gives its own labels over that wallpaper, and light ones a soft shade |

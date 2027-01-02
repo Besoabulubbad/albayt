@@ -28,9 +28,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,12 +70,11 @@ import app.albayt.app.shared.resources.outside_look_wallpapers_line
 import app.albayt.app.shared.resources.outside_moon
 import app.albayt.app.shared.resources.outside_quran
 import app.albayt.app.shared.resources.outside_radio
-import app.albayt.app.shared.resources.shell_dock_radio_station
+import app.albayt.core.analytics.RadioFrom
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.Chip
 import app.albayt.core.designsystem.component.ListRow
-import app.albayt.core.designsystem.component.OptionBox
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SegmentedControl
@@ -89,10 +90,14 @@ import app.albayt.core.designsystem.widget.WidgetLook
 import app.albayt.core.designsystem.widget.WidgetRoom
 import app.albayt.core.designsystem.widget.WidgetText
 import app.albayt.core.designsystem.widget.disc
+import app.albayt.core.domain.Radio
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.ui.StationChoices
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 /**
  * Shows the settings of the widget [id] in this window (ADR 0066): the widget itself over the person's own wallpaper,
@@ -173,9 +178,14 @@ private fun ColumnScope.Choices(widget: HomeWidget, choice: WidgetChoice, onChoo
     val look = choice.look
     fun chosen(look: WidgetLook) = onChoose(choice.copy(look = look))
     if (widget == HomeWidget.Radio) {
-        // The app has one station (ADR 0052); another is another box here.
+        // The station is the radio's own, the same one in the app and on every widget: it changes at once.
+        val radio = koinInject<Radio>()
+        val station by radio.station.collectAsState(null)
+        val scope = rememberCoroutineScope()
         SheetPart(stringResource(Res.string.outside_look_reciter)) {
-            OptionBox(stringResource(Res.string.shell_dock_radio_station), selected = true, onSelect = {})
+            station?.let { chosen ->
+                StationChoices(chosen, { scope.launch { radio.setStation(it, RadioFrom.Widget) } })
+            }
         }
     }
     // The moon's sky is always dark, as on its page.

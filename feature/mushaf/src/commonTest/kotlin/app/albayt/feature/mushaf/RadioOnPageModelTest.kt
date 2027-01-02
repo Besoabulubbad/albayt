@@ -192,7 +192,7 @@ class RadioOnPageModelTest {
             kit.engine.opens = false
             kit.engine.broken = true
             pass(SECOND)
-            assertEquals(RadioState.Failed("ali_jaber"), kit.radio.state.value)
+            assertEquals(RadioState.Failed("ali-jaber"), kit.radio.state.value)
             assertNull(model.state.value.radio)
             assertNull(model.state.value.lit)
             assertEquals(Notice.RadioFailed, model.state.value.notice)
@@ -215,7 +215,7 @@ class RadioOnPageModelTest {
         pass(SECOND)
         assertEquals(AyahKey(2, 286), model.state.value.lit)
         pass(TEN_SECONDS)
-        assertEquals(RadioState.NoConnection("ali_jaber"), kit.radio.state.value)
+        assertEquals(RadioState.NoConnection("ali-jaber"), kit.radio.state.value)
         assertNull(model.state.value.radio)
         assertEquals(Notice.RadioNeedsConnection, model.state.value.notice)
         assertEquals(AyahKey(2, 286), model.state.value.lit, "the verse the page was opened at, as with no sound")

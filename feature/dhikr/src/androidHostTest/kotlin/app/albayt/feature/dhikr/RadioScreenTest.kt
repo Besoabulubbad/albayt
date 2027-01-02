@@ -20,10 +20,13 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -35,6 +38,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.domain.StationNow
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import org.junit.Rule
 import org.junit.Test
@@ -212,17 +217,36 @@ class RadioScreenTest {
     // The three rows
 
     @Test
-    fun the_stations_row_says_the_one_station_as_one_thing_and_is_not_a_button() {
+    fun the_stations_row_says_the_station_and_opens_the_stations() {
         show(onAir)
-        val station = compose.onNode(hasText("المحطة") and hasText(STATION))
-        station.assertExists()
+        val station = row("المحطة")
         // The reciter's name and nothing else: the app names no riwayah (the owner, 26 December 2026).
         val words = station.fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text }
         assertEquals(listOf("المحطة", STATION), words)
-        station.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
-        station.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
         station.performClick()
-        assertEquals(emptyList(), sent, "a press on it does nothing")
+        assertEquals(listOf<RadioIntent>(RadioIntent.Stations(open = true)), sent)
+    }
+
+    @Test
+    fun the_stations_are_named_by_their_reciters_say_what_each_is_on_and_a_press_chooses() {
+        show(onAir)
+        state = state.copy(
+            stationsOpen = true,
+            stations = listOf(
+                StationNow(Reciter.AliJaber, "البقرة"),
+                StationNow(Reciter.MuhammadAyyub, "يس"),
+            ),
+        )
+        compose.waitForIdle()
+        compose.onNodeWithText("المحطات").assertExists()
+        compose.onNode(hasText(STATION) and hasText("الآن: سورة البقرة") and isSelectable()).assertIsSelected()
+        val other = compose.onNode(hasText("محمد أيوب") and hasText("الآن: سورة يس") and isSelectable())
+        other.assertIsNotSelected().performClick()
+        assertEquals(listOf<RadioIntent>(RadioIntent.ChooseStation(Reciter.MuhammadAyyub)), sent)
+        state = state.copy(station = Reciter.MuhammadAyyub, stationsOpen = false)
+        compose.waitForIdle()
+        assertEquals(0, says(STATION))
+        assertEquals(2, says("محمد أيوب"), "in the head and in the row")
     }
 
     @Test

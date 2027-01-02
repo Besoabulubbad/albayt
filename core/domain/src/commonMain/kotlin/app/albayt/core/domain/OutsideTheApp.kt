@@ -1,7 +1,6 @@
 package app.albayt.core.domain
 
 import app.albayt.core.audio.SurahNames
-import app.albayt.core.audio.radio.FIRST_STATION
 import app.albayt.core.audio.radio.RadioStations
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppResult
@@ -9,6 +8,7 @@ import app.albayt.core.data.KeptSearches
 import app.albayt.core.data.SkyRepository
 import app.albayt.core.data.SunAndStarsRepository
 import app.albayt.core.model.City
+import app.albayt.core.model.Reciter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.DateTimeUnit
@@ -49,15 +49,15 @@ class LastSearches(private val kept: KeptSearches, private val clock: AppClock) 
 /** The surah on air by its name, and the one after it, until [changesAt]. */
 data class OnAirNow(val surah: String, val next: String, val changesAt: Instant)
 
-/** What the app's one station is on at this moment, worked out on the phone with no connection (ADR 0052). */
+/** What a reciter's station is on at this moment, worked out on the phone with no connection (ADR 0052). */
 class GetOnAirNow(
     private val stations: RadioStations,
     private val names: SurahNames,
     private val clock: AppClock,
 ) {
     /** Null if the station or a name cannot be read. */
-    suspend operator fun invoke(): OnAirNow? {
-        val station = (stations.station(FIRST_STATION) as? AppResult.Success)?.value ?: return null
+    suspend operator fun invoke(reciter: Reciter): OnAirNow? {
+        val station = (stations.station(reciter.code) as? AppResult.Success)?.value ?: return null
         val moment = station.onAirAt(clock.now().toEpochMilliseconds())
         val surah = names.of(moment.onAir.surah)
         val next = names.of(moment.onAir.next)

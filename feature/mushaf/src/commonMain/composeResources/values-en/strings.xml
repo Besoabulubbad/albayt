@@ -71,7 +71,7 @@
     <string name="reader_loading">The sound is loading</string>
     <string name="reader_player_title">%1$s %2$s</string>
     <string name="reader_reciter">Reciter</string>
-    <string name="reader_player_reciter">Ali Jaber</string>
+    <string name="reader_change_reciter">Change the reciter</string>
     <string name="reader_previous">The ayah before</string>
     <string name="reader_next">The next ayah</string>
     <string name="reader_repeat">Repeat</string>

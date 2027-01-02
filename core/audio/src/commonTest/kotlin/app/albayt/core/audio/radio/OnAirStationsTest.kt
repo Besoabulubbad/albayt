@@ -34,7 +34,7 @@ class OnAirStationsTest {
     @Test
     fun the_one_station_is_known_with_nothing_asked_of_anyone_and_holds_the_114_surahs() = runAppTest {
         val station = station()
-        assertEquals("ali_jaber", station.id)
+        assertEquals("ali-jaber", station.id)
         assertEquals(SURAHS, station.table.size)
         assertEquals(SURAHS, station.schedule.surahs)
         assertTrue(station.table.all { it.startMs == 0L }, "every surah is on air from its file's beginning")

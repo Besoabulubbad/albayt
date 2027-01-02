@@ -157,6 +157,9 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
     /** Whether a file can be opened. One that cannot has been given up on by the time [load] returns. */
     var opens = true
 
+    /** The addresses that cannot be opened while the others can. */
+    var refuses: (String) -> Boolean = { false }
+
     /** How many times the engine was asked to play. */
     var plays = 0
 
@@ -174,7 +177,7 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
         this.reciter = reciter
         loads++
         ms = 0
-        broken = !opens
+        broken = !opens || refuses(url)
     }
     override suspend fun play() {
         run()

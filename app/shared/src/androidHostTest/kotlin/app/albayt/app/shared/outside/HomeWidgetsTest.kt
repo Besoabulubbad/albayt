@@ -27,6 +27,7 @@ import app.albayt.core.domain.SearchQuranText
 import app.albayt.core.localization.AppLanguage
 import app.albayt.core.localization.speak
 import app.albayt.core.model.RadioState
+import app.albayt.core.model.Reciter
 import app.albayt.core.testing.RecordingSink
 import app.albayt.feature.account.WidgetsOutside
 import kotlinx.coroutines.runBlocking
@@ -212,7 +213,7 @@ class HomeWidgetsTest {
     @Test
     fun the_radio_names_the_surah_on_air_until_the_next_begins() {
         val id = place(HomeWidget.Radio, width = 372, height = 200)
-        val first = assertNotNull(runBlocking { of<GetOnAirNow>()() })
+        val first = assertNotNull(runBlocking { of<GetOnAirNow>()(Reciter.Default) })
         assertTrue(said(id).containsAll(listOf("علي جابر", "شغّل الإذاعة", "خيارات الإذاعة")))
         assertTrue(said(id).containsAll(listOf("الآن: سورة ${first.surah}", "بعدها: سورة ${first.next}")))
         assertEquals(first.changesAt.toString(), moment())

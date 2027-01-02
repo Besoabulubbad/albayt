@@ -8,9 +8,8 @@
     <!-- «تلاوة اليوم»: its card keeps the place until the daily reading is built (W2c), and says W2c's word for it -->
     <string name="dhikr_daily">تلاوة اليوم</string>
 
-    <!-- The radio's card (W2c): its title, and the one station there is, by its reciter's name -->
+    <!-- The radio's card (W2c): its title, and what it is on -->
     <string name="dhikr_radio">القرآن</string>
-    <string name="dhikr_station">علي جابر</string>
     <!-- The card's line: stopped (W2b), and on air (W2c), where %1$s is the surah's name -->
     <string name="dhikr_radio_press">اضغط للاستماع</string>
     <string name="dhikr_radio_now">الآن: سورة %1$s</string>
@@ -40,7 +39,8 @@
 
     <!-- The three rows of R1 -->
     <string name="radio_station">المحطة</string>
-    <string name="radio_station_about">علي جابر</string>
+    <string name="radio_stations">المحطات</string>
+    <string name="radio_stations_about">محطة لكل قارئ. تغيير المحطة يدخلك في الموضع الذي بلغته.</string>
     <string name="radio_sleep">مؤقت النوم</string>
     <!-- The timer's choices, in the radio's own words (R1, R3): %1$s is the number of minutes -->
     <string name="radio_sleep_off">مطفأ</string>

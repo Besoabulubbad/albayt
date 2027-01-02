@@ -75,7 +75,7 @@ data class MushafUiState(
     /**
      * «استمع حتى» and «مؤقت النوم» as the player holds them (Q5); null until they are read, and their rows are not
      * drawn before. [choosing] is the row whose choices stand in the place of «إعدادات القراءة», which is still
-     * open under them ([settingsOpen]).
+     * open under them ([settingsOpen]); the reciter's stand over the page itself when they were asked for there.
      */
     val listening: ListeningRows? = null,
     val choosing: ListeningRow? = null,
@@ -135,7 +135,8 @@ data class MushafUiState(
         get() = clips && selection?.let { it.from.surah == it.to.surah } == true
 
     val sheetOpen: Boolean
-        get() = settingsOpen || askMobileData || moreOpen && note != null || collecting != null || sharing
+        get() = settingsOpen || choosing != null || askMobileData || moreOpen && note != null ||
+            collecting != null || sharing
 
     /**
      * What keeps the top bar on screen, whatever hid it: a selection, an open sheet, a notice, a page that is not
@@ -186,7 +187,11 @@ data class NewName(val text: String = "", val taken: Boolean = false, val failed
  * The radio as its dock in the reader says it: [heard] once sound comes, and until then its sound is on its way;
  * [surah] is the name of the surah on air, null while it is not heard or its name cannot be read. Never an ayah.
  */
-data class RadioOnPage(val heard: Boolean = false, val surah: String? = null)
+data class RadioOnPage(
+    val heard: Boolean = false,
+    val surah: String? = null,
+    val station: Reciter = Reciter.Default,
+)
 
 /**
  * The daily reading as its bars in the reader say it (ADR 0062; the board's T2): the [hizb] in hand, the [page] the
@@ -373,6 +378,9 @@ sealed interface MushafIntent : UiIntent {
     sealed interface Listen : MushafIntent
     data object PlaySelection : Listen
     data class Player(val control: PlayerControl) : Listen
+
+    /** The caption of the player bar, or «القارئ» in «المزيد»: the reciter's choices, straight over the page. */
+    data object AskReciter : Listen
 
     /** The page turned to follow the recitation, or the radio. */
     data object Followed : Listen

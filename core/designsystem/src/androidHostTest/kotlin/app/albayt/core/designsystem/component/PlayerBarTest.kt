@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -26,6 +28,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.tokens.Size
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +62,7 @@ class PlayerBarTest {
         onRepeat = { pressed += REPEAT },
         onSpeed = { pressed += SPEED },
         onClose = { pressed += CLOSE },
+        onReciter = { pressed += WHO },
     )
     private val labels = PlayerBarLabels(
         play = "شغّل",
@@ -72,6 +76,7 @@ class PlayerBarTest {
         repeatSurah = "تكرار السورة",
         speed = SPEED,
         close = CLOSE,
+        reciter = WHO,
     )
 
     /** The longest speed there is, so the widest the speed's control can ask to be. */
@@ -211,14 +216,14 @@ class PlayerBarTest {
     /** The caption's words end before the close begins, and all of the title is given to a screen reader. */
     private fun assertTheCaptionKeepsClearOfTheClose(title: String) {
         val close = close().place()
-        val words = listOf(compose.onNodeWithText(title), compose.onNodeWithText(RECITER))
+        val words = listOf(title, RECITER).map { compose.onNodeWithText(it, useUnmergedTree = true) }
         words.forEach { word ->
             val place = word.place()
             // Arabic: the line runs from the right, and the close is at its end, on the left.
             assertTrue(place.left >= close.right, "the caption runs under the close: $place, close $close")
         }
         val heard = compose.onNodeWithText(title).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)
-        assertEquals(listOf(title), heard?.map { it.text }, "the title is heard whole")
+        assertEquals(listOf(title, RECITER), heard?.map { it.text }, "the title is heard whole, and the reciter")
     }
 
     @Test
@@ -311,7 +316,38 @@ class PlayerBarTest {
         assertEquals(1, pressed.count { it == CLOSE })
     }
 
+    @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
+    fun the_caption_is_a_whole_target_that_asks_for_another_reciter_and_shares_its_room_with_none() {
+        show()
+        val caption = compose.onNode(hasText(RECITER) and hasClickAction())
+        listOf(1f, 1.3f, 2f).forEach { size ->
+            scale = size
+            compose.waitForIdle()
+            val place = caption.place()
+            assertTrue(place.height >= Size.tapTarget.value - HAIR, "at $size the caption is $place")
+            assertTrue(place.left >= close().place().right - HAIR, "at $size the caption runs under the close")
+        }
+        caption.performClick()
+        assertEquals(listOf(WHO), pressed)
+        assertEquals(WHO, caption.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+    }
+
+    @Test
+    fun beside_the_controls_the_caption_is_the_same_button_and_why_a_sound_failed_is_none() {
+        show()
+        compose.onNode(hasText(RECITER) and hasClickAction()).performClick()
+        assertEquals(listOf(WHO), pressed)
+    }
+
+    @Test
+    fun where_the_bar_says_why_a_sound_failed_there_is_no_reciter_to_press() {
+        show(problem = WHY)
+        compose.onNode(hasText(WHY) and hasClickAction()).assertDoesNotExist()
+    }
+
     private companion object {
+        const val WHO = "غيّر القارئ"
         const val TARGET = 48f
 
         /** Bounds are read back from whole pixels, so a 48 target may read a hair under 48. */

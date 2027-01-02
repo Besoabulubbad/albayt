@@ -15,10 +15,14 @@ import kotlinx.coroutines.flow.map
 import kotlin.time.Duration
 
 /**
- * «إذاعة القرآن» (design v10 R1) and its settings (R3): the app's one station, joined where it is on air.
+ * «إذاعة القرآن» (design v10 R1) and its settings (R3): the station the person chose, joined where it is on
+ * air.
  *
  * - **The dial** starts the radio, and stops it while it plays or while its sound is on its way. There is no pause:
  *   the next start joins the present. «أعد المحاولة» is a start too.
+ * - **«المحطة»** opens the stations (R2), each with the surah it is on, which is followed while the sheet is open. A
+ *   choice closes it, is kept, and a radio that is heard joins the new station at once. It is the radio's alone: the
+ *   reciter of the Mushaf's page stays. Not counted: the tracking plan does not name it.
  * - **«إعدادات الإذاعة»** opens from the gear, and from the row «مؤقت النوم», whose choice is made there and nowhere
  *   else. It stays open while choices are made in it. Opened from the row «الإذاعة» of الإعدادات, the page arrives
  *   with it open (`settingsOpen`), and it shows as soon as the kept choices are read.
@@ -38,9 +42,11 @@ class RadioViewModel(private val radio: Radio, private val analytics: Analytics,
     ScreenViewModel<RadioUiState, RadioIntent, RadioEffect>(RadioUiState(settingsOpen = settingsOpen)) {
 
     private var opening: Job? = null
+    private var following: Job? = null
 
     init {
         launch { radio.air().collect { air -> setState { copy(air = air) } } }
+        launch { radio.station.collect { setState { copy(station = it) } } }
         // The time left is said in whole minutes, so the row changes once a minute and not every second.
         val left = radio.sleepLeft.map { it?.wholeMinutesLeft() }.distinctUntilChanged()
         launch {
@@ -57,9 +63,21 @@ class RadioViewModel(private val radio: Radio, private val analytics: Analytics,
         RadioIntent.Dial -> if (radio.state.value.active) radio.stop() else radio.play(RadioFrom.Radio)
         RadioIntent.Retry -> radio.play(RadioFrom.Radio)
         is RadioIntent.Settings -> setState { copy(settingsOpen = intent.open) }
+        is RadioIntent.Stations -> showStations(intent.open)
+        is RadioIntent.ChooseStation -> {
+            showStations(open = false)
+            write { radio.setStation(intent.station, RadioFrom.Radio) }
+            Unit
+        }
         is RadioIntent.ChooseTimer -> chooseTimer(intent.timer)
         is RadioIntent.Autoplay -> setAutoplay(intent.on)
         RadioIntent.OpenSurah -> openSurah()
+    }
+
+    private fun showStations(open: Boolean) {
+        following?.cancel()
+        setState { copy(stationsOpen = open) }
+        if (open) following = launch { radio.stations.collect { setState { copy(stations = it) } } }
     }
 
     /** The sheet stays open: the segment that holds moves, and the row under it says what was chosen. */

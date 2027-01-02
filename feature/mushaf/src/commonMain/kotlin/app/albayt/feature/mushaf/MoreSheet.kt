@@ -12,7 +12,9 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.Passage
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.written
+import app.albayt.core.model.Reciter
 import app.albayt.core.ui.LockedRow
+import app.albayt.core.ui.said
 import app.albayt.core.ui.verseQuote
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_more_run
@@ -21,6 +23,7 @@ import app.albayt.feature.mushaf.resources.reader_note_write
 import app.albayt.feature.mushaf.resources.reader_note_write_run
 import app.albayt.feature.mushaf.resources.reader_range_ref
 import app.albayt.feature.mushaf.resources.reader_range_title_across
+import app.albayt.feature.mushaf.resources.reader_reciter
 import app.albayt.feature.mushaf.resources.reader_share_clip
 import app.albayt.feature.mushaf.resources.reader_share_clip_run
 import app.albayt.feature.mushaf.resources.reader_share_clip_what
@@ -41,7 +44,10 @@ import org.jetbrains.compose.resources.stringResource
  *
  * The second row, «ادرس», opens the study of the ayah ([study]: whether this build has it, ADR 0069). A study is of
  * one ayah, so over several the row is not drawn. Its line says «كلماتها وجذورها»: the board's «كلماتها والآيات
- * المتشابهة» comes with the similar ayahs. What the sheet held before (علامة، شارك، انسخ) is on the ayah bar, and a
+ * المتشابهة» comes with the similar ayahs.
+ *
+ * The last, «القارئ», says who «استمع» will be heard from ([reciter]; null until it is read, and not drawn before), and
+ * opens the choice of another. What the sheet held before (علامة، شارك، انسخ) is on the ayah bar, and a
  * surah's recitation is asked for in «التنزيلات».
  */
 @Composable
@@ -49,6 +55,7 @@ internal fun MoreSheet(
     note: SelectionNote,
     study: Boolean,
     locked: Boolean,
+    reciter: Reciter?,
     format: AppFormatter,
     onIntent: (MushafIntent) -> Unit,
 ) {
@@ -91,6 +98,16 @@ internal fun MoreSheet(
                         onClick = { onIntent(MushafIntent.Study) },
                     )
                 }
+            }
+            if (reciter != null) {
+                Divider()
+                ListRow(
+                    title = stringResource(Res.string.reader_reciter),
+                    subtitle = reciter.said(),
+                    icon = AppIcon.Reciter,
+                    trailing = RowTrailing.Chevron,
+                    onClick = { onIntent(MushafIntent.AskReciter) },
+                )
             }
         }
     }

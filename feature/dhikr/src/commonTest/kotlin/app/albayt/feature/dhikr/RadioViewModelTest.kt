@@ -1,6 +1,9 @@
 package app.albayt.feature.dhikr
 
 import app.albayt.core.common.AppError
+import app.albayt.core.domain.StationNow
+import app.albayt.core.model.RadioState
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.realtime.NoService
 import app.albayt.core.testing.runAppTest
@@ -9,6 +12,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -330,6 +334,25 @@ class RadioViewModelTest {
             assertEquals(RadioEffect.OpenMushaf("1:7"), awaitItem())
         }
         assertEquals(listOf("radio_open_surah{}", "radio_open_surah{}"), air.sent.events)
+    }
+
+    @Test
+    fun the_stations_open_with_what_each_is_on_and_a_choice_closes_them_and_is_heard_from_then_on() = runAppTest {
+        val air = OnAir(this)
+        val page = page(air)
+        page.onIntent(RadioIntent.Dial)
+        pass(1_000)
+        page.onIntent(RadioIntent.Stations(open = true))
+        runCurrent()
+        assertEquals(true, page.state.value.stationsOpen)
+        assertEquals(Reciter.entries.map { StationNow(it, "الفاتحة") }, page.state.value.stations)
+        page.onIntent(RadioIntent.ChooseStation(Reciter.MuhammadAyyub))
+        pass(1_000)
+        assertEquals(false, page.state.value.stationsOpen)
+        assertEquals(Reciter.MuhammadAyyub, page.state.value.station)
+        assertEquals("muhammad-ayyub", assertIs<RadioState.Playing>(air.radio.state.value).station)
+        assertEquals(listOf("radio_play{from=radio}"), air.counted, "one listening, and nothing of the station")
+        assertEquals(Reciter.MuhammadAyyub, page(air).state.value.station, "a page opened later says it too")
     }
 
     @Test

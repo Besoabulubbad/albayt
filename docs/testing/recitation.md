@@ -35,6 +35,12 @@ Then by hand, on the emulator: a surah heard and its ayahs followed by eye; the 
 - الفاتحة and البقرة downloaded from our copy: byte for byte the originals. In airplane mode البقرة ٤ was heard from the phone at once.
 - A surah of علي جابر asked for while one of محمد أيوب was coming: both came, each in its own place.
 
+## The reciter's station
+
+[ADR 0077](../adr/0077-a-station-for-each-reciter.md). `ReciterTablesTest` holds the station's table to the reciter's times, surah by surah: on air from the file's beginning to its last ayah's end. `MoreStationsTest` plays two stations over a made-up engine: another is joined where the air is, with its own file, and it is one listening; a place that does not open leaves it to the other; one that opens from neither is said to need a connection when the phone has none. `StationSoundTest` holds the time to the host's own `Date`, asked for once, of the file's own address, and never for a surah on the phone.
+
+On 2 January 2027, on an emulator with the sound off: changed while it was heard, the radio was on محمد أيوب's سورة الأعراف at the second its table gives, 1.4 to 1.7 seconds behind the phone's clock in three looks, the bar being 2. The Mushaf opened from it lit the ayah on air. The station was kept when the app was closed and opened. In airplane mode the radio said that it needs a connection, and it was heard again with the next press once there was one.
+
 ## Not known
 
 - Nobody has listened to a whole recitation against the page. What is measured is where the voice stops, and that the given times name the ayah between two stops.

@@ -21,6 +21,7 @@ import app.albayt.core.model.PlayScope
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.QuranWord
 import app.albayt.core.model.ReaderPage
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.Surah
@@ -113,6 +114,14 @@ internal val mushafSnapshots = listOf(
     },
     SnapshotCase("reader_reciter") {
         MushafScreen(settings.copy(choosing = ListeningRow.Reciter, listening = ListeningRows()), {})
+    },
+    // Asked for on the page itself: by the player bar's caption, or by «المزيد», whose last row says who is heard.
+    SnapshotCase("reader_reciter_on_page", fullMatrix = true) {
+        MushafScreen(selected.copy(choosing = ListeningRow.Reciter, listening = ListeningRows()), {})
+    },
+    SnapshotCase("reader_more_reciter", fullMatrix = true) {
+        val held = ListeningRows(reciter = Reciter.MuhammadAyyub)
+        MushafScreen(selected.copy(moreOpen = true, studyOpen = true, listening = held), {})
     },
     SnapshotCase("reader_sleep_timer") {
         val thirty = ListeningRows(sleepTimer = SleepTimer.Thirty)

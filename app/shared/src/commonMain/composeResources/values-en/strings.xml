@@ -7,7 +7,6 @@
     <string name="shell_dock_pause">Pause</string>
     <string name="shell_dock_close">Close the player</string>
     <string name="shell_dock_loading">The sound is loading</string>
-    <string name="shell_dock_radio_station">Ali Jaber</string>
     <string name="shell_dock_radio_now">On air, now: Surah %1$s</string>
     <string name="shell_dock_radio_on_air">On air</string>
     <string name="shell_dock_radio_stop">Stop the radio</string>

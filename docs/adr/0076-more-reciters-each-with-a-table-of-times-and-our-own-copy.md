@@ -23,7 +23,7 @@ Each ayah is lit as it is recited, so a reciter needs the time at which every ay
 
 **A file of another size is not taken for the one the table was made from** when it is downloaded. Before each version `times.py check` asks both places for the size of all 114.
 
-**The choice is one for the whole app,** kept on the phone: «القارئ» in «إعدادات القراءة» and in «التنزيلات». Each reciter has a folder, a queue and a size of their own; what is downloaded of one is never touched by choosing another. The radio is علي جابر's station and does not follow the choice (the owner, 1 January 2027), and a clip is made with the same voice ([ADR 0074](0074-a-clip-is-made-on-the-phone-from-mp3qurans-recitation.md)).
+**The choice is one for the whole app,** kept on the phone: «القارئ» in «إعدادات القراءة» and in «التنزيلات», and since 0.45.1 in the player bar and in an ayah's «المزيد». Each reciter has a folder, a queue and a size of their own; what is downloaded of one is never touched by choosing another. The radio does not follow the choice: each reciter has a station, which is chosen apart ([ADR 0077](0077-a-station-for-each-reciter.md), which replaced "the radio is علي جابر's station" the same day). A clip is made with علي جابر's voice ([ADR 0074](0074-a-clip-is-made-on-the-phone-from-mp3qurans-recitation.md)).
 
 ## Consequences
 

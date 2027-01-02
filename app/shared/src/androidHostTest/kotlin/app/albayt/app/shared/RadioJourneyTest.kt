@@ -14,6 +14,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -40,6 +41,7 @@ import app.albayt.core.model.RadioOnAir
 import app.albayt.core.model.RadioState
 import app.albayt.core.model.Reciter
 import app.albayt.core.model.SurahRecitation
+import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.testing.RecordingSink
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -108,6 +110,11 @@ class RadioJourneyTest {
         override fun now(): Instant = Instant.fromEpochMilliseconds(ON_AIR_MS + SystemClock.elapsedRealtime() - began)
     }
 
+    /** A phone on mobile data, and connected. */
+    private val connected = object : NetworkInfo {
+        override fun metered() = true
+    }
+
     private val radio: Radio get() = GlobalContext.get().get()
     private val listening: Listening get() = GlobalContext.get().get()
 
@@ -127,6 +134,7 @@ class RadioJourneyTest {
                     // The app's own players, over a sound that needs no connection and an engine that makes none.
                     single<RecitationSource> { recitations }
                     single<AudioEngine> { sound }
+                    single<NetworkInfo> { connected }
                 },
             )
         }
@@ -435,6 +443,26 @@ class RadioJourneyTest {
             sent.events.filter { it.startsWith("audio_stop") }.map { it.replace(MINUTES, "minutes_bucket=…") },
         )
         assertEquals(1, counted.count { it.startsWith("radio_stop") }, "the radio's stop was counted once")
+    }
+
+    // ---- The stations (R2, ADR 0077)
+
+    @Test
+    fun another_station_is_chosen_on_the_radios_page_heard_at_once_and_named_by_the_dock() {
+        // The clock is corrected already: a station's surah then asks no host for the time.
+        theClockWasCorrected()
+        playOnTheCard()
+        compose.onNode(hasText(RADIO_CARD) and hasText(STATION_NAME)).performSemanticsAction(SemanticsActions.OnClick)
+        see(RADIO_PAGE)
+        tap("المحطة")
+        see("المحطات")
+        compose.onNode(hasText(OTHER_STATION) and isSelectable()).performClick()
+        wait { (radio.state.value as? RadioState.Playing)?.station == "muhammad-ayyub" }
+        assertTrue(sound.loaded.orEmpty().contains("mp3quran.net"), "their own recitation is what sounds")
+        home()
+        wait { shows(OTHER_STATION) }
+        gone(STATION_NAME)
+        assertEquals(listOf("radio_play{from=dhikr}"), counted, "one listening, and nothing of the station")
     }
 
     // ---- The dock
@@ -791,7 +819,7 @@ class RadioJourneyTest {
         const val ON_AIR_MS = LOOP_BEGAN_MS + 339 * 91_497_314L + 63_000L + 75 * MINUTE
 
         /** The app's one station, by its own code. */
-        const val STATION_ID = "ali_jaber"
+        const val STATION_ID = "ali-jaber"
 
         const val QURAN = "قُرآن"
         const val DHIKR = "ذِكر"
@@ -804,6 +832,7 @@ class RadioJourneyTest {
         const val DHIKR_PAGE = "الذكر"
         const val RADIO_CARD = "القرآن"
         const val STATION_NAME = "علي جابر"
+        const val OTHER_STATION = "محمد أيوب"
         const val PRESS_TO_LISTEN = "اضغط للاستماع"
         const val SETTINGS = "إعدادات الإذاعة"
         const val AUTOPLAY = "شغّلها عند فتح ذِكر"

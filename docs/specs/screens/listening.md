@@ -62,6 +62,7 @@ Changed 25 December 2026 (ADR [0051](../../adr/0051-the-player-closes-from-its-c
 Built 24 December 2026 as the board draws it; changed 25 December 2026 (ADR [0051](../../adr/0051-the-player-closes-from-its-corner-and-the-dock-keeps-to-its-place.md)). The owner, from his phone, 24 December 2026: "Also player design is not the best, with the x button." The board's Q4 is no longer what is drawn.
 
 - A caption says what is playing: the surah and the ayah («البقرة ١٥٢») and the reciter who is heard («علي جابر», «محمد أيوب»).
+- **The caption is the way to another reciter** (built 2 January 2027, version 0.45.1; the owner, the same day: "I want an easy way to change it in Quran when trying to play"). A small arrow down follows the name. A press anywhere on the caption opens «القارئ» straight over the page; a choice closes it, and the recitation goes on in the new voice from the start of the same ayah. The caption is a whole 48 tall and ends before the close. A screen reader hears the two words and «غيّر القارئ». While the caption says why a sound failed, it is words alone.
 - **Under it are five controls, the recitation's alone,** each a whole 48 target, spread over the bar with play in the middle: repeat (off, the ayah, the surah), previous, play or pause, next, the speed (١×، ١٫٢٥×، ١٫٥×، ٠٫٧٥×). On the narrowest phone (320 dp) 13 lie between each two.
 - **Close is not in the row.** It sits at the end of the caption's line, in the bar's corner: the × drawn small and quiet (16, in `textMuted`), in a whole 48 target that shares its room with no other. It stops the recitation and closes the bar, as × did. A screen reader hears «أغلق المشغّل».
 - **The caption's line is 48 tall,** as tall as the close's target: a target of 48 in the corner cannot lie over the speed's target under it. So the bar is 98 tall at every text size (measured on its pictures); it was 75 at 100%, 82 at 130% and 93 at 200%. The page over it has that much less height while a recitation is under way. Measured at 100% ([quran.md](../../testing/quran.md), "The page check"): on the two ordinary phones the page's own letters keep their size and its lines stand closer; on the narrowest phone (320 by 568) they are 6% smaller than under the bar before; a tablet and a phone on its side have the one-row bar, which is as tall as it was.
@@ -76,13 +77,13 @@ Built 24 December 2026 as the board draws it; changed 25 December 2026 (ADR [005
 
 Built 2 January 2027 (version 0.44.1). The reciters are علي جابر and محمد أيوب; one more comes with each version.
 
-- **علي جابر is heard until the person chooses,** in «إعدادات القراءة» or in «التنزيلات». The choice is one for the whole app and is kept on the phone.
+- **علي جابر is heard until the person chooses:** in the player bar, in an ayah's «المزيد» before anything plays, in «إعدادات القراءة» or in «التنزيلات». The choice is one for the whole app and is kept on the phone.
 - **Changed while a recitation plays, it goes on with the other reciter** from the start of the ayah being recited, with its end and its timer as they were. It is the same recitation for the counts.
 - **Changed while one is paused, nothing sounds.** Play goes on from that ayah with the other reciter. After one that ended by itself, play goes on from the next ayah, as always.
 - **The reciter's name** stands in the dock («محمد أيوب ، تلاوة»), in the reader's player bar, and on the lock screen.
 - **A surah that does not come is asked of its other place at once,** where the reciter has one and the phone has a connection: from the start of the ayah where the sound stopped, with only the ring to show it, and once for a surah. What is said of a sound that fails ("A sound that fails", above) is said when neither answers.
 - **What is on the phone is played from the phone,** as before, each reciter's own.
-- **The radio does not follow the choice,** and neither does a clip: both are علي جابر's.
+- **The radio does not follow the choice:** its station is chosen on its own page ([dhikr.md](dhikr.md), "The stations (R2)"). A clip is made with علي جابر's voice.
 
 ### «استمع حتى» and «مؤقت النوم»: what the player does (Q5's two listening rows)
 
@@ -124,9 +125,10 @@ The player's part is built, 24 December 2026. The two rows are in the sheet of r
 Built 25 December 2026, and since the same day started by the radio's card, its own page and stopped by its dock ("ذِكر", "The radio's own page" and "The radio's dock" below). Where "on air now" comes from is ADR [0052](../../adr/0052-the-radio-place-is-worked-out-from-a-schedule-and-the-clock.md)'s: it is worked out on the phone.
 
 - **A station is a table and a start.** The table says, for each surah, which part of its file is on air: where it begins in the file and how long it lasts. The start is a moment at which the first surah began. From these two and the clock, every phone works out the same surah and the same place in it. Both are the same for every phone: a place on air is never worked out from the timings one phone happens to hold.
-  - **The table is in the app** (ADR 0052). It is made when the app is built, from the reciter's own timings, the ones the `recitation` function answers with; the timings file itself is not in the app. A test holds the app's table to those timings surah by surah, so the two cannot part.
+  - **There is a station for each reciter** ([ADR 0077](../../adr/0077-a-station-for-each-reciter.md), 2 January 2027). Each plays its own reciter's sound, from the phone or from either of its two places.
+  - **The table is in the app** (ADR 0052). Of a reciter added since 0.44.1 it is the times their recitation is followed by. علي جابر's is made when the app is built, from the reciter's own timings, the ones the `recitation` function answers with; the timings file itself is not in the app. A test holds the app's table to those timings surah by surah, so the two cannot part.
   - **A surah is on air from the beginning of its file to the end of its last ayah.** What is recited before the first ayah is on air too. The three surahs whose first ayah the timings start a little below zero (19, 23 and 30) are on air from zero, like the others.
-  - **One whole loop is 25 hours, 24 minutes and 57.314 seconds** (91,497,314 ms) for the one station there is, علي جابر.
+  - **One whole loop is 25 hours, 24 minutes and 57.314 seconds** (91,497,314 ms) for علي جابر, and 32 hours, 25 minutes and 11.038 seconds (116,711,038 ms) for محمد أيوب.
   - **Every loop began on 1 January 2026 at 00:00 UTC.** That moment is one number in the app. Changing it, or a station's table, changes what every phone plays at the moment its update is installed; neither is changed without saying so in the version's notes.
   - **Nothing is asked of anyone to know what is on air,** so a station is known with no connection, and no server learns who listens.
 - **Whose clock.** The phone's, corrected (ADR 0052).
@@ -169,8 +171,8 @@ Built 25 December 2026, and since the same day started by the radio's card, its 
   - **It is said while sound is heard,** and it is what this phone sounds: it does not wait for the clock to be corrected or for the phone to be on the air to the second (changed in 0.14.1; [the reader](reader.md), "The radio on the Mushaf page"). With no sound none is said: an ayah is never guessed.
   - **So it can differ from the ayah «افتح السورة التي تُتلى» opens at,** which is the air's own ayah, worked out from the schedule whether or not the radio plays. The two are the same ayah while this phone is on the air, which it is kept within 2 seconds of; a phone left off the air until a surah's end lights what it sounds.
   - It is never shown as a number, and never sent.
-- **A file lost in its middle is opened anew by itself, once** (the owner, 25 December 2026: "whenever possible to solve we should solve it"; [errors.md](../errors.md), row L2). When the phone's player gives up on a file while it sounds, the radio says that it loads, opens the file again and joins the present: the listening goes on, and what was on air meanwhile is not heard. It is tried once for each loss: after sound has been heard again, a later loss is mended the same way.
-- **A sound that cannot be had ends the radio, and says so.** That is: a surah that cannot be fetched; a file the phone's player cannot open; and a file that was lost, opened anew, and gave up again before any sound came. Then the radio is over, once: nothing sounds and nothing more is tried until the person asks. It says «no connection» when that is what the source said, and «failed» otherwise: the phone's player does not say why it gave up on a file, so that is never said to be the connection.
+- **A file lost in its middle is opened anew by itself, once** (the owner, 25 December 2026: "whenever possible to solve we should solve it"; [errors.md](../errors.md), row L2). When the phone's player gives up on a file while it sounds, the radio says that it loads, opens the file again, from its other place where it has one, and joins the present: the listening goes on, and what was on air meanwhile is not heard. It is tried once for each loss: after sound has been heard again, a later loss is mended the same way.
+- **A sound that cannot be had ends the radio, and says so.** That is: a surah that cannot be fetched; a file the phone's player cannot open, from either of its places; and a file that was lost, opened anew, and gave up again before any sound came. Then the radio is over, once: nothing sounds and nothing more is tried until the person asks. It says «no connection» when that is what the source said, and «failed» otherwise: the phone's player does not say why it gave up on a file, so that is said to be the connection only when the phone itself says that it has none.
 - **«مؤقت النوم», the radio's own.** It is another choice than the recitation's, kept apart on the phone; neither changes the other ("One sound" below).
   - **Its time counts from the start of a listening,** or from the moment it is chosen while the radio plays. The same time chosen again starts it over; «مطفأ» ends the count.
   - **When the time is up the ayah on air is heard to its end,** by the timings the surah's file came with, and the radio stops there. With no sound at that moment (its file is on its way) it stops at once, and so it does at a surah's end.
@@ -183,7 +185,6 @@ Built 25 December 2026, and since the same day started by the radio's card, its 
 **Not built yet, for the radio's sound**
 
 - **A play that comes from outside the app after a stop,** and what the notification and the lock screen offer (version 9).
-- **A second station.** A station is a release for now (ADR 0052): a second reciter's table joins the app when his timings are studied.
 - **Deleting a downloaded surah while the radio plays it.**
 
 ### One sound: the recitation, the radio and a live never play together (ADR 0038)

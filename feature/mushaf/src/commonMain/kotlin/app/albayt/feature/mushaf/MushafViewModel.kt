@@ -38,6 +38,7 @@ import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.RadioState
 import app.albayt.core.model.ReaderPage
+import app.albayt.core.model.Reciter
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.ClipKey
@@ -209,6 +210,9 @@ class MushafViewModel(
         MushafIntent.PlaySelection -> playSelection()
         is MushafIntent.Player -> player(intent.control)
         MushafIntent.Followed -> setState { copy(follow = null) }
+        // «المزيد» closes under it; what is selected stays, so that «استمع» is there when the voice is chosen.
+        MushafIntent.AskReciter ->
+            setState { if (listening == null) this else copy(moreOpen = false, choosing = ListeningRow.Reciter) }
         MushafIntent.StopRadio -> radio.stop()
         MushafIntent.OpenRadio -> sendEffect(MushafEffect.OpenRadio)
         MushafIntent.StopLive -> beside.stop()
@@ -266,8 +270,9 @@ class MushafViewModel(
     private suspend fun onRadio(now: RadioState) {
         val had = currentState.radio != null
         val dock = when (now) {
-            is RadioState.Loading -> RadioOnPage()
-            is RadioState.Playing -> RadioOnPage(heard = true, surah = radio.surahName(now.onAir.surah))
+            is RadioState.Loading -> RadioOnPage(station = Reciter.of(now.station))
+            is RadioState.Playing ->
+                RadioOnPage(heard = true, radio.surahName(now.onAir.surah), Reciter.of(now.station))
             RadioState.Off, is RadioState.Failed, is RadioState.NoConnection -> null
         }
         val said = when (now) {
@@ -422,7 +427,8 @@ class MushafViewModel(
 
     /**
      * «القارئ», «استمع حتى» or «مؤقت النوم» was chosen in its row's sheet: the player keeps it, a recitation under way
-     * takes it, and «إعدادات القراءة» shows again. The rows then say what the player holds, not what was pressed.
+     * takes it, and «إعدادات القراءة» shows again, or the page when the choice was asked for on it.
+     * The rows then say what the player holds, not what was pressed.
      *
      * One that the player kept and that differs from what it held is counted (tracking plan, `setting_change`). A
      * timer chosen again still goes to the player, which starts the time of one that is counting again.
